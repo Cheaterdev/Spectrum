@@ -63,7 +63,7 @@ jobs:
     - name: Install vcpkg dependencies
       id: vcpkg-install
       shell: cmd
-      run: vcpkg install --triplet x64-windows --x-install-root ./vcpkg_installed/x64-windows
+      run: vcpkg install --triplet x64-windows --x-install-root ./vcpkg_installed
 
     # Drop archives whose ABI no longer appears in the installed status file,
     # otherwise every compiler/port bump leaves dead archives in the cache
@@ -73,7 +73,7 @@ jobs:
       if: steps.vcpkg-install.outcome == 'success'
       shell: powershell
       run: |
-        $status = "vcpkg_installed/x64-windows/vcpkg/status"
+        $status = "vcpkg_installed/vcpkg/status"
         if (-not (Test-Path $status)) { Write-Host "no status file at $status, skipping prune"; exit 0 }
         $live = @{}
         Select-String -Path $status -Pattern '^Abi: (\w+)' | ForEach-Object { $live[$_.Matches[0].Groups[1].Value] = $true }
