@@ -359,11 +359,11 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 	HAL::StructuredBufferView<uint> result(device, 32, HAL::counterType::NONE,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
-	// Three levels from `reported_mip` report; the finest of them is what must come out.
+	// Three levels from `reported_mip` report; the finest of them is what must come out. Every frame, like a draw: the
+	// compaction takes only the previous frame's stamps, and one frame's report loads at most
+	// Policy::max_loads_per_snapshot tiles, fewer than the 84 of mips 1-3.
+	auto report = [&](HAL::CommandList::ptr& list)
 	{
-		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
-		list->begin(L"TextureStreaming report");
-
 		auto& compute = list->get_compute();
 		compute.set_signature(Layouts::DefaultLayout);
 
@@ -384,6 +384,12 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 
 		compute.set_pipeline<PSOS::TextureStreamingTests::StreamClampProbe>();
 		compute.dispatch(ivec2(16, 1), ivec2(16, 1));
+	};
+
+	{
+		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		list->begin(L"TextureStreaming report");
+		report(list);
 
 		// One id per mip of the texture: each of the three levels stamped its own, with this frame's epoch.
 		uint32_t stamps[6] = {};
@@ -403,18 +409,28 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 		ASSERT_TRUE((stamps[2] & 0xFFFFu) > (stamps[0] & 0xFFFFu));
 	}
 
-	// Frames the way the engine runs them: each prepare compacts the previous frame's report and turns it into requests.
+	// Frames the way the engine runs them: each prepare compacts the previous frame's report and turns it into requests,
+	// then this frame reports again.
 	bool streamed = false;
 	for (uint32_t frame = 0; frame < 2000 && !streamed; frame++)
 	{
 		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming frame");
-		manager.prepare(list);
+		report(list);
 		list->execute_and_wait();
 
 		streamed = manager.stats().loading_pages == 0 && texture->min_mip() <= reported_mip;
 		if (!streamed)
 			std::this_thread::sleep_for(std::chrono::milliseconds(2));
+	}
+
+	// The last report is still in the feedback. It is compacted here, while this texture owns its mip ids: release()
+	// does not clear the stamps, and the next texture to get those ids would stream in what this one asked for.
+	{
+		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		list->begin(L"TextureStreaming drain");
+		manager.prepare(list);
+		list->execute_and_wait();
 	}
 
 	ASSERT_TRUE(streamed);

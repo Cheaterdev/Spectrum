@@ -29,7 +29,6 @@ public:
 
         if (RenderSystem::get().device().is_rtx_supported())
             RTX::create();
-        AssetRenderer::create();
         AssetManager::create();
 
         // Force-load engine assets (brdf, best_fit_normals, sky/SMAA LUTs, etc.)
@@ -40,7 +39,8 @@ public:
         // pass's responsibility (brdf, for one, is used by both PSSM and the
         // AssetRenderer).
         preload_engine_assets();
-
+        AssetRenderer::create();
+    
         {
             const auto set_font = [](Text::Engine::Role role, auto& engine_asset)
             {

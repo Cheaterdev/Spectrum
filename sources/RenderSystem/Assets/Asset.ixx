@@ -480,7 +480,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 			auto it = assets.find(id);
 
 			if (it != assets.end())
-				return assets[id]->get_asset()->get_ptr<T>();
+				return (it->second)->get_asset()->get_ptr<T>();
 
 			return nullptr;
 		}
@@ -527,7 +527,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 			auto it = assets.find(id);
 
 			if (it != assets.end())
-				return assets[id]->get_asset()->get_ptr<T>();
+				return (it->second)->get_asset()->get_ptr<T>();
 
 			auto asset = create_func();
 			asset->register_new(asset->name, id);

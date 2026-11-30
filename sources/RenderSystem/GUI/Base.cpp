@@ -2650,8 +2650,8 @@ void PassDefault<Passes::UI::UI_Render>::render(
     // PassDefault<Passes::UI::UI_PreDraw>::setup) only drives GPU barrier ordering,
     // not CPU dispatch order — Graph::render() enqueues every pass's render()
     // without waiting on prev_passes. Wait on it explicitly here instead.
-    if (auto* pre_draw = context.graph->builder.get_pass(Passes::UI::UI_PreDraw::Name))
-        pre_draw->wait();
+    //if (auto* pre_draw = context.graph->builder.get_pass(Passes::UI::UI_PreDraw::Name))
+    //    pre_draw->wait();
 
     auto& ui_ctx = context.graph->get_context<GUI::UIContext>();
 

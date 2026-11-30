@@ -343,6 +343,23 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 	compute.set_signature(Layouts::DefaultLayout);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 
+	// Cascade 0 creates every probe resource ([Optional = pass_index == 0]), all of them [Static]: a new one holds
+	// whatever its memory held, which can be a destroyed graph's probe lighting, and the probes only ever blend into
+	// what is there. They start empty: no lighting, no probe resident, nothing compacted, no rays to dispatch.
+	if (cascade == 0 && data.DDGI_Probes.is_new())
+	{
+		auto& list = *context.get_list();
+		compute.clear(*data.DDGI_Probes);
+		list.clear_uav(data.DDGI_ProbeIrradiance->rwTexture2DArray, vec4(0, 0, 0, 0));
+		list.clear_uav(data.DDGI_ProbeVisibility->rwTexture2DArray, vec4(0, 0, 0, 0));
+		compute.clear(*data.DDGI_ProbeResidency);
+		compute.clear(*data.DDGI_DispatchRaysArgs);
+		compute.clear(*data.DDGI_CompactedProbeList);
+		compute.clear(*data.DDGI_CompactedProbeCount);
+		compute.clear(*data.DDGI_ProbeResidencyPending);
+		compute.clear(*data.DDGI_ProbeMissStreak);
+	}
+
 	Slots::GI::DDGI::DDGIInfo info = ddgi_make_info(ddgi_camera_pos(context), cascade);
 
 	// Toroidal-scroll delta, computed exactly once per cascade per frame

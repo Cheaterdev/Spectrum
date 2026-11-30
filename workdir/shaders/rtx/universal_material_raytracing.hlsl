@@ -74,7 +74,10 @@ float4 sample(uint itex, SamplerState s, float2 tc, float lod)
 	tex.GetDimensions(size.x, size.y);
 	lod += 0.5 * log2(size.x * size.y);
 
-	return tex.SampleLevel(s, tc, max(lod, stream_min_mip(itex)));
+	// Not max(): a ray cone of zero width (CreateRayPayload's default) makes lod -inf, which D3D12's max() turns into
+	// min_mip, but on NVIDIA Vulkan max(-inf, min_mip) samples black. The comparison gives min_mip for -inf and NaN on both.
+	const float min_mip = stream_min_mip(itex);
+	return tex.SampleLevel(s, tc, lod > min_mip ? lod : min_mip);
 }
 #endif
 

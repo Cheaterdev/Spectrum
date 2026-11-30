@@ -66,7 +66,6 @@ namespace
 			cam.target   = vec3(0, 0, 0);
 			cam.set_projection_params(Math::pi / 4, Test::kReferenceAspect, 1.0f, 1500.0f);
 		}
-
 		// One frame of the scene, with `capture`'s passes after MainPipeline.
 		template<class... CapturePipelines>
 		void run(CapturePipelines&... captures)
@@ -267,6 +266,27 @@ namespace
 			out.covered += x[i] != x[i % 4];
 		}
 		return out;
+	}
+
+	// A unit UV sphere as an .obj, dense enough that its Quanta cut spans many pages.
+	void write_sphere_obj(const std::filesystem::path& path, uint32_t slices, uint32_t stacks)
+	{
+		std::ofstream obj(path);
+		for (uint32_t y = 0; y <= stacks; y++)
+			for (uint32_t x = 0; x <= slices; x++)
+			{
+				const float phi = float(y) / stacks * 3.14159265f, theta = float(x) / slices * 2.0f * 3.14159265f;
+				const float nx = std::sin(phi) * std::cos(theta), ny = std::cos(phi), nz = std::sin(phi) * std::sin(theta);
+				obj << "v " << nx << ' ' << ny << ' ' << nz << "\nvn " << nx << ' ' << ny << ' ' << nz
+					<< "\nvt " << float(x) / slices << ' ' << float(y) / stacks << '\n';
+			}
+		for (uint32_t y = 0; y < stacks; y++)
+			for (uint32_t x = 0; x < slices; x++)
+			{
+				const uint32_t a = y * (slices + 1) + x + 1, b = a + 1, c = a + slices + 1, d = c + 1;
+				obj << "f " << a << '/' << a << '/' << a << ' ' << c << '/' << c << '/' << c << ' ' << b << '/' << b << '/' << b << '\n'
+					<< "f " << b << '/' << b << '/' << b << ' ' << c << '/' << c << '/' << c << ' ' << d << '/' << d << '/' << d << '\n';
+			}
 	}
 }
 
@@ -788,25 +808,7 @@ export namespace Test
 	{
 		const std::filesystem::path obj_path = std::filesystem::temp_directory_path() / "quanta_stress_sphere.obj";
 		const std::filesystem::path path = std::filesystem::temp_directory_path() / "quanta_stress_asset_test.bin";
-		{
-			constexpr uint32_t slices = 640, stacks = 320;
-			std::ofstream obj(obj_path);
-			for (uint32_t y = 0; y <= stacks; y++)
-				for (uint32_t x = 0; x <= slices; x++)
-				{
-					const float phi = float(y) / stacks * 3.14159265f, theta = float(x) / slices * 2.0f * 3.14159265f;
-					const float nx = std::sin(phi) * std::cos(theta), ny = std::cos(phi), nz = std::sin(phi) * std::sin(theta);
-					obj << "v " << nx << ' ' << ny << ' ' << nz << "\nvn " << nx << ' ' << ny << ' ' << nz
-						<< "\nvt " << float(x) / slices << ' ' << float(y) / stacks << '\n';
-				}
-			for (uint32_t y = 0; y < stacks; y++)
-				for (uint32_t x = 0; x < slices; x++)
-				{
-					const uint32_t a = y * (slices + 1) + x + 1, b = a + 1, c = a + slices + 1, d = c + 1;
-					obj << "f " << a << '/' << a << '/' << a << ' ' << c << '/' << c << '/' << c << ' ' << b << '/' << b << '/' << b << '\n'
-						<< "f " << b << '/' << b << '/' << b << ' ' << c << '/' << c << '/' << c << ' ' << d << '/' << d << '/' << d << '\n';
-				}
-		}
+		write_sphere_obj(obj_path, 640, 320);
 
 		auto* raw = new MeshAsset(obj_path.wstring());   // see QuantaSplatDrawsTheCut for why a raw `new`
 		raw->register_new(L"quanta_stress_sphere");
@@ -969,10 +971,15 @@ export namespace Test
 	// one's pages are evicted for the second's, and the second ends up drawn like it would be resident.
 	TEST(RenderSystem.SceneParity, QuantaStreamingEvictsWhatTheViewLeft)
 	{
-		auto* raw_a = new MeshAsset(L"resources/sphere.obj");   // see QuantaSplatDrawsTheCut for why a raw `new`
+		// Not resources/sphere.obj: near, it needs a single detail page, and streaming_budget() never goes below 2, so
+		// the detail of both would fit and nothing would have to be evicted.
+		const std::filesystem::path obj_path = std::filesystem::temp_directory_path() / "quanta_evict_sphere.obj";
+		write_sphere_obj(obj_path, 320, 160);
+		auto* raw_a = new MeshAsset(obj_path.wstring());   // see QuantaSplatDrawsTheCut for why a raw `new`
 		raw_a->register_new(L"quanta_evict_a");
-		auto* raw_b = new MeshAsset(L"resources/sphere.obj");
+		auto* raw_b = new MeshAsset(obj_path.wstring());
 		raw_b->register_new(L"quanta_evict_b");
+		std::filesystem::remove(obj_path);
 		auto mesh_a = raw_a->get_ptr<MeshAsset>();
 		auto mesh_b = raw_b->get_ptr<MeshAsset>();
 		ASSERT_FALSE(mesh_a->quanta.empty());
@@ -1015,7 +1022,8 @@ export namespace Test
 			detail_pages = Quanta::Residency::get().stats().loads - loads_before;
 			Quanta::set_streaming(false);
 		}
-		ASSERT_TRUE(detail_pages > 0);
+		if (detail_pages < 2)
+			throw Test::TestFailure("the near sphere needs " + std::to_string(detail_pages) + " detail page(s): too few for a pool that must evict, streaming_budget() is at least 2");
 
 		// The detail of one, nothing to spare (the roots of both are outside the pool budget): the other's detail only
 		// fits by evicting.
