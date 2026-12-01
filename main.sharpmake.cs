@@ -192,6 +192,10 @@ namespace Spectrum
 
             CustomProperties.Add("VcpkgEnabled", "true");
             CustomProperties.Add("VcpkgEnableManifest", "true");
+			// Restore once in Modules. The other engine projects depend on it, so their compiles wait for vcpkg.
+			CustomProperties.Add("VcpkgManifestInstall", this is Modules ? "true" : "false");
+			if (this is Modules)
+				CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\vcpkg-before-module-scan.targets");
 			CustomProperties.Add("VcpkgTriplet", Vcpkg.Triplet);
 			CustomProperties.Add("VcpkgConfiguration", "Release");
             CustomProperties.Add("VcpkgApplocalDeps", "true");
