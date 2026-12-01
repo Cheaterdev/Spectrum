@@ -56,6 +56,15 @@ vcpkg_extract_source_archive(MATHLIB_SOURCE_PATH
     SOURCE_BASE "mathlib-${MATHLIB_COMMIT}"
 )
 
+# MathLib only needs frexp's exponent out-parameter here. MSVC 14.52 marks
+# frexp [[nodiscard]], and NRD builds with /WX, so explicitly discard the
+# unused return value to avoid C4834 becoming an error.
+vcpkg_replace_string(
+    "${MATHLIB_SOURCE_PATH}/ml.h"
+    "    frexp(fValue, &exponent);"
+    "    (void)frexp(fValue, &exponent);"
+)
+
 # directx-dxc is a "host" dependency (see vcpkg.json) — its dxc.exe lands in
 # the HOST triplet's installed tree, not the target one.
 set(DXC_TOOL_PATH "${CURRENT_HOST_INSTALLED_DIR}/tools/directx-dxc/dxc.exe")
