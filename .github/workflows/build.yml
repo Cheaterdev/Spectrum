@@ -35,25 +35,27 @@ jobs:
 
     - name: Remove legacy vcpkg installed cache
       if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      continue-on-error: true
       shell: powershell
       env:
         GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
       run: |
         $headers = @{
           Authorization = "Bearer $env:GH_TOKEN"
           Accept = "application/vnd.github+json"
           "X-GitHub-Api-Version" = "2022-11-28"
         }
-        $endpoint = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/caches"
+        $endpoint = 'https://api.github.com/repos/{0}/actions/caches' -f $env:REPOSITORY
         $page = 1
         $legacyCaches = @()
         do {
-          $response = Invoke-RestMethod -Headers $headers -Uri "$endpoint?per_page=100&page=$page"
+          $response = Invoke-RestMethod -Headers $headers -Uri "$($endpoint)?per_page=100&page=$page"
           $legacyCaches += @($response.actions_caches | Where-Object { $_.key -like "vcpkg-v2-Windows-*" })
           $page++
         } while ($response.actions_caches.Count -eq 100)
         foreach ($cache in $legacyCaches) {
-          Invoke-RestMethod -Method Delete -Headers $headers -Uri "$endpoint/$($cache.id)"
+          Invoke-RestMethod -Method Delete -Headers $headers -Uri "$($endpoint)/$($cache.id)"
         }
         Write-Host "Deleted $($legacyCaches.Count) legacy vcpkg installed cache entries"
 
