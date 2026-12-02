@@ -833,6 +833,76 @@ namespace HAL
 	}
 
 
+	void CopyContext::update_buffer_batch(Resource* resource, std::span<const BufferWrite> writes)
+	{
+		std::vector<const BufferWrite*> order;
+		order.reserve(writes.size());
+		for (const BufferWrite& write : writes)
+			if (!write.bytes.empty())
+				order.push_back(&write);
+		if (order.empty())
+			return;
+
+		// Sorted by destination so neighbours can merge; but a copy order only matters when writes overlap, and then the
+		// given order is the one that decides, so such a batch is copied as given, unmerged.
+		std::vector<const BufferWrite*> sorted = order;
+		std::stable_sort(sorted.begin(), sorted.end(), [](const BufferWrite* a, const BufferWrite* b) { return a->offset < b->offset; });
+		bool overlap = false;
+		for (size_t i = 1; i < sorted.size() && !overlap; i++)
+			overlap = sorted[i]->offset < sorted[i - 1]->offset + sorted[i - 1]->bytes.size();
+		if (!overlap)
+			order = std::move(sorted);
+
+		base.pre_command<false, false>(*this, BarrierSync::COPY);
+		base.add_resource_usage(resource, ResourceStates::COPY_DEST);
+
+		// One upload allocation per chunk, not per batch: a batch can be every page of a freshly loaded scene, and the
+		// upload allocator sizes are 32-bit and meant for per-frame amounts.
+		constexpr uint64 ChunkBytes = 16ull * 1024 * 1024;
+
+		for (size_t first = 0; first < order.size();)
+		{
+			size_t last = first;
+			uint64 chunk = 0;
+			do
+				chunk += order[last++]->bytes.size();
+			while (last < order.size() && chunk + order[last]->bytes.size() <= ChunkBytes);
+
+			auto info = base.place_data(chunk);
+			std::byte* cpu = info.get_cpu_data();
+
+			uint64 run_dest = 0, run_source = 0, run_size = 0, used = 0;
+			auto flush = [&]
+			{
+				if (run_size)
+					list->copy_buffer(resource, run_dest, info.resource, info.resource_offset + run_source, run_size);
+				run_size = 0;
+			};
+			for (size_t i = first; i < last; i++)
+			{
+				const BufferWrite* write = order[i];
+				std::memcpy(cpu + used, write->bytes.data(), write->bytes.size());
+				if (run_size && !overlap && run_dest + run_size == write->offset)
+				{
+					run_size += write->bytes.size();
+				}
+				else
+				{
+					flush();
+					run_dest = write->offset;
+					run_source = used;
+					run_size = write->bytes.size();
+				}
+				used += write->bytes.size();
+			}
+			flush();
+
+			first = last;
+		}
+
+		base.post_command<false, false>(*this, BarrierSync::COPY);
+	}
+
 	void CopyContext::update_texture(Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource,
 	                                 const char* data, UINT row_stride, UINT slice_stride)
 	{
@@ -848,43 +918,24 @@ namespace HAL
 		auto layout = base.get_device().get_texture_layout(resource->get_desc(), sub_resource, box);
 		auto info = base.place_data(layout.size, layout.alignment);
 
-		if (layout.row_stride == row_stride)
 		{
-			if (slice_stride == 0 || slice_stride == row_stride * layout.rows_count)
-			{
-				auto pDestSlice = info.get_cpu_data();
-				auto pSrcSlice = reinterpret_cast<const std::byte*>(data);
-				std::memcpy(pDestSlice,
-				       pSrcSlice,
-				       layout.size);
-			}
+			// Only each row's real bytes are read: a source in the footprint file layout ends at the last row's real
+			// bytes, not at a full pitch, so copying whole pitches would run past the end of the caller's data.
+			const uint64 row_bytes = resource->get_desc().as_texture().Format.surface_info({ static_cast<uint>(box.x), static_cast<uint>(box.y) }).rowBytes;
+			const uint64 src_slice = slice_stride ? slice_stride : uint64(row_stride) * layout.rows_count;
+			const auto* src = reinterpret_cast<const std::byte*>(data);
+			std::byte* dst = info.get_cpu_data();
+			const UINT depth = static_cast<UINT>(box.z);
 
+			if (depth > 0 && layout.row_stride == row_stride && layout.slice_stride == src_slice)
+				std::memcpy(dst, src, uint64(layout.slice_stride) * (depth - 1) + uint64(layout.row_stride) * (layout.rows_count - 1) + row_bytes);
 			else
-			{
-				for (UINT z = 0; z < static_cast<UINT>(box.z); ++z)
-				{
-					auto pDestSlice = info.get_cpu_data() + layout.slice_stride * z;
-					const std::byte* pSrcSlice = reinterpret_cast<const std::byte*>(data) + slice_stride * z;
-					std::memcpy(pDestSlice,
-					       pSrcSlice,
-					       slice_stride);
-				}
-			}
+				for (UINT z = 0; z < depth; ++z)
+					for (UINT y = 0; y < layout.rows_count; ++y)
+						std::memcpy(dst + uint64(layout.slice_stride) * z + uint64(layout.row_stride) * y,
+						            src + src_slice * z + uint64(row_stride) * y,
+						            row_bytes);
 		}
-
-		else
-			for (UINT z = 0; z < static_cast<UINT>(box.z); ++z)
-			{
-				std::byte* pDestSlice = info.get_cpu_data() + layout.slice_stride * z;
-				const std::byte* pSrcSlice = reinterpret_cast<const std::byte*>(data) + slice_stride * z;
-
-				for (UINT y = 0; y < layout.rows_count; ++y)
-				{
-					std::memcpy(pDestSlice + layout.row_stride * y,
-					       pSrcSlice + row_stride * y,
-					       row_stride);
-				}
-			}
 
 
 		list->update_texture(resource, offset, box, sub_resource, info, layout);
@@ -947,6 +998,47 @@ namespace HAL
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 
 		return result->get_future();
+	}
+
+	std::future<bool> CopyContext::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource,
+	                                          std::function<void(std::span<std::byte>)> f)
+	{
+		constexpr uint64 TileBytes = 64 * 1024;
+
+		base.pre_command<false, false>(*this, BarrierSync::COPY);
+		base.add_resource_usage(resource, ResourceStates::COPY_SOURCE, sub_resource);
+
+		const uint64 size = uint64(tile_count.x) * tile_count.y * tile_count.z * TileBytes;
+		auto info = base.read_data(size, TileBytes, static_cast<uint>(base.get_type()));
+		list->read_tiles(resource, first_tile, tile_count, sub_resource, info);
+
+		if constexpr (Debug::CheckErrors)
+			TEST(base.get_device(), base.get_device().get_device_removed_reason());
+		auto result = std::make_shared<std::promise<bool>>();
+		base.on_execute_funcs.push_back([result, info, f]()
+		{
+			f({info.get_cpu_data(), info.size});
+			result->set_value(true);
+		});
+
+		base.post_command<false, false>(*this, BarrierSync::COPY);
+
+		return result->get_future();
+	}
+
+	void CopyContext::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::span<const std::byte> data)
+	{
+		constexpr uint64 TileBytes = 64 * 1024;
+		ASSERT(data.size() == uint64(tile_count.x) * tile_count.y * tile_count.z * TileBytes);
+
+		base.pre_command<false, false>(*this, BarrierSync::COPY);
+		base.add_resource_usage(resource, ResourceStates::COPY_DEST, sub_resource);
+
+		auto info = base.place_data(data.size(), TileBytes);
+		std::memcpy(info.get_cpu_data(), data.data(), data.size());
+		list->write_tiles(resource, first_tile, tile_count, sub_resource, info);
+
+		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
 
 	std::future<bool> CopyContext::read_buffer(Resource* resource, uint64 offset, uint64 size,
@@ -1333,6 +1425,14 @@ namespace HAL
 		uint op_index = operations.back().index;
 
 		auto& state = const_cast<Resource*>(resource)->get_state(this);
+
+		// Every use that can change the contents. Recorded, not executed, is enough: a copy of the contents kept
+		// elsewhere is given up as soon as a write is on its way.
+		const BarrierAccess writes = BarrierAccess::COPY_DEST | BarrierAccess::UNORDERED_ACCESS | BarrierAccess::RENDER_TARGET
+			| BarrierAccess::DEPTH_STENCIL_WRITE | BarrierAccess::RESOLVE_DEST | BarrierAccess::STREAM_OUTPUT
+			| BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
+		if (check(usage.state.access & writes))
+			resource->note_write();
 
 		// Unordered access is the one case where re-touching a resource inside
 		// a single operation is a real hazard: two dispatches writing the same
@@ -2261,8 +2361,13 @@ namespace HAL
 
 	void CommandList::update_tilings(HAL::update_tiling_info&& info)
 	{
+		// Every virtual buffer hands one in each frame, changed or not.
+		if (info.tiles.empty() && info.pending_free.empty() && !info.source)
+			return;
+
+		Resource* resource = info.resource;
 		tile_updates.emplace_back(std::move(info));
-		track_object(*(info.resource));
+		track_object(*resource);
 	}
 
 	void CommandList::clear_uav(const Handles::UAV& h, std::optional<vec4> ClearColor, bool whole_resource)
@@ -2811,7 +2916,7 @@ namespace HAL
 		tasks.reserve(lists.size());
 
 		for (auto& list : lists)
-			tasks.emplace_back(thread_pool::get().enqueue([list]()
+			tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [list]()
 			{
 					PROFILE(static_cast<CommandListBase*>(list.get())->get_name());
 				auto ca = list->frame_resources->get_ca(list->get_type());

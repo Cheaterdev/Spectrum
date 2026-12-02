@@ -20,21 +20,29 @@ export namespace PSOS
 		{
 			struct Keys {
 				KeyValue<int, Nullable> HiZOcclusion;
+				KeyValue<int, Nullable> ClusterLod;
+				KeyValue<int, Nullable> Quanta;
 				GEN_DEF_COMP(Keys);
 			private:
 				SERIALIZE()
 				{
 					ar&NVP(HiZOcclusion);
+					ar&NVP(ClusterLod);
+					ar&NVP(Quanta);
 				}
 			};
 
-			GEN_GRAPHICS_PSO(DepthDraw, HiZOcclusion)
+			GEN_GRAPHICS_PSO(DepthDraw, HiZOcclusion, ClusterLod, Quanta)
 			GEN_KEY(HiZOcclusion, true);
+			GEN_KEY(ClusterLod, true);
+			GEN_KEY(Quanta, true);
 
 
 			SimplePSO init_pso(Keys & key, std::function<void(SimplePSO&, Keys&)> f)
 			{
-				static const ShaderDefine<&Keys::HiZOcclusion,&SimpleGraphicsPSO::amplification> HiZOcclusion = "HIZ_OCCLUSION";
+				static const ShaderDefine<&Keys::HiZOcclusion, &SimpleGraphicsPSO::amplification> HiZOcclusion = "HIZ_OCCLUSION";
+				static const ShaderDefine<&Keys::ClusterLod, &SimpleGraphicsPSO::amplification> ClusterLod = "CLUSTER_LOD";
+				static const ShaderDefine<&Keys::Quanta, &SimpleGraphicsPSO::mesh, &SimpleGraphicsPSO::amplification> Quanta = "QUANTA";
 
 
 				SimplePSO mpso("DepthDraw");
@@ -54,6 +62,8 @@ export namespace PSOS
 				mpso.amplification.flags = HAL::ShaderOptions::None;
 			
 				HiZOcclusion.Apply(mpso, key);
+				ClusterLod.Apply(mpso, key);
+				Quanta.Apply(mpso, key);
 
 				mpso.rtv_formats = {  };	
 				mpso.blend = {  };

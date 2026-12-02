@@ -17,6 +17,12 @@ export import :FontAsset;
 export import :TextureAsset;
 export import :MaterialAsset;
 export import :MeshAsset;
+export import :Streaming;
+export import :TextureStreaming;
+export import :Quanta;
+export import :QuantaAsset;
+export import :QuantaResidency;
+export import :QuantaSplat;
 export import :EngineAssets;
 export import :AssetRenderer;
 

@@ -23,6 +23,8 @@ export namespace HAL
             friend class HAL::Queue;
 
             VkCommandBuffer vk_cmd      = VK_NULL_HANDLE;
+            // Begin markers of the open debug labels, so end_event() can set the matching end checkpoint.
+            std::vector<const void*> checkpoint_stack;
             // The pool that allocated vk_cmd.  Tracked so begin() can detect when
             // compile() rotates to a different CommandAllocator: in that case we must
             // allocate a fresh buffer from the new pool rather than calling
@@ -196,6 +198,10 @@ export namespace HAL
                                 UINT sub_resource, ResourceAddress address, texture_layout layout);
             void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box,
                               UINT sub_resource, ResourceAddress target, texture_layout layout);
+            void read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count,
+                            UINT sub_resource, ResourceAddress target);
+            void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count,
+                             UINT sub_resource, ResourceAddress source);
             void transitions(const HAL::Barriers& barriers);
         };
     }

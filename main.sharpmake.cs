@@ -80,7 +80,8 @@ namespace Spectrum
 
         // Ports only the Android build links directly (Windows has WIC/DirectXTex for these jobs).
         // libpng: PNG encode/decode for the golden-image tests (sources/Platform/Android/png_bridge.cpp).
-        static readonly string[] AndroidOnlyPorts = { "libpng" };
+        // gdeflate: the CPU GDeflate codec (sources/HAL/Android/HAL.GDeflate.cpp), DirectStorage's on Windows.
+        static readonly string[] AndroidOnlyPorts = { "libpng", "gdeflate" };
 
         static readonly JsonSerializerOptions Indented = new JsonSerializerOptions
         {
@@ -191,6 +192,10 @@ namespace Spectrum
 
             CustomProperties.Add("VcpkgEnabled", "true");
             CustomProperties.Add("VcpkgEnableManifest", "true");
+			// Restore once in Modules. The other engine projects depend on it, so their compiles wait for vcpkg.
+			CustomProperties.Add("VcpkgManifestInstall", this is Modules ? "true" : "false");
+			if (this is Modules)
+				CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\vcpkg-before-module-scan.targets");
 			CustomProperties.Add("VcpkgTriplet", Vcpkg.Triplet);
 			CustomProperties.Add("VcpkgConfiguration", "Release");
             CustomProperties.Add("VcpkgApplocalDeps", "true");
@@ -401,11 +406,6 @@ namespace Spectrum
                     "sl.dlss_d.dll",       // Ray Reconstruction
                     "nvngx_dlssd.dll",     //   ...its NGX model
                 };
-                if (target.Mode == Mode.Debug)
-                {
-                    slDlls.Add("sl.imgui.dll");
-                    slDlls.Add("WinPixEventRuntime.dll");
-                }
 
                 foreach (var dll in slDlls)
                     conf.TargetCopyFilesToSubDirectory.Add(

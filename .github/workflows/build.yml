@@ -4,11 +4,18 @@ on:
   push:
   pull_request:
 
+permissions:
+  actions: write
+  contents: read
+
 jobs:
   build:
     runs-on: windows-2025-vs2026
     strategy:
       fail-fast: false
+      # Both configurations use the same vcpkg triplet and cache key. Run one
+      # job at a time so the next job can restore the cache written by the prior one.
+      max-parallel: 1
       matrix:
         configuration: [Debug-D3D12, Debug-Vulkan]
 
@@ -25,6 +32,32 @@ jobs:
       uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - name: Remove legacy vcpkg installed cache
+      if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      continue-on-error: true
+      shell: powershell
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
+      run: |
+        $headers = @{
+          Authorization = "Bearer $env:GH_TOKEN"
+          Accept = "application/vnd.github+json"
+          "X-GitHub-Api-Version" = "2022-11-28"
+        }
+        $endpoint = 'https://api.github.com/repos/{0}/actions/caches' -f $env:REPOSITORY
+        $page = 1
+        $legacyCaches = @()
+        do {
+          $response = Invoke-RestMethod -Headers $headers -Uri "$($endpoint)?per_page=100&page=$page"
+          $legacyCaches += @($response.actions_caches | Where-Object { $_.key -like "vcpkg-v2-Windows-*" })
+          $page++
+        } while ($response.actions_caches.Count -eq 100)
+        foreach ($cache in $legacyCaches) {
+          Invoke-RestMethod -Method Delete -Headers $headers -Uri "$($endpoint)/$($cache.id)"
+        }
+        Write-Host "Deleted $($legacyCaches.Count) legacy vcpkg installed cache entries"
 
     - name: Set up .NET
       uses: actions/setup-dotnet@v4
@@ -101,6 +134,7 @@ jobs:
         key: vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Integrate vcpkg with MSBuild
+      if: steps.vcpkg-install.outcome == 'success'
       shell: cmd
       run: vcpkg integrate install
 
@@ -108,6 +142,7 @@ jobs:
       uses: microsoft/setup-msbuild@v2
 
     - name: Debug vcpkg installed dir
+      if: steps.vcpkg-install.outcome == 'success'
       shell: powershell
       run: |
         msbuild ./projects/modules/modules.vcxproj `
@@ -116,7 +151,8 @@ jobs:
         Select-String "_ZVcpkgCurrentInstalledDir" preprocessed.xml | Select-Object -First 5
 
     - name: Build solution
-      run: msbuild ./projects/spectrum.sln /p:Configuration="${{ matrix.configuration }}" /p:Platform=x64 /m /v:minimal
+      if: steps.vcpkg-install.outcome == 'success'
+      run: msbuild ./projects/spectrum.sln /p:Configuration="${{ matrix.configuration }}" /p:Platform=x64 /p:VcpkgManifestInstall=false /m /v:minimal
 
     - name: Upload build output
       uses: actions/upload-artifact@v4

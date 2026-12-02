@@ -82,21 +82,48 @@ export namespace materials
 		// not built.
 		PSOS::Meshes::GBufferDrawVS::ptr gbuffer_vs;
 		Meshes::TransparencyMode transparency_mode = Meshes::TransparencyMode::Opaque;
+		// Every variant was created up front (eager_variants() at construction or load), so is_built() waits for all.
+		bool eager = false;
+
+		template<class Set>
+		void build_all(Set& set)
+		{
+			if (set)
+				set->psos.build_all();
+		}
 	public:
 		using ptr = std::shared_ptr<PipelinePasses>;
+
+		// A/B and offline: create every key variant when the pipeline is made or loaded (the old behaviour), not
+		// when a draw first needs it. Always on in tools and tests.
+		static bool eager_variants();
 		PipelinePasses() = default;
 		PipelinePasses(UINT id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode);
 
 		HAL::library_shader::ptr  raytrace_lib;
 
 		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
+		// set() that says whether it bound anything: false while the variant this draw needs is not built (its
+		// creation is started), and the caller then skips the draw.
+		bool bind(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod);
+		bool bind_vertex_front_end(HAL::GraphicsContext& graphics);
+
+		// Process-wide, per pass kind: bind() returned false here. A pass that caches what it draws (static
+		// voxelization) asks take_redo() on it to know when to draw again.
+		static PSOSkipRecord& skip_record(RENDER_TYPE render_type, MESH_TYPE type);
+
+		// Starts creating, in the background, the variants a draw will certainly ask for: the default keys of the
+		// GBuffer, depth and vertex-stage GBuffer sets, every voxelization and VSM variant, and every key any
+		// material's draws have asked for so far.
+		void warm_variants() const;
+
 		Meshes::TransparencyMode get_transparency_mode() const override { return transparency_mode; }
 		// nullptr unless Masked -- callers (VSM.cpp) must check the mode
 		// first, or just null-check this directly.
 		PSOS::Shadows::VSM::VSMDepthDrawMaterial::ptr get_vsm_depth_draw() const override { return vsm_depth_draw; }
 
-		// The raster passes a preview or main view draws: every depth and GBuffer variant the device can build
-		// (the mesh-shader ones only exist where mesh shaders do), and the vertex-stage GBuffer draw when built.
+		// The raster passes a preview or main view draws, depth and GBuffer (mesh-shader and vertex-stage): the
+		// variants warm_variants() starts, or every variant the device can build when eager. Starts what is missing.
 		bool is_built() const override;
 
 		void set_vertex_front_end(HAL::GraphicsContext& graphics) override;
@@ -107,13 +134,42 @@ export namespace materials
 		{
 			SAVE_PARENT(Pipeline);
 
-			ar& NVP(gbuffer);
-			ar& NVP(depth_draw);
-			ar& NVP(voxelization);
-			ar& NVP(vsm_depth_draw);
-			ar& NVP(gbuffer_vs);
+			{
+				PROFILE(L"pso_set_gbuffer");
+				ar& NVP(gbuffer);
+			}
+			{
+				PROFILE(L"pso_set_depth_draw");
+				ar& NVP(depth_draw);
+			}
+			{
+				PROFILE(L"pso_set_voxelization");
+				ar& NVP(voxelization);
+			}
+			{
+				PROFILE(L"pso_set_vsm_depth_draw");
+				ar& NVP(vsm_depth_draw);
+			}
+			{
+				PROFILE(L"pso_set_gbuffer_vs");
+				ar& NVP(gbuffer_vs);
+			}
 			ar& NVP(transparency_mode);
 
+			// Loading leaves every variant uncreated.
+			IF_LOAD()
+			{
+				if (eager_variants())
+				{
+					PROFILE(L"pso_variant_build_all");
+					eager = true;
+					build_all(gbuffer);
+					build_all(depth_draw);
+					build_all(voxelization);
+					build_all(vsm_depth_draw);
+					build_all(gbuffer_vs);
+				}
+			}
 		}
 	};
 
@@ -187,6 +243,24 @@ export namespace materials
 		uint32_t ps_header_version = 0;
 		uint32_t rt_header_version = 0;
 
+		// The same by content, which unlike a version means something in the next session: a hash of the header text
+		// the pipeline was generated from, saved with the material ("material_build" partition). A loaded material
+		// whose headers still hash the same is current, so its first update() does not regenerate it.
+		uint64_t ps_header_hash = 0;
+		uint64_t rt_header_hash = 0;
+
+		struct BuildInfo
+		{
+			uint64_t ps_header_hash = 0;
+			uint64_t rt_header_hash = 0;
+		private:
+			SERIALIZE()
+			{
+				ar& NVP(ps_header_hash);
+				ar& NVP(rt_header_hash);
+			}
+		};
+
 		// From the graph's wiring (see resolve_transparency_mode()); it picks
 		// PSOs, raster passes and RT instance flags, so it is per material,
 		// unlike the per-pixel graph values it is derived from.
@@ -200,7 +274,6 @@ export namespace materials
 		Slots::Meshes::MaterialInfo material_info;
 
 		std::vector<HLSL::Texture2D<float4>> texture_srvs;
-		std::vector<HLSL::FeedbackTexture2DMip> texture_feedbacks;
 		Pipeline::ptr pipeline;
 
 	public:
@@ -211,6 +284,7 @@ export namespace materials
 
 	//		HAL::library_shader::ptr raytracing_lib;
 		universal_material(MaterialGraph::ptr graph);
+		~universal_material() override;
 		Slots::Meshes::MaterialInfo::Compiled compiled_material_info;
 
 		bool is_ready_to_draw() const override { return pipeline && pipeline->is_built(); }
@@ -222,6 +296,11 @@ export namespace materials
 		void test();
 
 		void update();
+
+		// The header hashes (see ps_header_hash). A file without the partition (saved before it existed) loads as
+		// before and regenerates once; saving it again writes the partition.
+		void save_partitions(FileDataStorage& storage) override;
+		void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
 
 		UINT get_material_id();
 
@@ -304,8 +383,11 @@ export namespace materials
 	private:
 		SERIALIZE() {
 			SAVE_PARENT(MaterialAsset);
-			ar& NVP(textures);
-			ar& NVP(texture_to_linear);
+			{
+				PROFILE(L"material_ser_textures");
+				ar& NVP(textures);
+				ar& NVP(texture_to_linear);
+			}
 
 			// Editing data (the graph and the shader-include assets it is generated from) only goes into
 			// Editor files; a Device file is the same material without it (see AssetTarget).
@@ -313,23 +395,33 @@ export namespace materials
 			ar& NVP(editor_data);
 			if (editor_data)
 			{
+				PROFILE(L"material_ser_editor_data");
 				ar& NVP(graph);
 				ar& NVP(include_file);
 				ar& NVP(include_file_raytacing);
 			}
 
-			ar& NVP(ps_uniforms);
-			ar& NVP(tess_uniforms);
-			ar& NVP(transparency_mode);
-			ar& NVP(opacity_texture_slot);
-			ar& NVP(pipeline);
+			{
+				PROFILE(L"material_ser_uniforms");
+				ar& NVP(ps_uniforms);
+				ar& NVP(tess_uniforms);
+				ar& NVP(transparency_mode);
+				ar& NVP(opacity_texture_slot);
+			}
+			{
+				PROFILE(L"material_ser_pipeline");
+				ar& NVP(pipeline);
+			}
 
-
-			ar& NVP(raytracing_lib);
+			{
+				PROFILE(L"material_ser_raytracing_lib");
+				ar& NVP(raytracing_lib);
+			}
 
 
 			IF_LOAD()
 			{
+				PROFILE(L"material_load_pipeline_resolve");
 				auto new_pip = PipelineManager::get().get_pipeline(pipeline);
 
 				pipeline = nullptr;

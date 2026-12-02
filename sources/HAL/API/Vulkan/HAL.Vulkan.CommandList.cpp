@@ -100,6 +100,7 @@ namespace HAL::API
         VkCommandBufferBeginInfo info{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
         info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         vkBeginCommandBuffer(vk_cmd, &info);
+        checkpoint_stack.clear();
 
         // The barrier compiler (compile_transitions) is written against D3D12's
         // ExecuteCommandLists scope: at a group's first touch it skips a barrier
@@ -1205,6 +1206,14 @@ namespace HAL::API
         VkBufferImageCopy region{};
         region.bufferOffset      = static_cast<const API::Resource&>(*address.resource).get_vk_buffer_offset() + address.resource_offset;
         region.bufferRowLength   = (layout.row_stride / bpt);
+        if (layout.format.is_compressed())
+        {
+            // In texels, but a whole number of 4x4 blocks: rowBytes / width is no per-texel size for a mip whose width
+            // is not a multiple of 4 (a 5-wide BC1 mip gave 85 texels, a 176-byte pitch for a 256-byte one).
+            const uint blocks_wide = std::max(1u, ((uint)box.x + 3) / 4);
+            const uint block_bytes = sinfo.rowBytes / blocks_wide;
+            region.bufferRowLength = (layout.row_stride / block_bytes) * 4;
+        }
         region.bufferImageHeight = 0; // tight vertically: rows = imageExtent.height
         region.imageSubresource  = { aspect,
                                      sub_resource % mips, sub_resource / mips, 1 };
@@ -1243,6 +1252,17 @@ namespace HAL::API
         VkBufferImageCopy region = make_buffer_image_copy(*resource, offset, box, sub_resource, target, layout);
         vkCmdCopyImageToBuffer(vk_cmd, src.get_vk_image(),
             VK_IMAGE_LAYOUT_GENERAL, staging.get_vk_buffer(), 1, &region);
+    }
+
+    void CommandList::read_tiles(const HAL::Resource*, uint3, uint3, UINT, ResourceAddress)
+    {
+        // Streamed textures are D3D12-only (TextureStreaming::Manager::supported()).
+        ASSERT(false);
+    }
+
+    void CommandList::write_tiles(const HAL::Resource*, uint3, uint3, UINT, ResourceAddress)
+    {
+        ASSERT(false);
     }
 
     void CommandList::copy_texture(const Resource::ptr& dest, int dest_sub,
@@ -1331,6 +1351,12 @@ namespace HAL::API
         std::string label(name.begin(), name.end());
         auto* dev = static_cast<API::Device*>(m_device);
         if (!dev) return;
+        if (dev->fn_cmd_set_checkpoint)
+        {
+            const void* marker = checkpoint_marker(label);
+            dev->fn_cmd_set_checkpoint(vk_cmd, marker);
+            checkpoint_stack.push_back(marker);
+        }
         auto fn = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
             vkGetDeviceProcAddr(dev->get_native_device(), "vkCmdBeginDebugUtilsLabelEXT"));
         if (!fn) return;
@@ -1344,6 +1370,11 @@ namespace HAL::API
         if (vk_cmd == VK_NULL_HANDLE) return;
         auto* dev = static_cast<API::Device*>(m_device);
         if (!dev) return;
+        if (dev->fn_cmd_set_checkpoint && !checkpoint_stack.empty())
+        {
+            dev->fn_cmd_set_checkpoint(vk_cmd, reinterpret_cast<const void*>(reinterpret_cast<uintptr_t>(checkpoint_stack.back()) | 1));
+            checkpoint_stack.pop_back();
+        }
         auto fn = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
             vkGetDeviceProcAddr(dev->get_native_device(), "vkCmdEndDebugUtilsLabelEXT"));
         if (fn) fn(vk_cmd);

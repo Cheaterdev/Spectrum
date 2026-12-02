@@ -21,7 +21,7 @@ using namespace HAL;
 // codebase keeps running into. The function has global module attachment (it
 // is declared in a global module fragment and defined in
 // autogen/context_snapshot.cpp), so a plain declaration here matches it.
-namespace FrameGraph { void update_context_dirty_mask(Graph& graph); }
+namespace FrameGraph { void update_context_dirty_mask(void* graph); }
 
 
 
@@ -829,6 +829,66 @@ class GraphRender : public Window, public GUI::user_interface
 {
 	HAL::SwapChain::ptr swap_chain;
 
+	// The UI pipelines are built for an FP16 scRGB target. When the surface is 8-bit (Vulkan on a display that
+	// offers no FP16 surface format) the frame renders into this FP16 target instead, and present_target()
+	// copies it into the swapchain through the CopyTexture pipeline, whose shader gamma-encodes for UNORM targets
+	// (so the swapchain must not be an _SRGB format, which would encode a second time).
+	std::shared_ptr<HAL::TextureResource> ui_target;
+
+	std::shared_ptr<HAL::TextureResource> frame_target()
+	{
+		auto frame = swap_chain->get_current_frame();
+		const auto& desc = frame->get_desc().as_texture();
+		if (desc.Format == HAL::Format::R16G16B16A16_FLOAT)
+		{
+			ui_target.reset();
+			return frame;
+		}
+
+		if (!ui_target || ui_target->get_desc().as_texture().Dimensions.x != desc.Dimensions.x
+		               || ui_target->get_desc().as_texture().Dimensions.y != desc.Dimensions.y)
+		{
+			ui_target = std::make_shared<HAL::TextureResource>(RenderSystem::get().device(),
+				HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, { (uint)desc.Dimensions.x, (uint)desc.Dimensions.y }, 1, 1,
+					HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
+				HAL::HeapType::DEFAULT);
+		}
+		return ui_target;
+	}
+
+	void copy_ui_target_to_swapchain()
+	{
+		if (!ui_target)
+			return;
+
+		auto& device = RenderSystem::get().device();
+		auto target = swap_chain->get_current_frame();
+
+		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		list->begin(L"ui_target_to_swapchain");
+		auto& gfx = list->get_graphics();
+
+		HAL::Texture2DView src_view(ui_target, *list);
+		HAL::Texture2DView sc_view(target, *list);
+		HAL::Format sc_format = target->get_desc().as_texture().Format;
+
+		gfx.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(sc_format));
+		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
+		gfx.set_viewport(sc_view.get_viewport());
+		gfx.set_scissor(sc_view.get_scissor());
+
+		Slots::Utility::CopyTexture copy;
+		copy.GetSrcTex() = src_view.texture2D;
+		gfx.set(copy);
+
+		RT::Frame::SingleColor rt;
+		rt.GetColor() = sc_view.renderTarget;
+		gfx.set_rtv(rt);
+		gfx.draw(4);
+
+		list->execute();
+	}
+
 	// Opens a file in a Code editor tab; see where it is assigned (menu setup).
 	std::function<void(std::string file_name, int line, int column)> open_code_editor;
 
@@ -838,6 +898,14 @@ class GraphRender : public Window, public GUI::user_interface
 
 	tick_timer main_timer;
 	ivec2 new_size;
+
+	// Lock-step resize: on_resize() (WM_SIZE, message thread) publishes the size and waits
+	// until render() (thread pool) has presented a frame made at it, so the window and the
+	// picture change together instead of the picture lagging a few frames behind.
+	std::mutex resize_mutex;
+	std::condition_variable resize_cv;
+	uint64_t resize_requested = 0;
+	uint64_t resize_presented = 0;
 
 	std::future<void> task_future;
 	std::future<void> task_end;
@@ -858,6 +926,20 @@ class GraphRender : public Window, public GUI::user_interface
 	GUI::Elements::stat_graph::ptr graph_upload;
 	GUI::Elements::stat_graph::ptr graph_readback;
 
+	// The Quanta tab: what the page streamer did (Quanta::Residency::stats()).
+	GUI::Elements::stat_graph::ptr graph_quanta_loaded;
+	GUI::Elements::stat_graph::ptr graph_quanta_requests;
+	GUI::Elements::stat_graph::ptr graph_quanta_evicted;
+	GUI::Elements::stat_graph::ptr graph_quanta_in_flight;
+	GUI::Elements::stat_graph::ptr graph_quanta_pool_used;
+
+	// The Textures tab: the same for the texture tile streamer (TextureStreaming::Manager::stats()).
+	GUI::Elements::stat_graph::ptr graph_texture_loaded;
+	GUI::Elements::stat_graph::ptr graph_texture_requests;
+	GUI::Elements::stat_graph::ptr graph_texture_evicted;
+	GUI::Elements::stat_graph::ptr graph_texture_in_flight;
+	GUI::Elements::stat_graph::ptr graph_texture_pool_used;
+
 	std::shared_ptr<triangle_drawer> drawer;
 	std::shared_ptr<triangle_drawer> drawer2;
 	std::shared_ptr<FrameFlowGraph> frameFlowGraph;
@@ -873,10 +955,112 @@ public:
 		Application::get().shutdown();
 	}
 
+	// TEMP-DEBUG: bypass the frame graph and look at what the oversized swapchain
+	// presents. The whole backbuffer is cleared magenta, then a green quad is drawn
+	// with viewport/scissor = the visible size. If SetSourceSize is honoured the
+	// window is all green; if the whole texture is shown stretched, the green is
+	// only the top-left (visible/capacity) part of the window.
+	// (A clear can't be restricted by scissor/viewport in D3D12, only by pRects,
+	// hence the draw.)
+	static constexpr bool kBackbufferTest = false;
+	std::shared_ptr<HAL::TextureResource> bb_test_src, bb_test_src2;
+
+	void backbuffer_test()
+	{
+		auto& device = RenderSystem::get().device();
+		auto target = swap_chain->get_current_frame();
+		const ivec2 vis = swap_chain->get_size();
+
+		if (!bb_test_src)
+			bb_test_src = std::make_shared<HAL::TextureResource>(device,
+				HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 4, 4 }, 1, 1, HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
+				HAL::HeapType::DEFAULT);
+
+		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		list->begin(L"backbuffer_test");
+		auto& gfx = list->get_graphics();
+
+		HAL::Texture2DView src_view(bb_test_src, *list);
+		HAL::Texture2DView sc_view(target, *list);
+
+		{	// whole backbuffer -> magenta
+			RT::Frame::SingleColor rt;
+			rt.GetColor() = sc_view.renderTarget;
+			gfx.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, std::nullopt, std::nullopt, vec4(1, 0, 1, 1));
+		}
+		{	// 4x4 source -> green
+			RT::Frame::SingleColor rt;
+			rt.GetColor() = src_view.renderTarget;
+			gfx.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, std::nullopt, std::nullopt, vec4(0, 1, 0, 1));
+		}
+		if (!bb_test_src2)
+			bb_test_src2 = std::make_shared<HAL::TextureResource>(device,
+				HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 4, 4 }, 1, 1, HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
+				HAL::HeapType::DEFAULT);
+		HAL::Texture2DView src2_view(bb_test_src2, *list);
+		{	// 4x4 source #2 -> magenta (for the border)
+			RT::Frame::SingleColor rt;
+			rt.GetColor() = src2_view.renderTarget;
+			gfx.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, std::nullopt, std::nullopt, vec4(1, 0, 1, 1));
+		}
+		{	// green quad over the visible rect only
+			RT::Frame::SingleColor rt;
+			rt.GetColor() = sc_view.renderTarget;
+			gfx.set_rtv(rt);	// sets viewport+scissor to the whole texture: override below
+
+			HAL::Format sc_format = target->get_desc().as_texture().Format;
+			gfx.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(sc_format));
+			gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
+
+			std::vector<HAL::Viewport> vps(1);
+			vps[0].size   = uint2(vis.x, vis.y);
+			vps[0].pos    = { 0, 0 };
+			vps[0].depths = { 0, 1 };
+			gfx.set_viewports(vps);
+			gfx.set_scissors(sizer_long{ 0, 0, vis.x, vis.y });
+
+			Slots::Utility::CopyTexture copy;
+			copy.GetSrcTex() = src_view.texture2D;
+			gfx.set(copy);
+			gfx.draw(4);
+
+			// 8 px magenta border on the four edges of the visible rect: visible at the
+			// window edges only if the swapchain shows the buffer 1:1 from the top-left.
+			copy.GetSrcTex() = src2_view.texture2D;
+			gfx.set(copy);
+			const int b = 8;
+			const sizer_long edges[4] = {
+				{ 0, 0, vis.x, b }, { 0, vis.y - b, vis.x, vis.y },
+				{ 0, 0, b, vis.y }, { vis.x - b, 0, vis.x, vis.y } };
+			for (const auto& e : edges)
+			{
+				gfx.set_scissors(e);
+				gfx.draw(4);
+			}
+		}
+
+		list->execute_and_wait();
+		swap_chain->present();
+	}
+
 	virtual void render()
 	{
 		PROFILE(L"render");
-		if (swap_chain) swap_chain->resize(new_size);
+		// One snapshot per frame: the swapchain size and the UI layout size must agree.
+		ivec2 frame_size;
+		uint64_t frame_gen;
+		{
+			std::lock_guard<std::mutex> lock(resize_mutex);
+			frame_size = new_size;
+			frame_gen = resize_requested;
+		}
+		using tclk = std::chrono::steady_clock;	// TEMP-DEBUG timers (see resize_debug.temp below)
+		const auto tp0 = tclk::now();
+		auto tp_resize = tp0, tp_async = tp0, tp_ui = tp0, tp_wait = tp0, tp_graph = tp0;
+		auto tp_g_setup = tp0, tp_g_compile = tp0, tp_g_render = tp0;
+		bool g_replayed = false;
+		if (swap_chain) { swap_chain->resize(frame_size); swap_chain->trim_if_idle(); }
+		tp_resize = tclk::now();
 
 		{
 			std::lock_guard<std::mutex> g(m);
@@ -901,7 +1085,7 @@ public:
 ////				HAL::Texture::reload_all();
 //			}
 
-			auto f_gc = thread_pool::get().enqueue([]()
+			auto f_gc = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
 			{
 				PROFILE(L"GarbageCollect");
 				RenderSystem::get().device().get_heap_factory().GarbageCollect();
@@ -910,7 +1094,7 @@ public:
 			Profiler::get().on_frame(frame_counter++);
 			
 
-			GUI::user_interface::size = new_size;
+			GUI::user_interface::size = frame_size;
 			if (fps.tick())
 			{
 				size_t total = 0;
@@ -933,13 +1117,13 @@ public:
 			float frame_dt = (float)main_timer.tick();
 
 			// fire independent work onto thread pool
-			auto f_asset = thread_pool::get().enqueue([]()
+			auto f_asset = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
 			{
 				PROFILE(L"AssetManager");
 				AssetManager::get().tact();
 			});
 
-			auto f_rtx = thread_pool::get().enqueue([]()
+			auto f_rtx = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
 			{
 				PROFILE(L"RTX update");
 				// RTX::get() lazily constructs the singleton, which builds the DXR state object.
@@ -947,7 +1131,7 @@ public:
 					RTX::get().update();
 			});
 
-			auto f_times = thread_pool::get().enqueue([this, frame_dt]()
+			auto f_times = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, frame_dt]()
 			{
 				PROFILE(L"push_times");
 				auto& dev = RenderSystem::get().device();
@@ -962,14 +1146,51 @@ public:
 
 				if (graph_upload)    graph_upload->push((float)dev.get_upload_heap(), frame_dt);
 				if (graph_readback)  graph_readback->push((float)dev.get_readback_heap(), frame_dt);
+
+					// Not get() first: that would build the residency (and its buffers) just for the graphs.
+					if (graph_quanta_loaded && Quanta::Residency::is_good())
+					{
+						static uint64_t previous_loads = 0, previous_evictions = 0;
+						const Quanta::StreamStats s = Quanta::Residency::get().stats();
+						graph_quanta_loaded->push((float)(s.loads - previous_loads), frame_dt);
+						graph_quanta_evicted->push((float)(s.evictions - previous_evictions), frame_dt);
+						graph_quanta_requests->push((float)s.wanted, frame_dt);
+						graph_quanta_in_flight->push((float)s.loading_pages, frame_dt);
+						graph_quanta_pool_used->push((float)(s.pool_pages - s.free_pages), frame_dt);
+
+						previous_loads = s.loads;
+						previous_evictions = s.evictions;
+					}
+
+					if (graph_texture_loaded && TextureStreaming::Manager::is_good())
+					{
+						static uint64_t previous_loads = 0, previous_evictions = 0;
+						const Streaming::Stats s = TextureStreaming::Manager::get().stats();
+
+						graph_texture_loaded->push((float)(s.loads - previous_loads), frame_dt);
+						graph_texture_evicted->push((float)(s.evictions - previous_evictions), frame_dt);
+						graph_texture_requests->push((float)s.wanted, frame_dt);
+						graph_texture_in_flight->push((float)s.loading_pages, frame_dt);
+						graph_texture_pool_used->push((float)(s.pool_pages - s.free_pages), frame_dt);
+
+						previous_loads = s.loads;
+						previous_evictions = s.evictions;
+					}
 			});
 
 			
 			// wait for all three before setup_graph
 			{ PROFILE(L"async_wait"); f_asset.wait(); f_rtx.wait(); f_times.wait();  f_gc.wait(); }
+			tp_async = tclk::now();
 		   	process_ui(frame_dt);
 
+			tp_ui = tclk::now();
 			swap_chain->wait_for_free();
+			tp_wait = tclk::now();
+
+			if constexpr (kBackbufferTest)
+				backbuffer_test();	// TEMP-DEBUG
+			if (!kBackbufferTest) {	// TEMP-DEBUG: closed right before the present below
 
 			{
 				static float display_poll = 0.0f;
@@ -1005,6 +1226,7 @@ public:
 							i < previews.size() ? previews[i] : Passes::Editor::AssetPreview::render_func_type{};
 				}
 
+				graph.get_context<GUI::UIContext>().target_size = swap_chain->get_size();
 				pipeline.add_passes(graph);
 
 			}
@@ -1012,7 +1234,12 @@ public:
 			// Register the swapchain as a passed resource only after all passes
 			// exist: max_passes (used to pre-size per-state append storage) is
 			// captured from passes.size() at resource-creation time.
-			graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, swap_chain->get_current_frame(), swap_chain->get_fence(), ResourceFlags::Required);
+			{
+				auto frame = swap_chain->get_current_frame();
+				auto render_target = frame_target();
+				graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, render_target,
+					render_target == frame ? swap_chain->get_fence() : HAL::FenceWaiter{}, ResourceFlags::Required);
+			}
 
 			// This pipeline's [PreSetup] passes' real side effects (PreScene's
 			// raytrace_scene->new_frame(), NRD_REBLUR_Execute's ensure_pools(),
@@ -1026,7 +1253,7 @@ public:
 			// SetupResult (autogen/context_deps.h). Must run after
 			// run_pre_setups() -- [PreSetup] hooks write context fields -- and
 			// before setup() reads the mask.
-			FrameGraph::update_context_dirty_mask(graph);
+			FrameGraph::update_context_dirty_mask(&graph);
 
 			// Contexts are frozen from here: every setup_func is generated and
 			// only reads Table:: contexts, and run_pre_setups() above was the
@@ -1055,30 +1282,72 @@ public:
 				graph.DumpGraph(graph_key);
 			}
 
+			tp_g_setup = tclk::now();
 			graph.compile(swap_chain->m_frameIndex);
 				  if (!replayed)	   	graph.DumpGraph(graph_key);
+			tp_g_compile = tclk::now();
 			graph.render();
-
+			tp_g_render = tclk::now();
 
 			auto fence = graph.commit_command_lists();
+			copy_ui_target_to_swapchain();
+			tp_graph = tclk::now();
+			g_replayed = replayed;
 
 			{
 				PROFILE(L"reset");
 				graph.reset();
 			}
 
+			} // TEMP-DEBUG: end of `if (!kBackbufferTest)`
+
 			if (frame_counter <= 5)
 				Log::get() << "[Render] calling present frame " << frame_counter << Log::endl;
+			static uint64_t prev_present_gen = 0;
+			swap_chain->present_immediate = true;	// TEMP-DEBUG: no-vsync test (was: frame_gen != prev_present_gen)
+			prev_present_gen = frame_gen;
+			if (!kBackbufferTest)	// TEMP-DEBUG: backbuffer_test() presents itself
 			swap_chain->present();
 			if (frame_counter <= 5)
 				Log::get() << "[Render] present returned frame " << frame_counter << Log::endl;
+
+			{
+				std::lock_guard<std::mutex> lock(resize_mutex);
+				resize_presented = frame_gen;
+			}
+			resize_cv.notify_all();
+
+			{	// TEMP-DEBUG: where a frame made for a new window size spends its time
+				static uint64_t logged_gen = 0;
+				if (frame_gen != logged_gen)
+				{
+					logged_gen = frame_gen;
+					const auto tp_end = tclk::now();
+					auto ms = [](tclk::time_point a, tclk::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+					FILE* f = nullptr;
+					if (fopen_s(&f, "resize_debug.temp", "a") == 0 && f)
+					{
+						fprintf(f, "frame for gen %llu (%dx%d): swapchain_resize %.1f, async_wait %.1f, process_ui %.1f, wait_for_free %.1f, [add_passes+setup %.1f (%s), compile %.1f, render %.1f, commit %.1f], reset+present %.1f, total %.1f ms\n",
+							(unsigned long long)frame_gen, frame_size.x, frame_size.y,
+							ms(tp0, tp_resize), ms(tp_resize, tp_async), ms(tp_async, tp_ui), ms(tp_ui, tp_wait),
+							ms(tp_wait, tp_g_setup), g_replayed ? "cached" : "live", ms(tp_g_setup, tp_g_compile), ms(tp_g_compile, tp_g_render), ms(tp_g_render, tp_graph),
+							ms(tp_graph, tp_end), ms(tp0, tp_end));
+						RECT rc_now = {};
+						GetClientRect(get_hwnd(), &rc_now);
+						const int cw = rc_now.right - rc_now.left, ch = rc_now.bottom - rc_now.top;
+						fprintf(f, "   window client right after present: %dx%d  (frame was %dx%d, %s)\n", cw, ch, frame_size.x, frame_size.y,
+							(cw == frame_size.x && ch == frame_size.y) ? "match" : "STALE: window already bigger/smaller");
+						fclose(f);
+					}
+				}
+			}
 		}
 
 
 		if (alive)
 		{
 
-			task_future = thread_pool::get().enqueue([this]()
+			task_future = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this]()
 				{
 					render();
 				});
@@ -1252,6 +1521,11 @@ public:
 
 	GraphRender()
 	{
+		// The app draws with Quanta and streams its pages; the library defaults stay off so the tests start from the regular
+		// path. Streaming must be set before any mesh is acquired.
+		Quanta::set_streaming(true);
+		Quanta::set_draw_enabled(true);
+
 		// graph is a plain member, already fully constructed (default Graph())
 		// by the time this body runs, so it needs this explicit re-parent
 		// rather than a Scope wrapping its construction. Without it, it lands
@@ -1283,6 +1557,7 @@ public:
 		desc.fullscreen = nullptr;
 		desc.stereo = false;
 		desc.window = this;
+		desc.oversized = true;
 		swap_chain = std::make_shared<HAL::SwapChain>(RenderSystem::get().device(), desc);
 
 		set_capture = [this](bool v)
@@ -1314,7 +1589,8 @@ public:
 			area.reset(new GUI::base());
 			area->docking = GUI::dock::FILL;
 			add_child(area);
-			auto d = std::make_shared<GUI::Elements::dock_base>();
+
+			auto d =std::make_shared<GUI::Elements::dock_base>();
 			docker = d;
 			d->docking = GUI::dock::FILL;
 
@@ -1751,6 +2027,60 @@ public:
 					stats_panel->add_child(graph_readback);
 
 					dock->get_tabs()->add_page("Stats", stats_panel);
+
+					{
+						auto quanta_panel = std::make_shared<GUI::base>();
+						quanta_panel->docking      = GUI::dock::FILL;
+						quanta_panel->width_size   = GUI::size_type::MATCH_PARENT;
+						quanta_panel->height_size  = GUI::size_type::MATCH_PARENT;
+
+						auto add_graph = [&](GUI::Elements::stat_graph::ptr& graph, const char* title, float min_range, float4 color)
+						{
+							graph.reset(new GUI::Elements::stat_graph());
+							graph->title      = title;
+							graph->size       = {0, 70};
+							graph->min_range  = min_range;
+							graph->line_color = color;
+							graph->fill_color = { color.x, color.y, color.z, 0.15f };
+							graph->mode       = GUI::Elements::stat_graph::draw_mode::lines;
+							quanta_panel->add_child(graph);
+						};
+
+						add_graph(graph_quanta_loaded,    "Pages loaded / frame", 8.0f,  {0.35f, 0.80f, 0.45f, 1.00f});
+						add_graph(graph_quanta_requests,  "Requests (wanted pages)", 8.0f, {0.95f, 0.70f, 0.20f, 1.00f});
+						add_graph(graph_quanta_evicted,   "Pages evicted / frame", 8.0f, {0.90f, 0.30f, 0.30f, 1.00f});
+						add_graph(graph_quanta_in_flight, "Pages in flight", 8.0f,       {0.40f, 0.70f, 1.00f, 1.00f});
+						add_graph(graph_quanta_pool_used, "Pool slots used", 16.0f,      {0.70f, 0.50f, 0.95f, 1.00f});
+
+						dock->get_tabs()->add_page("Quanta", quanta_panel);
+					}
+
+					{
+						auto texture_panel = std::make_shared<GUI::base>();
+						texture_panel->docking      = GUI::dock::FILL;
+						texture_panel->width_size   = GUI::size_type::MATCH_PARENT;
+						texture_panel->height_size  = GUI::size_type::MATCH_PARENT;
+
+						auto add_graph = [&](GUI::Elements::stat_graph::ptr& graph, const char* title, float min_range, float4 color)
+						{
+							graph.reset(new GUI::Elements::stat_graph());
+							graph->title      = title;
+							graph->size       = {0, 70};
+							graph->min_range  = min_range;
+							graph->line_color = color;
+							graph->fill_color = { color.x, color.y, color.z, 0.15f };
+							graph->mode       = GUI::Elements::stat_graph::draw_mode::lines;
+							texture_panel->add_child(graph);
+						};
+
+						add_graph(graph_texture_loaded,    "Tiles loaded / frame", 8.0f,  {0.35f, 0.80f, 0.45f, 1.00f});
+						add_graph(graph_texture_requests,  "Requests (wanted tiles)", 8.0f, {0.95f, 0.70f, 0.20f, 1.00f});
+						add_graph(graph_texture_evicted,   "Tiles evicted / frame", 8.0f, {0.90f, 0.30f, 0.30f, 1.00f});
+						add_graph(graph_texture_in_flight, "Tiles in flight", 8.0f,       {0.40f, 0.70f, 1.00f, 1.00f});
+						add_graph(graph_texture_pool_used, "Pool tiles used", 16.0f,      {0.70f, 0.50f, 0.95f, 1.00f});
+
+						dock->get_tabs()->add_page("Textures", texture_panel);
+					}
 					dock->size = {100, 230};
 				}
 			}
@@ -2153,14 +2483,19 @@ public:
 							add_row("Searchable combo", combo);
 
 							auto toasts = std::make_shared<layouts::horizontal>();
-							for (auto [caption, kind] : { std::pair{ "Info", toast_kind::info }, std::pair{ "Success", toast_kind::success },
-							                              std::pair{ "Warning", toast_kind::warning }, std::pair{ "Error", toast_kind::error } })
+							const std::pair<const char*, toast_kind> toast_options[] = {
+								{ "Info", toast_kind::info }, { "Success", toast_kind::success },
+								{ "Warning", toast_kind::warning }, { "Error", toast_kind::error }
+							};
+							for (const auto& option : toast_options)
 							{
+								const std::string caption = option.first;
+								const toast_kind kind = option.second;
 								auto b = std::make_shared<button>();
 								b->get_label()->text = caption;
 								b->size   = { 70, 26 };
 								b->margin = { 0, 0, 6, 0 };
-								b->on_click = [kind, caption = std::string(caption)](button::ptr)
+								b->on_click = [kind, caption](button::ptr)
 									{
 										toast_manager::show(caption + ": something happened at " + std::format("{:%T}", std::chrono::system_clock::now()), kind);
 									};
@@ -2689,7 +3024,24 @@ public:
 	{
 		Log::get() << "[Resize] window resize requested " << size.x << "x" << size.y
 			<< " (clamped from previous new_size " << new_size.x << "x" << new_size.y << ")" << Log::endl;
+		std::unique_lock<std::mutex> lock(resize_mutex);
 		new_size = vec2::max(size, vec2{ 64, 64 });
+		const uint64_t target = ++resize_requested;
+
+		// Wait for a frame made at this size (not before the render loop runs; the timeout keeps a
+		// stalled renderer from freezing the window).
+		if (alive)
+		{
+			const auto w0 = std::chrono::steady_clock::now();
+			const bool ok = resize_cv.wait_for(lock, std::chrono::milliseconds(100), [&] { return resize_presented >= target; });
+			FILE* f = nullptr;	// TEMP-DEBUG
+			if (fopen_s(&f, "resize_debug.temp", "a") == 0 && f)
+			{
+				fprintf(f, "on_resize gen %llu (%.0fx%.0f): waited %.1f ms%s\n", (unsigned long long)target, size.x, size.y,
+					std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - w0).count(), ok ? "" : " (TIMEOUT)");
+				fclose(f);
+			}
+		}
 
 		/*bool was_alive = alive;
 	if (was_alive) stop();
@@ -2817,6 +3169,14 @@ int APIENTRY WinMain(_In_ HINSTANCE hinst,
 	CoInitialize(NULL);
 	SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE);
 
+	// Scratch output from debugging sessions (*.temp, gitignored) is per-run: clear the working directory's leftovers.
+	{
+		std::error_code ec;
+		for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path(ec), ec))
+			if (entry.is_regular_file(ec) && entry.path().extension() == ".temp")
+				std::filesystem::remove(entry.path(), ec);
+	}
+
 	FlowGraph::FlowSystem::get().register_node("file", []()-> FlowGraph::graph::ptr
 		{
 			auto f = FileSystem::get().get_file(to_path("graph.flg"));
@@ -2833,6 +3193,7 @@ int APIENTRY WinMain(_In_ HINSTANCE hinst,
 	SetupDebug();
 
 	EVENT("start");
+	Log::get() << thread_pool::get().describe() << Log::endl;
 	Application::create<RenderApplication>();
 	EVENT("create");
 

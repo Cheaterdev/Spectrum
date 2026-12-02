@@ -4,6 +4,8 @@ import RenderSystem;
 
 
 import :EngineAssets;
+import :QuantaSplat;
+import :TextureStreaming;
 import :RTX;
 
 
@@ -63,7 +65,18 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 		voxel_macros = with_draw_id(voxel_macros);
 	}
 
-	depth_draw = std::make_shared<PSOS::Meshes::DepthDraw>(RenderSystem::get().device(),[&](SimpleGraphicsPSO& target, PSOS::Meshes::DepthDraw::Keys& )
+	// Only the main view's draws bind the texture feedback (QuantaFeedback::textures); the depth, voxel and shadow draws
+	// run the same pixel shaders without it.
+	auto gbuffer_macros = pixel_macros;
+	if (TextureStreaming::Manager::supported())
+		gbuffer_macros.emplace_back("STREAM_FEEDBACK", "1");
+
+	// Lazy sets resolve every variant's description (and so load or compile its shaders) here, while the
+	// lambdas' by-reference captures are alive; only the pipeline objects wait for a draw.
+	eager = eager_variants();
+	const auto creation = eager ? PSOCreation::Eager : PSOCreation::Lazy;
+
+	depth_draw = std::make_shared<PSOS::Meshes::DepthDraw>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::DepthDraw::Keys& )
 	{
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, pixel_macros, true };
@@ -79,10 +92,10 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 		}
 	});
 
-	gbuffer = std::make_shared<PSOS::Meshes::GBufferDraw>(RenderSystem::get().device(),[&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDraw::Keys& )
+	gbuffer = std::make_shared<PSOS::Meshes::GBufferDraw>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDraw::Keys& )
 	{
 		target.name += std::to_string(id);
-		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, pixel_macros, true };
+		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, gbuffer_macros, true };
 
 		if (!tess.empty()) {
 			target.hull = { tess, "HS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
@@ -95,7 +108,7 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 		}
 	});
 
-	voxelization = std::make_shared<PSOS::GI::Voxel::Voxelization>(RenderSystem::get().device(),[&](SimpleGraphicsPSO& target, PSOS::GI::Voxel::Voxelization::Keys& )
+	voxelization = std::make_shared<PSOS::GI::Voxel::Voxelization>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::GI::Voxel::Voxelization::Keys& )
 	{
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS_VOXEL", HAL::ShaderOptions::None, voxel_macros, true };
@@ -120,7 +133,7 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 	// plain VSMDepthDraw PSO.
 	if (mode == Meshes::TransparencyMode::Masked)
 	{
-		vsm_depth_draw = std::make_shared<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(RenderSystem::get().device(), [&](SimpleGraphicsPSO& target, PSOS::Shadows::VSM::VSMDepthDrawMaterial::Keys&)
+		vsm_depth_draw = std::make_shared<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Shadows::VSM::VSMDepthDrawMaterial::Keys&)
 		{
 			target.name += std::to_string(id);
 			// PS_VSM_DEPTH, not PS -- mesh_shader_vsm.hlsl's vertex output is
@@ -136,10 +149,10 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 	// Not with tessellation: its front end is hull/domain shaders, and a vertex stage is no replacement.
 	if (tess.empty() && (!RenderSystem::get().device().is_mesh_shader_supported() || PipelineOptions::vertex_front_end()))
 	{
-		auto vertex_macros = pixel_macros;
+		auto vertex_macros = gbuffer_macros;
 		vertex_macros.emplace_back("VERTEX_FRONT_END", "1");   // draw id as a flat input (draw_data.hlsl)
 
-		gbuffer_vs = std::make_shared<PSOS::Meshes::GBufferDrawVS>(RenderSystem::get().device(), [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDrawVS::Keys&)
+		gbuffer_vs = std::make_shared<PSOS::Meshes::GBufferDrawVS>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDrawVS::Keys&)
 		{
 			target.name += std::to_string(id);
 			target.pixel = { pixel, "PS", HAL::ShaderOptions::None, vertex_macros, true };
@@ -151,42 +164,114 @@ materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::strin
 		raytrace_lib = HAL::library_shader::get_resource({ raytracing, "" , HAL::ShaderOptions::None, context->hit_shader.macros, true });
 }
 
-bool materials::PipelinePasses::is_built() const
+namespace
 {
-	if (RenderSystem::get().device().is_mesh_shader_supported())
+	VariableContext& pso_variant_context()
 	{
-		for (auto& [key, pso] : gbuffer->psos)
-			if (!pso || !pso->is_built()) return false;
-		for (auto& [key, pso] : depth_draw->psos)
-			if (!pso || !pso->is_built()) return false;
+		static auto ctx = VariableContext::create(L"PSO variants");
+		return *ctx;
 	}
 
-	if (gbuffer_vs)
-		for (auto& [key, pso] : gbuffer_vs->psos)
-			if (!pso || !pso->is_built()) return false;
+	Variable<bool> g_eager_pso_variants = { false, "Eager PSO variants", &pso_variant_context() };
+}
 
-	return true;
+bool materials::PipelinePasses::eager_variants()
+{
+	// Tools save every variant's shaders after waiting for is_built(), and tests compare frames that assume every
+	// variant exists: both keep the old behaviour.
+	return g_eager_pso_variants || Application::test_mode;
+}
+
+void materials::PipelinePasses::warm_variants() const
+{
+	PROFILE(L"pso_variant_warm");
+	gbuffer->psos.warm(true);
+	depth_draw->psos.warm(true);
+	// All of them (two and one): their passes cache what they draw (static voxels, shadow pages), so a first
+	// draw that finds them missing is costly to make up.
+	voxelization->psos.all_settled();
+	if (vsm_depth_draw)
+		vsm_depth_draw->psos.all_settled();
+	if (gbuffer_vs)
+		gbuffer_vs->psos.warm(true);
+}
+
+bool materials::PipelinePasses::is_built() const
+{
+	auto ready = [this](const auto& set) {
+		if (!set)
+			return true;
+		return eager ? set->psos.all_settled() : set->psos.warm(true);
+	};
+
+	// Not short-circuited: each call also starts what its set is missing.
+	const bool g = ready(gbuffer);
+	const bool d = ready(depth_draw);
+	const bool v = ready(gbuffer_vs);
+	return g && d && v;
 }
 
 void materials::PipelinePasses::set_vertex_front_end(HAL::GraphicsContext& graphics)
 {
-	graphics.set_pipeline(gbuffer_vs->GetPSO());
+	bind_vertex_front_end(graphics);
+}
+
+bool materials::PipelinePasses::bind_vertex_front_end(HAL::GraphicsContext& graphics)
+{
+	auto pso = gbuffer_vs ? gbuffer_vs->GetPSO() : nullptr;
+	if (!pso || !pso->is_built())
+		return false;
+	graphics.set_pipeline(pso);
+	return true;
 }
 
 void materials::PipelinePasses::set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
 {
+	bind(render_type, type, graphics, hiz_occlusion, capture_meshlets, cluster_lod);
+}
+
+PSOSkipRecord& materials::PipelinePasses::skip_record(RENDER_TYPE render_type, MESH_TYPE type)
+{
+	static PSOSkipRecord records[3][8];
+	return records[(int)render_type][(int)type & 7];
+}
+
+bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
+{
+	const auto seen = PSOSkipRecord::now();
+	HAL::PipelineState::ptr pso;
 	if (render_type == RENDER_TYPE::DEPTH)
-		graphics.set_pipeline(depth_draw->GetPSO(PSOS::Meshes::DepthDraw::HiZOcclusion.Use(hiz_occlusion)));
+	{
+		// Must agree with mesh_renderer::render_meshes (only a context with a LOD threshold walks the clusters).
+		const bool quanta = cluster_lod && Quanta::draw_enabled();
+		pso = depth_draw->GetPSO(
+			PSOS::Meshes::DepthDraw::HiZOcclusion.Use(hiz_occlusion) |
+			PSOS::Meshes::DepthDraw::ClusterLod.Use(cluster_lod) |
+			PSOS::Meshes::DepthDraw::Quanta.Use(quanta));
+	}
 	else
 		if (render_type == RENDER_TYPE::PIXEL)
-			graphics.set_pipeline(gbuffer->GetPSO(
+		{
+			// Must agree with mesh_renderer::render_meshes, whose gather hands out the matching arguments.
+			const bool quanta = cluster_lod && Quanta::draw_enabled();
+			pso = gbuffer->GetPSO(
 				PSOS::Meshes::GBufferDraw::HiZOcclusion.Use(hiz_occlusion) |
 				PSOS::Meshes::GBufferDraw::CaptureMeshlets.Use(capture_meshlets) |
-				PSOS::Meshes::GBufferDraw::ClusterLod.Use(cluster_lod)));
+				PSOS::Meshes::GBufferDraw::ClusterLod.Use(cluster_lod) |
+				PSOS::Meshes::GBufferDraw::Quanta.Use(quanta));
+		}
 		else
 		{
-			graphics.set_pipeline(voxelization->GetPSO(PSOS::GI::Voxel::Voxelization::Dynamic.Use(type == MESH_TYPE::DYNAMIC)));
+			pso = voxelization->GetPSO(PSOS::GI::Voxel::Voxelization::Dynamic.Use(type == MESH_TYPE::DYNAMIC));
 		}
+
+	if (!pso || !pso->is_built())
+	{
+		skip_record(render_type, type).skipped(seen);
+		return false;
+	}
+	graphics.set_pipeline(pso);
+	return true;
 }
 
 
@@ -196,32 +281,53 @@ void materials::PipelinePasses::set(RENDER_TYPE render_type, MESH_TYPE type, HAL
 
 materials::Pipeline::ptr materials::PipelineManager::get_pipeline(Pipeline::ptr orig)
 {
-	std::lock_guard<std::mutex> g(m);
+	Pipeline::ptr result;
+	{
+		std::lock_guard<std::mutex> g(m);
 
-	auto& pip = pipelines[orig->hash];
-	if (!pip)
-		pip = orig;
+		auto& pip = pipelines[orig->hash];
+		if (!pip)
+		{
+			// Same numbering as the pipelines made in this run, below.
+			orig->set_id((UINT)pipelines.size());
+			pip = orig;
+		}
 
-	return pip;
+		result = pip;
+	}
+
+	// Not warmed here: this is a pipeline as saved, and its shader text may have been generated from headers that
+	// changed since. universal_material::load_partitions() warms it once it knows the material is current; a stale
+	// one is replaced by the first update() and must not be compiled against today's includes.
+	return result;
 }
 
 materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode)
 {
-	std::lock_guard<std::mutex> g(m);
-	// The mode is part of the key: the GPU gather routes draws per pipeline,
-	// so two materials with identical shader text but different modes must
-	// not share one.
-	auto hash = crc32(pixel + tess + std::to_string((uint)mode));
-	auto&& pip = pipelines[hash];
-
-	if (!pip)
+	std::shared_ptr<PipelinePasses> created;
+	Pipeline::ptr result;
 	{
-		auto pipeline = std::make_shared<PipelinePasses>((UINT)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
-		pipeline->hash = hash;
-		pip = pipeline;
+		std::lock_guard<std::mutex> g(m);
+		// The mode is part of the key: the GPU gather routes draws per pipeline,
+		// so two materials with identical shader text but different modes must
+		// not share one.
+		auto hash = crc32(pixel + tess + std::to_string((uint)mode));
+		auto&& pip = pipelines[hash];
+
+		if (!pip)
+		{
+			created = std::make_shared<PipelinePasses>((UINT)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
+			created->hash = hash;
+			pip = created;
+		}
+
+		result = pip;
 	}
 
-	return pip;
+	if (created)
+		created->warm_variants();
+
+	return result;
 }
 
 
@@ -293,6 +399,76 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 // universal_material — heavy rendering logic
 // ---------------------------------------------------------------------------
 
+namespace
+{
+	// FNV-1a 64: saved in files, so it must give the same value in every run and build (std::hash does not promise that).
+	uint64_t header_content_hash(const std::string& text)
+	{
+		uint64_t hash = 14695981039346656037ull;
+		for (unsigned char c : text)
+		{
+			hash ^= c;
+			hash *= 1099511628211ull;
+		}
+		return hash;
+	}
+}
+
+void materials::universal_material::save_partitions(FileDataStorage& storage)
+{
+	if (!ps_header_hash && !rt_header_hash)
+		return;
+
+	BuildInfo info;
+	info.ps_header_hash = ps_header_hash;
+	info.rt_header_hash = rt_header_hash;
+	storage.put("material_build", info);
+}
+
+void materials::universal_material::load_partitions(FileDataStorage& storage, UniversalContext* context)
+{
+	// A device file has no graph or headers to regenerate from: its pipeline stands as saved.
+	const bool can_regenerate = graph.get() && include_file && include_file_raytacing;
+
+	BuildInfo info;
+	bool has_info = storage.has("material_build");
+	if (has_info)
+	{
+		try
+		{
+			storage.get("material_build", info, context);
+		}
+		catch (const std::exception& e)
+		{
+			Log::get() << "material build info not loaded: " << e.what() << Log::endl;
+			has_info = false;
+		}
+	}
+
+	if (has_info)
+	{
+		ps_header_hash = info.ps_header_hash;
+		rt_header_hash = info.rt_header_hash;
+	}
+
+	// The pipeline in the file was generated from the header texts these hashes are of. Only where both headers are
+	// still those is the material current. Asked for explicitly: the header versions cannot tell, a freshly loaded
+	// header is at version 0 like a material that was never generated against it.
+	const bool current = has_info
+		&& info.ps_header_hash == header_content_hash(include_file ? include_file->get_data() : std::string())
+		&& info.rt_header_hash == header_content_hash(include_file_raytacing ? include_file_raytacing->get_data() : std::string());
+
+	if (include_file)
+		ps_header_version = include_file->get_version();
+	if (include_file_raytacing)
+		rt_header_version = include_file_raytacing->get_version();
+
+	if (can_regenerate && !current)
+		need_regenerate_material = true;
+	else if (auto passes = std::dynamic_pointer_cast<PipelinePasses>(pipeline))
+		passes->warm_variants();
+}
+
 void materials::universal_material::update()
 {
 	//std::lock_guard<std::mutex> g(m);
@@ -307,12 +483,18 @@ void materials::universal_material::update()
 
 	if (need_regenerate_material)
 	{
+		PROFILE(L"material_generate");
 		generate_material();
 		need_regenerate_material = false;
+
+		// A regenerated pipeline and its header hashes are not what is on disk: flagged, so the Asset Explorer's SAVE
+		// writes them (a file saved before the hashes existed regenerates on every load until it is saved again).
+		mark_changed();
 	}
 
 	if (need_update_uniforms)
 	{
+		PROFILE(L"material_update_uniforms");
 		auto generate = [this](std::vector<Uniform::ptr>& un)
 		{
 			pixel_data = generate_data(un);
@@ -327,6 +509,8 @@ void materials::universal_material::update()
 
 	if (need_update_compiled)
 	{
+		PROFILE(L"material_update_compiled");
+		material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
 		material_info.GetTextures() = texture_srvs;// textures_handle ? (UINT)textures_handle.get_offset() : 0;
 		material_info.GetData() = pixel_data;
 		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
@@ -343,7 +527,10 @@ void materials::universal_material::update()
 
 		}
 
-		update_rtx();
+		{
+			PROFILE(L"material_update_rtx");
+			update_rtx();
+		}
 
 		// pixel_data just changed (e.g. a slider drag) -- let any attached
 		// MaterialPreviewSession know its cached preview PSO/dispatch is stale.
@@ -351,7 +538,10 @@ void materials::universal_material::update()
 	}
 
 	if (need_update_uniforms || need_update_compiled)
+	{
+		PROFILE(L"material_mark_contents_changed");
 		mark_contents_changed();
+	}
 
 	need_update_uniforms = false;
 	need_update_compiled = false;
@@ -398,31 +588,44 @@ static TextureSRVParams::ptr find_opacity_texture(MaterialGraph* graph)
 
 void materials::universal_material::compile()
 {
+	PROFILE(L"material_compile");
 	start_changing_contents();
 
 	// Also the load path: generate_material() doesn't run for a deserialized material.
-	resolve_transparency_mode();
+	{
+		PROFILE(L"material_compile_resolve_transparency");
+		resolve_transparency_mode();
+	}
 
 	handlers.clear();
 
 	texture_srvs.resize(textures.size());
-	texture_feedbacks.resize(textures.size());
 
-	for (int i = 0; i < textures.size(); i++)
 	{
-			TextureAsset::ptr tex = *textures[i];
-		if (tex && tex->get_texture()->texture_2d())
+		PROFILE(L"material_compile_textures");
+		for (int i = 0; i < textures.size(); i++)
 		{
-			// texture_to_linear may be shorter than textures for a material
-			// serialized before this field existed -- default to false (the
-			// plain linear view) rather than indexing out of bounds.
-			bool to_linear = i < (int)texture_to_linear.size() && texture_to_linear[i];
-			texture_srvs[i] = to_linear ? tex->get_texture()->texture_2d_srgb().texture2D : tex->get_texture()->texture_2d().texture2D;
-		texture_feedbacks[i] = tex->get_texture()->texture_2d().feedback;
-		}
+			TextureAsset::ptr tex = *textures[i];
+			bool has_texture;
+			{
+				PROFILE(L"material_compile_get_texture");
+				has_texture = tex && tex->has_texture_2d();
+			}
+			if (has_texture)
+			{
+				PROFILE(L"material_compile_render_texture");
+				auto render_texture = tex->get_render_texture();
+				// texture_to_linear may be shorter than textures for a material
+				// serialized before this field existed -- default to false (the
+				// plain linear view) rather than indexing out of bounds.
+				bool to_linear = i < (int)texture_to_linear.size() && texture_to_linear[i];
+				texture_srvs[i] = to_linear ? render_texture->texture_2d_srgb().texture2D : render_texture->texture_2d().texture2D;
+				TextureStreaming::Manager::get().bind_view(render_texture->resource.get(), texture_srvs[i].get_offset());
+			}
 
-		else
-			texture_srvs[i] = EngineAssets::missing_texture.get_asset()->get_texture()->texture_2d().texture2D;
+			else
+				texture_srvs[i] = EngineAssets::missing_texture.get_asset()->get_texture()->texture_2d().texture2D;
+		}
 	}
 
 
@@ -442,9 +645,13 @@ void materials::universal_material::compile()
 
 
 	generate(ps_uniforms);
+	material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
 	material_info.GetTextures() = texture_srvs;// textures_handle ? (UINT)textures_handle.get_offset() : 0;
 	material_info.GetData() = pixel_data;
-	compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
+	{
+		PROFILE(L"material_compile_info");
+		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
+	}
 
 	local_addr = compiled_material_info.compiled().get_offset();
 	//local_addr_ids = to_native(compiled_material_info.offsets_cb);
@@ -494,8 +701,13 @@ void materials::universal_material::compile()
 	need_update_uniforms = false;
 
 	if (RenderSystem::get().device().is_rtx_supported())
+	{
+		PROFILE(L"material_compile_rtx_init");
 		RTX::get().rtx.init_material(this);
-	end_changing_contents();
+	}
+	// Quiet: compile() also runs when a material is deserialized, and a load is not a change. An edit goes through
+	// generate_material(), which announces it once after this returns.
+	end_changing_contents(false);
 }
 
 void materials::universal_material::generate_texture_handles()
@@ -587,8 +799,16 @@ void materials::universal_material::generate_material()
 	ps_uniforms = context->uniforms_ps;
 
 	// Remember which header revisions this generation baked in.
-	if (include_file)           ps_header_version = include_file->get_version();
-	if (include_file_raytacing) rt_header_version = include_file_raytacing->get_version();
+	if (include_file)
+	{
+		ps_header_version = include_file->get_version();
+		ps_header_hash = header_content_hash(include_file->get_data());
+	}
+	if (include_file_raytacing)
+	{
+		rt_header_version = include_file_raytacing->get_version();
+		rt_header_hash = header_content_hash(include_file_raytacing->get_data());
+	}
 
 
 	//	tess_uniforms = context->uniforms_tess;
@@ -635,6 +855,13 @@ materials::universal_material::universal_material(MaterialGraph::ptr graph) : in
 	need_regenerate_material = true;
 	need_update_uniforms = true;
 	generate_material();
+}
+
+materials::universal_material::~universal_material()
+{
+	// At shutdown RTX can be gone already, and with it every pointer RTXPSO held to this material.
+	if (RTX::is_good())
+		RTX::get().rtx.remove_material(this);
 }
 
 void materials::universal_material::update_rtx()

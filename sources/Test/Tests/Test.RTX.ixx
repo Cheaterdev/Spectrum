@@ -210,6 +210,9 @@ export namespace Test
 
 	TEST(Core.RTX, MaterialTester)
 	{
+		// The first render after start-up sees assets still loading, so which image it gives depends on what ran
+		// before in the process; the second one is stable.
+		render_material_tester(false);
 		auto color_output = render_material_tester(false);
 		ASSERT_TRUE(color_output != nullptr);
 		// A handful of pixels shift with texture re-bakes (texture-cache rebuild
@@ -221,6 +224,7 @@ export namespace Test
 	// Same image, launched the way DDGIProbeTrace launches.
 	TEST(Core.RTX, MaterialTester_IndirectDispatch)
 	{
+		render_material_tester(true);   // warm-up, see MaterialTester
 		auto color_output = render_material_tester(true);
 		ASSERT_TRUE(color_output != nullptr);
 		ASSERT_TEXTURE_EX(color_output.get(), "rtx_material_tester",

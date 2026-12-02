@@ -5,6 +5,7 @@ import :EngineAssets;
 import :BRDF;
 
 import :Materials.UniversalMaterial;
+import :QuantaSplat;
 import GUI;
 
 using namespace GUI;
@@ -322,9 +323,13 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 	if (!item)
 		return false;
 
-	EVENT("start");
-	auto asset = item->asset->get_asset();
-	EVENT("end");
+	// The frames after it too: the ray tracing state object takes the new materials in on the next RTX update.
+	PROFILE_CAPTURE("drop asset", 120);
+	Asset::ptr asset;
+	{
+		PROFILE(L"drop_load_asset");
+		asset = item->asset->get_asset();
+	}
 	if (!asset) return false;
 
 	if (asset->get_type() == Asset_Type::MESH)
@@ -335,9 +340,18 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 
 
 		user_ui->message_box("static?", "static?", [this, mesh](bool v) {
-			auto instance = mesh->create_instance();
+			// 60 frames on: what the add queues for the render thread (scene caches, VSM, GI, uploads) lands in the capture.
+			PROFILE_CAPTURE("add mesh instance", 60);
+			std::shared_ptr<MeshAssetInstance> instance;
+			{
+				PROFILE(L"add_create_instance");
+				instance = mesh->create_instance();
+			}
 			instance->type = v ? MESH_TYPE::STATIC : MESH_TYPE::DYNAMIC;
-			scene->add_child(instance);
+			{
+				PROFILE(L"add_scene_add_child");
+				scene->add_child(instance);
+			}
 			});
 
 
@@ -417,6 +431,13 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 	clickable = true;
 
 	cam.set_projection_params(0, 0.01f, 0, 0.01f, 0.1f, 1000);
+
+	geometry_indicator = std::make_shared<label>();
+	geometry_indicator->docking = GUI::dock::BOTTOM;
+	geometry_indicator->clickable = false;
+	geometry_indicator->magnet_text = FW1_RIGHT | FW1_BOTTOM | FW1_NOWORDWRAP;
+	geometry_indicator->margin = { 0, 0, 8, 6 };
+	GUI::base::add_child(geometry_indicator);
 
 	axis = EngineAssets::axis.get_asset()->create_instance();
 
@@ -761,6 +782,30 @@ void stencil_renderer::update_frame(FrameGraph::Graph& graph)
 {
 	process_tasks();
 	debug_scene->update_transforms();
+
+	{
+		std::string text;
+		if (!selected.empty() && selected.front().first)
+		{
+			auto& instance = *selected.front().first;
+			const size_t part = static_cast<size_t>(selected.front().second);
+			if (part < instance.rendering.size())
+			{
+				const bool has_quanta = instance.rendering[part].quanta_dispatch_mesh_arguments.ThreadGroupCountX > 0;
+				if (!has_quanta)
+					text = "Regular mesh (meshlets, no Quanta data)";
+				else if (Quanta::draw_enabled())
+					text = "Quanta mesh";
+				else
+					text = "Quanta data present, Quanta draw is off: drawn as regular meshlets";
+			}
+		}
+		if (text != geometry_indicator_text)
+		{
+			geometry_indicator_text = text;
+			geometry_indicator->text = text;
+		}
+	}
 
 	// Size the rotation rings from the arrows' actual (post-import-scale) bounds,
 	// once they are available. The arrows are drawn through the mesh node transform,

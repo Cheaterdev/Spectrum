@@ -6,6 +6,8 @@ import :MeshAsset;
 import :MeshRenderer;   // exec_draw_mesh_indirect
 import :EngineAssets;
 import :BRDF;
+import :QuantaSplat;
+import :QuantaResidency;
 
 using namespace HAL;
 using namespace FrameGraph;
@@ -37,7 +39,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 	texture.linear_source = true;
 
 	auto& device = RenderSystem::get().device();
-	for (int i = 0; i < bucket_count; i++)
+	for (int i = 0; i < bucket_count * 2; i++)
 	{
 		commands[i] = std::make_shared<virtual_gpu_buffer<DrawMeshCommand>>(device, max_debug_meshes, counterType::HELP_BUFFER,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
@@ -76,11 +78,12 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 
 			{
 				Slots::Dev::DebugViewGather gather;
-				for (int i = 0; i < bucket_count; i++)
+				for (int i = 0; i < bucket_count * 2; i++)
 					gather.GetCommands()[i] = commands[i]->buffer;
 				gather.GetStamps()        = capture->stamps->buffer;
 				gather.GetCapture_frame() = frame_capture;
 				gather.GetSource()        = frame_source;
+					gather.GetQuanta()        = Quanta::draw_enabled();
 				compute.set(gather);
 			}
 			compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
@@ -145,6 +148,8 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 			}
 			uint meshlet_filter = frame_source == Dev::DebugViewSource::Rendered ? 1
 				: frame_source == Dev::DebugViewSource::Culled ? 2 : 0;
+			auto draw_buckets = [&](int first_command)
+			{
 			for (int i = 0; i < bucket_count; i++)
 			{
 				Slots::Dev::DebugViewDraw draw;
@@ -156,8 +161,25 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 				draw.GetCapture_frame()      = frame_capture;
 				draw.GetMeshlet_filter()     = meshlet_filter;
 				draw.GetColor_mode()         = color_mode;
+					draw.GetLegacy_fallback() = first_command == 0 && Quanta::draw_enabled();
 				graphics.set(draw);
-				exec_draw_mesh_indirect(graphics, commands[i]->buffer, mesh_count);
+				exec_draw_mesh_indirect(graphics, commands[first_command + i]->buffer, mesh_count);
+			}
+			};
+			draw_buckets(0);
+
+			if (Quanta::draw_enabled())
+			{
+				PROFILE(L"debug_view_quanta_meshes");
+				graphics.set_pipeline<PSOS::Dev::DebugViewQuantaMesh>();
+				bind_targets();
+				graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
+				// The shader's cut functions take the feedback buffer but never write it here.
+				Slots::Meshes::QuantaShadowFeedback feedback;
+				feedback.GetPages() = Quanta::Residency::get().feedback();
+				feedback.GetEpoch() = Quanta::Residency::get().epoch();
+				graphics.set(feedback);
+				draw_buckets(bucket_count);
 			}
 		}
 
@@ -217,6 +239,8 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 
 	if (on_screen && draw_main_frustum)
 		submit_main_camera();
+	if (on_screen && draw_bvh)
+		submit_bvh();
 	if (on_screen && draw_grid)
 		DebugDraw::get().grid(vec3(0, 0, 0), 10.0f, 20, float4(0.4f, 0.45f, 0.5f, 0.5f));
 
@@ -247,6 +271,16 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 	{
 		place_behind_main_camera();
 		cam_placed = true;
+	}
+
+	if (sync_camera && main_cam)
+	{
+		const vec3 eye = main_cam->camera_cb.current.position.xyz;
+		cam.position = eye;
+		cam.look_at(eye + main_cam->camera_cb.current.direction.xyz);
+		// look_at only sets the angles; update() reads `target`, which frame_move
+		// derives from them. Without this the synced view trails the main camera by a frame.
+		cam.frame_move(0.0f);
 	}
 
 	cam.set_projection_params(Math::pi / 4, float(size.x) / float(size.y), 0.1f, 5000.0f);
@@ -291,6 +325,67 @@ void debug_view::submit_main_camera()
 	float4 color = { 1.0f, 0.8f, 0.2f, 1.0f };
 	dd.frustum(c, color, 2.0f);
 	dd.sphere(eye, 0.25f, color, 2.0f, 16);
+}
+
+void debug_view::submit_bvh()
+{
+	if (!scene || !has_captured_camera)
+		return;
+
+	scene->update_bvh();
+	const auto& bvh = scene->bvh;
+
+	// The test the GPU walk makes (scene_bvh_cull.hlsl): outside when the box's far corner along some plane is behind it.
+	auto outside = [&](vec3 lo, vec3 hi)
+	{
+		for (int i = 0; i < 6; i++)
+		{
+			const float4& p = captured_frustum.planes[i];
+			vec3 corner = { p.x >= 0 ? hi.x : lo.x, p.y >= 0 ? hi.y : lo.y, p.z >= 0 ? hi.z : lo.z };
+			if (corner.x * p.x + corner.y * p.y + corner.z * p.z + p.w < 0)
+				return true;
+		}
+		return false;
+	};
+
+	// A scene with more boxes than the line buffer holds would drop the rest anyway.
+	constexpr int max_boxes = 40000;
+	int boxes = 0;
+	const float4 inside_color = { 0.2f, 0.9f, 0.3f, 1.0f };
+	const float4 outside_color = { 0.9f, 0.2f, 0.2f, 0.6f };
+	auto& dd = DebugDraw::get();
+
+	// A treelet's nodes are all rejected with its root, which is where the GPU stops.
+	std::vector<std::pair<uint32_t, bool>> stack;
+	for (uint32_t root : bvh.treelets)
+	{
+		stack.clear();
+		stack.push_back({ root, true });
+		while (!stack.empty() && boxes < max_boxes)
+		{
+			auto [node, parent_inside] = stack.back();
+			stack.pop_back();
+
+			const uint32_t* n = &bvh.nodes[node * 8ull];
+			vec3 lo = { std::bit_cast<float>(n[0]), std::bit_cast<float>(n[1]), std::bit_cast<float>(n[2]) };
+			vec3 hi = { std::bit_cast<float>(n[4]), std::bit_cast<float>(n[5]), std::bit_cast<float>(n[6]) };
+			const bool inside = parent_inside && !outside(lo, hi);
+			const bool is_root = node == root;
+
+			if (is_root || bvh_all_nodes)
+			{
+				dd.box(lo, hi, inside ? inside_color : outside_color, is_root ? 2.0f : 1.0f);
+				boxes++;
+			}
+
+			// Below the root only the nodes the GPU reaches are of interest in the all-nodes view.
+			if (n[7] != 0 && bvh_all_nodes)
+			{
+				stack.push_back({ n[3], inside });
+				stack.push_back({ n[7], inside });
+			}
+		}
+	}
 }
 
 void debug_view::place_behind_main_camera()

@@ -5,6 +5,8 @@ import :Scene;
 import :AssetRenderer;
 import :Materials.UniversalMaterial;
 import :RTX;
+import :TextureStreaming;
+import :QuantaSplat;
 
 import HAL;
 using namespace HAL;
@@ -81,13 +83,35 @@ Asset_Type MeshAsset::get_type()
 
 void MeshAsset::init_gpu()
 {
+	PROFILE(L"mesh_init_gpu");
 	FenceWaiter last;
-	int i = 0;
 	if (RenderSystem::get().device().is_ray_query_supported())
+	{
+		// Tuning value: structures recorded into one command list before it is executed.
+		constexpr size_t BlasPerList = 64;
+
+		CommandList::ptr list;
+		size_t in_list = 0;
+		RaytracingAccelerationStructure::BlasStorage storage(RenderSystem::get().device());
+
+		auto flush = [&]()
+		{
+			if (!list)
+				return;
+			PROFILE(L"mesh_init_gpu_blas_execute");
+			last = list->execute();
+			list = nullptr;
+			in_list = 0;
+		};
+
 		for (auto& mesh : meshes)
 		{
-			auto list = (RenderSystem::get().device().get_queue(CommandListType::DIRECT)->get_free_list());
-			list->begin(L"RTX");
+			PROFILE(L"mesh_init_gpu_blas_part");
+			if (!list)
+			{
+				list = (RenderSystem::get().device().get_queue(CommandListType::DIRECT)->get_free_list());
+				list->begin(L"RTX");
+			}
 			auto mat = list->place_raw(to_transform3x4(nodes[mesh.node_index]->mesh_matrix));
 			GeometryDesc geometryDesc = {};
 			geometryDesc.Type = HAL::GeometryType::TRIANGLES;
@@ -102,12 +126,114 @@ void MeshAsset::init_gpu()
 			geometryDesc.Flags = HAL::GeometryFlags::OPAQUE;
 			std::vector<GeometryDesc > descs;
 			descs.push_back(geometryDesc);
-			mesh.ras = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().device(), descs, list);
-			last=list->execute();
-			i++;
+			mesh.ras = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().device(), descs, list, &storage);
+
+			if (++in_list >= BlasPerList)
+				flush();
 		}
-	last.wait();
+		flush();
+	}
+	blas_ready = last;
+	blas_pending = !!last;
 }
+
+void MeshAsset::wait_for_blas()
+{
+	if (!blas_pending)
+		return;
+
+	PROFILE(L"mesh_wait_blas");
+	blas_ready.wait();
+	retired_ras.clear();
+	blas_pending = false;
+}
+
+void MeshAsset::build_rt_proxies()
+{
+	auto& device = RenderSystem::get().device();
+	if (!device.is_ray_query_supported() || !Quanta::rt_proxy_enabled())
+		return;
+
+	PROFILE(L"mesh_build_rt_proxies");
+	const uint32_t budget = Quanta::rt_triangle_budget();
+
+	FenceWaiter last;
+	for (size_t i = 0; i < meshes.size() && i < quanta.size(); i++)
+	{
+		auto& mesh = meshes[i];
+		if (!quanta[i] || quanta[i]->original_triangle_count <= budget)
+			continue;
+
+		Quanta::CutGeometry cut;
+		bool has_cut;
+		{
+			PROFILE(L"mesh_rt_proxy_build_cut");
+			has_cut = Quanta::build_cut(*quanta[i], budget, cut);
+		}
+		if (!has_cut)
+		{
+			Log::get() << L"Quanta ray tracing: no cut for mesh " << name << L" part " << uint32_t(i) << L", using its full geometry" << Log::endl;
+			continue;
+		}
+
+		LinearAllocator allocator;
+		auto vertex_handle = allocator.Allocate<Table::Meshes::mesh_vertex_input>(cut.vertices.size(), device.structured_buffer_alignment(sizeof(Table::Meshes::mesh_vertex_input)));
+		auto index_handle = allocator.Allocate<uint>(cut.indices.size(), device.structured_buffer_alignment(sizeof(uint)));
+
+		mesh.rt_buffer = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::Buffer(allocator.get_max_usage(), HAL::ResFlags::ShaderResource | HAL::ResFlags::Immutable), HAL::HeapType::DEFAULT);
+		mesh.rt_vertex_buffer_view = mesh.rt_buffer->create_view<HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>>(
+			device.get_static_gpu_data(), StructuredBufferViewDesc{ vertex_handle.get_offset(), vertex_handle.get_size(), counterType::NONE });
+		mesh.rt_index_buffer_view = mesh.rt_buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+			device.get_static_gpu_data(), StructuredBufferViewDesc{ index_handle.get_offset(), index_handle.get_size(), counterType::NONE });
+		mesh.rt_error = cut.error;
+
+		static_assert(sizeof(Quanta::Vertex) == sizeof(Table::Meshes::mesh_vertex_input));
+		std::vector<Table::Meshes::mesh_vertex_input::Compiled> vertices(cut.vertices.size());
+		std::memcpy(vertices.data(), cut.vertices.data(), cut.vertices.size() * sizeof(Quanta::Vertex));
+
+		{
+			PROFILE(L"mesh_rt_proxy_upload_wait");
+			auto upload = device.get_upload_list();
+			upload->get_copy().update<Table::Meshes::mesh_vertex_input>(mesh.rt_vertex_buffer_view, 0, vertices);
+			upload->get_copy().update<UINT32>(mesh.rt_index_buffer_view, 0, cut.indices);
+			upload->execute_and_wait();
+		}
+
+		auto list = device.get_queue(CommandListType::DIRECT)->get_free_list();
+		list->begin(L"RTX");
+		auto mat = list->place_raw(to_transform3x4(nodes[mesh.node_index]->mesh_matrix));
+		GeometryDesc geometryDesc = {};
+		geometryDesc.Type = HAL::GeometryType::TRIANGLES;
+		geometryDesc.IndexBuffer = mesh.rt_index_buffer_view.get_resource_address();
+		geometryDesc.IndexCount = static_cast<uint>(cut.indices.size());
+		geometryDesc.IndexFormat = Format::R32_UINT;
+		geometryDesc.Transform3x4 = mat;
+		geometryDesc.VertexFormat = Format::R32G32B32_FLOAT;
+		geometryDesc.VertexBuffer = mesh.rt_vertex_buffer_view.get_resource_address();
+		geometryDesc.VertexCount = static_cast<uint>(cut.vertices.size());
+		geometryDesc.VertexStrideInBytes = sizeof(Table::Meshes::mesh_vertex_input);
+		geometryDesc.Flags = HAL::GeometryFlags::OPAQUE;
+		std::vector<GeometryDesc> descs;
+		descs.push_back(geometryDesc);
+		{
+			PROFILE(L"mesh_rt_proxy_blas");
+			// The full BLAS may still be building (the load does not wait), so it is kept until wait_for_blas().
+			if (mesh.ras)
+				retired_ras.push_back(std::move(mesh.ras));
+			mesh.ras = std::make_shared<RaytracingAccelerationStructure>(device, descs, list);
+			last = list->execute();
+		}
+
+		Log::get() << L"Quanta ray tracing: " << name << L" part " << uint32_t(i) << L" uses " << uint32_t(cut.indices.size() / 3) << L" of "
+			<< quanta[i]->original_triangle_count << L" triangles (error " << cut.error << L")" << Log::endl;
+	}
+	// The proxies' BLASes are built on the same queue after the full ones, so this fence covers both.
+	blas_ready.combine(last);
+	blas_pending = !!blas_ready;
+	if (!blas_pending)
+		retired_ras.clear();
+}
+
 MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 {
 	auto task = TaskInfoManager::get().create_task(file_name);
@@ -133,6 +259,8 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 
 	for (auto& m : data->materials)
 		materials.emplace_back(register_asset(m));
+
+	quanta = data->quanta;
 
 	primitive = data->primitive->clone();
 	/*(AABB*)primitive.get())->min = { -5, -5, -5 };
@@ -318,13 +446,12 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 					mesh.index_count * sizeof(UINT32),
 					counterType::NONE
 				});
-			compiled.meshet_view = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::Meshlet>>(
-				RenderSystem::get().device().get_static_gpu_data(),
-				StructuredBufferViewDesc{
-					this->meshlets.desc.offset  + meshlets_offset* sizeof(Table::Meshes::Meshlet),
-					mesh.meshlets.size() * sizeof(Table::Meshes::Meshlet),
-					counterType::NONE
-				});
+			compiled.meshet_view.resource = buffer;
+			compiled.meshet_view.desc = StructuredBufferViewDesc{
+				this->meshlets.desc.offset  + meshlets_offset* sizeof(Table::Meshes::Meshlet),
+				mesh.meshlets.size() * sizeof(Table::Meshes::Meshlet),
+				counterType::NONE
+			};
 
 			compiled.draw_arguments.StartIndexLocation = static_cast<uint>(compiled.index_buffer_view.desc.offset/sizeof(UINT));
 			compiled.draw_arguments.IndexCountPerInstance = mesh.index_count;
@@ -351,6 +478,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	}
 
 	init_gpu();
+	build_rt_proxies();
 	mark_changed();
 }
 AssetStorage::ptr  MeshAsset::register_new(std::wstring name, Guid g)
@@ -363,6 +491,102 @@ AssetStorage::ptr  MeshAsset::register_new(std::wstring name, Guid g)
 
 MeshAsset::MeshAsset()
 {
+}
+
+void MeshAsset::save_partitions(FileDataStorage& storage)
+{
+	if (quanta.empty())
+		return;
+
+	// The live meshes: the writer only reads them, and copies the pages still in the asset file from that file.
+	Quanta::AssetPartition partition;
+	partition.meshes = quanta;
+	storage.put("quanta", partition);
+}
+
+void MeshAsset::after_save(FileDataStorage& storage)
+{
+	const auto in_saved_file = [&](const std::shared_ptr<Quanta::Mesh>& mesh)
+	{
+		if (!mesh || mesh->file.empty())
+			return false;
+		std::error_code ec;
+		return mesh->file == storage.get_path() || std::filesystem::equivalent(mesh->file, storage.get_path(), ec);
+	};
+
+	// A mesh with no file (just imported) moves into the one just written and lets go of its page bytes, like a mesh
+	// loaded from it. Unless the pages are to stay in memory anyway.
+	const auto in_memory_only = [&](const std::shared_ptr<Quanta::Mesh>& mesh)
+	{
+		return mesh && mesh->file.empty() && !Quanta::keep_page_data();
+	};
+
+	// Meshes that read their pages from the file just replaced point into its old layout and take the new one. One
+	// loaded from another file is still right as it is.
+	const bool any = std::any_of(quanta.begin(), quanta.end(), [&](const auto& mesh) { return in_saved_file(mesh) || in_memory_only(mesh); });
+	if (!any || !storage.has("quanta"))
+		return;
+
+	// Runs with FileDataStorage::relocation_mutex() held (AssetStorage::save), which every reader of page bytes,
+	// page offsets and Mesh::file holds shared: none sees a mesh half switched.
+	Quanta::AssetPartition fresh;
+	if (!storage.get("quanta", fresh) || fresh.meshes.size() != quanta.size())
+	{
+		Log::get() << Log::LEVEL_ERROR << "mesh asset " << convert(name) << ": Quanta pages not found in the saved file" << Log::endl;
+		return;
+	}
+
+	for (size_t i = 0; i < quanta.size(); i++)
+	{
+		const bool move = in_saved_file(quanta[i]);
+		const bool adopt = !move && in_memory_only(quanta[i]);
+		if ((!move && !adopt) || !fresh.meshes[i])
+			continue;
+
+		auto& live = quanta[i]->pages;
+		const auto& saved = fresh.meshes[i]->pages;
+		if (live.size() != saved.size())
+			continue;
+		for (size_t p = 0; p < live.size(); p++)
+		{
+			live[p].file_offset = saved[p].file_offset;
+			live[p].file_size = saved[p].file_size;
+		}
+
+		if (adopt)
+		{
+			quanta[i]->file = storage.get_path();
+			for (auto& page : live)
+			{
+				page.data.clear();
+				page.data.shrink_to_fit();
+			}
+		}
+	}
+}
+
+void MeshAsset::load_partitions(FileDataStorage& storage, UniversalContext* context)
+{
+	if (!storage.has("quanta"))
+		return;
+
+	// The mesh still renders from its meshlets without Quanta, so a damaged entry is not worth failing the load.
+	try
+	{
+		PROFILE(L"mesh_load_partitions");
+		Quanta::AssetPartition partition;
+		{
+			PROFILE(L"mesh_load_quanta_partition");
+			storage.get("quanta", partition, context);
+		}
+		quanta = std::move(partition.meshes);
+		resave_after_load = partition.old_layout;
+		build_rt_proxies();
+	}
+	catch (const std::exception& e)
+	{
+		Log::get() << "quanta data not loaded: " << e.what() << Log::endl;
+	}
 }
 
 std::shared_ptr<MeshAssetInstance> MeshAsset::create_instance()
@@ -402,7 +626,6 @@ void MeshAsset::update_preview(HAL::Texture::ptr preview)
 	}
 
 	AssetRenderer::get().draw(preview_mesh, preview);
-	mark_changed();
 }
 
 template<class Archive>
@@ -421,11 +644,15 @@ void MeshAssetInstance::serialize(Archive& ar)
 
 MeshAssetInstance::MeshAssetInstance(MeshAsset::ptr asset) : mesh_asset(this)
 {
+	PROFILE(L"instance_ctor");
 	mesh_asset = register_asset(asset);
 	this->overrided_material.clear();// = mesh_asset->get_mesh()->materials;
 
-	for (auto& m : mesh_asset->materials)
-		this->overrided_material.push_back(register_asset(*m));
+	{
+		PROFILE(L"instance_register_materials");
+		for (auto& m : mesh_asset->materials)
+			this->overrided_material.push_back(register_asset(*m));
+	}
 
 	init_asset();
 	name = asset->get_name();
@@ -455,6 +682,7 @@ void MeshAssetInstance::override_material(size_t i, MaterialAsset::ptr mat)
 
 	meshpart[0].draw_commands = info.dispatch_mesh_arguments;
 	meshpart[0].lod_draw_commands = info.lod_dispatch_mesh_arguments;
+	meshpart[0].quanta_draw_commands = info.quanta_dispatch_mesh_arguments;
 	meshpart[0].node_offset = info.mesh_info.GetNode_offset();
 	meshpart[0].meshlet_count = info.meshlet_count;
 
@@ -476,28 +704,18 @@ void MeshAssetInstance::override_material(size_t i, MaterialAsset::ptr mat)
 
 void MeshAssetInstance::on_asset_change(Asset::ptr asset)
 {
+	PROFILE(L"instance_on_asset_change");
 	if (asset->get_type() == Asset_Type::MATERIAL)
 	{
-
-		std::vector<MaterialAsset::ptr> changed;
-		changed.reserve(overrided_material.size());
-
-		auto material = asset->get_ptr<MaterialAsset>();
-		for (auto& ref : overrided_material)
-		{
-
-			if (ref->get_ptr<MaterialAsset>() == material)
-				changed.push_back(material);
-			else
-				changed.push_back(nullptr);
-		}
-
 		// A transparency-mode change alters this instance's TLAS mask/flags.
 		if (scene)
 			update_rtx_instance();
 	}
 	if (scene)
+	{
+		PROFILE(L"instance_on_asset_change_scene_event");
 		scene->on_changed(this);
+	}
 }
 
 MeshAssetInstance::~MeshAssetInstance()
@@ -505,6 +723,7 @@ MeshAssetInstance::~MeshAssetInstance()
 }
 void MeshAssetInstance::on_add(scene_object* parent)
 {
+	PROFILE(L"instance_on_add");
 
 	auto old_scene = scene;
 
@@ -523,13 +742,19 @@ void MeshAssetInstance::on_add(scene_object* parent)
 	{
 		this->parent = parent;
 		this->scene  = parent->scene;
+		PROFILE(L"instance_on_add_update_transforms");
 		update_transforms();
 	}
 
-	scene_object::on_add(parent);
+	{
+		// Fires Scene::on_element_add: the scene caches, the VSM tracker, VoxelGI and any other listener.
+		PROFILE(L"instance_on_add_scene_events");
+		scene_object::on_add(parent);
+	}
 
 	if (!old_scene && scene)
 	{
+		PROFILE(L"instance_on_add_register_parts");
 
 		Scene* render_scene = dynamic_cast<Scene*>(scene);
 
@@ -547,6 +772,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 			meshpart[i].material_id = static_cast<materials::universal_material*>(info.material)->get_material_id();
 			meshpart[i].draw_commands = info.dispatch_mesh_arguments;
 			meshpart[i].lod_draw_commands = info.lod_dispatch_mesh_arguments;
+			meshpart[i].quanta_draw_commands = info.quanta_dispatch_mesh_arguments;
 			meshpart[i].node_offset = info.mesh_info.GetNode_offset();
 			meshpart[i].meshlet_count = info.meshlet_count;
 
@@ -588,6 +814,8 @@ void MeshAssetInstance::update_rtx_instance()
 {
 	if (!RenderSystem::get().device().is_ray_query_supported()) return;
 
+	PROFILE(L"instance_update_rtx");
+	mesh_asset->wait_for_blas();
 	if (!ras_handle) scene->raytrace->allocate(ras_handle, rendering_count);
 
 	if (ras_handle)
@@ -701,10 +929,21 @@ bool MeshAssetInstance::init_ras(HAL::CommandList::ptr list)
 
 void MeshAssetInstance::update_nodes()
 {
+	PROFILE(L"instance_update_nodes");
 	//	primitive.reset(new AABB());
 
 	nodes_count = 0;
 	rendering_count = 0;
+
+	// The debug view's capture slots (MeshletCaptureWrite): one per original cluster of the DAG, then 16 per Quanta
+	// group (a group holds at most 16 clusters), so a Quanta draw records its cut the same way.
+	auto mask_words_for = [&](int mesh_id)
+	{
+		uint words = universal_meshlet_mask_manager::words_for(static_cast<uint>(mesh_asset->meshes[mesh_id].meshet_view.desc.size / sizeof(Table::Meshes::Meshlet)));
+		if (size_t(mesh_id) < mesh_asset->quanta.size() && mesh_asset->quanta[mesh_id])
+			words += universal_meshlet_mask_manager::words_for(static_cast<uint>(mesh_asset->quanta[mesh_id]->groups.size()) * 16);
+		return words;
+	};
 
 	uint mask_words = 0;
 	mesh_asset->root_node.iterate([&](MeshNode* m)
@@ -712,7 +951,7 @@ void MeshAssetInstance::update_nodes()
 		nodes_count++;
 		rendering_count += (m->mesh_id != -1);
 		if (m->mesh_id != -1)
-			mask_words += universal_meshlet_mask_manager::words_for(static_cast<uint>(mesh_asset->meshes[m->mesh_id].meshet_view.desc.size / sizeof(Table::Meshes::Meshlet)));
+			mask_words += mask_words_for(m->mesh_id);
 		return true;
 	});
 
@@ -748,6 +987,32 @@ void MeshAssetInstance::update_nodes()
 	instance_info.GetUnique_indices() = mesh_asset->unique_indices;
 	instance_info.GetPrimitive_indices() = mesh_asset->primitive_indices;
 
+	auto& quanta_residency = Quanta::Residency::get();
+	instance_info.GetQuanta_pages() = quanta_residency.pages.buffer.structuredBuffer;
+	instance_info.GetQuanta_groups() = quanta_residency.groups.buffer.structuredBuffer;
+	instance_info.GetQuanta_nodes() = quanta_residency.nodes.buffer.structuredBuffer;
+	instance_info.GetQuanta_page_slots() = quanta_residency.page_slots.buffer.structuredBuffer;
+
+	quanta_residents.assign(mesh_asset->quanta.size(), nullptr);
+	{
+		// All the parts at once. One that does not fit (out of room in the shared tables) comes back null and stays
+		// on its regular meshlets.
+		PROFILE(L"instance_quanta_acquire");
+
+		std::vector<std::shared_ptr<Quanta::Mesh>> to_acquire;
+		std::vector<size_t> part_of;
+		for (size_t q = 0; q < mesh_asset->quanta.size(); q++)
+			if (mesh_asset->quanta[q])
+			{
+				to_acquire.push_back(mesh_asset->quanta[q]);
+				part_of.push_back(q);
+			}
+
+		auto acquired = quanta_residency.acquire_many(to_acquire);
+		for (size_t i = 0; i < acquired.size(); i++)
+			quanta_residents[part_of[i]] = std::move(acquired[i]);
+	}
+
 	mesh_instance_info = instance_info.compile(RenderSystem::get().device().get_static_gpu_data());
 	auto gpu_nodes = nodes_handle.map();
 	auto gpu_instances = instance_handle.map();
@@ -777,6 +1042,16 @@ void MeshAssetInstance::update_nodes()
 			info.draw_arguments = mesh_asset->meshes[m].draw_arguments;
 			info.dispatch_mesh_arguments = mesh_asset->meshes[m].dispatch_mesh_arguments;
 			info.lod_dispatch_mesh_arguments = mesh_asset->meshes[m].lod_dispatch_mesh_arguments;
+			info.quanta_dispatch_mesh_arguments = {};
+			info.quanta_dispatch_mesh_arguments.ThreadGroupCountY = 1;
+			info.quanta_dispatch_mesh_arguments.ThreadGroupCountZ = 1;
+			if (size_t(m) < quanta_residents.size() && quanta_residents[m])
+			{
+				info.mesh_info.GetQuanta_node_offset() = static_cast<uint>(quanta_residents[m]->node_offset());
+				info.mesh_info.GetQuanta_node_count() = static_cast<uint>(quanta_residents[m]->mesh->nodes.size());
+				info.mesh_info.GetQuanta_group_offset() = static_cast<uint>(quanta_residents[m]->group_offset());
+				info.quanta_dispatch_mesh_arguments.ThreadGroupCountX = info.mesh_info.GetQuanta_node_count();
+			}
 
 
 			info.primitive = mesh_asset->meshes[m].primitive;
@@ -810,7 +1085,7 @@ void MeshAssetInstance::update_nodes()
 			info.mesh_info.GetLod_group_offset() = mesh_asset->meshes[m].lod_group_offset;
 			info.mesh_info.GetLod_node_offset() = mesh_asset->meshes[m].lod_node_offset;
 			info.mesh_info.GetLod_node_count() = mesh_asset->meshes[m].lod_node_count;
-			mask_offset += universal_meshlet_mask_manager::words_for(info.mesh_info.GetLod_meshlet_count());
+			mask_offset += mask_words_for(m);
 
 			info.meshlet_offset = info.mesh_info.GetMeshlet_offset_local();
 			info.meshlet_count = info.mesh_info.GetMeshlet_count();
@@ -836,8 +1111,10 @@ void MeshAssetInstance::update_nodes()
 
 			info.node_id = static_cast<UINT>(instance_handle.get_offset() + nodes.size() - 1);
 			auto& my_instance = gpu_instances[static_cast<UINT>(nodes.size()) - 1];
-			my_instance.vertexes = info.vertex_buffer_view.structuredBuffer.get_offset();
-			my_instance.indices = info.index_buffer_view.structuredBuffer.get_offset();
+			// The hit shaders read the triangles the BLAS was built from.
+			const auto& compiled_part = mesh_asset->meshes[m];
+			my_instance.vertexes = (compiled_part.rt_buffer ? compiled_part.rt_vertex_buffer_view : info.vertex_buffer_view).structuredBuffer.get_offset();
+			my_instance.indices = (compiled_part.rt_buffer ? compiled_part.rt_index_buffer_view : info.index_buffer_view).structuredBuffer.get_offset();
 			my_instance.material_id = static_cast<materials::universal_material*>(info.material)->get_material_id();
 			my_instance.node_offset = static_cast<UINT>(info.mesh_info.GetNode_offset());
 
@@ -886,6 +1163,8 @@ void MeshAsset::shutdown()
 
 MeshAsset::~MeshAsset()
 {
+	// The GPU may still be building from this asset's buffers.
+	wait_for_blas();
 	materials.clear();
 }
 
@@ -927,6 +1206,12 @@ void SceneFrameManager::prepare(HAL::CommandList::ptr& command_list, Scene& scen
 	universal_nodes_manager::get().prepare(command_list);
 
 	universal_mesh_instance_manager::get().prepare(command_list);
+	// Quanta's pages, groups and nodes for the instances above (and the Quanta draw reading them).
+	Quanta::Residency::get().prepare(command_list);
+	if (TextureStreaming::Manager::supported())
+	{
+		TextureStreaming::Manager::get().prepare(command_list);
+	}
 	//	universal_mesh_info_part_manager::get().prepare(command_list);
 	universal_material_info_part_manager::get().prepare(command_list);
 	universal_rtx_manager::get().prepare(command_list);

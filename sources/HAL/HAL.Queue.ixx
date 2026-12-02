@@ -100,7 +100,17 @@ export namespace HAL
 			uint count;
 		};
 
-		std::variant<Buffer,Texture> operation;
+		// Tiles of a reserved texture, from data laid out as CopyContext::read_tiles() returns it. The file holds the
+		// GPU's own tile swizzle, which this assumes is the same on every GPU the asset is used on. If that ever turns out
+		// wrong the tile of a texture looks scrambled, not missing: regenerate such assets on the GPU they run on.
+		struct Tiles
+		{
+			uint subresource;
+			uint3 first_tile;
+			uint3 tile_count;
+		};
+
+		std::variant<Buffer,Texture,Tiles> operation;
 	};
 	class DirectStorageQueue:public API::DirectStorageQueue
 
@@ -124,8 +134,15 @@ export namespace HAL
 		bool is_complete(UINT64 fence);
 
 
+		// Queued only: the caller flush()es.
 		HAL::FenceWaiter execute(StorageRequest request);
+		// The whole batch behind one signal, submitted: the waiter is done when every request is.
+		HAL::FenceWaiter execute(std::span<const StorageRequest> requests);
 		void flush();
 		FenceWaiter get_waiter();
+
+		// The queue keeps the files it reads open. Call this before a file is written over, moved or deleted: it
+		// waits for the requests already made of the file, then closes it; the next request opens it again.
+		void close_file(const std::filesystem::path& file);
 	};
 }

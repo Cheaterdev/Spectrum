@@ -37,7 +37,6 @@ groups.
   sources/Prism/Validate.cpp     every semantic check (and the option lists)
   sources/Prism/LSP.cpp          language server (prismc --lsp)
   sources/Prism/editor/          Visual Studio extension (built by a script)
-  sources/Prism/REFACTOR_TODO.md known issues and planned work
 
   bin/profile/prismc.exe         the compiler (Sharpmake project "Prism")
   bin/editor/prism.vsix          the Visual Studio extension

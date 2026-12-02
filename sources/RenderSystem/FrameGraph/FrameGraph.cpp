@@ -54,6 +54,7 @@ namespace FrameGraph
 		states.reset_frame();
 
 		is_new = false;
+		diag_poisoned = false;
 		used_begin.reset();
 		used_end.reset();
 		enabled = false;
@@ -170,6 +171,34 @@ namespace FrameGraph
 	TaskBuilder::TaskBuilder() : frames(RenderSystem::get().device()), allocator(RenderSystem::get().device().get_heap_factory(), false), global_frame(RenderSystem::get().device())
 	{
 
+	}
+
+	// Graph::~Graph has waited for the GPU. What the graph holds must go back here, or every graph made and dropped
+	// (each test frame, an asset preview) leaks it for good:
+	// - a view's descriptor slot drops its reference to the resource only if the view goes while its descriptor page
+	//   still exists. Members die in reverse order, so global_frame would go before alloc_resources and the passes,
+	//   and every resource with a view would stay referenced from the shader-visible heap. So whatever holds views or
+	//   placed resources goes first.
+	// - the heap pages come from the device-wide HeapFactory, which counts them as in use until they are returned
+	//   (the allocator keeps them for the graph's own reuse, del_heaps = false).
+	TaskBuilder::~TaskBuilder()
+	{
+		current_pass = nullptr;
+		passes.clear();
+		required_passes.clear();
+		enabled_passes.clear();
+		enabled_resources.clear();
+		passed_resources.clear();
+		external_pass.reset();
+		id_to_pass.clear();
+		for (auto& slots : pass_cache)
+			slots.clear();
+		history_links.clear();
+		for (auto& chain : alloc_resources)
+			chain = ResourceChain{};
+		current_frame = nullptr;
+
+		allocator.reset();
 	}
 
 	Pass* TaskBuilder::get_pass(LiteralWStr name)		 const
@@ -346,6 +375,7 @@ namespace FrameGraph
 			get_list()->add_heaviest_barrier();
 
 		bool need_list = !pass->used.resource_deletions_before.empty() || !pass->used.resource_creations.empty();
+		bool poisoned_any = false;
 
 		if (need_list)
 		{
@@ -373,10 +403,80 @@ namespace FrameGraph
 
 				//			list->discard(info->resource.get());
 				list->alias_begin(info->resource.get());
+
+				if (diag_poison_enabled() && !info->diag_poisoned)
+				{
+					info->diag_poisoned = true;
+					info->handler->diag_poison(*list);
+					poisoned_any = true;
+				}
 			}
 
 
 		}
+
+		// Committed resources (Static, or a history with nothing to carry) have no
+		// creation pass: poison them in the first pass of the frame that touches them.
+		if (diag_poison_enabled())
+		{
+			for (auto [v, flags] : pass->used.resources)
+			{
+				auto* info = graph->builder.get(v);
+				if (!info || !info->enabled || !info->is_new || info->diag_poisoned || !info->view) continue;
+				if (info->heap_type != HAL::HeapType::DEFAULT) continue;
+				// Passes record on parallel threads, so "first to get here" is not GPU
+				// order: only the pass heading the resource's state timeline poisons.
+				if (info->states.empty() || info->states.front().passes.empty()) continue;
+				if (graph->builder.get_pass(info->states.front().passes.front()) != pass) continue;
+				info->diag_poisoned = true;
+				info->handler->diag_poison(*get_list());
+				poisoned_any = true;
+			}
+		}
+
+		// The poison clears merge with the pass's own first clears into one
+		// CLEAR_UNORDERED_ACCESS_VIEW batch, with no UAV barrier between them, and
+		// two clears of one subresource then race on the GPU.
+		if (poisoned_any)
+			get_list()->add_heaviest_barrier();
+	}
+
+	bool FrameContext::diag_poison_enabled() const
+	{
+		static const bool enabled = std::getenv("SPECTRUM_POISON") != nullptr;
+		// The ExternalPass lists passed resources among its creations, but it runs
+		// outside the graph's order: poisoning there overwrites finished results.
+		return enabled && pass && pass->id != std::numeric_limits<UINT>::max();
+	}
+
+	static bool diag_format_is_integer(HAL::Format f)
+	{
+		auto name = magic_enum::enum_name(HAL::Format::Formats(f));
+		return name.ends_with("_UINT") || name.ends_with("_SINT");
+	}
+
+	void ResourceHandler::diag_poison_uav(HAL::CommandList& list, const HAL::Handles::UAV& h)
+	{
+		if (!h.is_valid()) return;
+		if (list.get_type() == HAL::CommandListType::COPY) return;
+
+		auto* uav = std::get_if<HAL::Views::UnorderedAccess>(&h.get_resource_info().view);
+		if (!uav || !uav->Resource) return;
+
+		const bool is_buffer = uav->Resource->get_desc().is_buffer();
+		if (is_buffer || diag_format_is_integer(uav->Format))
+			list.clear_uav_uint(h, uint4(0xDEADBEEF, 0xDEADBEEF, 0xDEADBEEF, 0xDEADBEEF));
+		else if (magic_enum::enum_name(HAL::Format::Formats(uav->Format)).find("FLOAT") != std::string_view::npos)
+			list.clear_uav(h, vec4(std::numeric_limits<float>::quiet_NaN()));
+		else
+			list.clear_uav(h, vec4(1, 0, 1, 1));
+	}
+
+	void ResourceHandler::diag_poison_dsv(HAL::CommandList& list, const HAL::Handles::DSV& h)
+	{
+		if (!h.is_valid()) return;
+		if (list.get_type() != HAL::CommandListType::DIRECT) return;
+		list.clear_dsv(h, true, false, 0.5f);
 	}
 
 	void FrameContext::end()
@@ -447,7 +547,10 @@ namespace FrameGraph
 	{
 		if (!enabled || !renderable)  return;
 
-		render_task.wait();
+		// get(), not wait(): wait() drops an exception the render threw. get() consumes
+		// the future, so the second wait (Graph::reset) finds it invalid and returns.
+		if (render_task.valid())
+			render_task.get();
 	}
 	void Pass::execute()
 
@@ -1096,9 +1199,13 @@ namespace FrameGraph
 		{
 			PROFILE(L"wait");
 
+			// Every pass is waited for before a failure is rethrown: the render tasks
+			// reference this graph and must not outlive the unwinding.
+			std::exception_ptr failure;
 			for (auto& pass : builder.enabled_passes)
 			{
-				pass->wait();
+				try { pass->wait(); }
+				catch (...) { if (!failure) failure = std::current_exception(); }
 
 				for (auto fence : pass->used.fences)
 				{
@@ -1106,7 +1213,8 @@ namespace FrameGraph
 				}
 			}
 
-
+			if (failure)
+				std::rethrow_exception(failure);
 		}
 
 		// Runs after every pass has recorded: process_transitions appends
@@ -1321,7 +1429,7 @@ namespace FrameGraph
 			tasks.reserve(submits.size());
 
 			for (auto& submit : submits)
-				tasks.emplace_back(thread_pool::get().enqueue([&submit]()
+				tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [&submit]()
 				{
 					submit.group.compile_transitions();
 					submit.group.compile();
@@ -1566,7 +1674,7 @@ namespace FrameGraph
 		PROFILE(L"compile");
 
 
-		descriptor_commit_task = thread_pool::get().enqueue([this]()
+		descriptor_commit_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this]()
 			{
 				current_frame->commit_descriptors_to_gpu();
 			});
@@ -2725,7 +2833,7 @@ namespace FrameGraph
 
 	void ExternalPass::render(Graph* graph, HAL::FrameResources::ptr& frame)
 	{
-		render_task = thread_pool::get().enqueue([this, &frame, graph]()
+		render_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, &frame, graph]()
 			{
 				context.begin(graph, this, frame);
 				// No GPU work — context.end() fires process_debug_resource for each
@@ -2758,6 +2866,15 @@ namespace FrameGraph
 		for (auto& buf : indirect_dispatch_args)
 			upload->get_copy().update(buf, 0, std::span{ &init, 1 });
 		upload->execute_and_wait();
+	}
+
+	Graph::~Graph()
+	{
+		// The builder (destroyed after this body) frees the graph's resources and hands its heap pages to the next
+		// graph; every queue has to be done with the last frame first, not only the one commit_command_lists() returned.
+		for (auto& fence : prev_frame_end_fence)
+			if (fence)
+				fence.wait();
 	}
 
 	void Graph::set_pipeline(Pipelines::PipelineBase* p) { current_pipeline = p; added_pipelines.push_back(p); }

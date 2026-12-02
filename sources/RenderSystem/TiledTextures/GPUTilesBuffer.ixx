@@ -9,6 +9,10 @@ export {
 	{
 		bool tiles_updated = false;
 
+		// insert()/erase() run from a tiled texture's on_load/on_zero, i.e. on the queue's completion thread
+		// (Queue::execute_internal -> on_tile_update), while update() runs on the render thread.
+		std::mutex m;
+
 		grid<ivec3, int> tile_positions;
 		ivec3 shape;
 	public:

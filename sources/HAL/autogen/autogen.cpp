@@ -49,11 +49,14 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "MeshInstanceInfo") return SlotID::MeshInstanceInfo;
 	if(slot_name == "MeshInfo") return SlotID::MeshInfo;
 	if(slot_name == "MeshletCaptureWrite") return SlotID::MeshletCaptureWrite;
+	if(slot_name == "QuantaFeedback") return SlotID::QuantaFeedback;
+	if(slot_name == "QuantaShadowFeedback") return SlotID::QuantaShadowFeedback;
 	if(slot_name == "IndirectDraw") return SlotID::IndirectDraw;
 	if(slot_name == "GatherPipelineGlobal") return SlotID::GatherPipelineGlobal;
 	if(slot_name == "GatherPipeline") return SlotID::GatherPipeline;
 	if(slot_name == "CullCaptureWrite") return SlotID::CullCaptureWrite;
 	if(slot_name == "GatherBoxes") return SlotID::GatherBoxes;
+	if(slot_name == "SceneBvhCull") return SlotID::SceneBvhCull;
 	if(slot_name == "DrawBoxes") return SlotID::DrawBoxes;
 	if(slot_name == "InitDispatch") return SlotID::InitDispatch;
 	if(slot_name == "GatherMeshesBoxes") return SlotID::GatherMeshesBoxes;
@@ -99,6 +102,7 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "PSSMData") return SlotID::PSSMData;
 	if(slot_name == "PSSMDataGlobal") return SlotID::PSSMDataGlobal;
 	if(slot_name == "PSSMLighting") return SlotID::PSSMLighting;
+	if(slot_name == "QuantaSplatData") return SlotID::QuantaSplatData;
 	if(slot_name == "DispatchRaysArgsBuildData") return SlotID::DispatchRaysArgsBuildData;
 	if(slot_name == "RaytracingRays") return SlotID::RaytracingRays;
 	if(slot_name == "ColorRTXOutput") return SlotID::ColorRTXOutput;
@@ -127,7 +131,9 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "GizmoResolveData") return SlotID::GizmoResolveData;
 	if(slot_name == "OutlineData") return SlotID::OutlineData;
 	if(slot_name == "OutlineCopy") return SlotID::OutlineCopy;
+	if(slot_name == "StreamCompact") return SlotID::StreamCompact;
 	if(slot_name == "Test") return SlotID::Test;
+	if(slot_name == "StreamClampProbe") return SlotID::StreamClampProbe;
 	if(slot_name == "TonemapData") return SlotID::TonemapData;
 	if(slot_name == "DisplayOutput") return SlotID::DisplayOutput;
 	if(slot_name == "NinePatch") return SlotID::NinePatch;
@@ -271,6 +277,10 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::MeshletCaptureWrite) return Slots::Meshes::MeshletCaptureWrite::Slot::ID;
 
+	if(id == SlotID::QuantaFeedback) return Slots::Meshes::QuantaFeedback::Slot::ID;
+
+	if(id == SlotID::QuantaShadowFeedback) return Slots::Meshes::QuantaShadowFeedback::Slot::ID;
+
 	if(id == SlotID::IndirectDraw) return Slots::Meshes::IndirectDraw::Slot::ID;
 
 	if(id == SlotID::GatherPipelineGlobal) return Slots::Meshes::GatherPipelineGlobal::Slot::ID;
@@ -280,6 +290,8 @@ uint get_table_index(SlotID id)
 	if(id == SlotID::CullCaptureWrite) return Slots::Meshes::CullCaptureWrite::Slot::ID;
 
 	if(id == SlotID::GatherBoxes) return Slots::Meshes::GatherBoxes::Slot::ID;
+
+	if(id == SlotID::SceneBvhCull) return Slots::Meshes::SceneBvhCull::Slot::ID;
 
 	if(id == SlotID::DrawBoxes) return Slots::Meshes::DrawBoxes::Slot::ID;
 
@@ -371,6 +383,8 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::PSSMLighting) return Slots::Shadows::PSSM::PSSMLighting::Slot::ID;
 
+	if(id == SlotID::QuantaSplatData) return Slots::Dev::QuantaSplatData::Slot::ID;
+
 	if(id == SlotID::DispatchRaysArgsBuildData) return Slots::Raytrace::DispatchRaysArgsBuildData::Slot::ID;
 
 	if(id == SlotID::RaytracingRays) return Slots::Raytrace::RaytracingRays::Slot::ID;
@@ -427,7 +441,11 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::OutlineCopy) return Slots::Editor::OutlineCopy::Slot::ID;
 
+	if(id == SlotID::StreamCompact) return Slots::StreamGpu::StreamCompact::Slot::ID;
+
 	if(id == SlotID::Test) return Slots::Dev::Test::Slot::ID;
+
+	if(id == SlotID::StreamClampProbe) return Slots::TextureStreamingTests::StreamClampProbe::Slot::ID;
 
 	if(id == SlotID::TonemapData) return Slots::Post::TonemapData::Slot::ID;
 
@@ -587,11 +605,14 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::MeshInstanceInfo) return "MeshInstanceInfo";
 	if(id == SlotID::MeshInfo) return "MeshInfo";
 	if(id == SlotID::MeshletCaptureWrite) return "MeshletCaptureWrite";
+	if(id == SlotID::QuantaFeedback) return "QuantaFeedback";
+	if(id == SlotID::QuantaShadowFeedback) return "QuantaShadowFeedback";
 	if(id == SlotID::IndirectDraw) return "IndirectDraw";
 	if(id == SlotID::GatherPipelineGlobal) return "GatherPipelineGlobal";
 	if(id == SlotID::GatherPipeline) return "GatherPipeline";
 	if(id == SlotID::CullCaptureWrite) return "CullCaptureWrite";
 	if(id == SlotID::GatherBoxes) return "GatherBoxes";
+	if(id == SlotID::SceneBvhCull) return "SceneBvhCull";
 	if(id == SlotID::DrawBoxes) return "DrawBoxes";
 	if(id == SlotID::InitDispatch) return "InitDispatch";
 	if(id == SlotID::GatherMeshesBoxes) return "GatherMeshesBoxes";
@@ -637,6 +658,7 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::PSSMData) return "PSSMData";
 	if(id == SlotID::PSSMDataGlobal) return "PSSMDataGlobal";
 	if(id == SlotID::PSSMLighting) return "PSSMLighting";
+	if(id == SlotID::QuantaSplatData) return "QuantaSplatData";
 	if(id == SlotID::DispatchRaysArgsBuildData) return "DispatchRaysArgsBuildData";
 	if(id == SlotID::RaytracingRays) return "RaytracingRays";
 	if(id == SlotID::ColorRTXOutput) return "ColorRTXOutput";
@@ -665,7 +687,9 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::GizmoResolveData) return "GizmoResolveData";
 	if(id == SlotID::OutlineData) return "OutlineData";
 	if(id == SlotID::OutlineCopy) return "OutlineCopy";
+	if(id == SlotID::StreamCompact) return "StreamCompact";
 	if(id == SlotID::Test) return "Test";
+	if(id == SlotID::StreamClampProbe) return "StreamClampProbe";
 	if(id == SlotID::TonemapData) return "TonemapData";
 	if(id == SlotID::DisplayOutput) return "DisplayOutput";
 	if(id == SlotID::NinePatch) return "NinePatch";

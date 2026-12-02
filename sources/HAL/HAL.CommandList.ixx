@@ -533,6 +533,16 @@ export{
 			void copy_texture(const HAL::Resource::ptr& dest, ivec3, const HAL::Resource::ptr& source, ivec3, ivec3);
 			void copy_buffer(HAL::Resource* dest, uint64 s_dest, HAL::Resource* source, uint64 s_source, uint64 size);
 
+			struct BufferWrite
+			{
+				uint64 offset;                       // bytes into the resource
+				std::span<const std::byte> bytes;
+			};
+
+			// Many small writes into one buffer with one upload allocation and one barrier pass. Writes adjacent in the
+			// destination become one copy. Writes that overlap keep the order they were given in (the last wins).
+			void update_buffer_batch(HAL::Resource* resource, std::span<const BufferWrite> writes);
+
 
 
 			//TODO: remove
@@ -546,6 +556,13 @@ export{
 
 			std::future<bool> read_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
 			std::future<bool> read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+
+			// The tiles of a reserved texture's subresource, as CopyTiles lays them out (64 KB each, row by row): the layout
+			// DirectStorage's tile destination expects. The tiles must be mapped.
+			std::future<bool> read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::function<void(std::span<std::byte>)>);
+
+			// The reverse: tiles in that layout (a whole number of 64 KB tiles, x fastest) into mapped tiles of a reserved texture.
+			void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::span<const std::byte> data);
 			std::future<bool> read_query(std::shared_ptr<QueryHeap>&, unsigned int offset, unsigned int count, std::function<void(std::span<std::byte>)>);
 
 

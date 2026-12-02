@@ -55,6 +55,7 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 	tasks.emplace_back(PSOBase::create<PSOS::Post::LensFlareStreak>(device, pso[PSO::LensFlareStreak]));
 	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherPipeline>(device, pso[PSO::GatherPipeline]));
 	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherBoxes>(device, pso[PSO::GatherBoxes]));
+	tasks.emplace_back(PSOBase::create<PSOS::Meshes::SceneBvhCull>(device, pso[PSO::SceneBvhCull]));
 	tasks.emplace_back(PSOBase::create<PSOS::Meshes::InitDispatch>(device, pso[PSO::InitDispatch]));
 	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherMeshes>(device, pso[PSO::GatherMeshes]));
 	tasks.emplace_back(PSOBase::create<PSOS::Utility::DownsampleDepth>(device, pso[PSO::DownsampleDepth]));
@@ -96,6 +97,7 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_ShadowCombine>(device, pso[PSO::NRD_ShadowCombine]));
 	tasks.emplace_back(PSOBase::create<PSOS::Shadows::PSSM::PSSMApplyCompute>(device, pso[PSO::PSSMApplyCompute]));
 	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GBufferDownsample>(device, pso[PSO::GBufferDownsample]));
+	tasks.emplace_back(PSOBase::create<PSOS::Dev::QuantaSplat>(device, pso[PSO::QuantaSplat]));
 	tasks.emplace_back(PSOBase::create<PSOS::Raytrace::DispatchRaysArgsBuild>(device, pso[PSO::DispatchRaysArgsBuild]));
 	tasks.emplace_back(PSOBase::create<PSOS::Shadows::RTXShadowReferenceCompute>(device, pso[PSO::RTXShadowReferenceCompute]));
 	tasks.emplace_back(PSOBase::create<PSOS::Environment::SkyCompute>(device, pso[PSO::SkyCompute]));
@@ -111,6 +113,8 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 	tasks.emplace_back(PSOBase::create<PSOS::Shadows::Screen::SS_Shadow>(device, pso[PSO::SS_Shadow]));
 	tasks.emplace_back(PSOBase::create<PSOS::Editor::OutlineTemporal>(device, pso[PSO::OutlineTemporal]));
 	tasks.emplace_back(PSOBase::create<PSOS::Editor::OutlineCopy>(device, pso[PSO::OutlineCopy]));
+	tasks.emplace_back(PSOBase::create<PSOS::StreamGpu::StreamCompact>(device, pso[PSO::StreamCompact]));
+	tasks.emplace_back(PSOBase::create<PSOS::TextureStreamingTests::StreamClampProbe>(device, pso[PSO::StreamClampProbe]));
 	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapHistogramClear>(device, pso[PSO::TonemapHistogramClear]));
 	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapHistogramBuild>(device, pso[PSO::TonemapHistogramBuild]));
 	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapExposureAdapt>(device, pso[PSO::TonemapExposureAdapt]));
@@ -161,6 +165,7 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugLinesDraw>(device, pso[PSO::DebugLinesDraw]));
 	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugLinesOccluded>(device, pso[PSO::DebugLinesOccluded]));
 	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugViewMesh>(device, pso[PSO::DebugViewMesh]));
+	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugViewQuantaMesh>(device, pso[PSO::DebugViewQuantaMesh]));
 	tasks.emplace_back(PSOBase::create<PSOS::UI::Text::GlyphRender>(device, pso[PSO::GlyphRender]));
 	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestTriangle>(device, pso[PSO::TestTriangle]));
 	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestInstancing>(device, pso[PSO::TestInstancing]));
@@ -226,6 +231,7 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 //decltype(PSOS::GatherPipeline::CheckFrustum) PSOS::GatherPipeline::CheckFrustum;
 //decltype(PSOS::GatherPipeline::CaptureVisibility) PSOS::GatherPipeline::CaptureVisibility;
 //decltype(PSOS::GatherPipeline::ClusterLod) PSOS::GatherPipeline::ClusterLod;
+//decltype(PSOS::GatherPipeline::Quanta) PSOS::GatherPipeline::Quanta;
 //decltype(PSOS::GatherBoxes::CheckFrustum) PSOS::GatherBoxes::CheckFrustum;
 //decltype(PSOS::InitDispatch::CheckFrustum) PSOS::InitDispatch::CheckFrustum;
 //decltype(PSOS::GatherMeshes::Invisible) PSOS::GatherMeshes::Invisible;
@@ -236,11 +242,17 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 //decltype(PSOS::Lighting::SecondBounce) PSOS::Lighting::SecondBounce;
 //decltype(PSOS::VoxelDownsample::Count) PSOS::VoxelDownsample::Count;
 //decltype(PSOS::VSMShadowBlur::VsmRtxVerify) PSOS::VSMShadowBlur::VsmRtxVerify;
+//decltype(PSOS::VSMGatherDispatch::Quanta) PSOS::VSMGatherDispatch::Quanta;
 //decltype(PSOS::GlyphRender::Format) PSOS::GlyphRender::Format;
 //decltype(PSOS::CopyTexture::Format) PSOS::CopyTexture::Format;
 //decltype(PSOS::GBufferDraw::HiZOcclusion) PSOS::GBufferDraw::HiZOcclusion;
 //decltype(PSOS::GBufferDraw::CaptureMeshlets) PSOS::GBufferDraw::CaptureMeshlets;
 //decltype(PSOS::GBufferDraw::ClusterLod) PSOS::GBufferDraw::ClusterLod;
+//decltype(PSOS::GBufferDraw::Quanta) PSOS::GBufferDraw::Quanta;
 //decltype(PSOS::DepthDraw::HiZOcclusion) PSOS::DepthDraw::HiZOcclusion;
+//decltype(PSOS::DepthDraw::ClusterLod) PSOS::DepthDraw::ClusterLod;
+//decltype(PSOS::DepthDraw::Quanta) PSOS::DepthDraw::Quanta;
 //decltype(PSOS::Voxelization::Dynamic) PSOS::Voxelization::Dynamic;
 //decltype(PSOS::BackdropDraw::Direct) PSOS::BackdropDraw::Direct;
+//decltype(PSOS::VSMDepthDraw::Quanta) PSOS::VSMDepthDraw::Quanta;
+//decltype(PSOS::VSMDepthDrawConservative::Quanta) PSOS::VSMDepthDrawConservative::Quanta;

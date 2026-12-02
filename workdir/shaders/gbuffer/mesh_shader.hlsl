@@ -75,6 +75,17 @@ static const uint MESHLET_NOT_CAPTURED    = 15;
 #include "../autogen/MeshletCaptureWrite.h"
 #endif
 
+#if defined(QUANTA) && defined(BUILD_FUNC_AS)
+#ifdef DEBUG_VIEW
+// The debug view reads Quanta's residency but never reports to the streamer (QUANTA_NO_FEEDBACK). The cut
+// functions still take the buffer, and Instance5 is the one root slot the debug draw leaves free.
+#define QUANTA_NO_FEEDBACK
+#include "../autogen/QuantaShadowFeedback.h"
+#else
+#include "../autogen/QuantaFeedback.h"
+#endif
+#endif
+
 #ifdef DEBUG_VIEW
 #include "../autogen/DebugViewDraw.h"
 
@@ -198,45 +209,10 @@ bool IsVisible(MeshletCullData c, float4x4 world, Camera camera)
     return MeshletCull(c, world, camera) == MESHLET_DRAWN;
 }
 
-// meshopt clusterlod's screen-space error estimate, as a fraction of the screen
-// height. Must be monotonic along the DAG for the cut to be crack-free, which
-// is why it ignores the view direction.
-float LodProjectedError(float4 sphere, float error, float4x4 world, float scale, Camera camera)
-{
-    float3 center = mul(world, float4(sphere.xyz, 1)).xyz;
-    float d = length(center - camera.GetPosition().xyz) - sphere.w * scale;
-    return error * scale / max(d, 1e-4) * camera.GetProj()[1][1] * 0.5;
-}
+// The projected error, the group test and (QUANTA) Quanta's buffers: shared with the shadow pages.
+#include "../quanta/quanta_lod.hlsl"
 
-// The same estimate from the sphere's farthest point: a lower bound for every
-// sphere it encloses.
-float LodProjectedErrorFar(float4 sphere, float error, float4x4 world, float scale, Camera camera)
-{
-    float3 center = mul(world, float4(sphere.xyz, 1)).xyz;
-    float d = length(center - camera.GetPosition().xyz) + sphere.w * scale;
-    return error * scale / max(d, 1e-4) * camera.GetProj()[1][1] * 0.5;
-}
-
-float MaxScale(float4x4 world)
-{
-    float3 scales = float3(
-        length(float3(world[0].x, world[1].x, world[2].x)),
-        length(float3(world[0].y, world[1].y, world[2].y)),
-        length(float3(world[0].z, world[1].z, world[2].z)));
-    return max(scales.x, max(scales.y, scales.z));
-}
-
-// A cluster is in the DAG cut when its group's own simplification is still
-// accurate enough (the coarser version is not good enough) and the refined
-// group it came from is not needed. threshold 0 = LOD off: original clusters.
-
-// The group half, shared by all of a group's clusters.
-bool LodGroupPasses(MeshletGroup g, float4x4 world, float scale, Camera camera, float threshold)
-{
-    return threshold <= 0 || LodProjectedError(g.GetLodSphere(), g.GetLodError(), world, scale, camera) > threshold;
-}
-
-// The cluster half.
+// The cluster half (the group half, LodGroupPasses, is in the header).
 bool LodClusterPasses(MeshletCullData c, float4x4 world, float scale, Camera camera, float threshold)
 {
     if (c.GetRefinedError() < 0)
@@ -407,7 +383,154 @@ uint CapturedStatus(uint cluster)
 }
 #endif
 
-#ifndef CLUSTER_LOD
+#ifdef QUANTA
+
+// Quanta's clusters instead of the mesh's own meshlets: the same LOD walk as the ClusterLod AS below, but the
+// hierarchy and the clusters come from Quanta's shared buffers (quanta/quanta_lod.hlsl).
+groupshared uint s_GroupFirst[LOD_NODE_GROUPS];
+groupshared uint s_GroupEnd[LOD_NODE_GROUPS];
+
+// One Quanta hierarchy node per AS group (MeshCommandData::quanta_draw_commands). The payload entry of a
+// cluster is (group << 4) | cluster-in-group: a group holds at most 16 clusters.
+[NumThreads(32, 1, 1)]
+void AS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID)
+{
+    bind_draw(read_draw_id());
+    s_Payload.draw_id = draw_id;
+    float lod_threshold = frameInfo.GetLodThreshold();
+    Camera camera = frameInfo.GetCamera();
+    node_data node = sceneData.GetNodes()[meshInfo.GetNode_offset()];
+    matrix m = node.GetNode_global_matrix();
+    float scale = MaxScale(m);
+
+    StructuredBuffer<uint> pages = meshInstanceInfo.GetQuanta_pages();
+    StructuredBuffer<uint> groups = meshInstanceInfo.GetQuanta_groups();
+    StructuredBuffer<uint> nodes = meshInstanceInfo.GetQuanta_nodes();
+    StructuredBuffer<uint> slots = meshInstanceInfo.GetQuanta_page_slots();
+#ifdef DEBUG_VIEW
+    QuantaShadowFeedback feedback = GetQuantaShadowFeedback();
+    DebugViewDraw debug_draw = GetDebugViewDraw();
+    // Replaying the main view's cut: every group and cluster of the node is visited and the recorded status
+    // decides (CaptureStatus below), so the debug camera's own LOD plays no part.
+    bool replay = debug_draw.GetRead_meshlet_masks() != 0;
+#else
+    QuantaFeedback feedback = GetQuantaFeedback();
+    bool replay = false;
+#endif
+    uint group_base = meshInfo.GetQuanta_group_offset();
+
+    bool node_live = gid < meshInfo.GetQuanta_node_count();
+    MeshletGroup quanta_node = (MeshletGroup)0;
+    if (node_live)
+    {
+        quanta_node = QuantaRecord(nodes, (meshInfo.GetQuanta_node_offset() + gid) * Q_NODE_DWORDS);
+        node_live = replay || !QuantaNodeSkip(quanta_node, m, scale, camera, lod_threshold);
+    }
+
+    uint visible_count = 0;
+    if (node_live)
+    {
+        uint first = 0;
+        uint count = 0;
+        if (gtid < quanta_node.ClusterCount)
+        {
+            uint group = quanta_node.FirstCluster + gtid;
+            MeshletGroup record = QuantaRecord(groups, group * Q_GROUP_DWORDS);
+            if (replay)
+            {
+                // A group whose page has left the pool since the capture has nothing to draw.
+                if (QuantaBlob(slots, groups, group) != Q_INVALID)
+                {
+                    first = group;
+                    count = groups[group * Q_GROUP_DWORDS + 10];
+                }
+            }
+            else if (LodGroupPasses(record, m, scale, camera, lod_threshold))
+            {
+                uint family = groups[group * Q_GROUP_DWORDS + 15];
+                uint family_first = family & 0xFFFFFF;
+                uint family_count = (family >> 24) + 1;
+                if (QuantaFamilyResident(slots, groups, family_first, family_count))
+                {
+                    first = group;
+                    count = groups[group * Q_GROUP_DWORDS + 10];
+                    QuantaTouch(feedback.GetPages(), feedback.GetEpoch(), groups, group);
+                }
+                else
+                {
+                    QuantaWantFamily(feedback.GetPages(), feedback.GetEpoch(), groups, family_first, family_count,
+                        LodProjectedError(record.GetLodSphere(), record.GetLodError(), m, scale, camera));
+                }
+            }
+        }
+
+        uint total = WaveActiveSum(count);
+        s_GroupFirst[gtid] = first;
+        s_GroupEnd[gtid] = WavePrefixSum(count) + count;
+        GroupMemoryBarrierWithGroupSync();
+
+        for (uint base = 0; base < total; base += 32)
+        {
+            uint item = base + gtid;
+            bool visible = false;
+            uint entry = 0;
+#ifdef DEBUG_VIEW
+            uint info = 0;
+#endif
+            if (item < total)
+            {
+                // The lane whose span holds the item (see the ClusterLod AS below).
+                uint lane = 0;
+                [unroll]
+                for (uint step = 16; step > 0; step >>= 1)
+                    if (s_GroupEnd[lane + step - 1] <= item)
+                        lane += step;
+
+                uint start = lane > 0 ? s_GroupEnd[lane - 1] : 0;
+                uint group = s_GroupFirst[lane];
+                uint cluster = item - start;
+                uint header = QuantaBlob(slots, groups, group) + Q_GROUP_HEADER_DWORDS + cluster * Q_CLUSTER_DWORDS;
+                MeshletCullData cull_data = QuantaClusterCull(pages, header);
+
+                // Capture slot: after the part's original clusters (MeshAssetInstance::update_nodes), 16 per group.
+                uint capture_slot = meshInfo.GetLod_meshlet_count() + (group - group_base) * 16 + cluster;
+#ifdef DEBUG_VIEW
+                uint status = replay ? CapturedStatus(capture_slot) : MESHLET_NOT_CAPTURED;
+                bool lod_selected = replay ? status != MESHLET_LOD_REJECTED
+                    : QuantaClusterPasses(cull_data, pages[header + 11], group_base, slots, groups, feedback.GetPages(), feedback.GetEpoch(), m, scale, camera, lod_threshold);
+                visible = lod_selected && MeshletCull(cull_data, m, camera) != MESHLET_CULLED_FRUSTUM;
+                if (debug_draw.GetMeshlet_filter() == 1)
+                    visible = visible && (status == MESHLET_DRAWN || status == MESHLET_NOT_CAPTURED);
+                else if (debug_draw.GetMeshlet_filter() == 2)
+                    visible = visible && status != MESHLET_DRAWN;
+                info = status | (cull_data.GetLodLevel() << 4);
+#else
+                uint cull = QuantaClusterPasses(cull_data, pages[header + 11], group_base, slots, groups, feedback.GetPages(), feedback.GetEpoch(), m, scale, camera, lod_threshold)
+                    ? CameraCull(cull_data, m) : MESHLET_LOD_REJECTED;
+#ifdef CAPTURE_MESHLETS
+                CaptureStatus(capture_slot, cull);
+#endif
+                visible = cull == MESHLET_DRAWN;
+#endif
+                entry = (group << 4) | cluster;
+            }
+
+            uint index = visible_count + WavePrefixCountBits(visible);
+            if (visible)
+            {
+                s_Payload.MeshletIndices[index] = entry;
+#ifdef DEBUG_VIEW
+                s_Payload.MeshletInfo[index] = info;
+#endif
+            }
+            visible_count += WaveActiveCountBits(visible);
+        }
+    }
+
+    DispatchMesh(visible_count, 1, 1, s_Payload);
+}
+
+#elif !defined(CLUSTER_LOD)
 
 // The original clusters, 32 per group (MeshCommandData::draw_commands).
 [NumThreads(32, 1, 1)]
@@ -580,6 +703,62 @@ void VS(
 )
 {
     bind_draw(payload.draw_id);
+
+#ifdef QUANTA
+    // The payload entry names the cluster as (group << 4) | cluster-in-group (the AS above).
+    StructuredBuffer<uint> pages = meshInstanceInfo.GetQuanta_pages();
+    StructuredBuffer<uint> groups = meshInstanceInfo.GetQuanta_groups();
+    uint entry = payload.MeshletIndices[gid2.x];
+    uint blob = QuantaBlob(meshInstanceInfo.GetQuanta_page_slots(), groups, entry >> 4);
+    uint header = 0;
+    uint vertex_count = 0;
+    uint triangle_count = 0;
+    // The page table is fixed for the frame, so the AS only hands out resident groups; this guards a bad entry.
+    if (blob != Q_INVALID)
+    {
+        header = blob + 4 + (entry & 15) * 16;
+        vertex_count = pages[header + 2];
+        triangle_count = pages[header + 3];
+    }
+    SetMeshOutputCounts(vertex_count, triangle_count);
+
+    if (gtid < triangle_count)
+    {
+        // Three byte indices per triangle at a byte offset from the blob start.
+        uint byte_offset = blob * 4 + pages[header + 1] + gtid * 3;
+        uint3 tri;
+        [unroll]
+        for (uint k = 0; k < 3; k++)
+        {
+            uint b = byte_offset + k;
+            tri[k] = (pages[b >> 2] >> ((b & 3) * 8)) & 0xFF;
+        }
+        tris[gtid] = tri;
+#ifdef DEBUG_VIEW
+        prims[gtid].meshlet = entry;
+        prims[gtid].status = payload.MeshletInfo[gid2.x] & 15;
+        prims[gtid].lod_level = payload.MeshletInfo[gid2.x] >> 4;
+#endif
+#ifdef __spirv__
+        prims[gtid].draw_id = draw_id;
+#endif
+    }
+
+    if (gtid < vertex_count)
+    {
+        // Quanta::Vertex is mesh_vertex_input's twelve floats.
+        uint p = blob + pages[header] / 4 + gtid * 12;
+        mesh_vertex_input v;
+        v.pos = float3(asfloat(pages[p]), asfloat(pages[p + 1]), asfloat(pages[p + 2]));
+        v.normal = float3(asfloat(pages[p + 3]), asfloat(pages[p + 4]), asfloat(pages[p + 5]));
+        v.tc = float2(asfloat(pages[p + 6]), asfloat(pages[p + 7]));
+        v.tangent = float4(asfloat(pages[p + 8]), asfloat(pages[p + 9]), asfloat(pages[p + 10]), asfloat(pages[p + 11]));
+
+        node_data node = sceneData.GetNodes()[meshInfo.GetNode_offset()];
+        verts[gtid] = transform(node.GetNode_global_matrix(), node.GetNode_global_matrix_prev(), frameInfo.GetCamera(), v);
+    }
+    return;
+#endif
 
     uint gid = gid2.x;
 

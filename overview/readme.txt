@@ -238,22 +238,4 @@ RTXPass (static, compute) runs a work-graph-based screen-space shadow pass
 The TLAS (raytrace_scene) is updated each frame in PassDefault<PreScene>::render
 via scene.raytrace_scene->update(...), followed by RTX::get().prepare().
 
-
---------------------------------------------------------------------------------
-  KNOWN AREAS FOR FUTURE IMPROVEMENT
---------------------------------------------------------------------------------
-
-1. pass_defaults.h is auto-generated for declarations but implementation bodies
-   must still be written by hand in separate .ixx files — this is intentional
-   and by design (the generator cannot know the logic).
-
-2. Several passes still wire setup/render as lambdas in main.cpp capturing
-   'this' (triangle_drawer): PSSM, Sky, VoxelGI, SMAA, BlueNoise,
-   stencil_renderer, Lighting, Mipmapping, etc. These are candidates for
-   [Static] conversion as their required data moves into graph contexts.
-
-3. SceneSystem and PreSceneSystem are exported interface partitions even though
-   they export no types — they exist only to provide PassDefault bodies.
-   A single aggregating partition could collect all such implementations.
-
 ================================================================================

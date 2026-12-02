@@ -38,6 +38,13 @@ namespace Meshes
 		StructuredBuffer<uint> unique_indices;
 		StructuredBuffer<uint> primitive_indices;
 
+		# Quanta's shared buffers (Graphics:QuantaResidency), the same for every mesh: dword views the
+		# Quanta draw lays the group/node/cluster records over (gbuffer/mesh_shader.hlsl, QUANTA).
+		StructuredBuffer<uint> quanta_pages;
+		StructuredBuffer<uint> quanta_groups;
+		StructuredBuffer<uint> quanta_nodes;
+		# Page id -> dword offset of the page in quanta_pages, 0xFFFFFFFF while it is not resident.
+		StructuredBuffer<uint> quanta_page_slots;
 	}
 
 
@@ -68,6 +75,13 @@ namespace Meshes
 		# This part's first entry in universal_meshlet_mask_manager, one per
 		# cluster of the whole DAG (MeshletCaptureWrite).
 		uint meshlet_mask_offset;
+
+		# This part's hierarchy nodes in Quanta's shared node table (0 nodes = the mesh has no Quanta
+		# data and a Quanta draw skips it).
+		uint quanta_node_offset;
+		uint quanta_node_count;
+		# Global index of this part's first group (cluster headers name refined groups mesh-locally).
+		uint quanta_group_offset;
 	}
 
 	# Debug view meshlet capture: the GBuffer AS (CaptureMeshlets permutation)
@@ -84,6 +98,34 @@ namespace Meshes
 		uint frame;
 	}
 
+
+	# What the Quanta draw reports to the streamer (Graphics:QuantaResidency), two dwords per page id:
+	# [2p]   max over the frame's requests of (epoch << 16 | half-float error): a page the cut wanted but
+	#        lacked, valid for the frame whose epoch is in the high half;
+	# [2p+1] the last epoch a resident page was drawn from. No clearing: stale epochs are ignored.
+	[Bind = DefaultLayout::Instance4]
+	struct QuantaFeedback
+	{
+		RWStructuredBuffer<uint> pages;
+		uint epoch;
+		# What the main view's material pixel shaders sample, two dwords per mip id of a streamed texture, laid out like
+		# `pages` (TextureStreaming::Manager::feedback(), see stream_feedback.hlsl). Bound with this struct, in every
+		# main-view draw, because a table is the one place a UAV gets its barriers.
+		RWStructuredBuffer<uint> textures;
+		# TextureStreaming::DebugView: what the material pixel shaders paint over the albedo (0 = nothing).
+		uint stream_debug;
+		# The epoch the texture streamer's frame is at (TextureStreaming::Manager::epoch()); `epoch` above is Quanta's.
+		uint texture_epoch;
+	}
+
+	# QuantaFeedback for the shadow pages' draw (VSMDepthDraw): Instance4 is VSMPageHiZ there, and Instance5 is the
+	# only slot left in that draw. Same fields, same meaning.
+	[Bind = DefaultLayout::Instance5]
+	struct QuantaShadowFeedback
+	{
+		RWStructuredBuffer<uint> pages;
+		uint epoch;
+	}
 
 	struct RaytraceInstanceInfo
 	{
@@ -219,6 +261,8 @@ namespace Meshes
 		DispatchMeshArguments draw_commands;
 		# One AS group per LOD hierarchy node: GatherPipeline's ClusterLod.
 		DispatchMeshArguments lod_draw_commands;
+		# One AS group per Quanta hierarchy node: GatherPipeline's Quanta.
+		DispatchMeshArguments quanta_draw_commands;
 		uint meshlet_count;
 	}
 
@@ -327,6 +371,27 @@ namespace Meshes
 
 
 
+	# Scene BVH culling (Graphics:Scene's Bvh): one thread per treelet walks its tree against a convex volume
+	# and appends the mesh parts that survive to `ids`, in the shape the box gather (GatherBoxes) takes as its
+	# input list, with `args` the indirect dispatch for it (bumped by InterlockedMax like the other producers).
+	[Bind = DefaultLayout::Instance1]
+	struct SceneBvhCull
+	{
+		# Eight dwords per node: min.xyz, a, max.xyz, b. A leaf has b == 0 and a = the mesh id; an inner node has
+		# its children's node indices in a and b.
+		StructuredBuffer<uint> nodes;
+		StructuredBuffer<uint> treelets;
+		uint treelet_first;
+		uint treelet_count;
+		# What to cull against: any convex volume as six inward-pointing planes (a camera's frustum, a light's
+		# orthographic box, an AABB).
+		Frustum volume;
+
+		RWStructuredBuffer<uint> ids;
+		RWStructuredBuffer<uint> count;
+		RWStructuredBuffer<DispatchArguments> args;
+	}
+
 	[Bind = DefaultLayout::Instance1]
 	struct DrawBoxes
 	{
@@ -384,6 +449,12 @@ namespace Meshes
 		[rename = CLUSTER_LOD]
 		[CS, nullable]
 		define ClusterLod;
+
+		# Hands out quanta_draw_commands (implies ClusterLod). Must match the draws' GBufferDraw
+		# Quanta permutations (mesh_renderer sets both).
+		[rename = QUANTA]
+		[CS, nullable]
+		define Quanta;
 	}
 
 
@@ -398,6 +469,14 @@ namespace Meshes
 		[rename = CHECK_FRUSTUM]
 		[CS, nullable]
 		define CheckFrustum;
+	}
+
+	ComputePSO SceneBvhCull
+	{
+		root = DefaultLayout;
+
+		[EntryPoint = CS]
+		compute = "gbuffer/scene_bvh_cull.hlsl";
 	}
 
 	ComputePSO InitDispatch

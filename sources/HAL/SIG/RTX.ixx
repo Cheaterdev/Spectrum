@@ -102,104 +102,241 @@ struct SelectLocal<T>
 		};
 
 		//	using hit_type = shader_identifier;
+		// Made once (their sizes are the pass and raygen counts), so their addresses stay valid in DispatchRays
+		// records built elsewhere (raygen_address()). init_ids() fills pending_*; prepare() uploads them.
 		HAL::StructuredBufferView<HAL::shader_identifier> miss_ids;
 		HAL::StructuredBufferView<raygen_type> raygen_ids;
+		std::vector<HAL::shader_identifier> pending_miss_ids;
+		std::vector<raygen_type> pending_raygen_ids;
+		bool ids_dirty = false;
 
 		HAL::virtual_gpu_buffer<hit_type>::ptr hitgroup_ids;
 
+
+		// Materials with the same hit library share one collection: the library is cached by its text and macros, so
+		// they differ only in the data their local_addr points at, and the hit record carries that separately.
+		struct library_group
+		{
+			HAL::library_shader::ptr library;	// keeps the `groups` key alive
+			std::wstring name;
+			// Written by the build task before it sets `built`; read only after seeing `built`.
+			HAL::StateObject::ptr collection;
+			std::atomic<bool> built = false;
+
+			// Under RTXPSO::m.
+			UINT use_count = 0;
+			bool in_state_object = false;
+			bool queued = false;	// in pending_groups
+		};
+		using group_ptr = std::shared_ptr<library_group>;
 
 		struct material_info
 		{
 			UINT index;
 			TypedHandle<hit_type> handle;
-			std::vector<HAL::StateObject::ptr> collections;
+			group_ptr group;
 		};
 
 
 		std::map< material*, material_info> materials;
 		std::map<material*, material_info> new_materials;
+		// Groups no material uses any more stay (the state object cannot shrink), so a material switching back finds
+		// its old library already linked.
+		std::map<HAL::library_shader*, group_ptr> groups;
+		// Groups not in the state object yet: building, or built and waiting for update().
+		std::vector<group_ptr> pending_groups;
 
-		bool need_recreate = false;
+		// Linked groups no material uses. Nothing relinks the state object without them yet; past this many it is
+		// worth doing.
+		static constexpr UINT dead_group_warning = 64;
+		UINT dead_groups = 0;
+		bool dead_group_warned = false;
+
+		std::atomic<bool> need_recreate = false;
 		std::mutex m;
 
-		void init_collection(HAL::StateObjectDesc& desc)
+		static void init_collection(HAL::StateObjectDesc& desc, const HAL::RootSignature::ptr& global_root)
 		{
-			desc.global_root = m_root_sig;
+			desc.global_root = global_root;
 			desc.MaxTraceRecursionDepth = T::MaxTraceRecursionDepth;
 			desc.MaxAttributeSizeInBytes = MaxAttributeSizeInBytes;
 			desc.MaxPayloadSizeInBytes = MaxPayloadSizeInBytes;
 		}
 
+		void init_collection(HAL::StateObjectDesc& desc)
+		{
+			init_collection(desc, m_root_sig);
+		}
+
 		UINT get_index(material* mat)
 		{
 
-			material_info* info = nullptr;
-			//init_material(mat);
-			auto it = materials.find(mat);
+			std::lock_guard<std::mutex> g(m);
 
-			if (it == materials.end())
-			{
-				
-				info = &new_materials[mat];
-			}
-			else
-				info = &materials[mat];
-
-			return static_cast<UINT>(info->handle.get_offset());
+			if (auto it = materials.find(mat); it != materials.end())
+				return static_cast<UINT>(it->second.handle.get_offset());
+			if (auto it = new_materials.find(mat); it != new_materials.end())
+				return static_cast<UINT>(it->second.handle.get_offset());
+			return 0;
 		}
 
-		// (Re)build the per-material collections from the material's current
-		// raytracing_lib. Called on first init and again on every material change
-		// (shader hot-reload) so the rebuilt DXR state object binds the new hit shader.
-		void build_material_collections(material* mat, material_info& e)
+		// Under the lock. `to_build` is set when the group is new: start_group_build() it once the lock is released.
+		group_ptr join_group(material* mat, group_ptr& to_build)
 		{
-			e.collections.clear();
+			auto& group = groups[mat->raytracing_lib.operator->()];
+			if (!group)
+			{
+				group = std::make_shared<library_group>();
+				group->library = mat->raytracing_lib;
+				group->name = std::wstring(L"lib_") + std::to_wstring(ids.get());
+				to_build = group;
+			}
+			else if (group->use_count == 0 && group->in_state_object)
+				dead_groups--;
 
-			auto init_part = [&](auto& pass) {
-				auto collection = pass.init_for_material(*this, mat);
+			if (!group->in_state_object && !group->queued)
+			{
+				group->queued = true;
+				pending_groups.push_back(group);
+				need_recreate = true;
+			}
 
-				if (collection)
+			group->use_count++;
+			return group;
+		}
+
+		// Under the lock.
+		void leave_group(group_ptr& group)
+		{
+			if (group && --group->use_count == 0 && group->in_state_object)
+			{
+				dead_groups++;
+				if (dead_groups > dead_group_warning && !dead_group_warned)
 				{
-					e.collections.push_back(collection);
+					dead_group_warned = true;
+					Log::get() << Log::LEVEL_WARNING << "RTXPSO: " << dead_groups
+						<< " hit libraries in the state object are used by no material; it is not relinked without them" << Log::endl;
 				}
-			};
+			}
+			group.reset();
+		}
 
-			(init_part(std::get<Passes>(passes)), ...);
+		// One collection with the exports and hit groups of every per-material pass. Static: the build task must not
+		// reach RTXPSO, which can be gone before the task ends.
+		static HAL::StateObject::ptr make_group_collection(const HAL::RootSignature::ptr& global_root,
+			const HAL::RootSignature::ptr& local_root, const library_group& group)
+		{
+			HAL::StateObjectDesc collection;
+			collection.type = StateObjectType::Collection;
+			init_collection(collection, global_root);
+
+			HAL::LibraryObject lib;
+			lib.library = group.library;
+
+			(Passes::add_library_exports(local_root, lib, collection, group.name), ...);
+
+			if (collection.hit_groups.empty() || !lib.library)
+				return nullptr;
+
+			collection.libraries.emplace_back(lib);
+			return std::make_shared<HAL::StateObject>(collection);
+		}
+
+		// The collection is a driver compile, so it runs on the asset lane while the material loads, not in update();
+		// update() links it once `built` is set. The task holds the group and the signatures, never `this`.
+		void start_group_build(group_ptr group)
+		{
+			// IDLE, like the PSO variants: a queued asset load goes first.
+			thread_pool::get().enqueue_detached(TaskOptions{ TaskPriority::IDLE, TaskLane::Asset },
+				[group, global_root = m_root_sig, local_root = m_local_sig]()
+				{
+					HAL::StateObject::ptr collection;
+					{
+						PROFILE(L"rtx_build_group");
+						try
+						{
+							collection = make_group_collection(global_root, local_root, *group);
+						}
+						catch (const std::exception& e)
+						{
+							Log::get() << Log::LEVEL_ERROR << "RTXPSO: hit library collection failed: " << e.what() << Log::endl;
+						}
+					}
+					group->collection = std::move(collection);
+					group->built.store(true, std::memory_order_release);
+				});
 		}
 
 		void init_material(material* mat)
 		{
-			std::lock_guard<std::mutex> g(m);
-			auto it = materials.find(mat);
+			// A loaded material's hit library is looked up on first access (shader_with_id): do that here, not in
+			// join_group() under the lock, where every loading material would queue behind it.
+			if (mat->raytracing_lib)
+				(void)mat->raytracing_lib.operator->();
 
-			if (it == materials.end())
+			group_ptr to_build;
 			{
-				mat->wshader_name	=std::wstring(L"material_") + std::to_wstring(ids.get());
+				std::lock_guard<std::mutex> g(m);
+
+				if (materials.contains(mat) || new_materials.contains(mat))
+					return;
 
 				auto& e = new_materials[mat];
 				e.handle = hitgroup_ids->allocate(sizeof...(Passes));
-
-				build_material_collections(mat, e);
-
-
-				//	new_materials[mat] = (UINT)(materials.size() + new_materials.size());
+				e.group = join_group(mat, to_build);
 
 				need_recreate = true;
 
 				mat->on_change.register_handler(this, [this, mat]() {
-					std::lock_guard<std::mutex> g(m);
+					if (mat->raytracing_lib)
+						(void)mat->raytracing_lib.operator->();
 
-					// Material may still be pending in new_materials or already merged into
-					// materials â rebuild its collections so the next compile() picks up the
-					// reloaded hit shader.
-					auto it = materials.find(mat);
-					material_info& info = (it != materials.end()) ? it->second : new_materials[mat];
-					build_material_collections(mat, info);
+					group_ptr to_build;
+					{
+						std::lock_guard<std::mutex> g(m);
 
-					need_recreate = true;
+						const bool added = materials.contains(mat);
+						auto& owner = added ? materials : new_materials;
+						auto it = owner.find(mat);
+						if (it == owner.end())
+							return;
+						material_info& info = it->second;
+
+						// The same library is the same code (it is cached by text and macros), so the group stays.
+						if (!info.group || info.group->library.operator->() != mat->raytracing_lib.operator->())
+						{
+							leave_group(info.group);
+							info.group = join_group(mat, to_build);
+						}
+
+						// Also with the same library: a regenerate can move local_addr without update_material(). A
+						// group not linked yet writes null identifiers, not the old group's with a local_addr whose
+						// data no longer matches it; add_pending_materials() rewrites them when the group lands.
+						if (added)
+							write_material_ids(mat, info);
+					}
+					if (to_build)
+						start_group_build(to_build);
 					});
 			}
+			if (to_build)
+				start_group_build(to_build);
+		}
 
+		// From the material's teardown. Its hit-table range stays allocated: frames in flight may still index it, and
+		// virtual_gpu_buffer::free() would hand it out again at once.
+		void remove_material(material* mat)
+		{
+			std::lock_guard<std::mutex> g(m);
+
+			mat->on_change.unregister(this);
+
+			for (auto* owner : { &materials, &new_materials })
+				if (auto it = owner->find(mat); it != owner->end())
+				{
+					leave_group(it->second.group);
+					owner->erase(it);
+				}
 		}
 
 		void init()
@@ -235,11 +372,9 @@ struct SelectLocal<T>
 				(init_part(std::get<Raygens>(raygen)), ...);
 			}
 
-			for (auto& [mat, info] : materials)
-			{
-				for (auto& c : info.collections)
-					raytracingPipeline.collections.emplace_back(c);
-			}
+			for (auto& [lib, group] : groups)
+				if (group->in_state_object)
+					raytracingPipeline.collections.emplace_back(group->collection);
 			m_dxrStateObject = std::make_shared<HAL::StateObject>(raytracingPipeline);
 			m_dxrStateObject->event_change.register_handler(this, [this]() {
 				std::lock_guard<std::mutex> g(m);
@@ -252,75 +387,141 @@ struct SelectLocal<T>
 
 		void update_material(material* mat)
 		{
-			auto& info = materials[mat];
+			std::lock_guard<std::mutex> g(m);
+
+			// One still in new_materials has nothing written yet: add_pending_materials() writes its records, with
+			// the local_addr it has then.
+			if (auto it = materials.find(mat); it != materials.end())
+				write_material_ids(mat, it->second);
+		}
+
+		// Under the lock. All identifiers again: the state object was built anew (engine shader reload, or an add on a
+		// backend that does not keep identifiers).
+		void init_ids()
+		{
+			PROFILE(L"rtx_init_ids");
+			pending_miss_ids.clear();
+			pending_raygen_ids.clear();
+
+			(std::get<Passes>(passes).init_ids(m_dxrStateObject, pending_miss_ids), ...);
+			(std::get<Raygens>(raygen).init_ids(m_dxrStateObject, pending_raygen_ids), ...);
+			ids_dirty = true;
+
+			for (auto& [mat, info] : materials)
+				write_material_ids(mat, info);
+		}
+
+		// Under the lock.
+		void upload_ids(HAL::CommandList::ptr& list)
+		{
+			if (!ids_dirty)
+				return;
+			list->get_copy().update(miss_ids, 0, pending_miss_ids);
+			list->get_copy().update(raygen_ids, 0, pending_raygen_ids);
+			ids_dirty = false;
+		}
+
+		// Under the lock.
+		void write_material_ids(material* mat, material_info& info)
+		{
+			const std::wstring* group_name = (info.group && info.group->in_state_object) ? &info.group->name : nullptr;
 
 			auto elem = info.handle.map();
 			int i = 0;
 			auto init_part = [&](auto& e) {
 
-				e.init_material_ids(m_dxrStateObject, mat, elem[i]);
-				i++;;
+				e.init_material_ids(m_dxrStateObject, group_name, mat->local_addr, elem[i]);
+				i++;
 			};
 
 			(init_part(std::get<Passes>(passes)), ...);
 
 			info.handle.write(0, elem);
-
 		}
 
-		void init_ids()
+		// The groups whose build has finished go into the existing state object (HAL::StateObject::add: only their
+		// collections are linked in, and on D3D12 the identifiers already handed out stay valid). Nothing here waits
+		// for a build: a group still building is looked at again next update(). A material moves to `materials`
+		// once its group is built.
+		void add_pending_materials()
 		{
-			std::vector<HAL::shader_identifier> miss_ids;
-			std::vector<raygen_type> raygen_ids;
+			PROFILE(L"rtx_add_pending_materials");
 
-			(std::get<Passes>(passes).init_ids(m_dxrStateObject, miss_ids), ...);
-			(std::get<Raygens>(raygen).init_ids(m_dxrStateObject, raygen_ids), ...);
+			std::lock_guard<std::mutex> g(m);
 
-			this->miss_ids = HAL::StructuredBufferView<HAL::shader_identifier>(*m_device, miss_ids.size());
-			this->raygen_ids = HAL::StructuredBufferView<raygen_type>(*m_device, raygen_ids.size());
-
-			   this->miss_ids.resource->set_name("RTXPSO::miss_ids");
-			  	   this->raygen_ids.resource->set_name("RTXPSO::raygen_ids");
-
-
-			auto list = (m_device->get_upload_list());
-			list->get_copy().update(this->miss_ids, 0, miss_ids);
-			list->get_copy().update(this->raygen_ids, 0, raygen_ids);
-			list->execute_and_wait();
-
-
-			for (auto& [mat, info] : materials)
+			std::list<HAL::StateObject::ptr> collections;
+			std::set<library_group*> landed;
+			for (auto it = pending_groups.begin(); it != pending_groups.end();)
 			{
-				auto elem = info.handle.map();
-				int i = 0;
-				auto init_part = [&](auto& e) {
+				library_group& group = **it;
+				if (!group.built.load(std::memory_order_acquire))
+				{
+					++it;
+					continue;
+				}
+				// One no material wants any more is left out; join_group() queues it again if one comes back.
+				if (group.use_count > 0 && group.collection)
+				{
+					collections.push_back(group.collection);
+					landed.insert(&group);
+				}
+				group.queued = false;
+				it = pending_groups.erase(it);
+			}
 
-					e.init_material_ids(m_dxrStateObject, mat, elem[i]);
-					//	elem[i].id = e.get_group_id(m_dxrStateObject, mat);
-					i++;;
-				};
+			bool all_ids = false;
+			if (!collections.empty())
+			{
+				PROFILE(L"rtx_add_to_state_object");
+				m_dxrStateObject = HAL::StateObject::add(m_dxrStateObject, collections);
+				m_dxrStateObject->event_change.register_handler(this, [this]() {
+					std::lock_guard<std::mutex> g(m);
+					init_ids();
+					});
+				for (library_group* group : landed)
+					group->in_state_object = true;
+				all_ids = !m_dxrStateObject->keeps_identifiers();
+			}
 
-				(init_part(std::get<Passes>(passes)), ...);
+			std::set<material*> added;
+			for (auto it = new_materials.begin(); it != new_materials.end();)
+			{
+				if (it->second.group && !it->second.group->built.load(std::memory_order_acquire))
+				{
+					++it;
+					continue;
+				}
+				added.insert(it->first);
+				materials.insert(new_materials.extract(it++));
+			}
 
-				info.handle.write(0, elem);
+			need_recreate = !pending_groups.empty() || !new_materials.empty();
+
+			{
+				PROFILE(L"rtx_write_material_ids");
+				if (all_ids)
+					init_ids();
+				else if (!added.empty() || !landed.empty())
+					for (auto& [mat, info] : materials)
+						if (added.contains(mat) || landed.contains(info.group.get()))
+							write_material_ids(mat, info);
 			}
 		}
 
-		 void update()
+		// Never compiles: group collections build on the pool (start_group_build), and an engine shader reload
+		// rebuilds through the state object's own event_change.
+		void update()
 		{
 			if (need_recreate)
-			{
-				materials.merge(new_materials);
-				new_materials.clear();
-				need_recreate = false;
-
-				init();
-			}
-
+				add_pending_materials();
 		}
 
 		void prepare(HAL::CommandList::ptr& list)
 		{
+			{
+				std::lock_guard<std::mutex> g(m);
+				upload_ids(list);
+			}
 			hitgroup_ids->prepare(list);
 		}
 
@@ -330,7 +531,20 @@ struct SelectLocal<T>
 			m_root_sig = device.get_engine_root_layout_holder().GetSignature(T::global_sig)->template create_global_signature<typename SelectLocal<Passes>::type...>();
 			m_local_sig = create_local_signature<typename SelectLocal<Passes>::type...>(device);
 			hitgroup_ids = std::make_shared< HAL::virtual_gpu_buffer<hit_type>>(device, 1024 * 1024);
+
+			miss_ids = HAL::StructuredBufferView<HAL::shader_identifier>(device, sizeof...(Passes));
+			raygen_ids = HAL::StructuredBufferView<raygen_type>(device, sizeof...(Raygens));
+			miss_ids.resource->set_name("RTXPSO::miss_ids");
+			raygen_ids.resource->set_name("RTXPSO::raygen_ids");
+
 			init();
+
+			// Uploaded here once, as before, so a dispatch recorded before the first prepare() finds them; later
+			// changes go through prepare().
+			std::lock_guard<std::mutex> g(m);
+			auto list = device.get_upload_list();
+			upload_ids(list);
+			list->execute_and_wait();
 		}
 
 		template<class Rg>   // not T: that would shadow the struct's own parameter
@@ -489,56 +703,43 @@ struct SelectLocal<T>
 			m_Collection = std::make_shared<HAL::StateObject>(raytracingPipeline);
 		}
 
-		template<class RTX>
-		HAL::StateObject::ptr init_for_material(RTX& rtx, RTX::material* mat)
+		// This pass's exports and hit group, into the one collection of a hit library shared by all per-material
+		// passes (RTXPSO::make_group_collection).
+		static void add_library_exports(const HAL::RootSignature::ptr& local_root, HAL::LibraryObject& lib, HAL::StateObjectDesc& collection, const std::wstring& prefix)
 		{
 			if constexpr (Desc::per_material)
 			{
-				HAL::StateObjectDesc raytracingPipeline;
-				raytracingPipeline.type = StateObjectType::Collection;
-				rtx.init_collection(raytracingPipeline);
-
-				HAL::LibraryObject lib;
-				lib.library = mat->raytracing_lib;
-
-				// Export name must be unique per (material, pass): several per-material
-				// passes (ColorPass, ColorShadowPass, ...) are separate collections all
-				// linked into MainRTX, so exporting each under the bare wshader_name
-				// would collide. Desc::hit_name differs per pass, so append it.
-				std::wstring hit_export = mat->wshader_name + std::wstring(Desc::hit_name);
+				// Export names must be unique per (library, pass): the group's exports are all linked into MainRTX
+				// next to the other groups', so the bare function names would collide. Desc::hit_name differs per
+				// pass, so append it.
+				std::wstring hit_export = prefix + std::wstring(Desc::hit_name);
 				lib.export_shader(/*new*/ hit_export, /*was*/ std::wstring(Desc::hit_name));
 
 				HAL::HitGroup group;
 
-				group.local_root = rtx.m_local_sig;
-				group.name = mat->wshader_name + std::wstring(Desc::name);
+				group.local_root = local_root;
+				group.name = prefix + std::wstring(Desc::name);
 				group.closest_hit_shader = hit_export;
 				group.type = HAL::HitGroupType::TRIANGLES;
 
-				// Same per-(material,pass) rename as the closest-hit export above --
+				// Same per-(library,pass) rename as the closest-hit export above --
 				// empty when this pass doesn't declare an any_hit stage at all (see
 				// Desc::any_hit_name's own comment).
 				if (!Desc::any_hit_name.empty())
 				{
-					std::wstring any_hit_export = mat->wshader_name + std::wstring(Desc::any_hit_name);
+					std::wstring any_hit_export = prefix + std::wstring(Desc::any_hit_name);
 					lib.export_shader(/*new*/ any_hit_export, /*was*/ std::wstring(Desc::any_hit_name));
 					group.any_hit_shader = any_hit_export;
 				}
 
-				raytracingPipeline.hit_groups.emplace_back(group);
-
-				raytracingPipeline.libraries.emplace_back(lib);
-
-				return std::make_shared<HAL::StateObject>(raytracingPipeline);
-
-				//	get_material_id(mat);
+				collection.hit_groups.emplace_back(group);
 			}
-			else
-				return nullptr;
 		}
 
-		template<class M, class T>
-		void init_material_ids(HAL::StateObject::ptr& state, M* mat, T& hit)
+		// group_name is null while the material's hit library is not in `state`: a null identifier runs no shader,
+		// where looking up a name the object does not have fails (D3D12 returns no identifier at all).
+		template<class T>
+		void init_material_ids(HAL::StateObject::ptr& state, const std::wstring* group_name, uint local_addr, T& hit)
 		{
 			if constexpr (!Desc::per_material)
 			{
@@ -547,8 +748,8 @@ struct SelectLocal<T>
 			}
 			else
 			{
-				hit.id = state->get_shader_id(mat->wshader_name + std::wstring(Desc::name));
-				hit.local_addr = (mat->local_addr);// compiled_material_info;
+				hit.id = group_name ? state->get_shader_id(*group_name + std::wstring(Desc::name)) : HAL::shader_identifier{};
+				hit.local_addr = local_addr;
 			}
 
 		}

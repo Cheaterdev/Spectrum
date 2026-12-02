@@ -5,10 +5,14 @@ import RenderSystem;
 import :EngineAssets;
 import :Materials.UniversalMaterial;
 import :MipMapGenerator;
+import :QuantaSplat;
+import :QuantaResidency;
+import :TextureStreaming;
 
 import HAL;
 
 using namespace HAL;
+
 void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
 	if (!draw_meshes) return;
@@ -69,12 +73,21 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 	auto capture_stage = [&](CullCapture::Stage stage) { return capturing ? std::optional(stage) : std::nullopt; };
 	// Same GBuffer-only scope as the capture: the hierarchy is walked for the
 	// main view's own camera, and the gather must hand out the matching args.
-	bool lod = cluster_lod && gbuffer && mesh_render_context->render_type == RENDER_TYPE::PIXEL;
+	// A depth pass opts in with a threshold of its own, and only for Quanta's cut (the legacy hierarchy keeps drawing
+	// full detail in the shadows).
+	bool lod = (cluster_lod && gbuffer && mesh_render_context->render_type == RENDER_TYPE::PIXEL)
+		|| (mesh_render_context->render_type == RENDER_TYPE::DEPTH && mesh_render_context->lod_threshold > 0 && Quanta::draw_enabled());
 
 	if (!gbuffer || !use_gpu_occlusion)
 	{
-		// Scene mesh count is CPU-known — direct dispatch, no indirect args.
-		render_meshes(mesh_render_context, scene, pipelines, scene->compiledGather[(int)mesh_render_context->render_mesh], (mesh_render_context->render_type != RENDER_TYPE::VOXEL), nullptr, meshes_count, false, capture_stage(CullCapture::First), lod);
+		// No first stage to cull for it: the scene BVH narrows the scan to what the camera can see (voxelization is
+		// not culled by the camera at all).
+		bvh_used = use_scene_bvh && mesh_render_context->render_type != RENDER_TYPE::VOXEL && bvh_cull(mesh_render_context, scene);
+		if (bvh_used)
+			render_meshes(mesh_render_context, scene, pipelines, bvh_culler.gather, true, &bvh_culler.args, 0, false, capture_stage(CullCapture::First), lod);
+		else
+			// Scene mesh count is CPU-known — direct dispatch, no indirect args.
+			render_meshes(mesh_render_context, scene, pipelines, scene->compiledGather[(int)mesh_render_context->render_mesh], (mesh_render_context->render_type != RENDER_TYPE::VOXEL), nullptr, meshes_count, false, capture_stage(CullCapture::First), lod);
 		return;
 	}
 
@@ -96,8 +109,13 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 		// GBuffer_HiZ (Static), which write_to_depth fills, while MainHiZ is
 		// wired to this transient (main.cpp). Worth resolving separately.
 
-		// Stage 1 walks the full scene list: CPU-known count, direct dispatch.
-		generate_boxes(mesh_render_context, scene->compiledGather[(int)mesh_render_context->render_mesh], nullptr, meshes_count);
+		// Stage 1 walks the full scene list (CPU-known count, direct dispatch), or what the scene BVH leaves
+		// inside the frustum (sized on the GPU).
+		bvh_used = use_scene_bvh && bvh_cull(mesh_render_context, scene);
+		if (bvh_used)
+			generate_boxes(mesh_render_context, bvh_culler.gather, &bvh_culler.args, 0);
+		else
+			generate_boxes(mesh_render_context, scene->compiledGather[(int)mesh_render_context->render_mesh], nullptr, meshes_count);
 
 		draw_boxes(mesh_render_context, scene);
 		gather_rendered_boxes(mesh_render_context, scene, true);
@@ -174,6 +192,14 @@ void  mesh_renderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_co
 }
 
 
+bool  mesh_renderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
+{
+	if (!mesh_render_context->cam)
+		return false;
+
+	return bvh_culler.cull(*mesh_render_context->list, *scene, mesh_render_context->render_mesh, mesh_render_context->cam->camera_cb.current.frustum);
+}
+
 void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count)
 {
 	PROFILE_GPU(L"generate_boxes");
@@ -239,6 +265,27 @@ void  mesh_renderer::draw_boxes(MeshRenderContext::ptr mesh_render_context, Scen
 
 	graphics.set_rtv(gbuffer->compiled);
 }
+// QuantaFeedback is one slot for both reports: the Quanta draw's pages, and the textures the main view's pixel shaders
+// sample. A draw that has only one of them gets the other's field pointed at a buffer it never touches.
+static void set_draw_feedback(HAL::GraphicsContext& graphics, bool quanta_draw, bool stream_feedback)
+{
+	Slots::Meshes::QuantaFeedback feedback;
+	if (quanta_draw)
+	{
+		feedback.GetPages() = Quanta::Residency::get().feedback();
+		feedback.GetEpoch() = Quanta::Residency::get().epoch();
+	}
+	else
+	{
+		feedback.GetPages() = TextureStreaming::Manager::get().feedback().rwStructuredBuffer;
+	}
+
+	feedback.GetTextures() = stream_feedback ? TextureStreaming::Manager::get().feedback().rwStructuredBuffer : feedback.GetPages();
+	feedback.GetStream_debug() = stream_feedback ? static_cast<uint32_t>(TextureStreaming::Manager::debug_view()) : 0u;
+	feedback.GetTexture_epoch() = stream_feedback ? TextureStreaming::Manager::get().epoch() : 0u;
+	graphics.set(feedback);
+}
+
 void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage, bool walk_lod)
 {
 	PROFILE_GPU(L"render_meshes");
@@ -247,6 +294,9 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 	auto& compute = mesh_render_context->list->get_compute();
 
 	UINT meshes_count = (UINT)scene->command_ids[(int)mesh_render_context->render_mesh].size();
+
+	// Must agree with materials::PipelinePasses::set: the draws and the gather both need the Quanta permutation.
+	const bool quanta_draw = walk_lod && Quanta::draw_enabled();
 
 	Slots::Meshes::GatherPipeline gather;
 
@@ -296,7 +346,8 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 			compute.set_pipeline<PSOS::Meshes::GatherPipeline>(
 				PSOS::Meshes::GatherPipeline::CheckFrustum.Use(needCulling) |
 				PSOS::Meshes::GatherPipeline::CaptureVisibility.Use(capture_stage.has_value()) |
-				PSOS::Meshes::GatherPipeline::ClusterLod.Use(walk_lod));
+				PSOS::Meshes::GatherPipeline::ClusterLod.Use(walk_lod) |
+				PSOS::Meshes::GatherPipeline::Quanta.Use(quanta_draw));
 			compute.set(gatherData);
 			compute.set(gather);
 			if (capture_stage)
@@ -336,15 +387,29 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 						write.GetFrame()  = capture->frame;
 						graphics.set(write);
 					}
+
+					const bool stream_feedback = mesh_render_context->render_type == RENDER_TYPE::PIXEL && TextureStreaming::Manager::supported();
+					if (quanta_draw || stream_feedback)
+						set_draw_feedback(graphics, quanta_draw, stream_feedback);
 				}
 
-			for (int i = 0; i < total; i++)
+			for (int i = 0; i < total; i++, current++)
 			{
+				bool bound = true;
 				{
 					PROFILE_GPU(L"flush");
 
-					batch_pipelines[batch_start + i]->set(mesh_render_context->render_type, mesh_render_context->render_mesh, graphics, hiz_occlusion, capture_stage.has_value(), walk_lod);
+					auto* pipeline = batch_pipelines[batch_start + i];
+					// A material's PSO variants are created on first use: until the one this draw needs is built, its
+					// meshes are left out of this pass (the gathered commands are dropped).
+					if (auto* passes = dynamic_cast<materials::PipelinePasses*>(pipeline))
+						bound = passes->bind(mesh_render_context->render_type, mesh_render_context->render_mesh, graphics, hiz_occlusion, capture_stage.has_value(), walk_lod);
+					else
+						pipeline->set(mesh_render_context->render_type, mesh_render_context->render_mesh, graphics, hiz_occlusion, capture_stage.has_value(), walk_lod);
 				}
+
+				if (!bound)
+					continue;
 
 				{
 					PROFILE_GPU(L"execute_indirect");
@@ -352,9 +417,6 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 					exec_draw_mesh_indirect(graphics, commands_buffer[current]->buffer, meshes_count);
 
 				}
-
-				current++;
-
 			}
 		}
 	}
@@ -538,6 +600,8 @@ void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_c
 
 	graphics.set(scene->compiledScene);
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
+	if (TextureStreaming::Manager::supported())
+		set_draw_feedback(graphics, false, true);
 
 	for (auto* instance : scene->mesh_objects)
 		for (auto& part : instance->rendering)
@@ -547,14 +611,17 @@ void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_c
 				continue;
 
 			auto pipeline = material->get_pipeline();
-			if (!pipeline || !pipeline->has_vertex_front_end() || !pipeline->is_built())
+			if (!pipeline || !pipeline->has_vertex_front_end())
 				continue;
 
 			// Translucent materials are drawn by their own pass, not into the GBuffer.
 			if (pipeline->get_transparency_mode() == Meshes::TransparencyMode::Translucent)
 				continue;
 
-			pipeline->set_vertex_front_end(graphics);
+			// Skipped until its vertex-stage GBuffer variant is built (created on first use).
+			auto* passes = dynamic_cast<materials::PipelinePasses*>(pipeline.get());
+			if (!passes || !passes->bind_vertex_front_end(graphics))
+				continue;
 
 			// A direct draw reads this draw's tables from their slots (IndirectDraw == DRAW_ID_NONE).
 			graphics.set(material->compiled_material_info);

@@ -1,3 +1,4 @@
+module;
 #include "autogen/resource_ids.h"
 #include "autogen/pass_ids.h"
 // Per-pass Table:: context-field dependency masks, derived from the parsed
@@ -229,6 +230,13 @@ public:
 		// changes for a given ResourceID.
 		virtual void*  desc_data() = 0;
 		virtual size_t desc_size() const = 0;
+
+		// SPECTRUM_POISON detector: fills a just-created resource with garbage so a
+		// pass that reads it before writing shows up instead of passing on memory
+		// the driver happened to hand back zeroed.
+		virtual void diag_poison(HAL::CommandList& list) = 0;
+		static void diag_poison_uav(HAL::CommandList& list, const HAL::Handles::UAV& h);
+		static void diag_poison_dsv(HAL::CommandList& list, const HAL::Handles::DSV& h);
 	};
 
 
@@ -479,6 +487,7 @@ public:
 		bool enabled = false;
 
 		bool is_new = false;
+		bool diag_poisoned = false;
 		bool resource_just_created = true;
 		StateTimeline states;
 		size_t max_passes = 0; // upper bound on passes per state, known from Pass::id assignment
@@ -648,6 +657,36 @@ public:
 
 			virtual void*  desc_data() override      { return &desc; }
 			virtual size_t desc_size() const override { return sizeof(Desc); }
+
+			virtual void diag_poison(HAL::CommandList& list) override
+			{
+				auto* v = static_cast<View*>(info->view.get());
+				if (!v) return;
+
+				if constexpr (requires { v->rwRAW; v->counter_view; })
+				{
+					diag_poison_uav(list, v->rwRAW);
+					diag_poison_uav(list, v->counter_view.rwRAW);
+				}
+				if constexpr (requires { v->rwbyteBuffer; })
+					diag_poison_uav(list, v->rwbyteBuffer);
+				if constexpr (requires { v->rwBuffer; })
+					diag_poison_uav(list, v->rwBuffer);
+				if constexpr (requires { v->rwTexture2DArray; v->rwTexture2D; v->depthStencil; })
+				{
+					if (v->rwTexture2DArray.is_valid())
+						diag_poison_uav(list, v->rwTexture2DArray);
+					else
+						diag_poison_uav(list, v->rwTexture2D);
+					diag_poison_dsv(list, v->depthStencil);
+				}
+				if constexpr (requires { v->mips[0].rwTexture3D; })
+					for (auto& m : v->mips)
+						diag_poison_uav(list, m.rwTexture3D);
+				if constexpr (requires { v->faces[0].rwTexture2D; })
+					for (auto& f : v->faces)
+						diag_poison_uav(list, f.rwTexture2D);
+			}
 		};
 
 		struct ByteBufferDesc
@@ -1297,6 +1336,7 @@ public:
 		void reset();
 
 		TaskBuilder();
+		~TaskBuilder();
 
 
 
@@ -1355,6 +1395,8 @@ public:
 
 	struct FrameContext
 	{
+		bool diag_poison_enabled() const;
+
 		Graph* graph;
 		Pass* pass;
 		HAL::FrameResources::ptr frame;
@@ -1692,9 +1734,13 @@ public:
 
 
 
-			render_task = thread_pool::get().enqueue([this, &frame, graph](){
+			render_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, &frame, graph](){
 				context.begin(const_cast<Graph*>(graph), this, frame);
-				render_func(data, context);
+				// A throw must still close the list: a begun list that reaches the pool is
+				// handed to the next pass still begun, and if it is executed the GPU runs a
+				// half-recorded list. Graph::render rethrows the exception once every pass is done.
+				try { render_func(data, context); }
+				catch (...) { context.end(); throw; }
 				context.end();
 				});
 
@@ -2094,6 +2140,7 @@ public:
 	public:
 
 		Graph();
+		~Graph();
 		TaskBuilder builder;
 
 		void set_pipeline(Pipelines::PipelineBase* p);

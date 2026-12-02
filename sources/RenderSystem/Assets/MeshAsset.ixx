@@ -8,6 +8,9 @@ import GUI;
 
 import HAL;
 import :Texture;
+import :Quanta;
+import :QuantaAsset;
+import :QuantaResidency;
 
 import stl.core;
 export{
@@ -107,6 +110,21 @@ export{
 
 	};
 
+	// What a part keeps of a range of the asset's buffer when nothing binds it: the buffer and the offsets, no descriptors.
+	// It saves exactly as the StructuredBufferView it replaces (resource, then desc), so files saved with a view still load.
+	struct BufferRange
+	{
+		HAL::Buffer::ptr resource;
+		HAL::StructuredBufferViewDesc desc = {};
+
+	private:
+		SERIALIZE()
+		{
+			ar& NVP(resource);
+			ar& NVP(desc);
+		}
+	};
+
 	class CompiledMeshInfo
 	{
 	public:
@@ -114,7 +132,8 @@ export{
 
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> vertex_buffer_view;
 		HAL::StructuredBufferView<UINT32> index_buffer_view;
-	HAL::StructuredBufferView<Table::Meshes::Meshlet> meshet_view;
+	// Only its offsets are used (instance setup), so no descriptors are made for it on load.
+		BufferRange meshet_view;
 		// Original clusters at the front of meshet_view; the rest are LOD levels.
 		uint base_meshlet_count = 0;
 		// This mesh's MeshletGroup ranges within MeshAsset::meshlet_groups.
@@ -125,6 +144,14 @@ export{
 		DrawIndexedArguments draw_arguments;
 		DispatchMeshArguments dispatch_mesh_arguments;
 		DispatchMeshArguments lod_dispatch_mesh_arguments;
+
+		// Ray tracing's own triangles when the BLAS is built from one cut of the Quanta data instead of the full mesh
+		// (MeshAsset::build_rt_proxies). Not serialized: rebuilt after the Quanta data is loaded. rt_error is the cut's
+		// error threshold in the mesh's own units, how far the BLAS surface may sit from the one that is drawn.
+		HAL::Buffer::ptr rt_buffer;
+		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> rt_vertex_buffer_view;
+		HAL::StructuredBufferView<UINT32> rt_index_buffer_view;
+		float rt_error = 0;
 
 		uint node_index;
 			size_t material;
@@ -156,6 +183,9 @@ export{
 		std::vector<UINT32> index_buffer;
 
 		std::vector<MeshInfo> meshes;
+		// Quanta (paged cluster geometry) for each of `meshes`, built at import. Separate from the
+		// meshlets above, which the current renderer keeps using.
+		std::vector<std::shared_ptr<Quanta::Mesh>> quanta;
 		std::vector<MaterialAsset::ptr> materials;
 		MeshNode root_node;
 		std::shared_ptr<Primitive> primitive;
@@ -192,6 +222,9 @@ export{
 		HAL::StructuredBufferView<Table::Meshes::MeshletGroup>		meshlet_groups;
 
 		std::vector<CompiledMeshInfo>	meshes;
+		// Quanta data per entry of `meshes`. Lives in its own "quanta" entry of the asset file (not in the
+		// cereal stream of the asset itself), so assets saved before it existed still load, with this empty.
+		std::vector<std::shared_ptr<Quanta::Mesh>> quanta;
 		std::vector<MaterialAsset::ref> materials;
 
 		std::shared_ptr<Primitive> primitive;
@@ -200,10 +233,17 @@ export{
 		std::vector<MeshNode*> nodes;
 
 		virtual void shutdown() override;
+		virtual void save_partitions(FileDataStorage& storage) override;
+		virtual void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
+		// A loaded mesh keeps its Quanta pages in the asset file. Saving copies them from the old file into the new one
+		// (written beside it, then put in its place); after_save() points the live meshes at their new positions.
+		virtual void after_save(FileDataStorage& storage) override;
 		MeshAsset(std::wstring, AssetLoadingContext::ptr = nullptr);
 		virtual ~MeshAsset();
 		std::shared_ptr<MeshAssetInstance> create_instance();
 		virtual void try_register();
+		// Until it is in its file an imported mesh keeps every Quanta page in memory and cannot stream them.
+		virtual bool save_when_added() const override { return true; }
 
 		virtual Asset_Type get_type();
 		virtual void update_preview(HAL::Texture::ptr preview);
@@ -212,18 +252,44 @@ export{
 
 
 		void init_gpu();
+
+		// The BLAS builds are submitted when the asset loads and not waited for there. Whatever hands a BLAS to a TLAS
+		// build (MeshAssetInstance::update_rtx_instance) waits here first, which is instant once the GPU is done.
+		void wait_for_blas();
+
+		// Replaces the BLAS of every part that has more triangles than Quanta::rt_triangle_budget() with one built from a
+		// cut of its Quanta data. Needs `quanta`, so it runs after that is filled (import, or load_partitions).
+		void build_rt_proxies();
 	private:
+		HAL::FenceWaiter blas_ready;
+		std::atomic<bool> blas_pending = false;
+		// Structures replaced by build_rt_proxies while their build may still run on the GPU.
+		std::vector<HAL::RaytracingAccelerationStructure::ptr> retired_ras;
+
 		SERIALIZE()
 		{
 			SAVE_PARENT(Asset);
-			ar& NVP(primitive);
-			ar& NVP(meshes);
-			ar& NVP(materials);
-			ar& NVP(local_transform);
-			ar& NVP(root_node);
+			{
+				PROFILE(L"mesh_ser_primitive");
+				ar& NVP(primitive);
+			}
+			{
+				PROFILE(L"mesh_ser_parts");
+				ar& NVP(meshes);
+			}
+			{
+				PROFILE(L"mesh_ser_materials");
+				ar& NVP(materials);
+			}
+			{
+				PROFILE(L"mesh_ser_nodes");
+				ar& NVP(local_transform);
+				ar& NVP(root_node);
+			}
 
 
 			{
+				PROFILE(L"mesh_ser_gpu_buffers");
 				ar& NVP(buffer);
 				ar& NVP(vertex_buffer_view);
 				ar& NVP(index_buffer_view);
@@ -237,12 +303,15 @@ export{
 
 			IF_LOAD()
 			{
-				root_node.iterate([this](MeshNode* node)
-					{
-						nodes.push_back(node);
+				{
+					PROFILE(L"mesh_ser_collect_nodes");
+					root_node.iterate([this](MeshNode* node)
+						{
+							nodes.push_back(node);
 
-						return true;
-					});
+							return true;
+						});
+				}
 
 				init_gpu();
 			}
@@ -280,6 +349,9 @@ export{
 		bool need_update_mats = false;
 	public:
 		MESH_TYPE type = MESH_TYPE::STATIC;
+			// The scene's mesh id of rendering[0] (SceneData.meshes, command_ids); rendering[i] is this + i. Only
+			// meaningful while the instance is in a scene.
+			uint first_mesh_id() const { return static_cast<uint>(meshpart_handle.get_offset()); }
 		MeshAsset::ref mesh_asset;
 
 		struct mesh_asset_node
@@ -304,6 +376,7 @@ export{
 			DrawIndexedArguments draw_arguments;
 			DispatchMeshArguments dispatch_mesh_arguments;
 			DispatchMeshArguments lod_dispatch_mesh_arguments;
+			DispatchMeshArguments quanta_dispatch_mesh_arguments;   // one group per Quanta node, 0 without Quanta
 			UINT material_id;
 			MaterialAsset* material;
 			UINT meshlet_offset;
@@ -320,6 +393,10 @@ export{
 			HAL::StructuredBufferView<UINT32> index_buffer_view;
 
 		};
+
+		// This instance's copy of each of mesh_asset->quanta in the shared GPU buffers (null where the
+		// mesh has none), indexed like it. Held so the ranges live as long as the instance draws them.
+		std::vector<std::shared_ptr<Quanta::Resident>> quanta_residents;
 
 		std::vector<render_info> rendering;
 		std::vector<mesh_asset_node> nodes;

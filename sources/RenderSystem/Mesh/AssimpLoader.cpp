@@ -7,6 +7,7 @@ import assimp;
 
 #include "Simplifyer/Simplifyer.h"
 #include "Mesh/MeshletGeneration.h"
+#include "Quanta/QuantaBuilder.h"
 
 // BC5/R8G8 are the standard 2-channel encodings for a tangent-space normal
 // map (X/Y only -- Z is always the larger, positive, reconstructible
@@ -104,15 +105,6 @@ class LoadingWindow : public GUI::Elements::window
 {
 	MeshLoadingSettings settings;
 
-	GUI::Elements::label::ptr scale_value_label;
-
-	void update_scale_label()
-	{
-		char buf[16];
-		snprintf(buf, sizeof(buf), "%.3f", settings.scale);
-		scale_value_label->text = buf;
-	}
-
 public:
 	std::promise<MeshLoadingSettings> result;
 
@@ -149,28 +141,20 @@ public:
 		scale_lbl->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
 		scale_row->add_child(scale_lbl);
 
-		scale_value_label = std::make_shared<GUI::Elements::label>();
-		scale_value_label->docking     = GUI::dock::RIGHT;
-		scale_value_label->width_size  = GUI::size_type::FIXED;
-		scale_value_label->size        = {44, 0};
-		scale_value_label->magnet_text = FW1_RIGHT | FW1_VCENTER | FW1_NOWORDWRAP;
-		scale_row->add_child(scale_value_label);
-
 		auto scale_slider = std::make_shared<GUI::Elements::float_slider>();
 		scale_slider->min        = 0.01f;
 		scale_slider->max        = 100.0f;
-		scale_slider->value      = settings.scale;
+		scale_slider->logarithmic = true;
+		scale_slider->value     = settings.scale;
 		scale_slider->docking    = GUI::dock::FILL;
 		scale_slider->height_size = GUI::size_type::FIXED;
 		scale_slider->size       = {0, 14};
 		scale_slider->y_type     = GUI::pos_y_type::CENTER;
 		scale_row->add_child(scale_slider);
 
-		update_scale_label();
 		scale_slider->on_change = [this](float v)
 		{
 			settings.scale = v;
-			update_scale_label();
 		};
 
 		import_section->content->add_child(std::make_shared<GUI::Elements::separator>());
@@ -1102,6 +1086,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
 
 		tasks.clear();
         result->meshes.resize(scene->mNumMeshes);
+        result->quanta.resize(scene->mNumMeshes);
 
         for (unsigned int i = 0; i < scene->mNumMeshes; i++)
         {
@@ -1191,6 +1176,12 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                 );
                
                 result->meshes[i] = (mesh);
+
+                static_assert(sizeof(Quanta::Vertex) == sizeof(Table::Meshes::mesh_vertex_input::Compiled));
+                result->quanta[i] = std::make_shared<Quanta::Mesh>(BuildQuanta(
+                    indices.data() + mesh.index_offset, mesh.index_count,
+                    reinterpret_cast<const Quanta::Vertex*>(vertices.data() + mesh.vertex_offset), mesh.vertex_count
+                ));
 
                 return true;
             }));

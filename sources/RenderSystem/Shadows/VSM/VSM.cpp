@@ -4,6 +4,8 @@ import :VSM;
 import :BRDF;
 import :EngineAssets;
 import :FrameGraphContext;
+import :QuantaSplat;
+import :QuantaResidency;
 
 import HAL;
 
@@ -62,6 +64,14 @@ namespace
 	// it and matches this file's own existing convention for shared helpers.
 	struct PageCameraUpdate { int slot; camera cam; };
 	struct RowUpdate { int level; std::vector<uint32_t> row; };
+
+	// Cutout draws skipped for a material PSO variant not created yet. Process-wide: with several VSM instances,
+	// only the first to plan after a creation redraws its pages.
+	PSOSkipRecord& material_variant_skips()
+	{
+		static PSOSkipRecord record;
+		return record;
+	}
 }
 
 void VSM::attach_scene(std::shared_ptr<Scene> scene)
@@ -89,6 +99,7 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 		// never gets a correcting on_moved at all. Rather than trust a
 		// possibly-default (0,0,0) AABB, just mark every currently-active
 		// level fully dirty -- object adds are rare, not a per-frame cost.
+		PROFILE(L"vsm_on_element_add");
 		for (int level = 0; level < VSM::MaxLevels; level++)
 			if (level_initialized[level])
 				tracker.mark_level_full(level);
@@ -98,34 +109,7 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 		vec3 wmin = object->get_min();
 		vec3 wmax = object->get_max();
 
-		auto mark_bounds = [this](vec3 mn, vec3 mx)
-		{
-			camera light_view_cam = make_light_view_camera(get_position());
-			box bounds_ls = light_view_cam.get_points(mn, mx).get_bounds_in(light_view_cam.get_view());
-			float2 ls_min(bounds_ls.left, bounds_ls.top);
-			float2 ls_max(bounds_ls.right, bounds_ls.bottom);
-
-			for (int level = 0; level < VSM::MaxLevels; level++)
-			{
-				// A level that hasn't rendered yet has no meaningful
-				// cached_origin -- it'll get a full-mask render (recentered)
-				// the first time it does run, so there's nothing useful to
-				// mark here yet. Also true of any level currently outside
-				// [active_min, active_max] -- plan_frame() never planned it.
-				if (!level_initialized[level])
-					continue;
-
-				ivec2 p0 = page_table.clipmap.world_to_page(level, ls_min, cached_origin[level]);
-				ivec2 p1 = page_table.clipmap.world_to_page(level, ls_max, cached_origin[level]);
-
-				uint32_t mask = 0;
-				for (int py = p0.y; py <= p1.y; py++)
-					for (int px = p0.x; px <= p1.x; px++)
-						mask |= 1u << (py * page_table.clipmap.pages_per_level + px);
-
-				tracker.mark_pages(level, mask);
-			}
-		};
+		auto mark_bounds = [this](vec3 mn, vec3 mx) { mark_world_bounds(mn, mx); };
 
 		mark_bounds(wmin, wmax);
 
@@ -142,6 +126,56 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 			mark_bounds(it->second.first, it->second.second);
 		last_marked_bounds[object] = { wmin, wmax };
 	});
+}
+
+// Marks the (level, page) bits a world AABB overlaps, in every level that has rendered.
+void VSM::mark_world_bounds(vec3 mn, vec3 mx)
+{
+	camera light_view_cam = make_light_view_camera(get_position());
+	box bounds_ls = light_view_cam.get_points(mn, mx).get_bounds_in(light_view_cam.get_view());
+	float2 ls_min(bounds_ls.left, bounds_ls.top);
+	float2 ls_max(bounds_ls.right, bounds_ls.bottom);
+
+	for (int level = 0; level < VSM::MaxLevels; level++)
+	{
+		// A level that hasn't rendered yet has no meaningful
+		// cached_origin -- it'll get a full-mask render (recentered)
+		// the first time it does run, so there's nothing useful to
+		// mark here yet. Also true of any level currently outside
+		// [active_min, active_max] -- plan_frame() never planned it.
+		if (!level_initialized[level])
+			continue;
+
+		ivec2 p0 = page_table.clipmap.world_to_page(level, ls_min, cached_origin[level]);
+		ivec2 p1 = page_table.clipmap.world_to_page(level, ls_max, cached_origin[level]);
+
+		uint32_t mask = 0;
+		for (int py = p0.y; py <= p1.y; py++)
+			for (int px = p0.x; px <= p1.x; px++)
+				mask |= 1u << (py * page_table.clipmap.pages_per_level + px);
+
+		tracker.mark_pages(level, mask);
+	}
+}
+
+// A Quanta mesh's shadow depends on which of its pages are resident, so a page cached with an older cut is stale
+// once the streamer shows or hides one of them.
+void VSM::invalidate_quanta_cuts(Scene& scene)
+{
+	std::unordered_map<const void*, uint32_t> seen;
+	for (MeshAssetInstance* instance : scene.mesh_objects)
+	{
+		uint32_t generation = 0;
+		for (auto& resident : instance->quanta_residents)
+			if (resident)
+				generation += resident->cut_generation();
+
+		auto it = quanta_cut_generations.find(instance);
+		if (it == quanta_cut_generations.end() || it->second != generation)
+			mark_world_bounds(instance->get_min(), instance->get_max());
+		seen[instance] = generation;
+	}
+	quanta_cut_generations = std::move(seen);
 }
 
 void VSM::build_atlas_views()
@@ -290,6 +324,32 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	if (hiz_culling_enabled && !hiz_culling_enabled_prev)
 		light_change_pending.fill(true);
 	hiz_culling_enabled_prev = hiz_culling_enabled;
+
+	// A cutout material skipped while its PSO variant was being created: once one has been created, redraw the
+	// rendered levels the way an added object does (its bounds are not known here).
+	if (material_variant_skips().take_redo())
+	{
+		PROFILE(L"vsm_material_variant_redo");
+		for (int level = 0; level < VSM::MaxLevels; level++)
+			if (level_initialized[level])
+				tracker.mark_level_full(level);
+	}
+
+	// The gather and the draw passes of this frame both follow this, so it is read once. Switching it, or the
+	// error it stops at, changes what every cached page holds: redraw them all.
+	{
+		const bool quanta = Quanta::draw_enabled() && RenderSystem::get().device().is_mesh_shader_supported();
+		const float lod_px = quanta ? Quanta::shadow_lod_pixels() : 0.0f;
+		if (quanta != frame_quanta || lod_px != frame_quanta_lod_px)
+		{
+			light_change_pending.fill(true);
+			quanta_cut_generations.clear();
+		}
+		frame_quanta = quanta;
+		frame_quanta_lod_px = lod_px;
+		if (frame_quanta)
+			invalidate_quanta_cuts(*scene);
+	}
 
 	float3 current_light_pos = get_position();
 	frame_light_pos = current_light_pos;
@@ -677,6 +737,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			info.page_batch_cb = compiled_batch.compiled();
 			info.bounds_min = level_min;
 			info.bounds_max = level_max;
+			info.lod_threshold = frame_quanta ? frame_quanta_lod_px / (float)page_table.page_size : 0.0f;
 			m_level_dispatch_info.push_back(info);
 		}
 
@@ -689,22 +750,77 @@ VSM::VSM() : VariableContext(L"VSM")
 		if (mesh_count == 0)
 			return;
 
+		camera light_view_cam = make_light_view_camera(frame_light_pos);
+
+		auto bind_gather = [&](uint level_base, uint level_count)
 		{
 			Slots::Shadows::VSM::VSMGatherDispatchData gatherData;
 			gatherData.GetLevels()            = data.VSM_LevelDispatchInfo->structuredBuffer;
-			gatherData.GetLevel_count()       = (uint)m_level_dispatch_info.size();
+			gatherData.GetLevel_count()       = level_count;
+			gatherData.GetLevel_base()        = level_base;
 			gatherData.GetDispatch_commands() = data.VSM_DispatchCommands->appendStructuredBuffer;
-
-			camera light_view_cam = make_light_view_camera(frame_light_pos);
-			gatherData.GetLight_view() = light_view_cam.get_view();
+			gatherData.GetLight_view()        = light_view_cam.get_view();
 
 			compute.set(gatherData);
+			compute.set(scene->compiledScene);
+		};
+		auto set_gather_pipeline = [&]
+		{
+			compute.set_pipeline<PSOS::Shadows::VSM::VSMGatherDispatch>(PSOS::Shadows::VSM::VSMGatherDispatch::Quanta.Use(frame_quanta));
+		};
+
+		// A level is a slab of the light's view: its rectangle in the light's XY plane, unbounded along the light. As
+		// a volume for the BVH cull, that is four inward-pointing planes in world space, and two that never reject.
+		auto level_volume = [&](const Table::Shadows::VSM::VSMLevelDispatchInfo& level)
+		{
+			const mat4x4 view = light_view_cam.get_view();
+			auto to_light = [&](float3 p) { float4 r = float4(p, 1) * view; return float3(r.x, r.y, r.z) / r.w; };
+			const float3 origin = to_light(float3(0, 0, 0));
+			const float3 ex = to_light(float3(1, 0, 0)) - origin;
+			const float3 ey = to_light(float3(0, 1, 0)) - origin;
+			const float3 ez = to_light(float3(0, 0, 1)) - origin;
+
+			// lpos.x = dot(world, (ex.x, ey.x, ez.x)) + origin.x, and the same for y.
+			const float3 nx = float3(ex.x, ey.x, ez.x);
+			const float3 ny = float3(ex.y, ey.y, ez.y);
+
+			Table::Frame::Frustum volume;
+			volume.planes[0] = float4(nx, origin.x - level.bounds_min.x);
+			volume.planes[1] = float4(-nx, level.bounds_max.x - origin.x);
+			volume.planes[2] = float4(ny, origin.y - level.bounds_min.y);
+			volume.planes[3] = float4(-ny, level.bounds_max.y - origin.y);
+			volume.planes[4] = float4(0, 0, 0, 1);
+			volume.planes[5] = float4(0, 0, 0, 1);
+			return volume;
+		};
+
+		if (use_scene_bvh)
+		{
+			if (!m_bvh_culler)
+				m_bvh_culler = std::make_unique<SceneBvhCuller>();
+
+			// One cull and one gather per level: each level has its own volume, so its own list of meshes.
+			bool culled = true;
+			for (uint level = 0; level < (uint)m_level_dispatch_info.size() && culled; level++)
+			{
+				culled = m_bvh_culler->cull(*command_list, *scene, MESH_TYPE::ALL, level_volume(m_level_dispatch_info[level]));
+				if (!culled)
+					break;
+
+				bind_gather(level, 1);
+				compute.set(m_bvh_culler->gather);
+				set_gather_pipeline();
+				compute.exec_indirect(m_bvh_culler->args, 1);
+			}
+
+			// No BVH to cull through (only possible before the first level, where the scene is the same): scan.
+			if (culled)
+				return;
 		}
 
+		bind_gather(0, (uint)m_level_dispatch_info.size());
 		compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
-		compute.set(scene->compiledScene);
-
-		compute.set_pipeline<PSOS::Shadows::VSM::VSMGatherDispatch>();
+		set_gather_pipeline();
 		compute.dispatch(ivec2((int)mesh_count, (int)m_level_dispatch_info.size()), ivec2(64, 1));
 	};
 
@@ -894,9 +1010,20 @@ VSM::VSM() : VariableContext(L"VSM")
 			// VSM_DispatchCommands' own append counter, MaxDispatchEntries
 			// is only the upper bound.
 			if (use_vsm_conservative_raster)
-				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDrawConservative>();
+				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDrawConservative>(
+					PSOS::Shadows::VSM::VSMDepthDrawConservative::Quanta.Use(frame_quanta));
 			else
-				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDraw>();
+				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDraw>(
+					PSOS::Shadows::VSM::VSMDepthDraw::Quanta.Use(frame_quanta));
+
+			if (frame_quanta)
+			{
+				// The cut's page requests, to the same streamer as the main view's.
+				Slots::Meshes::QuantaShadowFeedback feedback;
+				feedback.GetPages() = Quanta::Residency::get().feedback();
+				feedback.GetEpoch() = Quanta::Residency::get().epoch();
+				graphics.set(feedback);
+			}
 			{
 				Slots::Shadows::VSM::VSMPageTableData pageTableData;
 				pageTableData.GetPage_table()   = data.VSM_PageTable->texture2DArray;
@@ -1047,19 +1174,19 @@ VSM::VSM() : VariableContext(L"VSM")
 						if (!pso)
 							continue;
 
-						// High-level guard: GetPSO()'s own internal ASSERT
-						// (PSO_defines.h) fires on a map-lookup miss, but
-						// doesn't stop this code from going on to hand a
-						// null PSOState::ptr to set_pipeline() -> a null
-						// SetPipelineState1 crashes with an opaque D3D12
-						// error (and an access violation soon after) instead
-						// of a diagnosable engine-level failure. Assert here
-						// too and skip this pipeline's draw rather than
-						// crash the whole frame over one bad material.
+						// A material's set is lazy (PSOCreation::Lazy): GetPSO()
+						// is null until the variant is built, and this
+						// material casts no cutout shadow until then. Never
+						// hand a null or unbuilt PSO to set_pipeline(). The
+						// pages drawn without it are redrawn once it exists
+						// (see material_variant_skips()).
+						const auto seen = PSOSkipRecord::now();
 						auto real_pso = pso->GetPSO();
-						ASSERT(real_pso);
-						if (!real_pso)
+						if (!real_pso || !real_pso->is_built())
+						{
+							material_variant_skips().skipped(seen);
 							continue;
+						}
 
 						graphics.set_pipeline(real_pso);
 						{

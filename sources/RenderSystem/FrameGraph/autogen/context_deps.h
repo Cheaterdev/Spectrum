@@ -35,7 +35,7 @@ namespace FrameGraph
 // .prism edit renumbers those enums, a plan from before the edit would not fail
 // to load, it would misapply -- wrong resource, wrong barriers. A plan whose
 // header does not carry this exact value must be rejected.
-constexpr unsigned long long generated_id_space_hash = 5786185398706988338ull;
+constexpr unsigned long long generated_id_space_hash = 4444171348589168560ull;
 
 // One bit per context field, in (struct, field) declaration order.
 enum class ContextFieldID : unsigned int
@@ -513,6 +513,10 @@ static inline const PassContextDeps pass_context_deps[] = {
 		  ContextField::None,
 		  ContextField::None,
 		true },
+	{ PassID::QuantaSplat,
+		  ContextField::None,
+		  ContextField::None,
+		true },
 	{ PassID::RTXShadow,
 		  ContextField::RenderDeviceCapabilities_rtx_supported,
 		  ContextField::None,
@@ -765,14 +769,12 @@ struct ContextSnapshot
 	unsigned long long values[(unsigned int)ContextFieldID::Count] = {};
 };
 
-class Graph;
-
 // Reads every context field out of `graph` into `out`. Generated (see
 // autogen/context_snapshot.cpp) because it has to name every Table:: type,
 // which is why it is defined in a Graphics-module TU rather than here -- the
 // same split, and for the same reason, as PassDefault<T>::setup and
 // autogen/pass_defaults.cpp.
-void capture_context_snapshot(Graph& graph, ContextSnapshot& out);
+void capture_context_snapshot(void* graph, ContextSnapshot& out);
 
 // Which fields differ between two snapshots. A set bit means "this field
 // changed since last frame", which is what a pass's condition_fields mask is
@@ -782,6 +784,6 @@ ContextFieldMask diff_context_snapshots(const ContextSnapshot& a, const ContextS
 // Captures this frame's snapshot into the graph and updates its dirty mask.
 // Must run AFTER the pipeline's run_pre_setups() -- [PreSetup] hooks write
 // context fields (CubeSky's sun-direction diff is one) -- and before setup().
-void update_context_dirty_mask(Graph& graph);
+void update_context_dirty_mask(void* graph);
 
 }

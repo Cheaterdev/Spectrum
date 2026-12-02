@@ -21,18 +21,22 @@ export namespace PSOS
 			struct VSMDepthDrawConservative: public PSOBase
 			{
 				struct Keys {
+					KeyValue<int, Nullable> Quanta;
 					GEN_DEF_COMP(Keys);
 				private:
 					SERIALIZE()
 					{
+						ar&NVP(Quanta);
 					}
 				};
 
-				GEN_GRAPHICS_PSO(VSMDepthDrawConservative)
+				GEN_GRAPHICS_PSO(VSMDepthDrawConservative, Quanta)
+				GEN_KEY(Quanta, true);
 
 
 				SimplePSO init_pso(Keys & key, std::function<void(SimplePSO&, Keys&)> f)
 				{
+					static const ShaderDefine<&Keys::Quanta, &SimpleGraphicsPSO::mesh, &SimpleGraphicsPSO::amplification> Quanta = "QUANTA";
 
 
 					SimplePSO mpso("VSMDepthDrawConservative");
@@ -51,6 +55,7 @@ export namespace PSOS
 					mpso.amplification.entry_point = "AS";
 					mpso.amplification.flags = HAL::ShaderOptions::None;
 			
+					Quanta.Apply(mpso, key);
 
 					mpso.requires_tiled_depth = true;
 
