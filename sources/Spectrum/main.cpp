@@ -21,7 +21,7 @@ using namespace HAL;
 // codebase keeps running into. The function has global module attachment (it
 // is declared in a global module fragment and defined in
 // autogen/context_snapshot.cpp), so a plain declaration here matches it.
-namespace FrameGraph { void update_context_dirty_mask(Graph& graph); }
+namespace FrameGraph { void update_context_dirty_mask(void* graph); }
 
 
 
@@ -1253,7 +1253,7 @@ public:
 			// SetupResult (autogen/context_deps.h). Must run after
 			// run_pre_setups() -- [PreSetup] hooks write context fields -- and
 			// before setup() reads the mask.
-			FrameGraph::update_context_dirty_mask(graph);
+			FrameGraph::update_context_dirty_mask(&graph);
 
 			// Contexts are frozen from here: every setup_func is generated and
 			// only reads Table:: contexts, and run_pre_setups() above was the
@@ -2483,14 +2483,19 @@ public:
 							add_row("Searchable combo", combo);
 
 							auto toasts = std::make_shared<layouts::horizontal>();
-							for (auto [caption, kind] : { std::pair{ "Info", toast_kind::info }, std::pair{ "Success", toast_kind::success },
-							                              std::pair{ "Warning", toast_kind::warning }, std::pair{ "Error", toast_kind::error } })
+							const std::pair<const char*, toast_kind> toast_options[] = {
+								{ "Info", toast_kind::info }, { "Success", toast_kind::success },
+								{ "Warning", toast_kind::warning }, { "Error", toast_kind::error }
+							};
+							for (const auto& option : toast_options)
 							{
+								const std::string caption = option.first;
+								const toast_kind kind = option.second;
 								auto b = std::make_shared<button>();
 								b->get_label()->text = caption;
 								b->size   = { 70, 26 };
 								b->margin = { 0, 0, 6, 0 };
-								b->on_click = [kind, caption = std::string(caption)](button::ptr)
+								b->on_click = [kind, caption](button::ptr)
 									{
 										toast_manager::show(caption + ": something happened at " + std::format("{:%T}", std::chrono::system_clock::now()), kind);
 									};

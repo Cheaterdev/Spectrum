@@ -64,8 +64,9 @@ namespace
 	inline unsigned long long encode_context_field(const V& v) { return hash_bytes(&v, sizeof(v)); }
 }
 
-void capture_context_snapshot(Graph& graph, ContextSnapshot& out)
+void capture_context_snapshot(void* opaque_graph, ContextSnapshot& out)
 {
+	Graph& graph = *static_cast<Graph*>(opaque_graph);
 	out.values[(unsigned int)ContextFieldID::BloomSelectors_enabled] =
 		encode_context_field(graph.get_context<Table::Post::BloomSelectors>().enabled);
 	out.values[(unsigned int)ContextFieldID::DDGISelectors_enabled] =
@@ -141,10 +142,11 @@ ContextFieldMask diff_context_snapshots(const ContextSnapshot& a, const ContextS
 	return changed;
 }
 
-void update_context_dirty_mask(Graph& graph)
+void update_context_dirty_mask(void* opaque_graph)
 {
+	Graph& graph = *static_cast<Graph*>(opaque_graph);
 	ContextSnapshot current;
-	capture_context_snapshot(graph, current);
+	capture_context_snapshot(&graph, current);
 
 	// The first frame has nothing to compare against, so every field counts as
 	// changed -- which makes every pass a cache miss and forces a full setup.

@@ -1,3 +1,4 @@
+module;
 #include "autogen/resource_ids.h"
 #include "autogen/pass_ids.h"
 // Per-pass Table:: context-field dependency masks, derived from the parsed
