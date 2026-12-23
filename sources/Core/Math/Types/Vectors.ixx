@@ -2,6 +2,7 @@ export module Core:Math.Vectors;
 
 import :Math.Constants;
 import :serialization;
+import :Utils;
 
 
 namespace internal
@@ -53,7 +54,7 @@ export
 		constexpr void set_internal(D d, Args ...args) requires (internal::IsVectorType<D>)
 		{
 			constexpr int size = std::min(N, D::N);
-			for (int t : std::ranges::views::iota(0, size))
+			for (int t = 0; t < size; t++)
 				values[i + t] = static_cast<Format>(d.values[t]);
 
 			set_internal<i + size>(args...);
@@ -81,17 +82,17 @@ export
 				T::values[i] = Format{};
 		}
 			bool   operator==(const  Vector& r)  const {
-				for (int t : std::ranges::views::iota(0, N))
+				for (int t = 0; t < N; t++)
 				if(values[t] != r.values[t])return false;
 
 				return true;
-			
+
 			}
 			std::strong_ordering   operator<=>(const  Vector& r)  const 
 			{
 
 				
-			for (int i : std::ranges::views::iota(0, N))
+			for (int i = 0; i < N; i++)
 				{
 					if (values[i] != r.values[i])
 						return 	values[i] <=> r.values[i];
@@ -120,7 +121,7 @@ export
 		template<class V>
 		constexpr void set(V v) requires (!std::is_compound_v<V>)
 		{
-			for (int t : std::ranges::views::iota(0, N))
+			for (int t = 0; t < N; t++)
 				T::values[t] = static_cast<Format>(v);
 		}
 
@@ -406,7 +407,7 @@ export
 	{
 		Vector<T> v;
 
-		for (int i : std::ranges::views::iota(0, T::N))
+		for (int i = 0; i < T::N; i++)
 			v[i] = a[i] * b[i];
 
 		return v;
@@ -426,7 +427,7 @@ export
 	template<typename T, typename T2>
 	Vector<T> operator*(Vector<T> v, T2 n) requires(std::is_scalar_v<T2>)
 	{
-		for (int i : std::ranges::views::iota(0, T::N))
+		for (int i = 0; i < T::N; i++)
 			v[i] = static_cast<Vector<T>::Format>(n * v[i]);
 		return v;
 	}
@@ -798,14 +799,9 @@ export
 	typedef Vector<vector_data_t<unsigned char, 3>> rgb8;
 
 
-	using uint = unsigned int;
 	using uint2 = Vector<vector_data_t<uint, 2>>;
 	using uint3 = Vector<vector_data_t<uint, 3>>;
 	using uint4 = Vector<vector_data_t<uint, 4>>;
-
-	using uint8 = std::uint8_t;
-	using uint16 = std::uint16_t;
-	using uint64 = std::uint64_t;
 
 
 
@@ -886,7 +882,7 @@ export
 			grid_size = size;
 
 			size_t sum = 1;
-			for (int i : std::ranges::views::iota(0, V::N))
+			for (int i = 0; i < V::N; i++)
 			{
 				scalers[i] = static_cast<V::Format>(sum);
 				sum *= size[i];

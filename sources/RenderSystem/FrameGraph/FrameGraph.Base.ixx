@@ -1612,8 +1612,8 @@ public:
 			this->id = id;
 			this->name = name;
 
-			setup_func = s;
-			render_func = r;
+			setup_func = std::move(s);
+			render_func = std::move(r);
 		}
 
 		static constexpr uint32_t count_cache_slots()
@@ -2086,56 +2086,33 @@ public:
 
 		std::list<std::function<void(Graph& g)>> pre_run;
 		template<class PassT>
-		void internal_pass(LiteralWStr name, auto s, auto r, PassFlags flags = PassFlags::General, uint32_t index = 0, PassID type_id = PassID::Count)
+		void internal_pass(LiteralWStr name, typename PassT::setup_func_type&& s, typename PassT::render_func_type&& r, PassFlags flags, uint32_t index, PassID type_id)
 		{
 			PROFILE(name);
 
-			std::shared_ptr<Pass> pass_ptr;
-
-			if (type_id != PassID::Count)
+			auto& slot = pass_slot(type_id, index);
+			if (!slot)
 			{
-				auto& slots = builder.pass_cache[(size_t)type_id];
-				if (slots.size() <= index)
-					slots.resize(index + 1);
-
-				auto& slot = slots[index];
-				if (!slot)
-				{
-					slot = std::make_shared<PassT>((UINT)builder.passes.size(), name, s, r);
-				}
-				else
-				{
-					slot->reset_frame();
-					auto* typed = static_cast<PassT*>(slot.get());
-					// Fresh Handler each frame — matches what a brand-new PassT would
-					// have, so fields this frame's setup_func doesn't touch don't leak
-					// last frame's resolved values instead of their declared defaults.
-					typed->data = typename PassT::HandlerType{};
-					typed->setup_func = s;
-					typed->render_func = r;
-					slot->id = (UINT)builder.passes.size();
-					slot->name = name;
-				}
-				pass_ptr = slot;
+				slot = std::make_shared<PassT>((UINT)builder.passes.size(), name, std::move(s), std::move(r));
 			}
 			else
 			{
-				pass_ptr = std::make_shared<PassT>((UINT)builder.passes.size(), name, s, r);
+				slot->reset_frame();
+				auto* typed = static_cast<PassT*>(slot.get());
+				// Fresh Handler each frame — matches what a brand-new PassT would
+				// have, so fields this frame's setup_func doesn't touch don't leak
+				// last frame's resolved values instead of their declared defaults.
+				typed->data = typename PassT::HandlerType{};
+				typed->setup_func = std::move(s);
+				typed->render_func = std::move(r);
 			}
-
-			pass_ptr->flags = flags;
-			pass_ptr->pass_index = index;
-			pass_ptr->type_id = type_id;
-			pass_ptr->wait_pass = nullptr;
-			pass_ptr->prev_pass = nullptr;
-
-			builder.passes.push_back(pass_ptr);
-
-			if (check(flags & PassFlags::Required))
-			{
-				builder.required_passes.push_back(pass_ptr);
-			}
+			register_pass(slot, name, flags, index, type_id);
 		}
+
+		// The part of internal_pass() that is the same for every pass, kept out of the
+		// template: it is instantiated for each pass of each pipeline.
+		std::shared_ptr<Pass>& pass_slot(PassID type_id, uint32_t index);
+		void register_pass(const std::shared_ptr<Pass>& pass, LiteralWStr name, PassFlags flags, uint32_t index, PassID type_id);
 
 	public:
 
@@ -2157,13 +2134,13 @@ public:
 		template<class T>
 		void add_library_pass(typename T::setup_func_type s, typename T::render_func_type r, PassFlags flags = PassFlags::General)
 		{
-			internal_pass<TypedPass<typename T::Context>>(T::Name, s, r, flags, 0, T::ID);
+			internal_pass<TypedPass<typename T::Context>>(T::Name, std::move(s), std::move(r), flags, 0, T::ID);
 		}
 
 		template<class T>
 		void add_library_pass(uint32_t index, typename T::setup_func_type s, typename T::render_func_type r, PassFlags flags = PassFlags::General)
 		{
-			internal_pass<TypedPass<typename T::Context>>(T::Names[index], s, r, flags, index, T::ID);
+			internal_pass<TypedPass<typename T::Context>>(T::Names[index], std::move(s), std::move(r), flags, index, T::ID);
 		}
 
 

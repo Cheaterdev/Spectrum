@@ -9,7 +9,8 @@ import :QuantaResidency;
 
 import HAL;
 
-import Graphics;
+import :Materials.UniversalMaterial;
+import :SceneFrameRenderer;
 
 // Bend Studio's CPU-side dispatch-list builder for its screen-space shadow
 // march -- pure, stateless math, reused as-is (same header PassDefaults.cpp's

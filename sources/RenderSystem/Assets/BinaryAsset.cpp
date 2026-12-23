@@ -11,6 +11,25 @@ void removeme2() // TODO: VS issue - make dummy unused func to compile entire cp
 	auto res = Serializer::deserialize<std::string>("");
 }
 
+SERIALIZE_IMPL(BinaryAsset)
+{
+	SAVE_PARENT(Asset);
+	ar& NVP(data);
+	ar& NVP(file_depends);
+	ar& NVP(file_name);
+
+	IF_LOAD()
+	{
+		reload_resource();
+		std::weak_ptr<bool> r = tester;
+		FileSystem::get().get_provider<native_file_provider>()->on_change(to_path(file_name), [this, r]()
+		{
+			if (r.lock())
+				reload_resource();
+		});
+	}
+}
+
 REGISTER_TYPE(BinaryAsset);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(Asset, BinaryAsset);
 CEREAL_REGISTER_DYNAMIC_INIT(BinaryAsset);

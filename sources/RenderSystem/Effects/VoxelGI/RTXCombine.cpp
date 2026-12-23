@@ -1,7 +1,7 @@
 module Graphics:RTXCombine;
 
 import RenderSystem;
-import Graphics;
+import :Context;
 import :UpscalingDLSS;
 import HAL;
 import Core;

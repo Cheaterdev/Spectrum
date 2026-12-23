@@ -14,6 +14,10 @@ public:
 	
 	using ptr = std::shared_ptr<RTX>;
 
+	// Defined in RTX.cpp: implicit ones would compile all of MainRTX in every file that calls RTX::get().
+	RTX();
+	~RTX() override;
+
 	// Cross-pass debug toggle: when on, RTXShadow::render (PassDefaults.cpp)
 	// skips its normal Bend/FFX hybrid-shadow-denoiser dispatch and instead
 	// fires a genuine 16-ray soft-shadow reference directly into ShadowMask

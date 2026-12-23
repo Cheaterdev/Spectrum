@@ -26,6 +26,100 @@ static mat3x4 to_transform3x4(const mat4x4& m)
 	return result;
 }
 
+SERIALIZE_IMPL(MeshInfo)
+{
+	ar& NVP(vertex_offset);
+	ar& NVP(vertex_count);
+	ar& NVP(material);
+	ar& NVP(index_offset);
+	ar& NVP(index_count);
+	ar& NVP(primitive);
+	ar& NVP(node_index);
+	ar& NVP(meshlets);
+	ar& NVP(base_meshlet_count);
+	ar& NVP(lod_groups);
+	ar& NVP(lod_nodes);
+}
+
+SERIALIZE_IMPL(MeshNode)
+{
+	ar& NVP(local_matrix);
+	ar& NVP(mesh_matrix);
+	ar& NVP(mesh_id);
+	ar& NVP(childs);
+}
+
+SERIALIZE_IMPL(BufferRange)
+{
+	ar& NVP(resource);
+	ar& NVP(desc);
+}
+
+SERIALIZE_IMPL(CompiledMeshInfo)
+{
+	ar& NVP(primitive);
+	ar& NVP(material);
+	ar& NVP(node_index);
+	ar& NVP(vertex_buffer_view);
+	ar& NVP(index_buffer_view);
+	ar& NVP(meshet_view);
+	ar& NVP(base_meshlet_count);
+	ar& NVP(draw_arguments);
+	ar& NVP(dispatch_mesh_arguments);
+	ar& NVP(lod_group_offset);
+	ar& NVP(lod_node_offset);
+	ar& NVP(lod_node_count);
+	ar& NVP(lod_dispatch_mesh_arguments);
+}
+
+SERIALIZE_IMPL(MeshAsset)
+{
+	SAVE_PARENT(Asset);
+	{
+		PROFILE(L"mesh_ser_primitive");
+		ar& NVP(primitive);
+	}
+	{
+		PROFILE(L"mesh_ser_parts");
+		ar& NVP(meshes);
+	}
+	{
+		PROFILE(L"mesh_ser_materials");
+		ar& NVP(materials);
+	}
+	{
+		PROFILE(L"mesh_ser_nodes");
+		ar& NVP(local_transform);
+		ar& NVP(root_node);
+	}
+	{
+		PROFILE(L"mesh_ser_gpu_buffers");
+		ar& NVP(buffer);
+		ar& NVP(vertex_buffer_view);
+		ar& NVP(index_buffer_view);
+		ar& NVP(unique_indices);
+		ar& NVP(primitive_indices);
+		ar& NVP(meshlets);
+		ar& NVP(meshlet_cull_datas);
+		ar& NVP(meshlet_groups);
+	}
+
+	IF_LOAD()
+	{
+		{
+			PROFILE(L"mesh_ser_collect_nodes");
+			root_node.iterate([this](MeshNode* node)
+				{
+					nodes.push_back(node);
+
+					return true;
+				});
+		}
+
+		init_gpu();
+	}
+}
+
 REGISTER_TYPE(MeshAsset);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(Asset, MeshAsset);
 CEREAL_REGISTER_DYNAMIC_INIT(MeshAsset);

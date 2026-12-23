@@ -5,7 +5,7 @@ import :API.ShaderCompiler;
 import :Types;
 import Core;
 
-import :Slots;
+import :UsedSlots;
 
 export namespace HAL
 {
@@ -17,20 +17,7 @@ export namespace HAL
 		std::wstring wname;
 		UsedSlots slots;
 
-		SERIALIZE()
-			{
-				ar& NVP(name);
-
-				// Archived as UTF-16 so a blob compiled on Windows loads on Android (wchar_t width).
-				std::u16string wname16;
-				IF_SAVE()
-					wname16 = cereal::wide_detail::to_utf16(wname);
-				ar& NVP(wname16);
-				IF_LOAD()
-					wname = cereal::wide_detail::from_utf16(wname16);
-
-				ar& NVP(slots);
-			}
+		SERIALIZE_DECL();
 	};
 
 	// Registry for shader debug Log() format strings. Compile_Shader
@@ -72,19 +59,7 @@ export namespace HAL
 		// "unregistered log id" instead of the real message.
 		std::unordered_map<uint32_t, std::string> debug_log_formats;
 
-		SERIALIZE()
-			{
-				ar& NVP(functions);
-				ar& NVP(blob);
-				ar& NVP(entry_point);
-				ar& NVP(debug_log_formats);
-
-				IF_LOAD()
-				{
-					for (auto& [id, fmt] : debug_log_formats)
-						DebugLogStrings::get().register_format(id, fmt);
-				}
-			}
+		SERIALIZE_DECL();
 	};
 
 	struct ShaderCompiler :public Singleton<ShaderCompiler>, public API::ShaderCompiler

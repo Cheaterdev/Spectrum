@@ -1,9 +1,6 @@
 export module Graphics:Materials.PreviewSession;
 
 import :Materials.UniversalMaterial;
-import :Scene;
-import :MeshAsset;
-import :Camera;
 import HAL;
 import Core;
 import GUI;
@@ -58,9 +55,8 @@ export namespace materials
 		// dispatch, kept for the session's lifetime. Never enters any
 		// FrameGraph; dispatch() issues its own direct command list, mirroring
 		// how the 2D path already does an ad hoc immediate dispatch.
-		Scene::ptr           preview_scene;
-		MeshAssetInstance::ptr preview_mesh;
-		camera                preview_cam;
+		struct scene_3d;
+		std::shared_ptr<scene_3d> preview_3d;
 		void ensure_3d_scene();
 
 		void rebuild_pso();

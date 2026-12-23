@@ -71,19 +71,7 @@ namespace GI
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-				builder.need(data.RTXReflectionNoise, FrameGraph::ResourceFlags::Read);
-				builder.need(data.RTXIndirectNoise, FrameGraph::ResourceFlags::Read);
-				builder.need(data.RTXShadowNoise, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-				builder.need(data.RTXReflectionCoat, FrameGraph::ResourceFlags::Read);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass always creates with a fixed desc, generated from
 			// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -98,11 +86,7 @@ namespace GI
 			// setup_func returns true - not a substitute for setup_func's own
 			// create()/recreate() calls for anything whose Desc depends on
 			// runtime state.
-			static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.create(data.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-				builder.create(data.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			}
+			static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -124,21 +108,7 @@ namespace GI
 				FrameGraph::ChainIndex RTXCombineSpecular = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-				cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-				cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-				cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-				cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-				cache.RTXReflectionNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise);
-				cache.RTXIndirectNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise);
-				cache.RTXShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXShadowNoise, ResourceID::RTXShadowNoise);
-				cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-				cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
-				cache.ResultTextureRTXNoise = FrameGraph::TaskBuilder::cache_slot(data.ResultTextureRTXNoise, ResourceID::ResultTextureRTXNoise);
-				cache.RTXCombineSpecular = FrameGraph::TaskBuilder::cache_slot(data.RTXCombineSpecular, ResourceID::RTXCombineSpecular);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -147,21 +117,7 @@ namespace GI
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-				builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-				builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-				builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-				builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-				builder.load(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise, cache.RTXReflectionNoise);
-				builder.load(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise, cache.RTXIndirectNoise);
-				builder.load(data.RTXShadowNoise, ResourceID::RTXShadowNoise, cache.RTXShadowNoise);
-				builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-				builder.load(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat, cache.RTXReflectionCoat);
-				builder.create_versioned(data.ResultTextureRTXNoise, cache.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-				builder.create_versioned(data.RTXCombineSpecular, cache.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

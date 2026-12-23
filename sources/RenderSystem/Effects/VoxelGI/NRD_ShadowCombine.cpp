@@ -1,7 +1,7 @@
 module Graphics:NRD_ShadowCombine;
 
 import RenderSystem;
-import Graphics;
+import :Context;
 import HAL;
 import Core;
 

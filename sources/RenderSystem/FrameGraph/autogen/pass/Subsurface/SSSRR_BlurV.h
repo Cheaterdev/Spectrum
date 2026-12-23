@@ -65,19 +65,7 @@ namespace Subsurface
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-				builder.need(data.SSSTiles, FrameGraph::ResourceFlags::Read);
-				builder.need(data.SSSTemp, FrameGraph::ResourceFlags::Read);
-				builder.need(data.RTXCombineSpecular, FrameGraph::ResourceFlags::Read);
-				builder.need(data.ResultTextureRTXNoise, FrameGraph::ResourceFlags::UnorderedAccess);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -97,19 +85,7 @@ namespace Subsurface
 				FrameGraph::ChainIndex ResultTextureRTXNoise = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-				cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-				cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-				cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-				cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-				cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-				cache.SSSTiles = FrameGraph::TaskBuilder::cache_slot(data.SSSTiles, ResourceID::SSSTiles);
-				cache.SSSTemp = FrameGraph::TaskBuilder::cache_slot(data.SSSTemp, ResourceID::SSSTemp);
-				cache.RTXCombineSpecular = FrameGraph::TaskBuilder::cache_slot(data.RTXCombineSpecular, ResourceID::RTXCombineSpecular);
-				cache.ResultTextureRTXNoise = FrameGraph::TaskBuilder::cache_slot(data.ResultTextureRTXNoise, ResourceID::ResultTextureRTXNoise);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -118,19 +94,7 @@ namespace Subsurface
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-				builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-				builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-				builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-				builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-				builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-				builder.load(data.SSSTiles, ResourceID::SSSTiles, cache.SSSTiles);
-				builder.load(data.SSSTemp, ResourceID::SSSTemp, cache.SSSTemp);
-				builder.load(data.RTXCombineSpecular, ResourceID::RTXCombineSpecular, cache.RTXCombineSpecular);
-				builder.load(data.ResultTextureRTXNoise, ResourceID::ResultTextureRTXNoise, cache.ResultTextureRTXNoise);
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

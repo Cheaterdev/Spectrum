@@ -1,6 +1,13 @@
 module Graphics:Occluder;
 import Core;
 
+SERIALIZE_IMPL(occluder)
+{
+	ar& NVP(primitive);
+	IF_LOAD()
+		set_primitive(primitive);
+}
+
 bool occluder::is_inside(const Frustum& f)
 {
  //   return true;

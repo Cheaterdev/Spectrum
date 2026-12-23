@@ -50,6 +50,8 @@
 #include <cerrno>
 #include <cstring>
 #include <fstream>  // linking issues
+#include <iostream>
+#include <iomanip>
 #include <sstream>
 
 

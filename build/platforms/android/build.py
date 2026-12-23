@@ -313,11 +313,16 @@ def split_exports(text):
     return "\n".join(lines[:cut]) + "\n", "\n".join(lines[cut:]) + text[m.start():]
 
 
+# A Modules/ wrapper header imports the STL header unit so MSVC does not compile the STL into every
+# wrapper. Here all wrappers are included into one combined header, which has the STL textually.
+HEADER_IMPORT_RE = re.compile(r'^[ \t]*import\s+"[^"]+"\s*;', re.M)
+
+
 def maybe_patch_header(c):
     """Header units are read by path, so a header needing platform rules is copied."""
     text = c.read_text(encoding="utf-8-sig", errors="ignore")
     head, exports = split_exports(text)
-    patched = apply_platform_rules(head)
+    patched = HEADER_IMPORT_RE.sub("//", apply_platform_rules(head))
     if patched == text:
         return c
     out = HEADER_COPIES / c.name
@@ -466,6 +471,14 @@ def patched_source(p, gen_dir, wrapper=False, drop=frozenset(), ifaces={}):
                 moved.append(EXPORT_PARTS[fwd(hdr)])
             return f'{mm.group(1)}{mm.group(2) or ""}import "{COMBINED_HEADER}";'
         patched = WRAP_IMPORT_RE.sub(to_combined, patched)
+
+        def to_patched_header(mm):
+            hdr = p.parent / mm.group(1)
+            if not hdr.is_file():
+                return mm.group(0)
+            copy = maybe_patch_header(hdr.resolve())
+            return mm.group(0) if copy == hdr.resolve() else mm.group(0).replace(mm.group(1), fwd(copy))
+        patched = INCLUDE_RE.sub(to_patched_header, patched)   # _cereal.cpp includes _cereal.h textually
         if moved:
             patched += "\n// ---- `export` declarations moved out of the header unit (see split_exports)\n" + "\n".join(moved)
     if rel(p) in PLAIN_TU:

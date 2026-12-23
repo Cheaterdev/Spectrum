@@ -4,7 +4,6 @@ import :API.Device;
 import :Utils;
 import :Types;
 import :Descriptors;
-import :API.Resource;
 
 import Core;
 

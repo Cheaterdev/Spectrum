@@ -1,13 +1,12 @@
 ﻿module HAL:CommandList;
 
 
-import :Autogen;
-
 import :Device;
 import :ShaderCompiler;
+import :Autogen.Slots;
+import :Queue;
+import :SubresRangeMap;
 import Core;
-
-import HAL;
 
 // File-local template — full HAL::Resource available here, no std::function overhead.
 //
@@ -178,6 +177,12 @@ namespace HAL
 		return querys.get_heap()->read_back_data[querys.get_offset() + 1];
 	}
 
+	struct CommandList::DebugBuffers
+	{
+		StructuredBufferView<Table::Dev::DebugStruct> entries;
+		StructuredBufferView<uint> log_count;
+	};
+
 	CommandList::CommandList(CommandListType type, Device& device) : Eventer(device)
 	{
 		this->type = type;
@@ -195,14 +200,15 @@ namespace HAL
 		compiler.set_name(L"SpectrumCommandList");
 
 
-		debug_buffer = StructuredBufferView<Table::Dev::DebugStruct>(device, 64, HAL::counterType::NONE,
+		debug_buffers = std::make_shared<DebugBuffers>();
+		debug_buffers->entries = StructuredBufferView<Table::Dev::DebugStruct>(device, 64, HAL::counterType::NONE,
 			HAL::ResFlags::ShaderResource |
 			HAL::ResFlags::UnorderedAccess);
 		// Claimed by Log()'s InterlockedAdd to hand out a distinct slot per
 		// call within one dispatch/draw -- not read back to the CPU (see
 		// print_debug: an unwritten DebugStruct::format_id is indistinguishable
 		// from 0 either way, so the readback just skips zero entries instead).
-		debug_log_count = StructuredBufferView<uint>(device, 1, HAL::counterType::NONE,
+		debug_buffers->log_count = StructuredBufferView<uint>(device, 1, HAL::counterType::NONE,
 			HAL::ResFlags::ShaderResource |
 			HAL::ResFlags::UnorderedAccess);
 	}
@@ -211,8 +217,8 @@ namespace HAL
 	{
 		if (!current_pipeline || !current_pipeline->debuggable) return;
 		Slots::Dev::DebugInfo info;
-		info.debug = debug_buffer;
-		info.logCount = debug_log_count;
+		info.debug = debug_buffers->entries;
+		info.logCount = debug_buffers->log_count;
 		setter->set(info);
 	}
 
@@ -271,7 +277,7 @@ namespace HAL
 			Log::get() << block;
 		};
 
-		get_copy().read<uint>(debug_log_count, 0, 1, [pending, try_print](std::span<uint> result)
+		get_copy().read<uint>(debug_buffers->log_count, 0, 1, [pending, try_print](std::span<uint> result)
 			{
 				{
 					std::lock_guard<std::mutex> g(pending->m);
@@ -280,7 +286,7 @@ namespace HAL
 				try_print();
 			});
 
-		get_copy().read<Table::Dev::DebugStruct>(debug_buffer, 0, 64, [pending, try_print](std::span<Table::Dev::DebugStruct> result)
+		get_copy().read<Table::Dev::DebugStruct>(debug_buffers->entries, 0, 64, [pending, try_print](std::span<Table::Dev::DebugStruct> result)
 			{
 				{
 					std::lock_guard<std::mutex> g(pending->m);
@@ -290,8 +296,8 @@ namespace HAL
 				try_print();
 			});
 
-		get_compute().clear(debug_buffer);
-		get_compute().clear(debug_log_count);
+		get_compute().clear(debug_buffers->entries);
+		get_compute().clear(debug_buffers->log_count);
 	}
 
 

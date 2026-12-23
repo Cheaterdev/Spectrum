@@ -1,0 +1,32 @@
+module HAL;
+import Core;
+
+namespace
+{
+	template<class... T>
+	member_item::ptr describe_one_of(const std::type_info& type, void* data, uint64 count)
+	{
+		member_item::ptr result;
+		((type == typeid(T) && (result = ObjectTreeSerializer::describe(std::span(static_cast<T*>(data), count)))) || ...);
+		return result;
+	}
+}
+
+member_item::ptr HAL::describe_elements(const std::type_info& type, void* data, uint64 count)
+{
+	if (auto result = describe_table_elements(type, data, count))
+		return result;
+
+	if (auto result = describe_one_of<
+		uint, uint2, uint3, uint4,
+		int, ivec2, ivec3, ivec4,
+		float, float2, float3, float4,
+		uint64, std::byte, shader_identifier, InstanceDesc,
+		DispatchArguments, DispatchMeshArguments, DispatchRaysArguments, DrawIndexedArguments, DrawMeshCommand
+	>(type, data, count))
+		return result;
+
+	auto unknown = std::make_shared<member_item>(L"No view for this type: add it to HAL.BufferElements.cpp");
+	unknown->type = convert(std::string(type.name()));
+	return unknown;
+}

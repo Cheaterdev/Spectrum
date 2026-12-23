@@ -161,10 +161,7 @@ export namespace HAL
 	private:
 		Formats native_format = Formats::UNKNOWN;
 
-		SERIALIZE()
-		{
-			ar& NVP(native_format);
-		}
+		SERIALIZE_DECL();
 	};
 
 }

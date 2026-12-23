@@ -512,7 +512,7 @@ static void resolve_payloads(Parsed& parsed)
 }
 
 // RaytraceRaygen/RaytracePass ::ID must equal the item's position in its
-// RaytracePSO's gens/passes list -- RTX.ixx static_asserts it against the
+// RaytracePSO's gens/passes list -- RTX_sig.ixx static_asserts it against the
 // Typelist index. Counting per bound PSO over the merged model is what makes
 // that hold regardless of which .prism file declares the item; a per-file
 // counter gave a raygen in a second file ID 0, colliding with the first one.
@@ -1663,6 +1663,41 @@ int main(int argc, char** argv)
 			return d.ns_dir.empty() ? base : base + "/" + d.ns_dir.substr(0, d.ns_dir.size() - 1);
 		};
 
+		// Tables, slots and PSOs are written as a few module partitions, not one per declaration. Importing HAL's
+		// SIG/HLSL/PSO partitions costs a compile ~0.8 s whatever it declares: 235 tables take 1.3 s as one
+		// partition, against 0.8 s each. PSOs carry real code (~0.08 s each), so they are split to build in parallel.
+		constexpr size_t MaxPsoPerPartition = 12;
+
+		auto write_partition = [&](const std::string& dir, const std::string& partition, const std::vector<std::string>& imports, const std::string& body)
+		{
+			ValuesList import_list;
+			for (const auto& i : imports) import_list.emplace_back(i);
+			my_stream(dir, "autogen." + partition + ".ixx") << cpp_templates.generate(L"group", ValuesMap{
+				{ "partition", partition },
+				{ "imports", import_list },
+				{ "body", body },
+			});
+		};
+
+		std::string tables_body, slots_body;
+		std::set<std::string> tables_done;
+		// A table embeds the tables it uses by value, so those have to be defined above it.
+		std::function<void(Table&)> add_table = [&](Table& table)
+		{
+			if (table.find_option("shader_only") || !tables_done.insert(table.name).second) return;
+			for (const auto& used : table.used_tables)
+				if (Table* t = parsed.find_table(used)) add_table(*t);
+			tables_body += cpp_templates.generate2(L"table", "table", table) + "\n";
+		};
+
+		// Namespace -> (PSO name, its generated definition). Sorted, so the output does not depend on file order.
+		std::map<std::string, std::map<std::string, std::string>> pso_bodies;
+		auto add_pso = [&](const have_name& pso, const std::string& name, std::string body)
+		{
+			const std::string ns = pso.dqn.substr(0, pso.dqn.size() - pso.name.size());
+			pso_bodies[ns.empty() ? "Global" : ns.substr(0, ns.size() - 1)][name] = std::move(body);
+		};
+
 		// Tables
 		for (auto& table : parsed.tables)
 		{
@@ -1682,14 +1717,10 @@ int main(int argc, char** argv)
 
 			if (!table.find_option("shader_only"))
 			{
-				my_stream(ns_folder(cpp_path + "/tables", table), table.name + ".table.ixx") << cpp_templates.generate2(
-					L"table", "table", table);
+				add_table(table);
 
 				if (table.slot)
-				{
-					my_stream(ns_folder(cpp_path + "/slots", table), table.name + ".ixx") << cpp_templates.generate2(
-						L"slot", "table", table);
-				}
+					slots_body += cpp_templates.generate2(L"slot", "table", table) + "\n";
 			}
 
 			if (table.find_option("RenderTarget"))
@@ -1701,6 +1732,13 @@ int main(int argc, char** argv)
 			}
 		}
 
+		write_partition(cpp_path, "Tables", { "SIG", "Types", "HLSL", "Enums" }, tables_body);
+
+		std::vector<std::string> slot_imports = { "Autogen.Tables", "SIG", "Types", "Enums", "Slots" };
+		for (auto& layout : parsed.layouts)
+			slot_imports.push_back("Autogen.Layouts." + layout.dqn);
+		write_partition(cpp_path, "Slots", slot_imports, slots_body);
+
 		// Layout
 		for (auto& layout : parsed.layouts)
 		{
@@ -1711,23 +1749,11 @@ int main(int argc, char** argv)
 		}
 
 		// PSO
-		auto remove_old_pso_h = [&](const std::string& name)
-		{
-			std::filesystem::remove(cpp_path + "/pso/" + name + ".h");
-			std::filesystem::remove(cpp_path + "/pso/" + name + ".ixx");
-		};
-
 		for (auto& pso : parsed.compute_pso)
-		{
-			my_stream(ns_folder(cpp_path + "/pso", pso), pso.name + ".pso.ixx") << cpp_templates.generate2(L"pso", "pso", pso);
-			remove_old_pso_h(pso.name);
-		}
+			add_pso(pso, pso.name, cpp_templates.generate2(L"pso", "pso", pso));
 
 		for (auto& pso : parsed.graphics_pso)
-		{
-			my_stream(ns_folder(cpp_path + "/pso", pso), pso.name + ".pso.ixx") << cpp_templates.generate2(L"pso", "pso", pso);
-			remove_old_pso_h(pso.name);
-		}
+			add_pso(pso, pso.name, cpp_templates.generate2(L"pso", "pso", pso));
 
 		for (auto& pso : parsed.workgraph_pso)
 		{
@@ -1738,8 +1764,6 @@ int main(int argc, char** argv)
 			// still emits both branches of WG_* HLSL macros (toggled by the
 			// WORKGRAPH_EMULATION compile define, see workgraph_node_pso.jinja),
 			// since dev/workgraph_test.hlsl is shared source either way.
-			std::filesystem::remove(cpp_path + "/pso/" + pso.name + ".pso.ixx");
-			remove_old_pso_h(pso.name);
 			my_stream(hlsl_path + "/workgraph", pso.name + ".h") << hlsl_templates.generate2(L"workgraph_nodes", "pso", pso);
 
 			for (auto& node : pso.nodes)
@@ -1750,7 +1774,23 @@ int main(int argc, char** argv)
 					{"pso", Reflect(dp)},
 					{"node", Reflect(dn)},
 				};
-				my_stream(ns_folder(cpp_path + "/pso", pso), pso.name + "_" + node.name + ".pso.ixx") << cpp_templates.generate(L"workgraph_node_pso", params);
+				add_pso(pso, pso.name + "_" + node.name, cpp_templates.generate(L"workgraph_node_pso", params));
+			}
+		}
+
+		ValuesList pso_groups;
+		for (const auto& [ns, bodies] : pso_bodies)
+		{
+			const size_t parts = (bodies.size() + MaxPsoPerPartition - 1) / MaxPsoPerPartition;
+			auto it = bodies.begin();
+			for (size_t part = 0; part < parts; ++part)
+			{
+				std::string body;
+				for (size_t left = (bodies.size() + parts - 1 - part) / parts; left; --left, ++it)
+					body += it->second + "\n";
+				const std::string partition = "PSO." + ns + (parts > 1 ? "_" + std::to_string(part + 1) : "");
+				write_partition(cpp_path + "/pso", partition, { "PSO", "Enums", "Types" }, body);
+				pso_groups.emplace_back(partition);
 			}
 		}
 
@@ -1775,36 +1815,49 @@ int main(int argc, char** argv)
 
 		for (auto& pso : parsed.raytrace_pso)
 		{
-			// collect unique payload tables and local slots needed by this PSO's passes
-			ValuesList payload_tables, local_slots;
-			std::set<std::string> seen_payload, seen_local;
-			for (auto& pass : pso.passes)
-			{
-				auto* payload = pass.find_param("payload");
-				if (payload && seen_payload.insert(payload->expr).second)
-					payload_tables.emplace_back(payload->expr);
-
-				auto* local = pass.find_param("local");
-				if (local && seen_local.insert(local->expr).second)
-					local_slots.emplace_back(local->expr);
-			}
-
-			auto dp = make_map(pso);
-			ValuesMap params = {
-				{ "pso",            Reflect(dp)     },
-				{ "payload_tables", payload_tables  },
-				{ "local_slots",    local_slots     },
-			};
-
-			my_stream(ns_folder(cpp_path + "/rtx", pso), pso.name + ".rtx.ixx") << cpp_templates.generate(L"rtx_pso", params);
+			my_stream(ns_folder(cpp_path + "/rtx", pso), pso.name + ".rtx.ixx") << cpp_templates.generate2(L"rtx_pso", "pso", pso);
 			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".h");
 			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".ixx");
 		}
 
 
+		// Moves each `//@impl Class` ... `//@end` function out of the rendered header: the header keeps the
+		// declaration and `bodies` gets the definition, qualified with Class.
+		auto move_bodies = [](const std::string& text, std::string& bodies)
+		{
+			static constexpr std::string_view Begin = "//@impl ", End = "//@end";
+			std::string header;
+			size_t pos = 0;
+			for (size_t at; (at = text.find(Begin, pos)) != std::string::npos;)
+			{
+				const size_t class_end = text.find_first_of("\r\n", at);
+				const size_t end = text.find(End, at);
+				const size_t open = text.find('{', class_end);
+				if (end == std::string::npos || open > end) throw std::runtime_error("unterminated //@impl in a template");
+				const std::string cls = text.substr(at + Begin.size(), class_end - at - Begin.size());
+
+				auto trim = [](std::string s)
+				{
+					s.erase(0, s.find_first_not_of(" \t\r\n"));
+					s.erase(s.find_last_not_of(" \t\r\n") + 1);
+					return s;
+				};
+				std::string signature = trim(text.substr(class_end, open - class_end));
+				header += text.substr(pos, at - pos) + signature + ";";
+
+				if (signature.starts_with("static ")) signature.erase(0, 7);
+				if (signature.ends_with(" override")) signature.resize(signature.size() - 9);
+				signature.insert(signature.rfind(' ', signature.find('(')) + 1, cls + "::");
+				bodies += signature + "\n" + trim(text.substr(open, end - open)) + "\n\n";
+				pos = end + End.size();
+			}
+			return header + text.substr(pos);
+		};
+
+		std::string pass_bodies, pipeline_bodies;
 		for (auto& pass : parsed.passes)
 		{
-			my_stream(ns_folder(cpp_path_render + "/pass", pass), pass.name + ".h") << cpp_templates.generate2(L"pass", "pass", pass);
+			my_stream(ns_folder(cpp_path_render + "/pass", pass), pass.name + ".h") << move_bodies(cpp_templates.generate2(L"pass", "pass", pass), pass_bodies);
 		}
 		for (auto& view : parsed.views)
 		{
@@ -1812,8 +1865,10 @@ int main(int argc, char** argv)
 		}
 		for (auto& pipeline : parsed.pipelines)
 		{
-			my_stream(ns_folder(cpp_path_render + "/pass", pipeline), pipeline.name + ".pipeline.h") << cpp_templates.generate2(L"pipeline", "pipeline", pipeline);
+			my_stream(ns_folder(cpp_path_render + "/pass", pipeline), pipeline.name + ".pipeline.h") << move_bodies(cpp_templates.generate2(L"pipeline", "pipeline", pipeline), pipeline_bodies);
 		}
+		my_stream(cpp_path_render, "passes.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pass_bodies } });
+		my_stream(cpp_path_render, "pipelines.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pipeline_bodies } });
 
 		my_stream(cpp_path_render, "pass_defaults.h") << cpp_templates.generate(L"pass_defaults");
 		my_stream(cpp_path_render, "pass_defaults.cpp") << cpp_templates.generate(L"pass_defaults_cpp");
@@ -1825,8 +1880,18 @@ int main(int argc, char** argv)
 		my_stream(cpp_path, "Constants.ixx") << cpp_templates.generate(L"constants");
 
 		// includes
-		my_stream(cpp_path, "autogen.ixx") << cpp_templates.generate(L"autogen");
+		my_stream(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups } });
 		my_stream(cpp_path, "autogen.cpp") << cpp_templates.generate(L"autogen_impl");
+		// Every table used as the element of a structured buffer, for the debug buffer viewer.
+		std::set<std::string> element_tables;
+		for (auto& table : parsed.tables)
+			for (auto& v : table.values)
+				if (v.class_no_template.find("StructuredBuffer") != std::string::npos)
+					if (auto element = parsed.tables.find(v.template_arg); element && !element->find_option("shader_only"))
+						element_tables.insert("Table::" + element->qn);
+		my_stream(cpp_path, "buffer_elements.cpp") << cpp_templates.generate(L"buffer_elements",
+			ValuesMap{ { "types", ValuesList(element_tables.begin(), element_tables.end()) } });
+
 		my_stream(cpp_path, "enums.ixx") << cpp_templates.generate(L"enums");
 		// Lives at the shader root (next to sig_hlsl.hlsl), not under autogen/,
 		// and is included by bare filename everywhere -- see the comment on

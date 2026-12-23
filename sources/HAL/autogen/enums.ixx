@@ -17,196 +17,6 @@ export
 		NoneLayout
 	};
 
-	enum class PSO: int
-	{
-		PreviewDiff,
-		BloomDownsample,
-		BloomUpsample,
-		BloomComposite,
-		BloomTemporal,
-		BloomCopy,
-		BlueNoise,
-		BRDF,
-		DDGIProbeSelect,
-		DDGIProbeConvolve,
-		DDGIProbeResidencyMark,
-		DDGIDebug,
-		DDGIIndirectDebug,
-		DebugViewGather,
-		DenoiserShadow_Prepare,
-		DenoiserShadow_TileClassification,
-		DenoiserShadow_Filter,
-		FGTRayQuery,
-		FGTSamplerProbe,
-		FGTAppendTiles,
-		FSR,
-		RCAS,
-		AppendCounter,
-		LensFlareGhosts,
-		LensFlareStreak,
-		MaterialPreview,
-		GatherPipeline,
-		GatherBoxes,
-		SceneBvhCull,
-		InitDispatch,
-		GatherMeshes,
-		DownsampleDepth,
-		DownsampleDepthMip,
-		MipMapping,
-		NRD_Clear_Test,
-		NRD_SIGMA_ClassifyTiles,
-		NRD_SIGMA_SmoothTiles,
-		NRD_SIGMA_Copy,
-		NRD_SIGMA_BlurFirstPass1,
-		NRD_SIGMA_BlurFirstPass0,
-		NRD_SIGMA_TemporalStabilization,
-		NRD_SIGMA_SplitScreen,
-		NRD_REBLUR_ClassifyTiles,
-		NRD_REBLUR_HitDistReconstruction,
-		NRD_REBLUR_HitDistReconstruction5x5,
-		NRD_REBLUR_HitDistReconstruction_Specular,
-		NRD_REBLUR_HitDistReconstruction5x5_Specular,
-		NRD_REBLUR_PrePass,
-		NRD_REBLUR_PrePass_Specular,
-		NRD_REBLUR_TemporalAccumulation,
-		NRD_REBLUR_TemporalAccumulation_Specular,
-		NRD_REBLUR_HistoryFix,
-		NRD_REBLUR_HistoryFix_Specular,
-		NRD_REBLUR_Blur,
-		NRD_REBLUR_Blur_Specular,
-		NRD_REBLUR_PostBlurTS0,
-		NRD_REBLUR_PostBlurTS0_Specular,
-		NRD_REBLUR_PostBlurTS1,
-		NRD_REBLUR_PostBlurTS1_Specular,
-		NRD_REBLUR_TemporalStabilization,
-		NRD_REBLUR_TemporalStabilization_Specular,
-		NRD_REBLUR_SplitScreen,
-		NRD_REBLUR_Validation,
-		NRD_Clear_UInt4,
-		NRD_GBufferPack,
-		NRD_UnpackDebug,
-		NRD_IndirectCombine,
-		NRD_ShadowCombine,
-		PSSMApplyCompute,
-		GBufferDownsample,
-		QuantaSplat,
-		DispatchRaysArgsBuild,
-		RTXShadowReferenceCompute,
-		SkyCompute,
-		SkyCube,
-		CubemapENV,
-		CubemapENVDiffuse,
-		EdgeDetectCompute,
-		BlendWeightCompute,
-		BlendingCompute,
-		SSSClassify,
-		SSSBlurH,
-		SSSBlurV,
-		SS_Shadow,
-		OutlineTemporal,
-		OutlineCopy,
-		StreamCompact,
-		StreamClampProbe,
-		TonemapHistogramClear,
-		TonemapHistogramBuild,
-		TonemapExposureAdapt,
-		TonemapApply,
-		BackdropBlur,
-		FrameGraph_Debug_Histogram2D,
-		FrameGraph_Debug_Histogram2DArray,
-		FrameGraph_Debug_Texture2D,
-		FrameGraph_Debug_Texture2DArray,
-		FrameGraph_Debug_Texture3D,
-		FrameGraph_Debug_TextureCube,
-		FrameGraph_Debug_NotImplemented,
-		StatGraph,
-		NormalRoughnessRepack,
-		Lighting,
-		VoxelDownsample,
-		VoxelCopy,
-		VoxelZero,
-		VoxelVisibility,
-		ReflectionCombine,
-		RTXCombine,
-		VSMCopyPageDepth,
-		VSMCopyPageDepthBatch,
-		VSMDownsampleHiZBatch,
-		VSMBlockerClassify,
-		VSMApplyCompute,
-		VSMUnshadowed,
-		VSMBlockerSearchCompute,
-		VSMFullLit,
-		VSMFullShadow,
-		VSMShadowBlur,
-		VSMDebugOverlayLit,
-		VSMDebugOverlayDark,
-		VSMDebugOverlayConfirmedLit,
-		VSMDebugOverlayBlur,
-		VSMDebugOverlayPageGrid,
-		VSMDebugOverlayRtxReference,
-		VSMDebugOverlayContactShadow,
-		VSMGatherDispatch,
-		VSMGatherDispatchMaterial,
-		VSMScreenSpaceShadow,
-		SkyAmbient,
-		SkyAmbientDiffuse,
-		SkyAmbientSpecular,
-		VSMDepthAnalysis,
-		DebugLinesDraw,
-		DebugLinesOccluded,
-		DebugViewMesh,
-		DebugViewQuantaMesh,
-		GlyphRender,
-		TestTriangle,
-		TestInstancing,
-		TestCube,
-		TestCullNone,
-		TestCullBack,
-		TestCullFront,
-		TestGeometryShader,
-		TestMeshDirect,
-		TestSIGColor,
-		TestSIGCopy,
-		MaterialPreview3D,
-		RenderBoxes,
-		RenderToDS,
-		QualityColor,
-		QualityToStencil,
-		QualityToStencilREfl,
-		CopyTexture,
-		PSSMMask,
-		PSSMApply,
-		GBufferDraw,
-		GBufferDrawVS,
-		DepthDraw,
-		Voxelization,
-		Sky,
-		EdgeDetect,
-		BlendWeight,
-		Blending,
-		DrawBox,
-		DrawAxis,
-		DrawMask,
-		DrawRing,
-		GizmoResolve,
-		NinePatch,
-		SimpleRect,
-		CanvasBack,
-		UILayerRestore,
-		UIFx,
-		UIShadow,
-		BackdropDraw,
-		CanvasLines,
-		StatGraphLines,
-		VoxelDebug,
-		VSMDepthDraw,
-		VSMDepthDrawVS,
-		VSMDepthDrawConservative,
-		VSMDepthDrawMaterial,
-		WorkGR_ClassifyPixels_Node,
-		WorkGR_Shadows_Node
-	};
-
 	enum class SlotID: unsigned int
 	{
 		TextureRenderer = "TextureRenderer"_crc32,
@@ -613,3 +423,70 @@ namespace Shadows
 	}
 }
 }
+
+// magic_enum finds an enum's names by trying every value up to a global limit, again in each file that
+// uses them. The exact ranges are known, so give them to it.
+template<> struct magic_enum::customize::enum_range<Post::BloomMode>
+{
+	static constexpr int min = 0, max = std::max({ int(Post::BloomMode::Sum), int(Post::BloomMode::Average), int(Post::BloomMode::Scatter) });
+};
+template<> struct magic_enum::customize::enum_range<GI::DDGI::DDGIControlFlags>
+{
+	static constexpr int min = 0, max = std::max({ int(GI::DDGI::DDGIControlFlags::CullCoarsestCascade), int(GI::DDGI::DDGIControlFlags::DisableResidencyCulling), int(GI::DDGI::DDGIControlFlags::JitterRays), int(GI::DDGI::DDGIControlFlags::DisableTraceFeedback) });
+};
+template<> struct magic_enum::customize::enum_range<GI::DDGI::DDGIOcclusionMode>
+{
+	static constexpr int min = 0, max = std::max({ int(GI::DDGI::DDGIOcclusionMode::NoOcclusionTest), int(GI::DDGI::DDGIOcclusionMode::ProbeDepthTest), int(GI::DDGI::DDGIOcclusionMode::RTXRay) });
+};
+template<> struct magic_enum::customize::enum_range<Dev::DebugViewColor>
+{
+	static constexpr int min = 0, max = std::max({ int(Dev::DebugViewColor::Object), int(Dev::DebugViewColor::Meshlet), int(Dev::DebugViewColor::LodLevel) });
+};
+template<> struct magic_enum::customize::enum_range<Dev::DebugViewSource>
+{
+	static constexpr int min = 0, max = std::max({ int(Dev::DebugViewSource::All), int(Dev::DebugViewSource::Status), int(Dev::DebugViewSource::Rendered), int(Dev::DebugViewSource::Culled) });
+};
+template<> struct magic_enum::customize::enum_range<Dev::RTXDebugFlags>
+{
+	static constexpr int min = 0, max = std::max({ int(Dev::RTXDebugFlags::DisableSkyFallback), int(Dev::RTXDebugFlags::HideMaterialLobe) });
+};
+template<> struct magic_enum::customize::enum_range<Post::FlareStreaks>
+{
+	static constexpr int min = 0, max = std::max({ int(Post::FlareStreaks::None), int(Post::FlareStreaks::Anamorphic), int(Post::FlareStreaks::Star4), int(Post::FlareStreaks::Star6), int(Post::FlareStreaks::Star8) });
+};
+template<> struct magic_enum::customize::enum_range<Meshes::TransparencyMode>
+{
+	static constexpr int min = 0, max = std::max({ int(Meshes::TransparencyMode::Opaque), int(Meshes::TransparencyMode::Masked), int(Meshes::TransparencyMode::Translucent) });
+};
+template<> struct magic_enum::customize::enum_range<Meshes::RTInstanceMask>
+{
+	static constexpr int min = 0, max = std::max({ int(Meshes::RTInstanceMask::Opaque), int(Meshes::RTInstanceMask::Translucent) });
+};
+template<> struct magic_enum::customize::enum_range<GI::IndirectSource>
+{
+	static constexpr int min = 0, max = std::max({ int(GI::IndirectSource::MyVCT), int(GI::IndirectSource::RTXReference) });
+};
+template<> struct magic_enum::customize::enum_range<Reflections::ReflectionSource>
+{
+	static constexpr int min = 0, max = std::max({ int(Reflections::ReflectionSource::MyReflection), int(Reflections::ReflectionSource::RTXReference) });
+};
+template<> struct magic_enum::customize::enum_range<Dev::TestEnumMode>
+{
+	static constexpr int min = 0, max = std::max({ int(Dev::TestEnumMode::None), int(Dev::TestEnumMode::FirstMode), int(Dev::TestEnumMode::SecondMode) });
+};
+template<> struct magic_enum::customize::enum_range<Post::TonemapOperator>
+{
+	static constexpr int min = 0, max = std::max({ int(Post::TonemapOperator::AgX), int(Post::TonemapOperator::PBRNeutral), int(Post::TonemapOperator::Clamp) });
+};
+template<> struct magic_enum::customize::enum_range<Post::Upscale::UpscalerType>
+{
+	static constexpr int min = 0, max = std::max({ int(Post::Upscale::UpscalerType::FSR), int(Post::Upscale::UpscalerType::DLSS), int(Post::Upscale::UpscalerType::DLSSRR) });
+};
+template<> struct magic_enum::customize::enum_range<Shadows::VSM::VSMDebugView>
+{
+	static constexpr int min = 0, max = std::max({ int(Shadows::VSM::VSMDebugView::None), int(Shadows::VSM::VSMDebugView::PageGrid), int(Shadows::VSM::VSMDebugView::RtxReference), int(Shadows::VSM::VSMDebugView::HizClassify), int(Shadows::VSM::VSMDebugView::ContactShadow), int(Shadows::VSM::VSMDebugView::ShadowOnly) });
+};
+template<> struct magic_enum::customize::enum_range<Shadows::VSM::ShadowSource>
+{
+	static constexpr int min = 0, max = std::max({ int(Shadows::VSM::ShadowSource::VSM), int(Shadows::VSM::ShadowSource::RTXReference) });
+};

@@ -24,77 +24,16 @@ namespace FrameGraphTests
 		Passes::FrameGraphTests::FGT_WriteSliceRTV fGT_WriteSliceRTV;
 		Passes::FrameGraphTests::FGT_CopyArrayToSink fGT_CopyArrayToSink;
 
-		static inline const wchar_t* const pass_names[] = {
-			Passes::FrameGraphTests::FGT_WriteSlicesUAV::Name.ptr,
-			Passes::FrameGraphTests::FGT_WriteSliceRTV::Name.ptr,
-			Passes::FrameGraphTests::FGT_CopyArrayToSink::Name.ptr,
-		};
-		static constexpr uint32_t pass_count = std::size(pass_names);
+		std::span<const wchar_t* const> GetUsedPassNamesList() const override;
 
-		std::span<const wchar_t* const> GetUsedPassNamesList() const override
-		{
-			return pass_names;
-		}
-
-		static inline const wchar_t* const resource_names[] = {
-			L"FGT_Array",
-			L"FGT_Sink",
-		};
-		static constexpr uint32_t resource_count = std::size(resource_names);
-
-		std::span<const wchar_t* const> GetUsedResourcesList() const override
-		{
-			return resource_names;
-		}
+		std::span<const wchar_t* const> GetUsedResourcesList() const override;
 		// Precomputed per-resource RW-state timeline (see FrameGraph::PrecompiledResourceInfo).
 		// Each resource owns its pass-ref pool and its states; a state's passes are
 		// a span into that resource's own <id>_pass_refs[].
-		static inline const FrameGraph::PassRef FGT_Array_c0_pass_refs[] = {
-			{ PassID::FGT_WriteSlicesUAV, 0 },
-			{ PassID::FGT_WriteSliceRTV, 0 },
-			{ PassID::FGT_CopyArrayToSink, 0 },
-		};
-		static inline const FrameGraph::PrecompiledState FGT_Array_c0_states[] = {
-			{ true, { FGT_Array_c0_pass_refs + 0, 1 } },
-			{ true, { FGT_Array_c0_pass_refs + 1, 1 } },
-			{ false, { FGT_Array_c0_pass_refs + 2, 1 } },
-		};
-		static inline const FrameGraph::PassRef FGT_Sink_c0_pass_refs[] = {
-			{ PassID::FGT_CopyArrayToSink, 0 },
-		};
-		static inline const FrameGraph::PrecompiledState FGT_Sink_c0_states[] = {
-			{ true, { FGT_Sink_c0_pass_refs + 0, 1 } },
-		};
-		static inline const FrameGraph::PrecompiledResourceInfo resource_infos[] = {
-			{ ResourceID::FGT_Array, 0, FGT_Array_c0_states },
-			{ ResourceID::FGT_Sink, 0, FGT_Sink_c0_states },
-		};
-		static constexpr uint32_t resource_info_count = std::size(resource_infos);
+		std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override;
 		// Precomputed pass instances with queue type and prev-pass dependency edges
 		// (static resolve_dependencies). Each pass owns its <pass>_<idx>_prev[] refs.
-		static inline const FrameGraph::PassRef FGT_WriteSliceRTV_0_prev[] = {
-			{ PassID::FGT_WriteSlicesUAV, 0 },
-		};
-		static inline const FrameGraph::PassRef FGT_CopyArrayToSink_0_prev[] = {
-			{ PassID::FGT_WriteSliceRTV, 0 },
-			{ PassID::FGT_WriteSlicesUAV, 0 },
-		};
-		static inline const FrameGraph::PrecompiledPass precompiled_passes[] = {
-			{ PassID::FGT_WriteSlicesUAV, 0, true, {} },
-			{ PassID::FGT_WriteSliceRTV, 0, false, FGT_WriteSliceRTV_0_prev },
-			{ PassID::FGT_CopyArrayToSink, 0, false, FGT_CopyArrayToSink_0_prev },
-		};
-		static constexpr uint32_t precompiled_pass_count = std::size(precompiled_passes);
-
-		std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override
-		{
-			return resource_infos;
-		}
-
-		std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override
-		{
-			return precompiled_passes;
-		}
+		std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override;
 
 		// [PreSetup] side effects for the passes IN THIS PIPELINE, run once per
 		// frame after add_passes() and before graph.setup(). Per-pipeline, not
@@ -103,31 +42,13 @@ namespace FrameGraphTests
 		// a pass in the main pipeline only must not fire while the asset graph is
 		// being built. See PassDefault<T>::pre_setup()'s own comment for what the
 		// hook is for.
-		void run_pre_setups(FrameGraph::Graph& graph)
-		{
-		}
+		void run_pre_setups(FrameGraph::Graph& graph);
 
 		// [Compute] on a PassNode says the pass CAN run on the compute queue; [Async]
 		// on the pipeline entry says it SHOULD here. Async is opt-in per pipeline, so
 		// an untagged compute pass runs inline on the direct queue - no fence pair for
 		// work that has nothing to overlap with.
-		void add_passes(FrameGraph::Graph& graph)
-		{
-			graph.set_pipeline(this);
-
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_WriteSlicesUAV.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_WriteSlicesUAV>(PassSetupDefault<Passes::FrameGraphTests::FGT_WriteSlicesUAV>::setup, fGT_WriteSlicesUAV.render_func, (fGT_WriteSlicesUAV.flags));
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_WriteSliceRTV.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_WriteSliceRTV>(PassSetupDefault<Passes::FrameGraphTests::FGT_WriteSliceRTV>::setup, fGT_WriteSliceRTV.render_func, (fGT_WriteSliceRTV.flags & ~FrameGraph::PassFlags::Compute));
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_CopyArrayToSink.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyArrayToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyArrayToSink>::setup, fGT_CopyArrayToSink.render_func, (fGT_CopyArrayToSink.flags & ~FrameGraph::PassFlags::Compute));
-		}
+		void add_passes(FrameGraph::Graph& graph);
 	};
 }
 

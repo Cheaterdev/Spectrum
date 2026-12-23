@@ -1,7 +1,5 @@
 export module GUI:FlowGraph.ComponentWindow;
 
-import :ScrollContainer;
-import :CheckBox;
 import :Label;
 import :Button;
 import :Resizer;

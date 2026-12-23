@@ -1,7 +1,8 @@
 module Graphics:NRD_REBLUR_Execute;
 
 import RenderSystem;
-import Graphics;
+import :Context;
+import :SMAA;
 import :UpscalingDLSS;
 import HAL;
 import Core;

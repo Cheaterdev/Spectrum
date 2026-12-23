@@ -1,8 +1,6 @@
 module GUI:Label;
 import :Renderer;
 
-import GUI;
-
 namespace GUI
 {
 	namespace Elements
@@ -201,31 +199,6 @@ namespace GUI
 		float label::get_line_height()
 		{
 			return Text::Engine::get().caret(text.get(), style(), 0).height;
-		}
-
-		void MultiLineLabel::on_text_changed(const std::string& str)
-		{
-
-			contents->remove_all();
-			const std::string delim = "\n";
-
-    for (const auto word : std::views::split(str, delim))
-    {
-		auto word_view = std::string_view(word);
-		auto line = std::make_shared<label>();
-		line->text = std::string(word_view.substr(0,word_view.length()-1));
-		line->docking = dock::TOP;
-		add_child(line);
-
-
-    }
-
-		}
-
-		MultiLineLabel::MultiLineLabel()	: text(std::bind(&MultiLineLabel::on_text_changed, this, std::placeholders::_1))
-		{
-
-
 		}
 	}
 }

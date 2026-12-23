@@ -67,12 +67,7 @@ export
 			virtual bool can_cast(parameter_type* other) = 0;
 			virtual ~parameter_type() = default;
 		private:
-			SERIALIZE()
-			{
-
-			}
-
-
+			SERIALIZE_DECL();
 		};
 
 		struct strict_parameter : public parameter_type
@@ -80,10 +75,7 @@ export
 			virtual bool can_cast(parameter_type* other) override;
 			virtual ~strict_parameter() = default;
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(parameter_type);
-			}
+			SERIALIZE_DECL();
 		};
 
 		// concept to detect any derived class from Resource
@@ -175,14 +167,7 @@ export
 			void unlink_input();
 			void unlink_output();
 
-			SERIALIZE()
-			{
-				ar& NVP(type);
-				ar& NVP(name);
-				ar& NVP(only_one_input);
-				ar& NVP(can_input);
-				ar& NVP(can_output);
-			}
+			SERIALIZE_DECL();
 
 		};
 
@@ -208,18 +193,7 @@ export
 			~connection();
 
 		private:
-			SERIALIZE()
-			{
-				ar& NVP(from);
-				ar& NVP(to);
-				/*
-							if (Archive::is_loading::value)
-							{
-								auto t = std::shared_ptr<connection>(this);
-								from->output_connections.insert(t);
-								to->input_connections.insert(t);
-							}*/
-			}
+			SERIALIZE_DECL();
 
 		};
 
@@ -244,11 +218,7 @@ export
 			virtual void on_put();
 			//
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(parameter);
-
-			}
+			SERIALIZE_DECL();
 
 
 
@@ -274,11 +244,7 @@ export
 			virtual void remove();
 			virtual void on_put();
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(parameter);
-
-			}
+			SERIALIZE_DECL();
 		};
 
 
@@ -311,12 +277,7 @@ export
 			virtual void on_tell(graph_listener* listener) override;
 
 		private:
-			SERIALIZE()
-			{
-				ar& NVP(name);
-				ar& NVP(pos);
-				ar& NVP(size);
-			}
+			SERIALIZE_DECL();
 		};
 
 
@@ -452,24 +413,7 @@ export
 
 
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(window);
-
-				ar& NVP(input_parametres);
-				ar& NVP(output_parametres);
-
-				for (auto n : input_parametres)
-					n->owner = this;
-
-				for (auto n : output_parametres)
-					n->owner = this;
-
-				IF_LOAD()
-				{
-					//	(*this).Node();
-				}
-			}
+			SERIALIZE_DECL();
 
 			virtual void on_tell(graph_listener* listener) override;
 
@@ -487,11 +431,7 @@ export
 			bool can_link(parameter* o);
 
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(input);
-
-			}
+			SERIALIZE_DECL();
 
 		};
 
@@ -507,11 +447,7 @@ export
 
 			virtual bool can_link(parameter* o);
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(output);
-
-			}
+			SERIALIZE_DECL();
 
 		};
 
@@ -613,29 +549,7 @@ export
 			void set_start_if_output_recursive(bool v);
 
 		private:
-			SERIALIZE()
-			{
-				SAVE_PARENT(Node);
-				ar& NVP(nodes);
-				ar& NVP(cam_pos);
-				ar& NVP(windows);
-				ar& NVP(pos_in);
-				ar& NVP(pos_out);
-
-				for (auto n : nodes)
-					n->owner = this;
-
-				for (auto n : windows)
-					n->owner = this;
-
-				ar& NVP(connections);
-
-				if (Archive::is_loading::value)
-				{
-					for (auto& c : connections)
-						c->registrate(this);
-				}
-			}
+			SERIALIZE_DECL();
 
 
 		};

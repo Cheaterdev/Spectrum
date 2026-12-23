@@ -16,6 +16,14 @@ import GUI;
 import :TextureAsset;
 import :Materials.UniversalMaterial;
 
+SERIALIZE_IMPL(MaterialXNode)
+{
+    SAVE_PARENT(MaterialNode);
+    ar& NVP(nodedef);
+    ar& NVP(uniforms);
+    IF_LOAD() ensure_uniforms();
+}
+
 REGISTER_TYPE(MaterialXNode);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialNode, MaterialXNode);
 CEREAL_FORCE_REGISTER(MaterialXNode);

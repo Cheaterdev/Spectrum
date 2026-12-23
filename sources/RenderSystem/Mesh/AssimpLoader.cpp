@@ -541,7 +541,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
 
 
 	
-		if (context&&context->ui)
+		if (auto ui_context = std::dynamic_pointer_cast<UILoadingContext>(context); ui_context && ui_context->ui)
 		{
 
 
@@ -549,7 +549,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
 
 			auto wnd = std::make_shared<LoadingWindow>(file_name, settings);
 
-			context->ui->add_task([context, wnd]() {context->ui->add_child(wnd); });
+			ui_context->ui->add_task([ui_context, wnd]() {ui_context->ui->add_child(wnd); });
 
 			settings = wnd->result.get_future().get();
 

@@ -1,6 +1,5 @@
 export module Core:Scheduler;
 
-import :Profiling;
 import :Threading;
 import :Singleton;
 import stl.core;

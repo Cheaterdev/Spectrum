@@ -6,16 +6,9 @@ import :API.Resource;
 
 import :TiledMemoryManager;
 import :ResourceStates;
-import :FrameManager;
 import :Fence;
 
 import Core;
-
-template<class T>
-concept can_get_context = requires(T ar)
-{
-	cereal::get_user_data<UniversalContext>(ar);
-};
 
 template<bool is_load>
 class GPUBinaryData
@@ -286,11 +279,7 @@ export{
 			}
 
 
-			SERIALIZE()
-			{
-				ASSERT(serialize_from_derived);
-				ar& NVP(desc);
-			}
+			SERIALIZE_DECL();
 		};
 			
 

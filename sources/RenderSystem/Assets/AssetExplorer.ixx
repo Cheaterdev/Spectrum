@@ -3,6 +3,14 @@ export module Graphics:AssetExplorer;
 import GUI;
 
 import :Asset;
+import :MeshAsset;
+
+// Asks for the import settings in a window of `ui`.
+export class UILoadingContext : public AssetLoadingContext
+{
+public:
+	GUI::user_interface::ptr ui;
+};
 
 export namespace GUI
 {

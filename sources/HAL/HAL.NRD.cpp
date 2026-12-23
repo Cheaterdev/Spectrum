@@ -9,7 +9,10 @@ import :Resource.Texture;
 import :HLSL;
 import :DescriptorHeap;
 import :CommandList;
-import :Autogen;
+import :Autogen.Slots;
+import :Autogen.PSO.Denoise.NRD_1;
+import :Autogen.PSO.Denoise.NRD_2;
+import :Autogen.PSO.Denoise.NRD_3;
 
 namespace nvidia
 {

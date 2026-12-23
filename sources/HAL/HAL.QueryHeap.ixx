@@ -4,6 +4,7 @@ import :Types;
 import :Sampler;
 import :Utils;
 import :Device;
+import :PagedAllocators;
 import :API.QueryHeap;
 
 using namespace HAL;

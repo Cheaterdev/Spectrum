@@ -36,8 +36,8 @@ MSBUILD=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 "$MSBUILD" projects/spectrum.sln /p:Configuration=Debug-D3D12 /p:Platform=x64 /m /nologo /v:minimal
 ```
 
-Building a single project (`projects/hal/hal.vcxproj`) is much faster and is
-the right call when iterating inside one layer. Build the full solution before
+Building a single project (`projects/engine/engine.vcxproj`, HAL and RenderSystem)
+is faster and is the right call when iterating inside it. Build the full solution before
 reporting a change as done, because C++ module consumers frequently break in
 ways a single-project build never surfaces.
 

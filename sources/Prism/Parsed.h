@@ -67,7 +67,7 @@ struct have_name : public virtual parsed_type
 	// alias on the C++ side.
 	std::string ns, qn;
 	// Where the declaration's generated C++ lives: dqn is qn with dots, for the
-	// module partition name (HAL:Autogen.Tables.UI.Text.Glyph); ns_dir is the
+	// module partition name (HAL:Autogen.Layouts.Frame.FrameLayout); ns_dir is the
 	// subfolder ("UI/Text/", or "" at file scope) and ns_up the "../" per level
 	// a file in it needs to reach its category folder, for relative #includes.
 	std::string dqn, ns_dir, ns_up;

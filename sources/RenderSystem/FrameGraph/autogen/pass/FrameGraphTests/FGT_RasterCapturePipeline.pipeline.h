@@ -24,74 +24,16 @@ namespace FrameGraphTests
 		Passes::FrameGraphTests::FGT_CaptureNormals fGT_CaptureNormals;
 		Passes::FrameGraphTests::FGT_CaptureResult fGT_CaptureResult;
 
-		static inline const wchar_t* const pass_names[] = {
-			Passes::FrameGraphTests::FGT_CaptureAlbedo::Name.ptr,
-			Passes::FrameGraphTests::FGT_CaptureNormals::Name.ptr,
-			Passes::FrameGraphTests::FGT_CaptureResult::Name.ptr,
-		};
-		static constexpr uint32_t pass_count = std::size(pass_names);
+		std::span<const wchar_t* const> GetUsedPassNamesList() const override;
 
-		std::span<const wchar_t* const> GetUsedPassNamesList() const override
-		{
-			return pass_names;
-		}
-
-		static inline const wchar_t* const resource_names[] = {
-			L"GBuffer_Albedo",
-			L"GBuffer_Normals",
-			L"ResultTexture",
-		};
-		static constexpr uint32_t resource_count = std::size(resource_names);
-
-		std::span<const wchar_t* const> GetUsedResourcesList() const override
-		{
-			return resource_names;
-		}
+		std::span<const wchar_t* const> GetUsedResourcesList() const override;
 		// Precomputed per-resource RW-state timeline (see FrameGraph::PrecompiledResourceInfo).
 		// Each resource owns its pass-ref pool and its states; a state's passes are
 		// a span into that resource's own <id>_pass_refs[].
-		static inline const FrameGraph::PassRef GBuffer_Albedo_c0_pass_refs[] = {
-			{ PassID::FGT_CaptureAlbedo, 0 },
-		};
-		static inline const FrameGraph::PrecompiledState GBuffer_Albedo_c0_states[] = {
-			{ false, { GBuffer_Albedo_c0_pass_refs + 0, 1 } },
-		};
-		static inline const FrameGraph::PassRef GBuffer_Normals_c0_pass_refs[] = {
-			{ PassID::FGT_CaptureNormals, 0 },
-		};
-		static inline const FrameGraph::PrecompiledState GBuffer_Normals_c0_states[] = {
-			{ false, { GBuffer_Normals_c0_pass_refs + 0, 1 } },
-		};
-		static inline const FrameGraph::PassRef ResultTexture_c0_pass_refs[] = {
-			{ PassID::FGT_CaptureResult, 0 },
-		};
-		static inline const FrameGraph::PrecompiledState ResultTexture_c0_states[] = {
-			{ false, { ResultTexture_c0_pass_refs + 0, 1 } },
-		};
-		static inline const FrameGraph::PrecompiledResourceInfo resource_infos[] = {
-			{ ResourceID::GBuffer_Albedo, 0, GBuffer_Albedo_c0_states },
-			{ ResourceID::GBuffer_Normals, 0, GBuffer_Normals_c0_states },
-			{ ResourceID::ResultTexture, 0, ResultTexture_c0_states },
-		};
-		static constexpr uint32_t resource_info_count = std::size(resource_infos);
+		std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override;
 		// Precomputed pass instances with queue type and prev-pass dependency edges
 		// (static resolve_dependencies). Each pass owns its <pass>_<idx>_prev[] refs.
-		static inline const FrameGraph::PrecompiledPass precompiled_passes[] = {
-			{ PassID::FGT_CaptureAlbedo, 0, false, {} },
-			{ PassID::FGT_CaptureNormals, 0, false, {} },
-			{ PassID::FGT_CaptureResult, 0, false, {} },
-		};
-		static constexpr uint32_t precompiled_pass_count = std::size(precompiled_passes);
-
-		std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override
-		{
-			return resource_infos;
-		}
-
-		std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override
-		{
-			return precompiled_passes;
-		}
+		std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override;
 
 		// [PreSetup] side effects for the passes IN THIS PIPELINE, run once per
 		// frame after add_passes() and before graph.setup(). Per-pipeline, not
@@ -100,31 +42,13 @@ namespace FrameGraphTests
 		// a pass in the main pipeline only must not fire while the asset graph is
 		// being built. See PassDefault<T>::pre_setup()'s own comment for what the
 		// hook is for.
-		void run_pre_setups(FrameGraph::Graph& graph)
-		{
-		}
+		void run_pre_setups(FrameGraph::Graph& graph);
 
 		// [Compute] on a PassNode says the pass CAN run on the compute queue; [Async]
 		// on the pipeline entry says it SHOULD here. Async is opt-in per pipeline, so
 		// an untagged compute pass runs inline on the direct queue - no fence pair for
 		// work that has nothing to overlap with.
-		void add_passes(FrameGraph::Graph& graph)
-		{
-			graph.set_pipeline(this);
-
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_CaptureAlbedo.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_CaptureAlbedo>(PassSetupDefault<Passes::FrameGraphTests::FGT_CaptureAlbedo>::setup, fGT_CaptureAlbedo.render_func, (fGT_CaptureAlbedo.flags & ~FrameGraph::PassFlags::Compute));
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_CaptureNormals.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_CaptureNormals>(PassSetupDefault<Passes::FrameGraphTests::FGT_CaptureNormals>::setup, fGT_CaptureNormals.render_func, (fGT_CaptureNormals.flags & ~FrameGraph::PassFlags::Compute));
-			// Setup is generated (PassSetupDefault<T>, pass_defaults.h); the owner
-			// only supplies render_func, so that is what gates registration.
-			if (fGT_CaptureResult.render_func)
-				graph.add_library_pass<Passes::FrameGraphTests::FGT_CaptureResult>(PassSetupDefault<Passes::FrameGraphTests::FGT_CaptureResult>::setup, fGT_CaptureResult.render_func, (fGT_CaptureResult.flags & ~FrameGraph::PassFlags::Compute));
-		}
+		void add_passes(FrameGraph::Graph& graph);
 	};
 }
 

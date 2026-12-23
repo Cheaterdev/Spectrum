@@ -142,6 +142,10 @@ Spectrum      — Application entry point, ties everything together
 
 Each layer has a `Defines.h` that chains upward (e.g. `RenderSystem/Defines.h` includes `HAL/Defines.h`). Every `.cpp`/`.ixx` in a project gets this forced-included automatically via Sharpmake.
 
+HAL and RenderSystem are folders of **one Visual Studio project, `Engine`** (build time: MSBuild orders modules per file only inside a project). They are still two layers: HAL must not import RenderSystem, which only the Android build checks. File names have to be unique across both, because objects go to one flat directory.
+
+`scan-module-dependencies.targets` lets each `.cpp` compile as soon as the interfaces it imports are ready. It reads the `module`/`import` lines as text (following quoted includes), so keep each on one line, and don't produce one from a macro. Changing that file recompiles everything.
+
 ### C++ Modules (.ixx)
 The codebase uses **C++23 modules** (`.ixx` files) extensively. Each subsystem exposes a module interface — for example `HAL.Device.ixx` exports `module HAL:Device`. Headers (`.h`) are used for things that can't be modules (forced includes, third-party interop).
 

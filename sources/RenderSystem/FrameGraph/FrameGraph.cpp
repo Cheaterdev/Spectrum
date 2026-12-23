@@ -2877,6 +2877,30 @@ namespace FrameGraph
 				fence.wait();
 	}
 
+	std::shared_ptr<Pass>& Graph::pass_slot(PassID type_id, uint32_t index)
+	{
+		auto& slots = builder.pass_cache[(size_t)type_id];
+		if (slots.size() <= index)
+			slots.resize(index + 1);
+		return slots[index];
+	}
+
+	void Graph::register_pass(const std::shared_ptr<Pass>& pass, LiteralWStr name, PassFlags flags, uint32_t index, PassID type_id)
+	{
+		pass->id = (UINT)builder.passes.size();
+		pass->name = name;
+		pass->flags = flags;
+		pass->pass_index = index;
+		pass->type_id = type_id;
+		pass->wait_pass = nullptr;
+		pass->prev_pass = nullptr;
+
+		builder.passes.push_back(pass);
+
+		if (check(flags & PassFlags::Required))
+			builder.required_passes.push_back(pass);
+	}
+
 	void Graph::set_pipeline(Pipelines::PipelineBase* p) { current_pipeline = p; added_pipelines.push_back(p); }
 	Pipelines::PipelineBase* Graph::get_pipeline() const { return current_pipeline; }
 

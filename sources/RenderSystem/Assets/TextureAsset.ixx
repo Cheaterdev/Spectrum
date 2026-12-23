@@ -48,11 +48,7 @@ export{
 			bool streamable = true;
 			bool tiled = false;
 
-			SERIALIZE()
-			{
-				ar& NVP(streamable);
-				ar& NVP(tiled);
-			}
+			SERIALIZE_DECL();
 		};
 
 		void reset_streamed();
@@ -99,31 +95,7 @@ export{
 		virtual void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
 
 	private:
-		SERIALIZE()
-		{
-			SAVE_PARENT(Asset);
-
-			// A texture saved as its tiles is not saved here.
-			HAL::Texture::ptr kept = texture;
-			if (texture == HAL::Texture::null || saving_tiled)
-				texture = nullptr;
-
-			ar& NVP(texture);
-			cereal::wide_serialize(ar, name);
-
-			if constexpr (Archive::is_loading::value)
-			{
-				if (!texture)
-					texture = HAL::Texture::null;
-
-				if (texture->resource)
-					texture->resource->set_name(convert(name));
-			}
-			else
-			{
-				texture = kept;
-			}
-		}
+		SERIALIZE_DECL();
 
 	};
 

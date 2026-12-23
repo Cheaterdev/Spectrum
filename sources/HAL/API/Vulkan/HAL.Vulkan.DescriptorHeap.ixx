@@ -4,7 +4,6 @@ import :API.Device;
 export import :Utils;  // Re-exported so D3D12-compat stubs are visible to HAL.DescriptorHeap.ixx
 import :Types;
 import :Descriptors;
-import :API.Resource;
 
 import Core;
 

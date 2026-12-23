@@ -40,6 +40,8 @@ export
 
 }
 
+extern template class ::tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>;   // in Tree.cpp
+
 
 
 export
@@ -219,21 +221,7 @@ export {   // reopened so the original closing brace below still pairs
 
 }
 
-
-
-
-#define CEREAL_REGISTER_ARCHIVE(Archive)                              \
-  namespace cereal { namespace detail {                                 \
-  template <class T, class BindingTag>                                  \
-  typename polymorphic_serialization_support<Archive, T>::type          \
-  instantiate_polymorphic_binding( T*, Archive*, BindingTag, adl_tag ); \
-  } } /* end namespaces */
-
-
-CEREAL_REGISTER_ARCHIVE(ObjectTreeSerializer);
-
-
-
+// Not registered with cereal, for the same reason as simple_log_archive (cereal.ixx).
 export
 {
 

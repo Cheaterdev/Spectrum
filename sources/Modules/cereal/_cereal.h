@@ -1,4 +1,7 @@
 #pragma once
+// Must precede every #include: the header unit brings the STL include guards, so the STL is not
+// compiled into this one a second time.
+import "stl/core.h";
 // ---- MSVC module COMDAT-key workaround (must come first) --------------------
 // polymorphic_impl.hpp contains non-template inline functions (e.g.
 // PolymorphicCasters::lookup_if_exists) that call StaticObject<T>::getInstance()
@@ -47,6 +50,33 @@ namespace cereal {
 
 #include <cereal/cereal.hpp>
 #include <cereal/types/polymorphic.hpp>
+
+// cereal compiles its whole search for cast paths into the constructor of every base/derived pair, about 0.2 s
+// each. This specialization is chosen for every pair (the constraint always holds) and shares one search.
+namespace cereal { namespace detail {
+    void register_caster(std::type_index base, std::type_index derived, PolymorphicCaster const* caster);
+
+    template <class Base, class Derived> requires std::is_polymorphic_v<Base>
+    struct PolymorphicVirtualCaster<Base, Derived> : PolymorphicCaster
+    {
+        PolymorphicVirtualCaster() { register_caster(typeid(Base), typeid(Derived), this); }
+
+        void const* downcast(void const* const ptr) const override
+        {
+            return dynamic_cast<Derived const*>(static_cast<Base const*>(ptr));
+        }
+
+        void* upcast(void* const ptr) const override
+        {
+            return dynamic_cast<Base*>(static_cast<Derived*>(ptr));
+        }
+
+        std::shared_ptr<void> upcast(std::shared_ptr<void> const& ptr) const override
+        {
+            return std::dynamic_pointer_cast<Base>(std::static_pointer_cast<Derived>(ptr));
+        }
+    };
+} }
 
 #include <cereal/types/map.hpp>
 #include <cereal/types/vector.hpp>

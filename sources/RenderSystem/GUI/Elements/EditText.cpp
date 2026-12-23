@@ -3,8 +3,7 @@ module GUI:EditText;
 import <windows/windows.h>;
 
 import :Renderer;
-
-import GUI;
+import :MenuList;
 
 namespace
 {

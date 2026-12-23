@@ -2,6 +2,7 @@ module HAL:API.CommandList;
 
 import :Device;
 import :CommandAllocator;
+import :Resource.Buffer;
 import d3d12;
 import Core;
 

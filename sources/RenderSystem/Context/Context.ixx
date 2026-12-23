@@ -69,6 +69,7 @@ export{
 		ALL = 7
 
 	};
+	ENUM_MAX(MESH_TYPE, 7)
 
 
 	inline bool operator &(MESH_TYPE a, MESH_TYPE b)

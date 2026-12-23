@@ -2,7 +2,8 @@
 import RenderSystem;
 
 
-import Graphics;
+import :Materials.UniversalMaterial;
+import :SceneFrameRenderer;
 import :UpscalingDLSS;
 import HAL;
 import Core;

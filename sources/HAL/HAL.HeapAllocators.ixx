@@ -5,6 +5,7 @@ import Core;
 import :Types;
 import :Utils;
 import :Heap;
+import :PagedAllocators;
 import :API.Device;
 using namespace HAL;
 
@@ -93,8 +94,6 @@ export namespace HAL
 		size_t get_upload_bytes()   const { return _upload_bytes.load(std::memory_order_relaxed); }
 		size_t get_readback_bytes() const { return _readback_bytes.load(std::memory_order_relaxed); }
 	};
-	
-
 
 	struct UploadInfo :public HAL::ResourceAddress
 	{

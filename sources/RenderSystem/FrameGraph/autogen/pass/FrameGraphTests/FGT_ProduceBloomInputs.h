@@ -40,11 +40,7 @@ namespace FrameGraphTests
 			// setup_func returns true - not a substitute for setup_func's own
 			// create()/recreate() calls for anything whose Desc depends on
 			// runtime state.
-			static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.create(data.GBuffer_Depth, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R32_TYPELESS, 1, 1 }, FrameGraph::ResourceFlags::DepthStencil);
-				builder.create(data.GBuffer_Speed, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R16G16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::RenderTarget);
-			}
+			static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -56,11 +52,7 @@ namespace FrameGraphTests
 				FrameGraph::ChainIndex GBuffer_Speed = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.GBuffer_Depth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Depth, ResourceID::GBuffer_Depth);
-				cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -69,11 +61,7 @@ namespace FrameGraphTests
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.create_versioned(data.GBuffer_Depth, cache.GBuffer_Depth, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R32_TYPELESS, 1, 1 });
-				builder.create_versioned(data.GBuffer_Speed, cache.GBuffer_Speed, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R16G16_FLOAT, 1, 1 });
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

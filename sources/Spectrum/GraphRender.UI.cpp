@@ -1,0 +1,375 @@
+﻿#include "GraphRender.h"
+#include "AssetPreview.h"
+#include "SavedFiles.h"
+#include "TestMenu.h"
+
+import FrameGraphDebug;
+
+using namespace HAL;
+
+GraphRender::GraphRender()
+{
+	// The app draws with Quanta and streams its pages; the library defaults stay off so the tests start from the regular
+	// path. Streaming must be set before any mesh is acquired.
+	Quanta::set_streaming(true);
+	Quanta::set_draw_enabled(true);
+
+	// graph is a plain member, already fully constructed (default Graph())
+	// by the time this body runs, so it needs this explicit re-parent
+	// rather than a Scope wrapping its construction. Without it, it lands
+	// as a flat "Graph" sibling under global instead of nested here -- and
+	// since Graph's own VariableContext ctor always uses the fixed literal
+	// name "Graph" (see FrameGraph.cpp), it's otherwise indistinguishable
+	// from AssetRenderer/SceneTextureRenderer's own Graph members.
+	graph_context->add_child(&graph);
+
+	//scale = 1.25f;
+	Window::input_handler = this;
+
+	// The window draws its own title bar (Window::custom_frame): the ribbon's minimise,
+	// maximise and close buttons ask for these. Posted to the window thread.
+	window_command_handler = [this](window_command command)
+		{
+			switch (command)
+			{
+				case window_command::minimize:         Window::minimize(); break;
+				case window_command::maximize_restore: Window::toggle_maximize(); break;
+				case window_command::close:            Window::request_close(); break;
+			}
+		};
+	window_maximized = [this] { return Window::is_maximized(); };
+
+	HAL::swap_chain_desc desc;
+	// scRGB; the UI PSOs (ui.prism) are compiled for this format.
+	desc.format = HAL::Format::R16G16B16A16_FLOAT;
+	desc.fullscreen = nullptr;
+	desc.stereo = false;
+	desc.window = this;
+	desc.oversized = true;
+	swap_chain = std::make_shared<HAL::SwapChain>(RenderSystem::get().device(), desc);
+
+	set_capture = [this](bool v)
+		{
+			if (v)
+				SetCapture(get_hwnd());
+			else
+				ReleaseCapture();
+		};
+
+	get_clipboard = [this]() { return get_clipboard_text(); };
+	set_clipboard = [this](std::wstring_view text) { set_clipboard_text(text); };
+
+	on_resize(get_size());
+
+
+	{
+		GUI::Elements::image::ptr back(new GUI::Elements::image);
+		back->texture = Skin::get().Fill;
+		back->texture.tiled = true;
+		back->width_size = GUI::size_type::MATCH_PARENT;
+		back->height_size = GUI::size_type::MATCH_PARENT;
+		add_child(back);
+	}
+
+	EVENT("Start UI");
+	// 		if (false)
+	{
+		area.reset(new GUI::base());
+		area->docking = GUI::dock::FILL;
+		add_child(area);
+
+		auto d =std::make_shared<GUI::Elements::dock_base>();
+		docker = d;
+		d->docking = GUI::dock::FILL;
+
+		// Material editor / "edit material" / "create material" all used
+		// to spawn their own floating window+dock; open them as a page
+		// in the center dock instead, the same place "Debug Graph"
+		// (below) opens FrameGraphDebug. The manager only ever builds
+		// the graph's canvas (create_canvas) -- this is the one place
+		// that decides where it's actually hosted.
+		GUI::Elements::FlowGraph::manager::on_open_tab = [this](std::string name, GUI::base::ptr content) -> GUI::Elements::tab_button::ptr
+		{
+			return docker->get_tabs()->add_page(name, content);
+		};
+		{
+			EVENT("Start Drawer");
+			drawer.reset(new triangle_drawer());
+			drawer->docking = GUI::dock::FILL;
+
+			// Floating debug-view selector over the viewport: each button sets
+			// graph's DebugContext::mode, which repoints what UI_Render composites.
+			{
+				drawer->GUI::base::add_child(create_viewport_toolbar(graph));
+			}
+
+			d->get_tabs()->add_page("Game", drawer);
+			EVENT("End Drawer");
+		}
+
+		{
+			//	auto text = std::make_shared<GUI::Elements::MultiLineLabel>();
+			////	auto f = FileSystem::get().get_file(to_path(L"main.cpp"))->load_all();
+
+
+				//text->text = f;
+				///d->get_tabs()->add_page("text", text);
+		}
+
+
+
+
+		{
+			GUI::Elements::list_box::ptr l(new GUI::Elements::list_box());
+			auto dock = d->get_dock(GUI::dock::BOTTOM);
+			dock->size = { 100, 100 };
+			area->add_child(d);
+			dock->get_tabs()->add_page("TaskViewer", std::make_shared<GUI::Elements::Debug::TaskViewer>());
+
+			{
+				auto b = std::make_shared<GUI::base>();
+
+
+				auto folders = std::make_shared<GUI::Elements::tree<VariableContext>>();
+				folders->size = { 200, 150 };
+				folders->docking = GUI::dock::LEFT;
+
+				auto table = std::make_shared<GUI::base>();
+				table->docking = GUI::dock::FILL;
+
+				b->add_child(folders);
+				b->add_child(table);
+
+				folders->on_select = [this, table](VariableContext* elem)
+					{
+						table->remove_all();
+
+						for (auto v : elem->variables)
+						{
+							auto property = GUI::Elements::create_property(*v);
+							table->add_child(property);
+						}
+					};
+
+				folders->init(&VariableContext::get());
+
+				dock->get_tabs()->add_page("Properties", b);
+			}
+			dock->get_tabs()->add_page("output", std::make_shared<GUI::Elements::Debug::OutputWindow>());
+			//       GUI::Elements::tree::ptr t(new GUI::Elements::tree());
+			//                    t->init(drawer->scene.get());
+			//                    dock->get_tabs()->add_page("Scene", t);
+			{
+				//	GUI::Elements::Debug::TimerWatcher::ptr t(new GUI::Elements::Debug::TimerWatcher());
+				//	t->init(&Profiler::get());
+				//	dock->get_tabs()->add_page("Profiler", t);
+
+				GUI::Elements::Debug::TimeGraph::ptr t2(new GUI::Elements::Debug::TimeGraph());
+
+				dock->get_tabs()->add_page("Graph", t2);
+
+
+				frameFlowGraph = std::make_shared<FrameFlowGraph>();
+
+				{
+					auto canva = GUI::Elements::FlowGraph::manager::get().create_canvas(frameFlowGraph);
+					auto btn   = dock->get_tabs()->add_page(frameFlowGraph->name, canva);
+					GUI::Elements::FlowGraph::manager::get().register_tab(frameFlowGraph, btn);
+				}
+			}
+
+			{
+				stats_panels.add_pages(*dock->get_tabs());
+				dock->size = {100, 230};
+			}
+		}
+
+		{
+			{
+				GUI::Elements::menu_strip::ptr menu(new GUI::Elements::menu_strip());
+				auto edit = menu->add_item("Edit")->get_menu();
+				auto help = menu->add_item("Help"); // ->get_menu();
+
+				// The File commands, defined once: the ribbon's File tab shows them, and their
+				// shortcuts work through the registry's key hook (installed below).
+				commands.add("file.new").title("New").icon(u8"\U0001F4C4").shortcut("Ctrl+N")
+					.tooltip("Remove everything from the scene")
+					.run([this]()
+						{
+							add_task([this]()
+								{
+									if (!drawer) return;
+									drawer->scene->remove_all();
+								});
+						});
+				commands.add("file.open").title("Open").icon(u8"\U0001F4C2").shortcut("Ctrl+O")
+					.tooltip("Load the scene")
+					.run([this]()
+						{
+							add_task([this]()
+								{
+									if (!drawer) return;
+									try
+									{
+										load_scene(*drawer->scene);
+									}
+									catch (const std::exception&)
+									{
+										message_box("error", "cant open", [](bool)
+											{
+											});
+									}
+								});
+						});
+				commands.add("file.save").title("Save").icon(u8"\U0001F4BE").shortcut("Ctrl+S")
+					.tooltip("Save the scene")
+					.enabled([this] { return drawer != nullptr; })
+					.run([this]()
+						{
+							if (!drawer) return;
+							save_scene(*drawer->scene);
+						});
+				commands.add("file.import_materialx").title("Import MaterialX...").short_title("Import").icon(u8"\U0001F4E5")
+					.tooltip("Import a MaterialX file")
+					.run([this]()
+						{
+							for (auto& path : Application::get().file_open("Choose a MaterialX file", "", "mtlx|*.mtlx|" "all|*.*|" "|"))
+								MaterialXLibrary::get().import_file(std::filesystem::path(path));
+						});
+				commands.add("file.quit").title("Quit").icon(u8"\U0001F6AA").shortcut("Ctrl+Q")
+					.run([this]() { on_destroy(); });
+
+				edit->add_item("Debug Graph")->on_click = [this](GUI::Elements::menu_list_element::ptr elem)
+					{
+
+						docker->get_tabs()->add_page("GraphDebug", FrameGraphDebug::create_debug_layout(graph));
+
+					};
+
+				auto add = edit->add_item("Add smth")->get_menu();
+				add->add_item("Mesh");
+				add->add_item("Material");
+				add->add_item("Sound");
+				//->get_menu()->add_item("12454");
+
+				// Text-stack playground: an unfiltered edit_text (full Unicode, undo,
+				// word selection) plus a label mirroring what's typed into it.
+				auto test = menu->add_item("Test")->get_menu();
+
+				fill_test_menu(test, this, docker.get());
+
+				GUI::Elements::Debug::OutputWindow::on_open_file = [this](std::string file, int line, int column)
+					{
+						open_code_editor(*docker, std::move(file), line, column);
+					};
+
+				// The ribbon replaces the menu strip. The menus above stay as the list
+				// of commands (each item's on_click is what it does); the ribbon shows
+				// them as tabs of captioned groups. The strip itself is not added. The
+				// old "Help" entry did nothing, so it has no tab.
+				{
+					using namespace GUI::Elements;
+
+					auto emoji = [](const char8_t* s) { return std::string(reinterpret_cast<const char*>(s)); };
+					auto find = [](menu_list::ptr menu_to_search, const char* text) -> menu_list_element::ptr
+						{
+							for (auto& item : menu_to_search->get_items())
+								if (item->text == text)
+									return item;
+							return nullptr;
+						};
+
+					auto rb = std::make_shared<ribbon>();
+
+					// With the system title bar gone the tab bar is the title bar.
+					if (Window::has_custom_frame())
+					{
+						rb->set_window_icon("app");
+						rb->set_window_controls(true);
+						rb->set_window_title("Spectrum");
+					}
+
+					auto file_tab = rb->add_tab("File");
+					auto scene_group = file_tab->add_group("Scene");
+					scene_group->add_command(commands, "file.new");
+					scene_group->add_command(commands, "file.open");
+					scene_group->add_command(commands, "file.save");
+					file_tab->add_group("Import")->add_command(commands, "file.import_materialx");
+					auto application_group = file_tab->add_group("Application");
+					application_group->add_command(commands, "file.quit");
+
+					// When the window gets narrow the groups with the lowest priority shrink
+					// first: the scene commands stay large longest, import goes first.
+					scene_group->set_priority(3);
+					application_group->set_priority(1);
+
+					auto edit_tab = rb->add_tab("Edit");
+					edit_tab->add_group("Debug")->add_menu_item(find(edit, "Debug Graph"), emoji(u8"\U0001F41E"));
+					auto create_group = edit_tab->add_group("Create");
+					create_group->add_menu_item(find(edit, "Add smth"), emoji(u8"➕"));
+					create_group->set_priority(2);
+
+					auto test_tab = rb->add_tab("Test");
+					auto editors = test_tab->add_group("Editors");
+					editors->set_priority(2);
+					editors->add_menu_item(find(test, "Editor"), emoji(u8"✏"));
+					editors->add_menu_item(find(test, "Code editor"), emoji(u8"\U0001F4BB"));
+					auto demos = test_tab->add_group("Demos");
+					demos->add_menu_item(find(test, "Widgets"), emoji(u8"\U0001F9F0"));
+					demos->add_menu_item(find(test, "Effects"), emoji(u8"✨"));
+					demos->add_menu_item(find(test, "Ribbon demo"), emoji(u8"\U0001F39B"));
+
+					add_child(rb);
+
+					// After the ribbon, so its Alt key mode sees the keys first.
+					commands.install_shortcuts(*this);
+				}
+
+				// Shows an element's `tooltip` after a short hover (e.g. the
+				// code editor's compile errors).
+				add_child(std::make_shared<GUI::Elements::tooltip_manager>());
+
+				// Timed notifications (GUI::Elements::toast_manager::show from anywhere).
+				add_child(std::make_shared<GUI::Elements::toast_manager>());
+			}
+			{
+				GUI::Elements::status_bar::ptr bar(new GUI::Elements::status_bar());
+				label_fps = GUI::Elements::label::ptr(new GUI::Elements::label());
+				instance_info = GUI::Elements::label::ptr(new GUI::Elements::label());
+				label_tiles = GUI::Elements::label::ptr(new GUI::Elements::label());
+				label_graph_cache = GUI::Elements::label::ptr(new GUI::Elements::label());
+
+				bar->add_child(label_fps);
+				bar->add_child(label_tiles);
+				bar->add_child(label_graph_cache);
+
+				bar->add_child(instance_info);
+				instance_info->docking = GUI::dock::RIGHT;
+				label_tiles->margin = { 20, 0, 0, 0 };
+				label_graph_cache->margin = { 20, 0, 0, 0 };
+				add_child(bar);
+			}
+
+
+			{
+				EVENT("Start Asset Explorer");
+				auto dock = d->get_dock(GUI::dock::RIGHT);
+				GUI::Elements::asset_explorer::ptr cont(new GUI::Elements::asset_explorer());
+				// Before Asset Explorer: the last page added is the one shown,
+				// and the debug view only renders while it's on screen.
+				if (drawer)
+					dock->get_tabs()->add_page("Debug View", drawer->debug_window);
+				dock->get_tabs()->add_page("Asset Explorer", cont);
+				dock->size = { 400, 400 };
+
+				install_asset_hooks(this);
+				EVENT("End Asset Explorer");
+			}
+		}
+	}
+}
+
+GraphRender::~GraphRender()
+{
+
+}

@@ -1,6 +1,5 @@
 export module Core:Events;
 
-import :Math;
 import :Data;
 import :serialization;
 
@@ -22,9 +21,11 @@ export namespace Events
 	class prop;
 
 	class prop_handler;
+	class event_base;
 	class prop_helper
 	{
 		friend class prop_handler;
+		friend class event_base;
 	protected:
 
 		std::function<void()> remove_func;
@@ -68,28 +69,31 @@ export namespace Events
 		// object outlives every task that Runner has queued.
 		static constexpr bool can_copy_capture = std::conjunction_v<std::is_copy_constructible<std::decay_t<T>>...>;
 
-		void run(T...args)
-		{
-			if (runner)
-			{
-				if constexpr (can_copy_capture)
-				{
-					runner->run([f = func, captured = std::tuple<std::decay_t<T>...>(args...)]() {
-						std::apply(f, captured);
-					});
-				}
-				else
-				{
-					runner->run([f = func, captured = std::tuple<T...>(args...)]() {
-						std::apply(f, captured);
-					});
-				}
-			}
-			else
-				func(args...);
-		}
+		void run(T...args);
 
 	};
+
+	template<class ...T>
+	void prop_t_helper<T...>::run(T...args)
+	{
+		if (runner)
+		{
+			if constexpr (can_copy_capture)
+			{
+				runner->run([f = func, ...captured = std::decay_t<T>(args)]() {
+					f(captured...);
+				});
+			}
+			else
+			{
+				runner->run([f = func, captured = std::tuple<T...>(args...)]() {
+					std::apply(f, captured);
+				});
+			}
+		}
+		else
+			func(args...);
+	}
 
 	class prop_handler
 	{
@@ -105,82 +109,75 @@ export namespace Events
 		virtual ~prop_handler();
 	};
 
+	// The part of Event that does not depend on its arguments, compiled once.
+	class event_base : public prop_handler
+	{
+	protected:
+		std::vector<prop_helper*> i_helpers;
+		std::mutex m;
+
+		void attach(prop_handler* owner, std::shared_ptr<prop_helper> helper);
+
+	public:
+		// Any listeners currently registered? Lets emitters skip work that
+		// only exists to feed the event (e.g. debug thumbnail capture).
+		bool has_handlers();
+
+		virtual ~event_base();
+	};
+
+	// The member functions are defined outside the class on purpose: MSVC only honours the `extern template`
+	// lines below for those, and recompiles bodies written in the class in every importing file. The lines also have
+	// to be in the module that owns the template (Core here): one written in HAL or Graphics has no effect.
 	template<class ...T>
-	class Event : public prop_handler
+	class Event : public event_base
 	{
 	public:
 		using func_type = std::function<void(T...)>;
 
 	private:
-		std::vector<prop_t_helper<T...>*> i_helpers;
-		std::mutex m;
 		Event<T...>& operator =(const Event<T...>&) = delete;
 
 	public:
 		Runner* runner = nullptr;
 		std::function<void(func_type f)> default_state;
 
-		void operator=(func_type func)
-		{
-			 register_handler(nullptr, func);
-		}
-
-		prop_t_helper<T...>* register_handler(prop_handler* owner, func_type func)
-		{
-			prop_t_helper<T...>* result = nullptr;
-			if (!owner) owner = this;
-			if (owner)
-			{
-				std::lock_guard<std::mutex> g(m);
-
-					std::shared_ptr<prop_t_helper<T...>> helper(new prop_t_helper<T...>());
-					helper->owner = this;
-					helper->func = func;
-					helper->runner = dynamic_cast<Runner*>(owner);
-					auto h = helper.get();
-					helper->remove_func = [this, h]()
-					{
-						std::lock_guard<std::mutex> g(m);
-						i_helpers.erase(std::find(i_helpers.begin(), i_helpers.end(), h));
-					};
-					i_helpers.emplace_back(h);
-
-					add_helper(owner, helper);
-
-					result = h;
-
-			}
-
-			if (default_state)
-				default_state(func);
-			return result;
-		}
-
-		void operator()(T...args)
-		{
-			std::lock_guard<std::mutex> g(m);
-
-				for (auto& p : i_helpers)
-					p->run(std::forward<T>(args)...);
-		}
-
-		// Any listeners currently registered? Lets emitters skip work that
-		// only exists to feed the event (e.g. debug thumbnail capture).
-		bool has_handlers()
-		{
-			std::lock_guard<std::mutex> g(m);
-			return !i_helpers.empty();
-		}
-
-		virtual ~Event()
-		{
-			std::lock_guard<std::mutex> g(m);
-			for (auto& p : i_helpers)
-			{
-				if (p)p->clear_remove();
-			}
-		}
+		void operator=(func_type func);
+		prop_t_helper<T...>* register_handler(prop_handler* owner, func_type func);
+		void operator()(T...args);
 	};
+
+	template<class ...T>
+	void Event<T...>::operator=(func_type func)
+	{
+		register_handler(nullptr, func);
+	}
+
+	template<class ...T>
+	prop_t_helper<T...>* Event<T...>::register_handler(prop_handler* owner, func_type func)
+	{
+		std::shared_ptr<prop_t_helper<T...>> helper(new prop_t_helper<T...>());
+		helper->func = func;
+		attach(owner ? owner : this, helper);
+
+		if (default_state)
+			default_state(func);
+		return helper.get();
+	}
+
+	template<class ...T>
+	void Event<T...>::operator()(T...args)
+	{
+		std::lock_guard<std::mutex> g(m);
+
+		for (auto& p : i_helpers)
+			static_cast<prop_t_helper<T...>*>(p)->run(std::forward<T>(args)...);
+	}
+
+	extern template class Event<>;
+	extern template class Event<bool>;
+	extern template class Event<float>;
+	extern template class Event<int>;
 
 
 

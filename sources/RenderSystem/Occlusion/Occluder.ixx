@@ -77,12 +77,7 @@ export class occluder
     private:
 		Primitive::ptr primitive;
 
-		SERIALIZE()
-        {
-            ar& NVP(primitive);
-			IF_LOAD()
-			set_primitive(primitive);
-        }
+		SERIALIZE_DECL();
 };
 
 

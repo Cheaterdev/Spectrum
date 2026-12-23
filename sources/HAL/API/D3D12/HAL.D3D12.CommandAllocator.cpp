@@ -1,6 +1,7 @@
 ﻿module HAL:API.CommandAllocator;
 
-import HAL;
+import :Device;
+import :CommandAllocator;
 import d3d12;
 import Core;
 

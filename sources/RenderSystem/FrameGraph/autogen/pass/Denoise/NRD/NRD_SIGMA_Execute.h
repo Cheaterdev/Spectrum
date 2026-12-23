@@ -55,16 +55,7 @@ namespace Denoise
 				// TypedPass::setup() after setup_func returns true - not a
 				// substitute for setup_func's own need()/create() calls for anything
 				// else conditional.
-				static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.need(data.NRD_ViewZ, FrameGraph::ResourceFlags::Read);
-					builder.need(data.NRD_NormalRoughness, FrameGraph::ResourceFlags::Read);
-					builder.need(data.NRD_Mv, FrameGraph::ResourceFlags::Read);
-					if (builder.graph->get_context<Table::Shadows::VSM::VSMSelectors>().shadow_source == ::Shadows::VSM::ShadowSource::RTXReference && builder.exists(data.VSM_ShadowNoise))
-						builder.need(data.VSM_ShadowNoise, FrameGraph::ResourceFlags::Read);
-					if (builder.graph->get_context<Table::Shadows::VSM::VSMSelectors>().shadow_source == ::Shadows::VSM::ShadowSource::VSM && builder.exists(data.VSM_PCSS_ShadowNoise))
-						builder.need(data.VSM_PCSS_ShadowNoise, FrameGraph::ResourceFlags::Read);
-				}
+				static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass always creates with a fixed desc, generated from
 				// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -79,10 +70,7 @@ namespace Denoise
 				// setup_func returns true - not a substitute for setup_func's own
 				// create()/recreate() calls for anything whose Desc depends on
 				// runtime state.
-				static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.create(data.VSM_ShadowDenoised, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-				}
+				static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 				// Which chain link each handler field resolved to, one named slot per
 				// field. Filled from a live frame's finished Context and applied on a
 				// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -98,15 +86,7 @@ namespace Denoise
 					FrameGraph::ChainIndex VSM_ShadowDenoised = FrameGraph::ChainIndex::Unresolved;
 				};
 
-				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-				{
-					cache.NRD_ViewZ = FrameGraph::TaskBuilder::cache_slot(data.NRD_ViewZ, ResourceID::NRD_ViewZ);
-					cache.NRD_NormalRoughness = FrameGraph::TaskBuilder::cache_slot(data.NRD_NormalRoughness, ResourceID::NRD_NormalRoughness);
-					cache.NRD_Mv = FrameGraph::TaskBuilder::cache_slot(data.NRD_Mv, ResourceID::NRD_Mv);
-					cache.VSM_ShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.VSM_ShadowNoise, ResourceID::VSM_ShadowNoise);
-					cache.VSM_PCSS_ShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.VSM_PCSS_ShadowNoise, ResourceID::VSM_PCSS_ShadowNoise);
-					cache.VSM_ShadowDenoised = FrameGraph::TaskBuilder::cache_slot(data.VSM_ShadowDenoised, ResourceID::VSM_ShadowDenoised);
-				}
+				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 				// Replay counterpart of create_always/need_always. A field this pass
 				// creates gets its desc recomputed on the link the cache names, so descs
@@ -115,15 +95,7 @@ namespace Denoise
 				// one pass and nothing here reads another resource's desc, so passes can
 				// load in any order. A [Recreate] without [Size]/[Format] copies the
 				// previous link's desc, which LoadGraph does once every pass has loaded.
-				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-				{
-					builder.load(data.NRD_ViewZ, ResourceID::NRD_ViewZ, cache.NRD_ViewZ);
-					builder.load(data.NRD_NormalRoughness, ResourceID::NRD_NormalRoughness, cache.NRD_NormalRoughness);
-					builder.load(data.NRD_Mv, ResourceID::NRD_Mv, cache.NRD_Mv);
-					builder.load(data.VSM_ShadowNoise, ResourceID::VSM_ShadowNoise, cache.VSM_ShadowNoise);
-					builder.load(data.VSM_PCSS_ShadowNoise, ResourceID::VSM_PCSS_ShadowNoise, cache.VSM_PCSS_ShadowNoise);
-					builder.create_versioned(data.VSM_ShadowDenoised, cache.VSM_ShadowDenoised, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UNORM, 1, 1 });
-				}
+				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass touches, in declaration order, each paired with
 				// whether the pass writes it (own [Write], or the view usage's

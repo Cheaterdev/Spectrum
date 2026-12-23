@@ -55,14 +55,7 @@ namespace Shadows
 				// TypedPass::setup() after setup_func returns true - not a
 				// substitute for setup_func's own need()/create() calls for anything
 				// else conditional.
-				static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-					builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-					builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-					builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-					builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-				}
+				static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass always creates with a fixed desc, generated from
 				// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -77,10 +70,7 @@ namespace Shadows
 				// setup_func returns true - not a substitute for setup_func's own
 				// create()/recreate() calls for anything whose Desc depends on
 				// runtime state.
-				static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.create(data.VSM_DepthAnalysisResult, { 1 }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-				}
+				static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 				// Which chain link each handler field resolved to, one named slot per
 				// field. Filled from a live frame's finished Context and applied on a
 				// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -96,15 +86,7 @@ namespace Shadows
 					FrameGraph::ChainIndex VSM_DepthAnalysisResult = FrameGraph::ChainIndex::Unresolved;
 				};
 
-				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-				{
-					cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-					cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-					cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-					cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-					cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-					cache.VSM_DepthAnalysisResult = FrameGraph::TaskBuilder::cache_slot(data.VSM_DepthAnalysisResult, ResourceID::VSM_DepthAnalysisResult);
-				}
+				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 				// Replay counterpart of create_always/need_always. A field this pass
 				// creates gets its desc recomputed on the link the cache names, so descs
@@ -113,15 +95,7 @@ namespace Shadows
 				// one pass and nothing here reads another resource's desc, so passes can
 				// load in any order. A [Recreate] without [Size]/[Format] copies the
 				// previous link's desc, which LoadGraph does once every pass has loaded.
-				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-				{
-					builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-					builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-					builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-					builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-					builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-					builder.create_versioned(data.VSM_DepthAnalysisResult, cache.VSM_DepthAnalysisResult, { 1 });
-				}
+				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass touches, in declaration order, each paired with
 				// whether the pass writes it (own [Write], or the view usage's

@@ -26,7 +26,10 @@ public:
 {%- endif %}
 {%- endfor %}
 
-	static inline const wchar_t* const pass_names[] = {
+	//@impl Pipelines::{{pipeline.qn}}
+	std::span<const wchar_t* const> GetUsedPassNamesList() const override
+	{
+	static const wchar_t* const pass_names[] = {
 {%- for entry in pipeline.entries %}
 {%- set pass_def = parsed.passes[entry.name] %}
 {%- if pass_def is defined and pass_def.options.Multiple is defined %}
@@ -39,80 +42,77 @@ public:
 {%- endif %}
 {%- endfor %}
 	};
-	static constexpr uint32_t pass_count = std::size(pass_names);
-
-	std::span<const wchar_t* const> GetUsedPassNamesList() const override
-	{
 		return pass_names;
 	}
+	//@end
 
-	static inline const wchar_t* const resource_names[] = {
+	//@impl Pipelines::{{pipeline.qn}}
+	std::span<const wchar_t* const> GetUsedResourcesList() const override
+	{
+	static const wchar_t* const resource_names[] = {
 {%- for name in all_resources %}
 		L"{{name}}",
 {%- endfor %}
 	};
-	static constexpr uint32_t resource_count = std::size(resource_names);
-
-	std::span<const wchar_t* const> GetUsedResourcesList() const override
-	{
 		return resource_names;
 	}
+	//@end
 
 {%- set states_data = get_pipeline_states(pipeline.name) %}
 	// Precomputed per-resource RW-state timeline (see FrameGraph::PrecompiledResourceInfo).
 	// Each resource owns its pass-ref pool and its states; a state's passes are
 	// a span into that resource's own <id>_pass_refs[].
+	//@impl Pipelines::{{pipeline.qn}}
+	std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override
+	{
 {%- for r in states_data.resources %}
-	static inline const FrameGraph::PassRef {{r.id}}_c{{r.chain_index}}_pass_refs[] = {
+	static const FrameGraph::PassRef {{r.id}}_c{{r.chain_index}}_pass_refs[] = {
 {%- for p in r.pass_refs %}
 		{ PassID::{{p.pass}}, {{p.index}} },
 {%- endfor %}
 	};
-	static inline const FrameGraph::PrecompiledState {{r.id}}_c{{r.chain_index}}_states[] = {
+	static const FrameGraph::PrecompiledState {{r.id}}_c{{r.chain_index}}_states[] = {
 {%- for s in r.states %}
 		{ {{ "true" if s.write else "false" }}, { {{r.id}}_c{{r.chain_index}}_pass_refs + {{s.begin}}, {{s.count}} } },
 {%- endfor %}
 	};
 {%- endfor %}
 {%- if states_data.resources %}
-	static inline const FrameGraph::PrecompiledResourceInfo resource_infos[] = {
+	static const FrameGraph::PrecompiledResourceInfo resource_infos[] = {
 {%- for r in states_data.resources %}
 		{ ResourceID::{{r.id}}, {{r.chain_index}}, {{r.id}}_c{{r.chain_index}}_states },
 {%- endfor %}
 	};
 {%- else %}
-	static inline const FrameGraph::PrecompiledResourceInfo resource_infos[] = { { ResourceID::Count, 0, {} } };
+	static const FrameGraph::PrecompiledResourceInfo resource_infos[] = { { ResourceID::Count, 0, {} } };
 {%- endif %}
-	static constexpr uint32_t resource_info_count = std::size(resource_infos);
+		return resource_infos;
+	}
+	//@end
 
 {%- set pipeline_passes = get_pipeline_passes(pipeline.name) %}
 	// Precomputed pass instances with queue type and prev-pass dependency edges
 	// (static resolve_dependencies). Each pass owns its <pass>_<idx>_prev[] refs.
+	//@impl Pipelines::{{pipeline.qn}}
+	std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override
+	{
 {%- for p in pipeline_passes %}
 {%- if p.prev | length > 0 %}
-	static inline const FrameGraph::PassRef {{p.pass}}_{{p.index}}_prev[] = {
+	static const FrameGraph::PassRef {{p.pass}}_{{p.index}}_prev[] = {
 {%- for r in p.prev %}
 		{ PassID::{{r.pass}}, {{r.index}} },
 {%- endfor %}
 	};
 {%- endif %}
 {%- endfor %}
-	static inline const FrameGraph::PrecompiledPass precompiled_passes[] = {
+	static const FrameGraph::PrecompiledPass precompiled_passes[] = {
 {%- for p in pipeline_passes %}
 		{ PassID::{{p.pass}}, {{p.index}}, {{ "true" if p.compute else "false" }}, {% if p.prev | length > 0 %}{{p.pass}}_{{p.index}}_prev{% else %}{}{% endif %} },
 {%- endfor %}
 	};
-	static constexpr uint32_t precompiled_pass_count = std::size(precompiled_passes);
-
-	std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override
-	{
-		return resource_infos;
-	}
-
-	std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override
-	{
 		return precompiled_passes;
 	}
+	//@end
 
 	// [PreSetup] side effects for the passes IN THIS PIPELINE, run once per
 	// frame after add_passes() and before graph.setup(). Per-pipeline, not
@@ -121,6 +121,7 @@ public:
 	// a pass in the main pipeline only must not fire while the asset graph is
 	// being built. See PassDefault<T>::pre_setup()'s own comment for what the
 	// hook is for.
+	//@impl Pipelines::{{pipeline.qn}}
 	void run_pre_setups(FrameGraph::Graph& graph)
 	{
 {%- for entry in pipeline.entries %}
@@ -134,11 +135,13 @@ public:
 {%- endif %}
 {%- endfor %}
 	}
+	//@end
 
 	// [Compute] on a PassNode says the pass CAN run on the compute queue; [Async]
 	// on the pipeline entry says it SHOULD here. Async is opt-in per pipeline, so
 	// an untagged compute pass runs inline on the direct queue - no fence pair for
 	// work that has nothing to overlap with.
+	//@impl Pipelines::{{pipeline.qn}}
 	void add_passes(FrameGraph::Graph& graph)
 	{
 		graph.set_pipeline(this);
@@ -172,6 +175,7 @@ public:
 {%- endif %}
 {%- endfor %}
 	}
+	//@end
 };{{ pipeline.ns_braces }}
 
 }

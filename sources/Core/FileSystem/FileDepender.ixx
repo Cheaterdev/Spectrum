@@ -1,9 +1,6 @@
 export module Core:FileDepender;
 
 import :Utils;
-import :Log;
-import :Singleton;
-import :Scheduler;
 
 import stl.filesystem;
 import stl.memory;
@@ -32,10 +29,7 @@ export
 		private:
 
 			inline const std::wstring get_name() const { return file_name.wstring(); }
-			SERIALIZE()
-			{
-				ar& NVP(file_name)& NVP(modify_time);
-			}
+			SERIALIZE_DECL();
 		};
 		std::set<depender> files;
 	public:
@@ -47,10 +41,7 @@ export
 		void clear();
 		bool depends_on(std::string v) const;
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(files);
-		}
+		SERIALIZE_DECL();
 	};
 
 }

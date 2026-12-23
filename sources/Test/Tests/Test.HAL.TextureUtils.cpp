@@ -119,7 +119,7 @@ namespace Test
 		HAL::CompiledRT compiled;
 		compiled.table_rtv = view.renderTarget;
 		list->get_graphics().set_rtv(compiled,
-			HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0,
+			HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0,
 			vec4(to_linear(srgb_clear.x), to_linear(srgb_clear.y), to_linear(srgb_clear.z), srgb_clear.w));
 
 		Slots::UI::DisplayOutput output;
@@ -280,8 +280,8 @@ namespace Test
 		Log::get() << Log::LEVEL_ERROR
 			<< "[TEXTURE] Mismatch '" << name << "': "
 			<< mismatch_pixels << " / " << pixel_count << " pixels differ"
-			<< " | actual → " << (results_dir / (name + "_actual.png")).string()
-			<< " | diff → "   << (results_dir / (name + "_diff.png")).string()
+			<< " | actual -> " << (results_dir / (name + "_actual.png")).string()
+			<< " | diff -> "   << (results_dir / (name + "_diff.png")).string()
 			<< Log::endl;
 
 		throw TestFailure("Texture mismatch: '" + name + "' ("

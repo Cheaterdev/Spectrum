@@ -810,7 +810,7 @@ namespace HAL
             p.ray_query     = ray_query_ok && fn_get_as_build_sizes && fn_create_as && fn_destroy_as
                            && fn_cmd_build_as && fn_get_as_address;
 
-            // The shader tables are laid out for D3D12 (RTX.ixx): 32-byte
+            // The shader tables are laid out for D3D12 (RTX_sig.ixx): 32-byte
             // identifiers, records 32/64 bytes apart, table starts 64-aligned.
             // A device whose group handles or alignments differ can't use them.
             rt_max_recursion_depth = rt_props.maxRayRecursionDepth;

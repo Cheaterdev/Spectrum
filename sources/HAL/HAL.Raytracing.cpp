@@ -1,6 +1,7 @@
 module HAL:Raytracing;
 import :Queue;
 import :Device;
+import :CommandList;
 
 using namespace HAL;
 

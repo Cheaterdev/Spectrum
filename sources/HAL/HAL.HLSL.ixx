@@ -536,6 +536,24 @@ export
 		};
 
 	}
+
+	template<class T>
+	class Pointer
+	{
+		uint ptr;
+
+	public:
+
+		void operator=(const HLSL::ConstantBuffer<T>& t)
+		{
+			ptr = t.get_offset();
+		}
+
+		SERIALIZE()
+		{
+			ar& NVP(ptr);
+		}
+	};
 }
 
 namespace HLSL

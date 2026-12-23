@@ -3,7 +3,7 @@ module Graphics:QuantaSplat;
 import :QuantaSplat;
 
 import RenderSystem;
-import Graphics;
+import :PSSM;
 import HAL;
 import Core;
 

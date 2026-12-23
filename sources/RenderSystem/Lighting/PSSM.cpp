@@ -10,7 +10,7 @@ import :QuantaSplat;
 import HAL;
 
 
-import Graphics;
+import :MeshRenderer;
 using namespace FrameGraph;
 float jit = 0;
 import HAL;

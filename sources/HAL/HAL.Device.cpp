@@ -1,6 +1,6 @@
 module HAL:Device;
 import Core;
-import HAL;
+import :Queue;
 import :FrameManager;
 
 import :DescriptorHeap;

@@ -3,9 +3,9 @@ export module HAL:Shader;
 import :ShaderCompiler;
 import Core;
 import :Enums;
-import :Slots;
+import :UsedSlots;
 import :Utils;   // get_backend_name() for per-backend shader cache
-export std::optional<SlotID> get_slot(std::string_view slot_name);   // autogen.ixx exports it too; every declaration must agree (Clang)
+export std::optional<SlotID> get_slot(std::string_view slot_name);   // HAL.ixx exports it too; every declaration must agree (Clang)
 export
 {
 
@@ -274,71 +274,10 @@ export
 				return Manager::header;
 			}
 
-			static std::shared_ptr<_shader_type> load_native(const HAL::shader_header& header, resource_file_depender& depender)
-			{
-
-				std::optional<CompiledShader> res_blob;
-
-
-				while (!res_blob)
-				{
-					depender.clear();
-
-
-					if (header.contains_text)
-					{
-						HAL::shader_include In("shaders/", depender);
-						res_blob = ShaderCompiler::get().Compile_Shader(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &In);
-					}
-					else
-					{
-						HAL::shader_include In(header.file_name, depender);
-						res_blob = ShaderCompiler::get().Compile_Shader_File(header.file_name, header.macros, compile_code_dxil, header.entry_point,header.flags,  &In);
-					}
-					// The retry loop exists for editing a broken shader live. With no compiler
-					// a failure is permanent, so give back an empty shader instead of spinning.
-					if (!res_blob && !ShaderCompiler::can_compile)
-					{
-						std::string macros;
-						for (auto& m : header.macros)
-							macros += " " + m.name + "=" + m.value;
-						Log::get() << Log::LEVEL_ERROR << "missing precompiled shader cache/" << get_backend_name() << "/" << Hasher::hash(header)
-						           << ".bin: " << header.file_name << " " << header.entry_point << macros << Log::endl;
-
-						auto empty = std::make_shared<_shader_type>();
-						empty->header = header;
-						return empty;
-					}
-				}
-
-				auto result = std::make_shared<_shader_type>();
-				result->header = header;
-				result->blob = std::move(*res_blob);
-				result->compile();
-				result->own_id();
-				result->hash = crc32(result->blob.blob);
-				// Derived from DXC/D3D12 reflection on the compiled entry point(s),
-				// not from which files got #included -- a shared .hlsl with multiple
-				// entry points can't be told apart by file dependencies alone.
-				for (auto& f : result->blob.functions)
-					result->slots_usage.merge(f.slots);
-				result->init();
-				return result;
-			}
+			static std::shared_ptr<_shader_type> load_native(const HAL::shader_header& header, resource_file_depender& depender);
 		private:
-			SERIALIZE()
-			{	SAVE_PARENT(Manager);
-
-				ar& NVP(blob);
-				ar& NVP(hash);
-				ar& NVP(slots_usage);
-
-				IF_LOAD()
-				{
-					own_id();
-					compile();
-				}
-			}
+			// Defined in HAL.Shader.cpp, for the fixed set of shader types like load_native().
+			SERIALIZE_DECL();
 		};
 
 		template<class _shader_type>

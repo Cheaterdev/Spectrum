@@ -1,7 +1,7 @@
 module Graphics:NRD_GBufferPack;
 
 import RenderSystem;
-import Graphics;
+import :Context;
 import :UpscalingDLSS;
 import HAL;
 import Core;

@@ -38,10 +38,7 @@ namespace FrameGraphTests
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -52,10 +49,7 @@ namespace FrameGraphTests
 				FrameGraph::ChainIndex GBuffer_Albedo = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -64,10 +58,7 @@ namespace FrameGraphTests
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

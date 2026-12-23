@@ -2,6 +2,7 @@ module Graphics:Sky;
 
 
 import :FrameGraphContext;
+import :TextureAsset;
 import :MipMapGenerator;
 import FrameGraph;
 import HAL;

@@ -1,5 +1,6 @@
 module Core:Executors;
 
+import :Profiling;
 import stl.core;
 import stl.threading;
 import ppl;

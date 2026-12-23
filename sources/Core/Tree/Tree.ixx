@@ -82,71 +82,25 @@ protected:
 	T* parent = nullptr;
 	bool ownered = false;
 
+private:
+	void release_childs();
 
 public:
 
-	virtual bool is_parent(base_tree* obj)
-	{
-		if (static_cast<base_tree*>(this) == obj)
-			return true;
-
-		if (!parent)
-			return false;
-
-		return parent->is_parent(obj);
-	}
-
-	
-	virtual T* get_child(int i)
-	{
-		auto it = get_childs().begin();
-		std::advance(it, i);
-		if constexpr (std::is_pointer<element_type>::value)
-			return *it;
-		else
-			return it->get();
-	}
-	virtual size_t get_child_count()
-	{
-		return get_childs().size();
-	}
-	
+	// The member functions are defined outside the class so that `extern template` works, see Events::Event.
+	virtual bool is_parent(base_tree* obj);
+	virtual T* get_child(int i);
+	virtual size_t get_child_count();
 
 	_child_holder& get_childs()
 	{
 		return childs;
 	}
 
-	virtual ~tree()
-	{
-		for (auto& c : childs)
-		{
-		
-			c->on_remove();
-			c->on_parent_removed();
-		}
-	}
-virtual 	int calculate_depth() 
-	{
-		int counter = 0;
-
-		tree_base* p = parent;
-		while (p)
-		{
-			counter++;
-			p = p->parent;
-		}
-
-		return counter;
-	}
-	virtual void remove_all()
-	{
-		for (auto& c : childs)
-			c->on_remove();
-
-		childs.clear();
-		real_childs.clear();
-	}
+	// Stays in the class: defined outside, MSVC finds `~tree` ambiguous in files that use GUI::Elements (its own `tree`).
+	virtual ~tree() { release_childs(); }
+	virtual int calculate_depth();
+	virtual void remove_all();
 
 		bool has_parent()	 const
 	{
@@ -154,13 +108,7 @@ virtual 	int calculate_depth()
 		return !!parent;
 	}
 
-	element_type get_parent()
-	{
-		if (parent)
-			return parent->get_ptr();
-
-		return nullptr;
-	}
+	element_type get_parent();
 	template<class T2 = T>
 	auto get_root()
 	{
@@ -172,45 +120,12 @@ virtual 	int calculate_depth()
 		return root->template get_ptr<T2>();
 	}
 
-	virtual void on_add(T* _parent)
-	{
-		base_tree::on_add();
-		this->parent = _parent;
-	}
-
-	virtual void on_parent_removed()
-	{
-		parent = nullptr;
-	}
-	virtual void on_remove()
-	{
-		base_tree::on_remove();
-	}
-
-	virtual void add_child(element_type obj)
-	{
-		obj->remove_from_parent();
-
-		if (!obj->ownered)
-			real_childs.insert(obj);
-
-		childs.insert(obj);
-		obj->on_add(static_cast<T*>(this));
-	}
-
-	virtual void remove_child(element_type obj)
-	{
-		childs.erase(obj);
-		real_childs.erase(obj);
-		obj->on_parent_removed();
-		obj->on_remove();
-	}
-
-	virtual void remove_from_parent()
-	{
-		if (parent)
-			parent->remove_child(get_ptr());
-	}
+	virtual void on_add(T* _parent);
+	virtual void on_parent_removed();
+	virtual void on_remove();
+	virtual void add_child(element_type obj);
+	virtual void remove_child(element_type obj);
+	virtual void remove_from_parent();
 	template <class M = T>
 	auto get_ptr()
 	{
@@ -220,20 +135,153 @@ virtual 	int calculate_depth()
 		return std::dynamic_pointer_cast<M>(this->shared_from_this());
 	}
 
-	virtual void iterate2(std::function<bool(T*)>& f)
-	{
-		if (f(static_cast<T*>(this)))
-		{
-			for (auto& c : childs)
-				c->iterate(f);
-		}
-	}
-	virtual void iterate(std::function<bool(T*)> f)
-	{
-		iterate2(f);
-	}
+	virtual void iterate2(std::function<bool(T*)>& f);
+	virtual void iterate(std::function<bool(T*)> f);
 
 };
+
+// `::tree` because some importing files also see GUI::Elements::tree, and MSVC looks the name up again there.
+template<class T, class _child_holder, class ...Args>
+bool ::tree<T, _child_holder, Args...>::is_parent(base_tree* obj)
+{
+	if (static_cast<base_tree*>(this) == obj)
+		return true;
+
+	if (!parent)
+		return false;
+
+	return parent->is_parent(obj);
+}
+
+template<class T, class _child_holder, class ...Args>
+T* ::tree<T, _child_holder, Args...>::get_child(int i)
+{
+	auto it = get_childs().begin();
+	// Not std::advance: it is compiled again in every file that sees a tree, 20 ms each.
+	if constexpr (requires { it += i; })
+		it += i;
+	else
+		while (i-- > 0) ++it;
+
+	if constexpr (std::is_pointer<element_type>::value)
+		return *it;
+	else
+		return it->get();
+}
+
+template<class T, class _child_holder, class ...Args>
+auto ::tree<T, _child_holder, Args...>::get_child_count() -> size_t
+{
+	return get_childs().size();
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::release_childs()
+{
+	for (auto& c : childs)
+	{
+		c->on_remove();
+		c->on_parent_removed();
+	}
+}
+
+template<class T, class _child_holder, class ...Args>
+int ::tree<T, _child_holder, Args...>::calculate_depth()
+{
+	int counter = 0;
+
+	tree_base* p = parent;
+	while (p)
+	{
+		counter++;
+		p = p->parent;
+	}
+
+	return counter;
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::remove_all()
+{
+	for (auto& c : childs)
+		c->on_remove();
+
+	childs.clear();
+	real_childs.clear();
+}
+
+template<class T, class _child_holder, class ...Args>
+auto ::tree<T, _child_holder, Args...>::get_parent() -> element_type
+{
+	if (parent)
+		return parent->get_ptr();
+
+	return nullptr;
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::on_add(T* _parent)
+{
+	base_tree::on_add();
+	this->parent = _parent;
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::on_parent_removed()
+{
+	parent = nullptr;
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::on_remove()
+{
+	base_tree::on_remove();
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::add_child(element_type obj)
+{
+	obj->remove_from_parent();
+
+	if (!obj->ownered)
+		real_childs.insert(obj);
+
+	childs.insert(obj);
+	obj->on_add(static_cast<T*>(this));
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::remove_child(element_type obj)
+{
+	childs.erase(obj);
+	real_childs.erase(obj);
+	obj->on_parent_removed();
+	obj->on_remove();
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::remove_from_parent()
+{
+	if (parent)
+		parent->remove_child(get_ptr());
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::iterate2(std::function<bool(T*)>& f)
+{
+	if (f(static_cast<T*>(this)))
+	{
+		for (auto& c : childs)
+			c->iterate(f);
+	}
+}
+
+template<class T, class _child_holder, class ...Args>
+void ::tree<T, _child_holder, Args...>::iterate(std::function<bool(T*)> f)
+{
+	iterate2(f);
+}
+
 
 
 // What a Variable's number means, so the Properties panel can show "64 MB" instead of 67108864.
@@ -344,6 +392,9 @@ public:
 	};
 };
 
+extern template class Events::Event<base_tree*>;
+extern template class tree<VariableContext, std::set<VariableContext*>>;
+
 export template<class T>
 class Variable:public VariableBase
 {
@@ -380,99 +431,138 @@ public:
 	// actually clicked.
 	Events::Event<T> on_change;
 
-	Variable(const T& def, std::string name, VariableContext * context) :
-		value(def), default_value(def), VariableBase(name), context(context)
-	{
-		context->add(this);
-	}
-
-	Variable(const T& def, std::string name, VariableContext* context, VariableUnit unit) :
-		Variable(def, name, context)
-	{
-		this->unit = unit;
-	}
+	Variable(const T& def, std::string name, VariableContext * context);
+	Variable(const T& def, std::string name, VariableContext* context, VariableUnit unit);
 
 	// Constrained overload: value is clamped to [min, max] on construction and
 	// on every subsequent assignment (GUI slider drag or a plain `var = x` in
 	// code alike), so the constraint holds no matter which path writes it.
-	Variable(const T& def, std::string name, VariableContext* context, T min, T max) :
-		value(clamp(def, min, max)), default_value(clamp(def, min, max)), VariableBase(name), context(context),
-		range_min(min), range_max(max), constrained(true)
-	{
-		context->add(this);
-	}
+	Variable(const T& def, std::string name, VariableContext* context, T min, T max);
+	Variable(const T& def, std::string name, VariableContext* context, T min, T max, VariableUnit unit);
 
-	Variable(const T& def, std::string name, VariableContext* context, T min, T max, VariableUnit unit) :
-		Variable(def, name, context, min, max)
-	{
-		this->unit = unit;
-	}
-
-	~Variable()
-	{
-		context->remove(this);
-	}
+	~Variable();
 
 	operator T() const
 	{
 		return value;
 	}
 
-	const T operator=(const T& r)
-	{
-		T clamped = constrained ? clamp(r, range_min, range_max) : r;
-
-		if (!(value == clamped))
-		{
-			value = clamped;
-			on_change(value);
-			on_changed();
-		}
-
-		return clamped;
-	}
+	const T operator=(const T& r);
 
 	bool has_range() const { return constrained; }
 	T get_min() const { return range_min; }
 	T get_max() const { return range_max; }
 
 	T get_default() const { return default_value; }
-	bool is_default() const override { return value == default_value; }
-	void reset_to_default() override { *this = default_value; }
+	bool is_default() const override;
+	void reset_to_default() override;
 
 	// Real implementation only for enum T -- if constexpr discards the other
 	// branch entirely (not just at runtime), so this compiles for every T
 	// without needing magic_enum to accept non-enum types.
-	std::vector<std::string> get_enum_names() const override
-	{
-		if constexpr (std::is_enum_v<T>)
-		{
-			auto names = magic_enum::enum_names<T>();
-			return std::vector<std::string>(names.begin(), names.end());
-		}
-		else
-			return {};
-	}
-
-	int get_enum_index() const override
-	{
-		if constexpr (std::is_enum_v<T>)
-		{
-			auto index = magic_enum::enum_index(value);
-			return index.has_value() ? (int)index.value() : -1;
-		}
-		else
-			return -1;
-	}
-
-	void set_enum_index(int index) override
-	{
-		if constexpr (std::is_enum_v<T>)
-		{
-			auto values = magic_enum::enum_values<T>();
-			if (index >= 0 && index < (int)values.size())
-				*this = values[index];
-		}
-	}
+	std::vector<std::string> get_enum_names() const override;
+	int get_enum_index() const override;
+	void set_enum_index(int index) override;
 };
+
+template<class T>
+Variable<T>::Variable(const T& def, std::string name, VariableContext* context) :
+	value(def), default_value(def), VariableBase(name), context(context)
+{
+	context->add(this);
+}
+
+template<class T>
+Variable<T>::Variable(const T& def, std::string name, VariableContext* context, VariableUnit unit) :
+	Variable(def, name, context)
+{
+	this->unit = unit;
+}
+
+template<class T>
+Variable<T>::Variable(const T& def, std::string name, VariableContext* context, T min, T max) :
+	value(clamp(def, min, max)), default_value(clamp(def, min, max)), VariableBase(name), context(context),
+	range_min(min), range_max(max), constrained(true)
+{
+	context->add(this);
+}
+
+template<class T>
+Variable<T>::Variable(const T& def, std::string name, VariableContext* context, T min, T max, VariableUnit unit) :
+	Variable(def, name, context, min, max)
+{
+	this->unit = unit;
+}
+
+template<class T>
+Variable<T>::~Variable()
+{
+	context->remove(this);
+}
+
+template<class T>
+const T Variable<T>::operator=(const T& r)
+{
+	T clamped = constrained ? clamp(r, range_min, range_max) : r;
+
+	if (!(value == clamped))
+	{
+		value = clamped;
+		on_change(value);
+		on_changed();
+	}
+
+	return clamped;
+}
+
+template<class T>
+bool Variable<T>::is_default() const
+{
+	return value == default_value;
+}
+
+template<class T>
+void Variable<T>::reset_to_default()
+{
+	*this = default_value;
+}
+
+template<class T>
+std::vector<std::string> Variable<T>::get_enum_names() const
+{
+	if constexpr (std::is_enum_v<T>)
+	{
+		auto names = magic_enum::enum_names<T>();
+		return std::vector<std::string>(names.begin(), names.end());
+	}
+	else
+		return {};
+}
+
+template<class T>
+int Variable<T>::get_enum_index() const
+{
+	if constexpr (std::is_enum_v<T>)
+	{
+		auto index = magic_enum::enum_index(value);
+		return index.has_value() ? (int)index.value() : -1;
+	}
+	else
+		return -1;
+}
+
+template<class T>
+void Variable<T>::set_enum_index(int index)
+{
+	if constexpr (std::is_enum_v<T>)
+	{
+		auto values = magic_enum::enum_values<T>();
+		if (index >= 0 && index < (int)values.size())
+			*this = values[index];
+	}
+}
+
+extern template class Variable<bool>;
+extern template class Variable<float>;
+extern template class Variable<int>;
 

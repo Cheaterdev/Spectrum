@@ -19,6 +19,7 @@ export import :RootSignature;
 export import :Descriptors;
 export import :DescriptorHeap;
 export import :Heap;
+export import :PagedAllocators;
 export import :QueryHeap;
 export import :HeapAllocators;
 export import :TiledMemoryManager;
@@ -58,12 +59,22 @@ export import :PSO;
 export import :RTX;
 export import :Enums;
 
-export import :Autogen;
+export import :UsedSlots;
 
 export import :API.IndirectCommand;
 
 	export import :Debug;
    	export import :Concepts;
+
+import Core;
+
+#include "autogen/autogen_imports.h"
+
+// Defined in autogen.cpp.
+export
+{
+	std::optional<SlotID> get_slot(std::string_view slot_name);
+}
 
 export namespace HAL
 {

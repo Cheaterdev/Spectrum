@@ -2,7 +2,7 @@
 
 import d3d12;
 import Core;
-import HAL;
+import :Queue;
 #undef THIS
 
 namespace HAL

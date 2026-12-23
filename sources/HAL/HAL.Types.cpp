@@ -1,9 +1,139 @@
 module HAL:Types;
 
 import :Resource.Buffer;
+
+SERIALIZE_IMPL(HAL::StencilDesc)
+{
+	ar& NVP(StencilFailOp);
+	ar& NVP(StencilDepthFailOp);
+	ar& NVP(StencilPassOp);
+	ar& NVP(StencilFunc);
+}
+
+SERIALIZE_IMPL(HAL::RasterizerState)
+{
+	ar& NVP(cull_mode);
+	ar& NVP(fill_mode);
+	ar& NVP(conservative);
+	ar& NVP(depth_bias);
+	ar& NVP(depth_bias_clamp);
+	ar& NVP(slope_scaled_depth_bias);
+}
+
+SERIALIZE_IMPL(HAL::RenderTarget)
+{
+	ar& NVP(enabled);
+	ar& NVP(source);
+	ar& NVP(dest);
+	ar& NVP(dest_alpha);
+	ar& NVP(source_alpha);
+}
+
+SERIALIZE_IMPL(HAL::BlendState)
+{
+	ar& NVP(independ_blend);
+
+	// The targets are in the saved format twice.
+	ar& NVP(render_target);
+	for (auto& r : render_target)
+		ar& NVP(r);
+}
+
+SERIALIZE_IMPL(HAL::RenderTargetState)
+{
+	ar& NVP(enable_depth);
+	ar& NVP(enable_depth_write);
+	ar& NVP(ds_format);
+	ar& NVP(rtv_formats);
+	ar& NVP(func);
+	ar& NVP(enable_stencil);
+	ar& NVP(stencil_read_mask);
+	ar& NVP(stencil_write_mask);
+	ar& NVP(stencil_desc);
+}
+
+SERIALIZE_IMPL(HAL::TextureDesc)
+{
+	ar& NVP(Dimensions);
+	ar& NVP(ArraySize);
+	ar& NVP(MipLevels);
+	ar& NVP(Format);
+}
+
+SERIALIZE_IMPL(HAL::BufferDesc)
+{
+	ar& NVP(SizeInBytes);
+}
+
+SERIALIZE_IMPL(HAL::FeedbackDesc)
+{
+	ar& NVP(texture);
+}
+
+SERIALIZE_IMPL(HAL::ResourceDesc)
+{
+	ar& NVP(desc);
+	ar& NVP(Flags);
+}
+
+SERIALIZE_IMPL(HAL::shader_macro)
+{
+	ar& NVP(name)& NVP(value);
+}
+
+SERIALIZE_IMPL(HAL::shader_header)
+{
+	ar& NVP(file_name);
+	ar& NVP(entry_point);
+	ar& NVP(flags);
+	ar& NVP(macros);
+	ar& NVP(contains_text);
+}
+
+// Shader headers are also printed to the log.
+SERIALIZE_INSTANTIATE(simple_log_archive, HAL::shader_macro)
+SERIALIZE_INSTANTIATE(simple_log_archive, HAL::shader_header)
+
 namespace HAL
 {
+	bool StencilDesc::operator==(const StencilDesc&) const = default;
+	std::strong_ordering StencilDesc::operator<=>(const StencilDesc&) const = default;
 
+	bool RasterizerState::operator==(const RasterizerState&) const = default;
+	std::partial_ordering RasterizerState::operator<=>(const RasterizerState&) const = default;
+
+	bool RenderTarget::operator==(const RenderTarget&) const = default;
+	std::strong_ordering RenderTarget::operator<=>(const RenderTarget&) const = default;
+
+	bool BlendState::operator==(const BlendState&) const = default;
+	std::strong_ordering BlendState::operator<=>(const BlendState& r) const
+	{
+		if (independ_blend == r.independ_blend)
+		{
+			for (int i = 0; i < 8; i++)
+			{
+				if (render_target[i] != r.render_target[i])
+					return render_target[i] <=> r.render_target[i];
+			}
+		}
+
+		return independ_blend <=> r.independ_blend;
+	}
+
+	bool RenderTargetState::operator==(const RenderTargetState&) const = default;
+	std::strong_ordering RenderTargetState::operator<=>(const RenderTargetState&) const = default;
+
+	bool TextureDesc::operator==(const TextureDesc&) const = default;
+	std::strong_ordering TextureDesc::operator<=>(const TextureDesc&) const = default;
+
+	bool BufferDesc::operator==(const BufferDesc&) const = default;
+	std::strong_ordering BufferDesc::operator<=>(const BufferDesc&) const = default;
+
+	bool FeedbackDesc::operator==(const FeedbackDesc&) const = default;
+	std::strong_ordering FeedbackDesc::operator<=>(const FeedbackDesc&) const = default;
+
+	bool ResourceDesc::operator==(const ResourceDesc&) const = default;
+	std::strong_ordering ResourceDesc::operator<=>(const ResourceDesc&) const = default;
 
 		GPUAddressPtr ResourceAddress::get_ptr() const { return resource ? (resource->get_address() + resource_offset) : 0;}
 

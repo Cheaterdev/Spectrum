@@ -1,6 +1,8 @@
 export module HAL:DescriptorHeap;
 
 
+import :Device;
+import :PagedAllocators;
 import :API.DescriptorHeap;
 import :Types;
 import Core;
@@ -9,8 +11,6 @@ export
 
 	namespace HAL
 	{
-			   		constexpr uint ALL_SUBRESOURCES = std::numeric_limits<uint>::max();
-
 		struct ResourceInfo
 		{
 			std::variant<HAL::Views::Null, HAL::Views::DepthStencil, HAL::Views::UnorderedAccess, HAL::Views::ShaderResource, HAL::Views::RenderTarget, HAL::Views::ConstantBuffer> view = HAL::Views::Null();
@@ -61,7 +61,7 @@ export
 
 			DescriptorHeap(Device& device, uint num, DescriptorHeapType type, DescriptorHeapFlags flags = DescriptorHeapFlags::None);
 
-			virtual ~DescriptorHeap() {}
+			virtual ~DescriptorHeap();
 
 			ResourceInfo& get_resource_info(uint offset);
 			uint get_size();
@@ -144,6 +144,7 @@ export
 
 			void place(const Handle& r) const;
 
+			// Defined and instantiated for every view type in HAL.DescriptorHeap.cpp.
 			template<HAL::Views::ViewTemplate T>
 			void operator=(const T& v);
 
@@ -237,31 +238,7 @@ export
 
 
 
-		template<HAL::Views::ViewTemplate T>
-		void Handle::operator=(const T& v)
-		{
-			PROFILE(L"HLSL View");
-			auto& heap = *storage->get_heap();
-			heap[get_offset()].place(v, storage->is_deferred());
-			get_resource_info() = ResourceInfo(v);
-			written = true;
-		}
-
-		template<HAL::Views::ViewTemplate T>
-		void Handle::operator=(T&& v)
-		{
-			PROFILE(L"HLSL View");
-			auto& heap = *storage->get_heap();
-			heap[get_offset()].place(v, storage->is_deferred());  // read before move
-			get_resource_info() = ResourceInfo(std::move(v)); // move shared_ptr into variant
-			written = true;
-		}
-
-
-
-
-
-		class DescriptorHeapFactory :public Allocators::PageCache<DescriptorHeapContext, GlobalAllocationPolicy>
+		class DescriptorHeapFactory:public Allocators::PageCache<DescriptorHeapContext, GlobalAllocationPolicy>
 		{
 			ptr_type gpu_sampler;
 			ptr_type gpu_cbv_srv_uav;

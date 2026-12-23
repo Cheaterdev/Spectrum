@@ -7,10 +7,8 @@
 export module HAL:Autogen.Constants;
 
 import Core;
-// Table types a raw (backtick) const value references -- add an import here
-// (not a generic "all tables" import: consts are compiled early, and most
-// never need a Table type at all) whenever a new raw const needs one.
-import :Autogen.Tables.Dev.TileRecord;
+// For the Table types a raw (backtick) const value references.
+import :Autogen.Tables;
 
 // One `const Name = value;` declaration (PrismGrammar.h's const_definition) per line,
 // in .prism declaration order -- a later constant's raw value may reference an

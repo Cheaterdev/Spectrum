@@ -11,8 +11,6 @@ import :PipelineState;
 import :API.IndirectCommand;
 import :API.CommandList;
 import :QueryHeap;
-import :ResourceViews;
-import :PSO;
 import :CommandAllocator;
 
 export namespace HAL

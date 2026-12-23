@@ -11,13 +11,14 @@
        using ptr      = std::shared_ptr<name>;                                        \
        using PSOState = HAL::ComputePipelineState;                                    \
        using SimplePSO = SimpleComputePSO;                                            \
-       static const PSO ID = PSO::name;                                               \
-       std::map<Keys, PSOState::ptr> psos = {};                                       \
+       static constexpr std::string_view Name = #name;                                \
+       static inline PSOIndex index;                                                  \
+       using Modifier = PSOModifier<SimplePSO, Keys>;                                 \
+       PSOComputeMap<Keys> psos;                                                      \
        PSOState::ptr GetPSO(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
            ASSERT(psos[key.GetKey()]); return psos[key.GetKey()];                     \
        };                                                                             \
-       name(HAL::Device& device,                                                      \
-            std::function<void(SimplePSO&, Keys&)> modifier = nullptr)                \
+       name(HAL::Device& device, Modifier modifier = nullptr)                         \
        {                                                                              \
            PSOBase::shuffle_pairs<name>([&](Keys& key) {                              \
                auto pso = init_pso(key, modifier);                                    \
@@ -32,18 +33,18 @@
        using ptr      = std::shared_ptr<name>;                                        \
        using PSOState = HAL::PipelineState;                                           \
        using SimplePSO = SimpleGraphicsPSO;                                           \
-       static const PSO ID = PSO::name;                                               \
-       PSOVariantMap<Keys> psos = {};                                                 \
+       static constexpr std::string_view Name = #name;                                \
+       static inline PSOIndex index;                                                  \
+       using Modifier = PSOModifier<SimplePSO, Keys>;                                 \
+       PSOVariantMap<Keys> psos;                                                      \
        PSOState::ptr GetPSO(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
            return psos.get(key.GetKey());                                             \
        };                                                                             \
-       name(HAL::Device& device,                                                      \
-            std::function<void(SimplePSO&, Keys&)> modifier = nullptr)                \
+       name(HAL::Device& device, Modifier modifier = nullptr)                         \
            : name(device, PSOCreation::Eager, modifier)                               \
        {                                                                              \
        }                                                                              \
-       name(HAL::Device& device, PSOCreation creation,                                \
-            std::function<void(SimplePSO&, Keys&)> modifier = nullptr)                \
+       name(HAL::Device& device, PSOCreation creation, Modifier modifier = nullptr)   \
        {                                                                              \
            const bool eager = creation == PSOCreation::Eager                          \
                || PSOBuildObserver::graphics();                                       \

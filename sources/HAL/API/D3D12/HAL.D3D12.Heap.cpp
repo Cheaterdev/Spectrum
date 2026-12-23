@@ -1,6 +1,7 @@
 ﻿module HAL:Heap;
 
-import HAL;
+import :API.CommandList;
+import :Resource.Buffer;
 
 import d3d12;
 import Core;

@@ -1,11 +1,9 @@
 export module Graphics:VoxelGI;
-import :PSSM;
-import :VSM;
 import :VisibilityBuffer;
 import :TileDynamicGenerator;
 import :GPUTilesBuffer;
 import :Scene;
-import :MeshRenderer;
+import :Context;
 import :MipMapGenerator;
 import :FrameGraphContext;
 		import :RTX;
@@ -15,6 +13,8 @@ import HAL;
 import :Texture;
 
 //class GBufferDownsampler;
+export class PSSM;
+export class VSM;
 
 using namespace HAL;
 using namespace FrameGraph;
@@ -157,7 +157,7 @@ public:
 	void start_new(HAL::CommandList& list);
 
 	VoxelGI(Scene::ptr& scene, VSM& vsm);
-	void generate(MeshRenderContext::ptr& context, main_renderer::ptr r, PSSM& pssm);
+	void generate(MeshRenderContext::ptr& context, std::shared_ptr<main_renderer> r, PSSM& pssm);
 
 	template<typename TPipeline>
 	explicit VoxelGI(TPipeline& pipeline, Scene::ptr& scene, VSM& vsm) : VoxelGI(scene, vsm)

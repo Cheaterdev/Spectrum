@@ -1,7 +1,7 @@
 module Graphics:SSS;
 
 import RenderSystem;
-import Graphics;
+import :Context;
 import HAL;
 import Core;
 

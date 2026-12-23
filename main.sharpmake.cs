@@ -50,8 +50,8 @@ namespace Spectrum
         {
             new Layer { Name = "modules",      Project = typeof(Modules),      Dir = "Modules",      Deps = new string[0] },
             new Layer { Name = "core",         Project = typeof(Core),         Dir = "Core",         Deps = new[] { "modules" } },
-            new Layer { Name = "hal",          Project = typeof(HAL),          Dir = "HAL",          Deps = new[] { "core" } },
-            new Layer { Name = "rendersystem", Project = typeof(RenderSystem), Dir = "RenderSystem", Deps = new[] { "hal" } },
+            new Layer { Name = "hal",          Project = typeof(Engine),       Dir = "HAL",          Deps = new[] { "core" } },
+            new Layer { Name = "rendersystem", Project = typeof(Engine),       Dir = "RenderSystem", Deps = new[] { "hal" } },
             new Layer { Name = "prism",        Project = typeof(Prism),        Dir = "Prism",        Deps = new[] { "core" } },
             new Layer { Name = "spectrum",     Project = typeof(Spectrum),     Dir = "Spectrum",     Deps = new[] { "rendersystem" } },
             new Layer { Name = "test",         Project = typeof(Test),         Dir = "Test",         Deps = new[] { "rendersystem" } },
@@ -60,9 +60,14 @@ namespace Spectrum
 
         public static void AddDependencies(Project project, Project.Configuration conf, ITarget target)
         {
-            var layer = All.First(l => l.Project == project.GetType());
-            foreach (var dep in layer.Deps)
-                conf.AddPublicDependency(target, All.First(l => l.Name == dep).Project);
+            // One project can hold several layers (Engine), so a dependency may point back at the project itself.
+            var projects = All.Where(l => l.Project == project.GetType())
+                .SelectMany(l => l.Deps)
+                .Select(dep => All.First(l => l.Name == dep).Project)
+                .Where(p => p != project.GetType())
+                .Distinct();
+            foreach (var dependency in projects)
+                conf.AddPublicDependency(target, dependency);
         }
     }
 
@@ -194,15 +199,17 @@ namespace Spectrum
             CustomProperties.Add("VcpkgEnableManifest", "true");
 			// Restore once in Modules. The other engine projects depend on it, so their compiles wait for vcpkg.
 			CustomProperties.Add("VcpkgManifestInstall", this is Modules ? "true" : "false");
-			if (this is Modules)
-				CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\vcpkg-before-module-scan.targets");
+			CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\" +
+				(this is Modules ? "vcpkg-before-module-scan.targets" : "scan-module-dependencies.targets"));
 			CustomProperties.Add("VcpkgTriplet", Vcpkg.Triplet);
 			CustomProperties.Add("VcpkgConfiguration", "Release");
             CustomProperties.Add("VcpkgApplocalDeps", "true");
-            CustomProperties.Add("ScanSourceForModuleDependencies", "true");
             // Lets MSBuild run multiple graph-respecting cl.exe invocations concurrently.
             CustomProperties.Add("UseMultiToolTask", "true");
             CustomProperties.Add("EnforceProcessCountAcrossBuilds", "true");
+            // Works around MultiToolTask (MSVC 14.52): compilers started together inherit each other's structured output
+            // pipe, so MSBuild sees none of them as finished until the slowest one exits and starts nothing meanwhile.
+            CustomProperties.Add("UseStructuredOutput", "false");
          //   BlobWorkFileCount = 8;
         //    GeneratableBlobCount  = 8;
         }
@@ -472,18 +479,31 @@ namespace Spectrum
     }
 
 
+    // HAL and RenderSystem, folders of one project. MSBuild orders modules per file only inside a project; between
+    // projects it finishes the whole library first, so RenderSystem's interfaces would wait for HAL's sources.
+    // Core and Modules stay out: prismc links just those, and has to build while the generated HAL code is broken.
+    // Object and .ifc files go to one flat directory, so file names have to be unique across both layers.
+    // The executables stay separate: compiling them in here too saved about 5 s of 90, but a broken test would block Spectrum.
     [Sharpmake.Generate]
-    public class HAL : Library
+    public class Engine : Library
     {
-        public HAL()
+        public Engine()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\HAL";
-            AssemblyName = "HAL";
+            SourceRootPath = @"[project.SharpmakeCsPath]\sources";
+            AssemblyName = "Engine";
+            SourceFilesExcludeRegex.Add(@"\\sources\\(?!HAL\\|RenderSystem\\)");
         }
 
         public override void ConfigureAll(Configuration conf, CustomTarget target)
         {
             base.ConfigureAll(conf, target);
+
+            conf.IncludePaths.Add(@"[project.SourceRootPath]\HAL");
+            conf.IncludePaths.Add(@"[project.SourceRootPath]\RenderSystem");
+
+            // The upper layer's Defines.h; it includes HAL's.
+            conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
+            conf.ForcedIncludes.Add(@"[project.SourceRootPath]\RenderSystem\Defines.h");
 
             if (target.Backend == Backend.D3D12)
             {
@@ -519,31 +539,6 @@ namespace Spectrum
             // (No exclusion needed for DXC.)
 
             EngineLayers.AddDependencies(this, conf, target);
-        }
-    }
-
-    [Sharpmake.Generate]
-    public class RenderSystem : Library
-    {
-        public RenderSystem()
-        {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\RenderSystem";
-            AssemblyName = "RenderSystem";
-        }
-
-        public override void ConfigureAll(Configuration conf, CustomTarget target)
-        {
-            base.ConfigureAll(conf, target);
-            EngineLayers.AddDependencies(this, conf, target);
-
-            // Sharpmake Defines don't propagate through AddPublicDependency, so
-            // mirror HAL's own HAL_BACKEND_* defines here for RenderSystem's
-            // #ifdef HAL_BACKEND_D3D12 guards (GraphicsSystem.ixx,
-            // universal_material.cpp, UpscalingDLSS.cpp).
-            if (target.Backend == Backend.D3D12)
-                conf.Defines.Add("HAL_BACKEND_D3D12");
-            else
-                conf.Defines.Add("HAL_BACKEND_VULKAN");
         }
     }
 
@@ -591,8 +586,8 @@ namespace Spectrum
 
             //conf.IsBlobbed = true;
 
-            // Same mirroring as RenderSystem: main.cpp's #ifndef HAL_BACKEND_VULKAN
-            // guards (the 3D scene drawer) need the backend define too.
+            // Defines don't propagate through AddPublicDependency, and main.cpp's
+            // #ifndef HAL_BACKEND_VULKAN guards (the 3D scene drawer) need the backend one.
             if (target.Backend == Backend.D3D12)
                 conf.Defines.Add("HAL_BACKEND_D3D12");
             else
@@ -899,8 +894,7 @@ namespace Spectrum
             // IntelliSense sees them as a Windows build, so SPECTRUM_PLATFORM_ANDROID branches look disabled.
             conf.AddProject<Modules>(target, false, "Engine");
             conf.AddProject<Core>(target, false, "Engine");
-            conf.AddProject<HAL>(target, false, "Engine");
-            conf.AddProject<RenderSystem>(target, false, "Engine");
+            conf.AddProject<Engine>(target, false, "Engine");
             conf.AddProject<Tools>(target, false, "Engine");
         }
     }

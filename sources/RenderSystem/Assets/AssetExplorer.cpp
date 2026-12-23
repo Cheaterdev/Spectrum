@@ -384,7 +384,7 @@ namespace GUI
 							concurrency::create_task([this, s]()
 								{
 
-									auto context = std::make_shared<AssetLoadingContext>();
+									auto context = std::make_shared<UILoadingContext>();
 									context->ui = user_ui->get_ptr<GUI::user_interface>();
 									(new MeshAsset(convert(s), context))->try_register();
 								});

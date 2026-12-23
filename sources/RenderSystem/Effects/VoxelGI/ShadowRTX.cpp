@@ -1,7 +1,8 @@
 module Graphics:ShadowRTX;
 
 import RenderSystem;
-import Graphics;
+import :PSSM;
+import :RTX;
 import :UpscalingDLSS;
 import HAL;
 import Core;

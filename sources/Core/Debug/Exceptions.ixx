@@ -3,13 +3,16 @@ export module Core:Exceptions;
 import stl.core;
 export namespace Exceptions
 {
-#if __has_include(<stacktrace>)
-	using stack_trace = std::stacktrace;
-#else
-	// libc++ (Android NDK) has no <stacktrace>.
-	struct stack_trace {};
-	template<class Archive> void serialize(Archive&, stack_trace&) {}   // cereal needs one for Object's member
-#endif
+	struct stack_frames;
+
+	// Every Object holds one of these, so std::stacktrace stays in Exceptions.cpp: it is slow to compile.
+	class stack_trace
+	{
+		std::shared_ptr<const stack_frames> frames;
+	public:
+		static stack_trace current();
+		std::string to_string() const;
+	};
 
 	class Exception : public std::exception
 	{

@@ -10,6 +10,11 @@ import crossguid;
 
 export
 {
+	// Here rather than in Math, so that a module needing only these does not wait for all of Math to compile.
+	using uint = unsigned int;
+	using uint8 = std::uint8_t;
+	using uint16 = std::uint16_t;
+	using uint64 = std::uint64_t;
 
 	constexpr std::size_t operator "" _t(unsigned long long int x) { return x; }
 	constexpr std::size_t operator "" _kb(unsigned long long int x) { return x * 1024; }

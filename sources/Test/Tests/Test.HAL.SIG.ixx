@@ -40,7 +40,7 @@ export namespace Test
 		color_slot.GetColor() = float4(0.4f, 0.2f, 0.8f, 1.0f);
 
 		auto& gfx = list->get_graphics();
-		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		gfx.set_pipeline<PSOS::Tests::TestSIGColor>();
 		gfx.set(color_slot);
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
@@ -102,7 +102,7 @@ export namespace Test
 		copy_slot.GetSrcTex() = src_view.texture2D;
 
 		auto& gfx = list->get_graphics();
-		gfx.set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+		gfx.set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		gfx.set_pipeline<PSOS::Tests::TestSIGCopy>();
 		gfx.set(copy_slot);
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);

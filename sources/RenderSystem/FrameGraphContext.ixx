@@ -1,14 +1,15 @@
 export module Graphics:FrameGraphContext;
 
-import :Camera;
-import :MeshRenderer;
-import :Scene;
 export import FrameGraph;
 import HAL;
 import Core;
 
 export
 {
+	class camera;
+	class main_renderer;
+	class Scene;
+
 	// ViewportInfo itself (frame_size/upscale_size, inherited from the
 	// SIG-declared Table::Frame::ViewportContext) lives in FrameGraph:ViewportContext,
 	// not here -- the generated create_always()/need_always() calls resolving
@@ -39,8 +40,8 @@ export
 	};
 	struct SceneInfo
 	{
-		main_renderer::ptr renderer;
-		Scene::ptr         scene;
+		std::shared_ptr<main_renderer> renderer;
+		std::shared_ptr<Scene>         scene;
 	};
 
 	struct CameraInfo

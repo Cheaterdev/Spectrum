@@ -5,7 +5,6 @@ import :Types;
 import :Debug;
 import :TiledMemoryManager;
 import :ResourceViews;
-import :CommandList;
 import Core;
 
 export
@@ -14,9 +13,24 @@ export
 
 	namespace HAL
 	{
+		// The buffer's calls into CommandList, which is too slow to compile to wait for here.
+		void update_tilings(CommandList& list, update_tiling_info&& info);
 
+		// Writes waiting for the next prepare(), as plain bytes so that no code is generated per element type.
+		class buffer_uploads
+		{
+			struct write;
+			std::vector<write> writes;
 
+		public:
+			buffer_uploads();
+			~buffer_uploads();
 
+			// Offsets and sizes are in bytes.
+			void add_copy(uint64 offset, const void* data, size_t size);
+			void add(uint64 offset, const void* data, size_t size, std::shared_ptr<const void> owner);
+			void flush(CommandList& list, Resource* resource, uint64 base_offset);
+		};
 
 		template<class Type, class AllocatorType = CommonAllocator, class T = Underlying<Type>>
 		class virtual_gpu_buffer : protected DataAllocator<T, AllocatorType>
@@ -26,34 +40,7 @@ export
 			std::mutex m;
 			//		CommonAllocator allocator;
 
-			struct update_data
-			{
-				std::vector<T> data;
-
-				update_data(size_t offset, size_t size) :offset(offset), size(size)
-				{
-					data.resize(size);
-				}
-
-				update_data(size_t offset, std::vector<T>& v) :offset(offset), data(v)
-				{
-					size = data.size();
-				}
-
-				update_data(size_t offset, std::vector<T>&& v) :offset(offset), data(std::move(v))
-				{
-					size = data.size();
-				}
-
-				update_data(size_t offset, std::span<const T> v) :offset(offset), data(v.begin(), v.end())
-				{
-					size = data.size();
-				}
-
-				size_t offset;
-				size_t size;
-			};
-			std::list<update_data> update_list;
+			buffer_uploads uploads;
 
 			update_tiling_info updates;
 
@@ -64,81 +51,21 @@ export
 
 
 
-			virtual	std::span<T> aquire(size_t offset, size_t size) override {
-				ASSERT(false);
-				return {};
-			}
-
-
-			virtual	void write(size_t offset, std::vector<T>& v)  override {
-				std::lock_guard<std::mutex> g(m);
-				update_list.emplace_back(offset, v);
-			}
+			// The member functions are defined outside the class so that `extern template` works, see Events::Event.
+			virtual	std::span<T> aquire(size_t offset, size_t size) override;
+			virtual	void write(size_t offset, std::vector<T>& v)  override;
 
 			// Overloads of the above that skip a copy of the caller's vector (the one above must keep its signature:
 			// DataAllocator declares it). The span form copies once, from wherever it points (a stack value is fine).
-			void write(size_t offset, std::span<const T> v)
-			{
-				std::lock_guard<std::mutex> g(m);
-				update_list.emplace_back(offset, v);
-			}
+			void write(size_t offset, std::span<const T> v);
+			void write(size_t offset, std::vector<T>&& v);
 
-			void write(size_t offset, std::vector<T>&& v)
-			{
-				std::lock_guard<std::mutex> g(m);
-				update_list.emplace_back(offset, std::move(v));
-			}
+			Handle allocate(size_t n);
+			void allocate(Handle& result, size_t n);
 
-
-			Handle allocate(size_t n)
-			{
-				std::lock_guard<std::mutex> g(m);
-				Handle result = Base::Allocate(n);
-
-				if constexpr (use_virtual)	buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
-				return result;
-			}
-
-			void allocate(Handle& result, size_t n)
-			{
-				std::lock_guard<std::mutex> g(m);
-
-				result.Free();
-				result = Base::Allocate(n);
-				if constexpr (use_virtual) buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
-			}
-			/*
-				T* map_elements(size_t offset, size_t size = 1)
-				{
-					std::lock_guard<std::mutex> g(m);
-					update_list.emplace_back(offset, size);
-					return update_list.back().data.data();
-				}
-				*/
-
-			void reserve(CommandList& list, size_t offset)
-			{
-				std::lock_guard<std::mutex> g(m);
-				if constexpr (use_virtual)
-				{
-					buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, offset * sizeof(T));
-					updates.resource = buffer.resource.get();
-					list.update_tilings(std::move(updates));
-				}
-			}
-
-
-
-			void free(Handle& h)
-			{
-				std::lock_guard<std::mutex> g(m);
-				Base::Free(h);
-			}
-
-			uint64 max_size()
-			{
-				return Base::get_max_usage();
-			}
+			void reserve(CommandList& list, size_t offset);
+			void free(Handle& h);
+			uint64 max_size();
 
 		/*	void debug_print(CommandList& list)
 			{
@@ -153,44 +80,116 @@ export
 					});
 			}*/
 
-			void prepare(CommandList::ptr& list)
-			{
-				std::lock_guard<std::mutex> g(m);
-
-				if constexpr (use_virtual)
-				{
-					updates.resource = buffer.resource.get();
-					list->update_tilings(std::move(updates));
-				}
-				if (!update_list.empty())
-				{
-					std::vector<CopyContext::BufferWrite> writes;
-					writes.reserve(update_list.size());
-					for (auto& elems : update_list)
-						writes.push_back({ buffer.desc.offset + (buffer.get_data_offset() + elems.offset) * sizeof(T),
-							std::as_bytes(std::span<const T>(elems.data)) });
-					list->get_copy().update_buffer_batch(buffer.resource.get(), writes);
-				}
-
-				update_list.clear();
-			}
-			virtual_gpu_buffer(Device& device, size_t max_size, counterType countType = counterType::NONE, HAL::ResFlags flags = HAL::ResFlags::ShaderResource) :Base(max_size)
-			{
-				if constexpr (use_virtual)
-					buffer = StructuredBufferView<Type>(device, uint(max_size), countType, flags, HeapType::RESERVED); // TODO uint size_t
-
-				else
-					buffer = StructuredBufferView<Type>(device, std::min(256_mb, max_size), countType, flags, HeapType::DEFAULT);
-
-			/*	if constexpr (use_virtual)
-				if(countType!= counterType::NONE)
-				{
-					buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, 4);
-				}*/
-				// buffer = std::make_shared<HAL::StructureBuffer<T>>(max_size, counterType::NONE, D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_NONE, DefaultAllocator::get());
-			}
+			void prepare(std::shared_ptr<CommandList>& list);
+			virtual_gpu_buffer(Device& device, size_t max_size, counterType countType = counterType::NONE, HAL::ResFlags flags = HAL::ResFlags::ShaderResource);
 		};
 
+		template<class Type, class AllocatorType, class T>
+		std::span<T> virtual_gpu_buffer<Type, AllocatorType, T>::aquire(size_t offset, size_t size)
+		{
+			ASSERT(false);
+			return {};
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>& v)
+		{
+			std::lock_guard<std::mutex> g(m);
+			uploads.add_copy(offset * sizeof(T), v.data(), v.size() * sizeof(T));
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::span<const T> v)
+		{
+			std::lock_guard<std::mutex> g(m);
+			uploads.add_copy(offset * sizeof(T), v.data(), v.size_bytes());
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>&& v)
+		{
+			auto data = std::make_shared<const std::vector<T>>(std::move(v));
+
+			std::lock_guard<std::mutex> g(m);
+			uploads.add(offset * sizeof(T), data->data(), data->size() * sizeof(T), data);
+		}
+
+		template<class Type, class AllocatorType, class T>
+		auto virtual_gpu_buffer<Type, AllocatorType, T>::allocate(size_t n) -> Handle
+		{
+			std::lock_guard<std::mutex> g(m);
+			Handle result = Base::Allocate(n);
+
+			if constexpr (use_virtual)	buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
+			return result;
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::allocate(Handle& result, size_t n)
+		{
+			std::lock_guard<std::mutex> g(m);
+
+			result.Free();
+			result = Base::Allocate(n);
+			if constexpr (use_virtual) buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::reserve(CommandList& list, size_t offset)
+		{
+			std::lock_guard<std::mutex> g(m);
+			if constexpr (use_virtual)
+			{
+				buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, offset * sizeof(T));
+				updates.resource = buffer.resource.get();
+				update_tilings(list, std::move(updates));
+			}
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::free(Handle& h)
+		{
+			std::lock_guard<std::mutex> g(m);
+			Base::Free(h);
+		}
+
+		template<class Type, class AllocatorType, class T>
+		uint64 virtual_gpu_buffer<Type, AllocatorType, T>::max_size()
+		{
+			return Base::get_max_usage();
+		}
+
+		template<class Type, class AllocatorType, class T>
+		void virtual_gpu_buffer<Type, AllocatorType, T>::prepare(std::shared_ptr<CommandList>& list)
+		{
+			std::lock_guard<std::mutex> g(m);
+
+			if constexpr (use_virtual)
+			{
+				updates.resource = buffer.resource.get();
+				update_tilings(*list, std::move(updates));
+			}
+			uploads.flush(*list, buffer.resource.get(), buffer.desc.offset + buffer.get_data_offset() * sizeof(T));
+		}
+
+		template<class Type, class AllocatorType, class T>
+		virtual_gpu_buffer<Type, AllocatorType, T>::virtual_gpu_buffer(Device& device, size_t max_size, counterType countType, HAL::ResFlags flags) :Base(max_size)
+		{
+			if constexpr (use_virtual)
+				buffer = StructuredBufferView<Type>(device, uint(max_size), countType, flags, HeapType::RESERVED); // TODO uint size_t
+
+			else
+				buffer = StructuredBufferView<Type>(device, std::min(256_mb, max_size), countType, flags, HeapType::DEFAULT);
+
+		/*	if constexpr (use_virtual)
+			if(countType!= counterType::NONE)
+			{
+				buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, 4);
+			}*/
+			// buffer = std::make_shared<HAL::StructureBuffer<T>>(max_size, counterType::NONE, D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_NONE, DefaultAllocator::get());
+		}
+
+		extern template class virtual_gpu_buffer<uint>;
 
 
 	}

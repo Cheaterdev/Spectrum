@@ -5,6 +5,37 @@ import RenderSystem;
 import Core;
 import :MipMapGenerator;
 
+SERIALIZE_IMPL(TextureAsset::Flags)
+{
+	ar& NVP(streamable);
+	ar& NVP(tiled);
+}
+
+SERIALIZE_IMPL(TextureAsset)
+{
+	SAVE_PARENT(Asset);
+
+	// A texture saved as its tiles is not saved here.
+	HAL::Texture::ptr kept = texture;
+	if (texture == HAL::Texture::null || saving_tiled)
+		texture = nullptr;
+
+	ar& NVP(texture);
+	cereal::wide_serialize(ar, name);
+
+	IF_LOAD()
+	{
+		if (!texture)
+			texture = HAL::Texture::null;
+
+		if (texture->resource)
+			texture->resource->set_name(convert(name));
+	}
+	else
+	{
+		texture = kept;
+	}
+}
 
 REGISTER_TYPE(TextureAsset);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(Asset, TextureAsset);

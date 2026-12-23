@@ -1,8 +1,6 @@
 export module GUI:Label;
 import :Base;
 
-import :ScrollContainer;
-
 import TextEngine;
 
 // label::magnet_text alignment flags. Names and values are the ones the
@@ -103,21 +101,6 @@ export namespace GUI
                 virtual bool on_mouse_move(vec2 pos) override;
                 virtual void on_mouse_leave(vec2 pos) override;
                 virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
-        };
-
-        class MultiLineLabel: public scroll_container
-        {
-                                virtual void on_text_changed(const std::string& str);
-            std::list<label::ptr> labels;
-        public:
-              using ptr = s_ptr<MultiLineLabel>;
-                using wptr = w_ptr<MultiLineLabel>;
-
-
-            property<std::string> text;
-        	property<float> font_size;
-
-            MultiLineLabel();
         };
     }
 }

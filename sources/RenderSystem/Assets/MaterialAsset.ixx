@@ -60,11 +60,7 @@ export namespace materials
 		void set_id(uint v) { id = v; }
 	private:
 
-        SERIALIZE()
-		{
-			ar& NVP(hash);
-            ar& NVP(id);
-		}
+        SERIALIZE_DECL();
     
     };
 
@@ -90,10 +86,7 @@ export namespace materials
             virtual bool has_pipeline() const { return true; }
 
             size_t get_pipeline_id();
-            SERIALIZE()
-            {
-                ar& NVP(pipeline_id);
-            }
+            SERIALIZE_DECL();
 
     };
 
@@ -115,11 +108,7 @@ export class MaterialAsset : public Asset, public materials::material
         MaterialAsset() = default;
     private:
 
-        SERIALIZE()
-        {
-            SAVE_PARENT(Asset);
-            SAVE_PARENT(materials::material);
-        }
+        SERIALIZE_DECL();
 
 };
 

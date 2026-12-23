@@ -1,7 +1,8 @@
 ﻿module HAL:DescriptorHeap;
 
 
-import HAL;
+import :Resource;
+import :FrameManager;
 import :Types;
 
 import Core;
@@ -45,6 +46,38 @@ namespace HAL {
 		resources.resize(num);
 	}
 
+	DescriptorHeap::~DescriptorHeap() = default;
+
+	template<HAL::Views::ViewTemplate T>
+	void Handle::operator=(const T& v)
+	{
+		PROFILE(L"HLSL View");
+		auto& heap = *storage->get_heap();
+		heap[get_offset()].place(v, storage->is_deferred());
+		get_resource_info() = ResourceInfo(v);
+		written = true;
+	}
+
+	template<HAL::Views::ViewTemplate T>
+	void Handle::operator=(T&& v)
+	{
+		PROFILE(L"HLSL View");
+		auto& heap = *storage->get_heap();
+		heap[get_offset()].place(v, storage->is_deferred());  // read before move
+		get_resource_info() = ResourceInfo(std::move(v)); // move shared_ptr into variant
+		written = true;
+	}
+
+	template void Handle::operator=(const Views::ShaderResource&);
+	template void Handle::operator=(const Views::UnorderedAccess&);
+	template void Handle::operator=(const Views::RenderTarget&);
+	template void Handle::operator=(const Views::ConstantBuffer&);
+	template void Handle::operator=(const Views::DepthStencil&);
+	template void Handle::operator=(Views::ShaderResource&&);
+	template void Handle::operator=(Views::UnorderedAccess&&);
+	template void Handle::operator=(Views::RenderTarget&&);
+	template void Handle::operator=(Views::ConstantBuffer&&);
+	template void Handle::operator=(Views::DepthStencil&&);
 
 	void Handle::place(const Handle& r) const
 	{

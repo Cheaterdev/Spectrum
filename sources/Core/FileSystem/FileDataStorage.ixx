@@ -3,8 +3,6 @@ export module Core:FileDataStorage;
 import :Utils;
 import :Log;
 import :Singleton;
-import :Scheduler;
-import :FileSystem;
 import :Holdable;
 
 import stl.filesystem;

@@ -1,6 +1,5 @@
 export module Core:Executors;
 
-import :Profiling;
 import :Threading;
 import :Singleton;
 import stl.core;

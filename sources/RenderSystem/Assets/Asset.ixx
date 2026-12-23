@@ -205,9 +205,7 @@ class AssetHolder : public SharedObject<AssetHolder>
 	public:
 		std::set<Guid> get_reference_ids();
 
-		SERIALIZE()
-		{
-		}
+		SERIALIZE_DECL();
 		virtual ~AssetHolder();
 
 };
@@ -311,13 +309,7 @@ public:
 		virtual void save(std::ostream&& s);
 
 	private:
-		SERIALIZE()
-		{
-			 SAVE_PARENT(AssetHolder);
-			cereal::wide_serialize(ar, name);
-			cereal::wide_serialize(ar, additional_files);
-			ar& NVP(version);
-		}
+		SERIALIZE_DECL();
 };
 //BOOST_SERIALIZATION_ASSUME_ABSTRACT(Asset);
 
@@ -341,15 +333,7 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 				Asset_Type type;
 
 			private:
-				SERIALIZE()
-				{
-					ar& NVP(id);
-					cereal::wide_serialize(ar, name);
-					ar& NVP(references);
-					cereal::wide_serialize(ar, additional_files);
-					ar& NVP(type);
-				}
-
+				SERIALIZE_DECL();
 
 		};
 
@@ -357,10 +341,7 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 		{
 				HAL::Texture::ptr preview;
 			private:
-				SERIALIZE()
-				{
-				   ar & NVP(preview);
-				}
+				SERIALIZE_DECL();
 		};
 
 

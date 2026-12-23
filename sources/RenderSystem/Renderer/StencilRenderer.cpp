@@ -13,7 +13,8 @@ using namespace GUI;
 using namespace Elements;
 using namespace FrameGraph;
 
-import Graphics;
+import :Materials.PreviewSession;
+import :AssetExplorer;
 
 
 using namespace HAL;
@@ -594,7 +595,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 		{
 			RT::Frame::SingleColor rt;
 			rt.GetColor() = data.GizmoColor->renderTarget;
-			graphics.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0, 0, 0, 0));
+			graphics.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0, 0, 0, 0));
 		}
 
 		if (selection.first)

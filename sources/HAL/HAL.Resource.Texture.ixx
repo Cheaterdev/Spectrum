@@ -6,7 +6,6 @@ import :API.Resource;
 
 import :TiledMemoryManager;
 import :ResourceStates;
-import :FrameManager;
 import :Fence;
 import :Resource;
 
@@ -37,69 +36,7 @@ export{
 		private:
 
 			std::vector<GPUBinaryData<true>> load_subresources; // TODO: make shared temp
-			SERIALIZE()
-			{
-				serialize_from_derived = true;
-				SAVE_PARENT(Resource);
-		serialize_from_derived = false;
-		
-
-			
-				if constexpr (Archive::is_loading::value)
-				{
-					Device* _dev = nullptr;
-					if constexpr (can_get_context<Archive>)
-						_dev = cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>();
-		
-					Device& device = *_dev;
-					_init(device, desc, HeapType::DEFAULT, TextureLayout::COPY_QUEUE);
-					set_name("TextureResource::deserializing ");
-
-						// One combined blob per array slice (its full mip chain), not one
-						// per subresource: a lone single-subresource DirectStorage request
-						// for a BC tail mip below the 4x4 compression block trips D3D12
-						// error #858 (see DirectStorageQueue::execute's
-						// MULTIPLE_SUBRESOURCES_RANGE comment). Batching the whole mip
-						// chain keeps DirectStorage on the "whole range" placement path.
-						const uint array_size = desc.as_texture().ArraySize;
-						load_subresources.resize(array_size);
-						for (uint a = 0; a < array_size; a++)
-						{
-							ar& NVP(load_subresources[a]);
-							if (!desc.is_virtual())
-								Resource::write(load_subresources[a]);
-
-						}
-
-						// Strict promote (deferred): register this freshly-uploaded
-						// texture so the UploadManager transitions it out of COMMON
-						// into its canonical read state at the next frame-begin.
-						if (!desc.is_virtual())
-							device.register_promote(get_ptr());
-					
-
-
-				}
-				else
-				{
-					
-						const uint mip_levels = desc.as_texture().MipLevels;
-						const uint array_size = desc.as_texture().ArraySize;
-						for (uint a = 0; a < array_size; a++)
-						{
-							uint first_subresource = a * mip_levels;
-							auto data = read_range(first_subresource, mip_levels);
-
-							GPUBinaryData<false> binary(GPUBinaryData<false>::Texture{ first_subresource, mip_levels }, data, get_device());
-
-							ar& NVP(binary);
-						}
-
-					
-
-
-				}
-			}
+			SERIALIZE_DECL();
 		};
 
 	}

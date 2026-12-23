@@ -1,6 +1,5 @@
 module GUI:CheckBoxText;
 
-import GUI;
 namespace GUI
 {
 	namespace Elements

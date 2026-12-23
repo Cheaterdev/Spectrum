@@ -35,30 +35,7 @@ export namespace HAL
 
 		auto  operator<=>(const  PipelineStateDesc& r)  const = default;
 	private:
-
-		SERIALIZE()
-		{
-			ar& NVP(name);
-			ar& NVP(layout);
-
-			ar& NVP(topology);
-			ar& NVP(blend);
-			ar& NVP(rasterizer);
-			ar& NVP(rtv);
-
-		
-			ar& NVP(pixel);
-			ar& NVP(vertex);
-			ar& NVP(geometry);
-			ar& NVP(hull);
-			ar& NVP(domain);
-
-			ar& NVP(mesh);
-			ar& NVP(amplification);
-
-
-
-		}
+		SERIALIZE_DECL();
 	};
 
 	class PipelineStateBase : public Trackable<API::TrackedPipeline>, public virtual Events::prop_handler, public API::PipelineStateBase
@@ -124,12 +101,7 @@ export namespace HAL
 		std::strong_ordering  operator<=>(const  ComputePipelineStateDesc& r)  const = default;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(name);
-			ar& NVP(layout);
-			ar& NVP(shader);
-		}
+		SERIALIZE_DECL();
 	};
 
 

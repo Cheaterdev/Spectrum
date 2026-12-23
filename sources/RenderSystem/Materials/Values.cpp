@@ -637,9 +637,163 @@ REGISTER_MATERIAL_NODE(MaterialGraph);
 REGISTER_MATERIAL_NODE(SpecToMetNode);
 REGISTER_MATERIAL_NODE(ReconstructNormalZNode);
 
+SERIALIZE_IMPL(ShaderParamType)
+{
+	SAVE_PARENT(::FlowGraph::parameter_type);
+	ar& NVP(M);
+	ar& NVP(N);
+	ar& NVP(name);
+}
 
+SERIALIZE_IMPL(VectorType)
+{
+	SAVE_PARENT(::FlowGraph::parameter_type);
+}
 
+SERIALIZE_IMPL(shader_parameter)
+{
+	ar& NVP(name);
+	ar& NVP(type);
+}
 
+SERIALIZE_IMPL(MaterialFunction)
+{
+	SAVE_PARENT(::FlowGraph::graph);
+}
+
+SERIALIZE_IMPL(TextureAssetNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+	SAVE_PARENT(AssetHolder);
+
+	ar& NVP(texture_info);
+	ar& NVP(o_texture);
+}
+
+SERIALIZE_IMPL(SamplingNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+
+	ar& NVP(i_tc);
+	ar& NVP(i_texture);
+	ar& NVP(o_vec4);
+	ar& NVP(o_r);
+	ar& NVP(o_g);
+	ar& NVP(o_b);
+	ar& NVP(o_a);
+}
+
+SERIALIZE_IMPL(PowerNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+	ar& NVP(i_vec);
+	ar& NVP(i_power);
+	ar& NVP(o_value);
+}
+
+SERIALIZE_IMPL(VectorNode)
+{
+	SAVE_PARENT(MaterialNode);
+	ar& NVP(o_value);
+	ar& NVP(uniform);
+}
+
+SERIALIZE_IMPL(ScalarNode)
+{
+	SAVE_PARENT(MaterialNode);
+	ar& NVP(o_value);
+	ar& NVP(uniform);
+}
+
+SERIALIZE_IMPL(SumNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+	ar& NVP(i_vec);
+	ar& NVP(i_power);
+	ar& NVP(o_value);
+}
+
+SERIALIZE_IMPL(MulNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+	ar& NVP(i_vec);
+	ar& NVP(i_power);
+	ar& NVP(o_value);
+}
+
+SERIALIZE_IMPL(ReconstructNormalZNode)
+{
+	SAVE_PARENT(::FlowGraph::Node);
+	ar& NVP(i_r);
+	ar& NVP(i_g);
+	ar& NVP(o_normal);
+}
+
+SERIALIZE_IMPL(SpecToMetNode)
+{
+	SAVE_PARENT(MaterialNode);
+	ar& NVP(inputs.albedo);
+	ar& NVP(inputs.specular);
+
+	ar& NVP(outputs.albedo);
+	ar& NVP(outputs.metallic);
+}
+
+SERIALIZE_IMPL(TiledTextureNode)
+{
+	SAVE_PARENT(MaterialNode);
+	SAVE_PARENT(AssetHolder);
+
+	ar& NVP(i_tc);
+	ar& NVP(o_vec4);
+	ar& NVP(o_r);
+	ar& NVP(o_g);
+	ar& NVP(o_b);
+	ar& NVP(o_a);
+}
+
+SERIALIZE_IMPL(Uniform)
+{
+	ar& NVP(name);
+	ar& NVP(type);
+	ar& NVP(value.raw_data);
+}
+
+SERIALIZE_IMPL(TextureSRVParams)
+{
+	ar& NVP(asset);
+	ar& NVP(to_linear);
+}
+
+SERIALIZE_IMPL(MaterialGraph)
+{
+	SAVE_PARENT(::FlowGraph::graph);
+	ar& NVP(position);
+	ar& NVP(texcoord);
+	ar& NVP(i_base_color);
+	ar& NVP(i_metallic);
+	ar& NVP(i_glow);
+	ar& NVP(i_roughness);
+	ar& NVP(i_emissive);
+	ar& NVP(i_normal);
+	ar& NVP(i_tess_displacement);
+	ar& NVP(i_opacity);
+	ar& NVP(i_refraction);
+	ar& NVP(i_thickness);
+	ar& NVP(i_transmission);
+	ar& NVP(i_absorption_distance);
+	i_base_color->default_value = shader_parameter("float4(0,0,0,1)", ShaderParams::get().FLOAT4);
+	i_metallic->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
+	i_roughness->default_value = shader_parameter("0.5", ShaderParams::get().FLOAT1);
+	i_normal->default_value = shader_parameter("float4(0.5,0.5,1,0)", ShaderParams::get().FLOAT4);
+	i_glow->default_value = shader_parameter("float4(0.0,0.0,0,0)", ShaderParams::get().FLOAT4);
+	i_tess_displacement->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
+	// 1.0 opacity = fully opaque; 1.0 IOR = no refraction (air).
+	i_opacity->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
+	i_refraction->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
+	set_translucent_defaults();
+	IF_LOAD() restore_coat_outputs();
+}
 
 REGISTER_TYPE(ScalarNode);
 REGISTER_TYPE(MulNode);

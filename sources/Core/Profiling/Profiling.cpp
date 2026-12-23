@@ -4,6 +4,9 @@ import stl.core;
 import :Log;
 import :Utils;
 
+template class Events::Event<std::pair<TimedBlock*, GPUTimerInterface*>>;
+template class Events::Event<std::uint64_t>;
+
 static constexpr unsigned POOL_SIZE = 2048;  // must be power of two
 
 thread_local TimedBlock root_block(L"thread", nullptr);

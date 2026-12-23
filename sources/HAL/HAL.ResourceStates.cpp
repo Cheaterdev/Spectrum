@@ -2,7 +2,8 @@ module HAL:ResourceStates;
 
 import Core;
 
-import HAL;
+import :Resource;
+
 namespace HAL
 {
 

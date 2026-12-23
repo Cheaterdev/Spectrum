@@ -1,7 +1,6 @@
 module Graphics:Bloom;
 
 import RenderSystem;
-import Graphics;
 import HAL;
 import Core;
 

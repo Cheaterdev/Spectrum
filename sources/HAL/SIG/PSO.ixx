@@ -421,6 +421,60 @@ public:
 	}
 };
 
+// The callback a PSO set's constructor runs on every variant. Refers to the caller's lambda: only valid during the call.
+// Not a std::function because HAL.ixx, which all of RenderSystem waits for, would compile one more for every PSO.
+template<class SimplePSO, class Keys>
+class PSOModifier
+{
+	const void* object = nullptr;
+	void (*call)(const void*, SimplePSO&, Keys&) = nullptr;
+
+public:
+	PSOModifier(std::nullptr_t) {}
+
+	template<class F> requires (!std::same_as<F, PSOModifier>)
+	PSOModifier(const F& f)
+		: object(&f), call([](const void* o, SimplePSO& pso, Keys& keys) { (*static_cast<const F*>(o))(pso, keys); })
+	{
+	}
+
+	explicit operator bool() const { return call != nullptr; }
+	void operator()(SimplePSO& pso, Keys& keys) const { call(object, pso, keys); }
+};
+
+// The std::map<Keys, Value> of a PSO set, held without naming the map type in a member: a std::map member of each of
+// the ~190 generated PSO types is compiled again in HAL.ixx (see PSOModifier).
+template<class Keys, class Value>
+class PSOKeyMap
+{
+	std::shared_ptr<void> data;
+
+public:
+	PSOKeyMap() : data(std::make_shared<std::map<Keys, Value>>()) {}
+	PSOKeyMap(const PSOKeyMap&) = delete;
+	PSOKeyMap& operator=(const PSOKeyMap&) = delete;
+
+	std::map<Keys, Value>& get() const { return *static_cast<std::map<Keys, Value>*>(data.get()); }
+};
+
+// `psos` of GEN_COMPUTE_PSO.
+template<class Keys>
+class PSOComputeMap
+{
+	PSOKeyMap<Keys, HAL::ComputePipelineState::ptr> map;
+
+public:
+	HAL::ComputePipelineState::ptr& operator[](const Keys& key) { return map.get()[key]; }
+
+	auto archive() { return HAL::wrap(map.get()); }
+};
+
+struct PSOVariantEntry
+{
+	HAL::PipelineState::ptr pso;              // eager
+	std::shared_ptr<PSOVariant> variant;      // lazy
+};
+
 // The key variants of one graphics PSO set (`psos` of GEN_GRAPHICS_PSO). An eager map holds created pipelines and
 // GetPSO() asserts on a missing one, as before. A lazy map holds a PSOVariant per key.
 //
@@ -429,13 +483,9 @@ public:
 template<class Keys>
 class PSOVariantMap
 {
-	struct Entry
-	{
-		HAL::PipelineState::ptr pso;              // eager
-		std::shared_ptr<PSOVariant> variant;      // lazy
-	};
+	using Entry = PSOVariantEntry;
 
-	std::map<Keys, Entry> entries;
+	PSOKeyMap<Keys, Entry> map;
 	HAL::Device* lazy_device = nullptr;
 
 	// Every key a draw has asked for, over all sets of this type: what a set that loads later warms up, so the
@@ -463,18 +513,19 @@ class PSOVariantMap
 
 public:
 	// Eager maps only (a set filled by hand, like the material preview's).
-	HAL::PipelineState::ptr& operator[](const Keys& key) { return entries[key].pso; }
+	HAL::PipelineState::ptr& operator[](const Keys& key) { return map.get()[key].pso; }
 
 	void make_lazy(HAL::Device& device) { lazy_device = &device; }
 
 	void add_lazy(const Keys& key, std::optional<HAL::PipelineStateDesc> desc)
 	{
-		entries[key].variant = std::make_shared<PSOVariant>(*lazy_device, std::move(desc));
+		map.get()[key].variant = std::make_shared<PSOVariant>(*lazy_device, std::move(desc));
 	}
 
 	// Lazy: the built pipeline, or null after starting its creation. Never waits.
 	HAL::PipelineState::ptr get(const Keys& key) const
 	{
+		auto& entries = map.get();
 		auto it = entries.find(key);
 		if (!lazy_device)
 		{
@@ -513,6 +564,7 @@ public:
 		if (with_default)
 			keys.push_back(Keys());
 
+		auto& entries = map.get();
 		bool ready = true;
 		for (auto& key : keys)
 		{
@@ -529,7 +581,7 @@ public:
 	bool all_settled() const
 	{
 		bool ready = true;
-		for (auto& [key, e] : entries)
+		for (auto& [key, e] : map.get())
 		{
 			if (e.variant)
 			{
@@ -545,7 +597,7 @@ public:
 	// Every variant created now, on this thread (tools, tests, the eager A/B setting). No-op for an eager map.
 	void build_all()
 	{
-		for (auto& [key, e] : entries)
+		for (auto& [key, e] : map.get())
 			if (e.variant)
 				e.variant->create_now();
 	}
@@ -555,6 +607,7 @@ public:
 	template<class Archive>
 	void serialize_entries(Archive& ar)
 	{
+		auto& entries = map.get();
 		IF_LOAD()
 		{
 			HAL::Device* dev = nullptr;
@@ -612,6 +665,12 @@ auto wrap(PSOVariantMap<Keys>& map)
 	return PSOVariantMapArchive<Keys>{ map };
 }
 
+template<class Keys>
+auto wrap(PSOComputeMap<Keys>& map)
+{
+	return map.archive();
+}
+
 template <auto Member, auto ... Args>
 struct ShaderDefine
 {
@@ -662,6 +721,26 @@ struct ShaderDefine
 	}
 };
 
+class PSOBase;
+
+// Where a PSO type is found in the EnginePSOHolder of every device. Each generated PSO type has one (T::index),
+// filled in when the PSOSet listing the type is made.
+struct PSOIndex
+{
+	static constexpr uint Unregistered = ~0u;
+
+	uint set = Unregistered;
+	uint item = Unregistered;
+};
+
+// One PSO of a set on one device.
+struct PSOSlot
+{
+	std::shared_ptr<PSOBase> pso;       // written once, before `built` (release); read after (acquire)
+	std::atomic<bool> built = false;
+	task<void> build;
+};
+
 class PSOBase
 {
 public:
@@ -705,16 +784,17 @@ protected:
 
 public:
 	template <class T>
-	static auto create(HAL::Device&device, ptr& target)
+	static task<void> create(HAL::Device& device, PSOSlot& slot)
 	{
-		return create_task([&]()
+		return create_task([&device, &slot]()
 		{
 		//		PROFILE(convert(typeid(T).name()));
-				// A throw here would only surface at when_all().wait() (or, with PPL, never), leaving
-				// the engine holder's entry null; name the PSO so the cause is in the log.
+				// A throw here would only surface at PSOSetBuild::wait() (or, with PPL, never), leaving
+				// the slot null; name the PSO so the cause is in the log.
 				try
 				{
-					target = std::make_shared<T>(device);
+					slot.pso = std::make_shared<T>(device);
+					slot.built.store(true, std::memory_order_release);
 				}
 				catch (const std::exception& e)
 				{
@@ -723,6 +803,47 @@ public:
 				}
 		});
 	}
+};
+
+// A list of PSO types that are built together. Prism generates one function per set that returns it as a static, so
+// there is one PSOSet per process and T::index means the same on every device.
+class PSOSet
+{
+public:
+	struct Item
+	{
+		std::string_view name;
+		PSOIndex* index;
+		task<void>(*create)(HAL::Device&, PSOSlot&);
+	};
+
+	template<class T>
+	static Item item() { return { T::Name, &T::index, &PSOBase::create<T> }; }
+
+	PSOSet(std::string_view name, std::vector<Item> items);
+	PSOSet(const PSOSet&) = delete;
+	PSOSet& operator=(const PSOSet&) = delete;
+
+	const std::string name;
+	const std::vector<Item> items;
+	const uint position;   // in EnginePSOHolder::sets
+};
+
+// A PSOSet being built, or already built, on one device.
+class PSOSetBuild
+{
+	std::vector<PSOSlot> slots;
+
+public:
+	const PSOSet& set;
+
+	PSOSetBuild(HAL::Device& device, const PSOSet& set);
+
+	// Returns when every PSO of the set is built. Throws what a failed one threw.
+	void wait();
+
+	// The PSO, waiting for it (and logging that) if it is still being built.
+	PSOBase& get(uint item);
 };
 
 class EngineRootLayoutHolder
@@ -740,42 +861,30 @@ public:
 
 class EnginePSOHolder
 {
-	using ptr = std::shared_ptr<PSOBase>;
-	enum_array<PSO, ptr> psos;
+public:
+	static constexpr uint MaxSets = 64;
+
+private:
+	// Fixed size: a set can be added while another thread gets PSOs from the ones already there.
+	std::array<std::unique_ptr<PSOSetBuild>, MaxSets> sets;
 	enum_array<IndirectCommands, HAL::IndirectCommand> commands;
 
 public:
 	void init(HAL::Device& device);
 
+	// Starts building every PSO of the set and returns without waiting.
+	PSOSetBuild& add(HAL::Device& device, const PSOSet& set);
+
 	template<class T>
 	typename T::PSOState::ptr GetPSO(KeyPair<typename T::Keys> k = KeyPair<typename T::Keys>())
 	{
-		auto pso = static_cast<T*>(psos[T::ID].get());
-		return pso->GetPSO(k);
+		ASSERT(T::index.set != PSOIndex::Unregistered && sets[T::index.set]);
+		return static_cast<T&>(sets[T::index.set]->get(T::index.item)).GetPSO(k);
 	}
 
 	HAL::IndirectCommand& GetCommand(IndirectCommands command)
 	{
 		return commands[command];
-	}
-};
-
-
-template<class T>
-struct AutoGenPSO
-{
-	HAL::ComputePipelineStateDesc desc;
-
-	AutoGenPSO()
-	{
-		desc.layout = T::layout;
-		desc.shader = HAL::compute_shader::get_resource(T::compute);
-	}
-
-
-	HAL::ComputePipelineState::ptr create_pso(HAL::Device& device, PSO pso, std::string name)
-	{
-		return HAL::ComputePipelineState::create(device, desc, name);
 	}
 };
 

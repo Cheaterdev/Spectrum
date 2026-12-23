@@ -1,15 +1,12 @@
 export module Core:FileSystem;
 
 import :Utils;
-import :Log;
 import :Singleton;
-import :Scheduler;
-import :Application;
 
 import stl.filesystem;
 import stl.memory;
 import windows;
-import :serialization;
+import :shared_ptr;
 
 export
 {

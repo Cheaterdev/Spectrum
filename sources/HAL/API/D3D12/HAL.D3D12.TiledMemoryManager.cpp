@@ -1,7 +1,7 @@
 module HAL:TiledMemoryManager;
 import Core;
 import d3d12;
-import HAL;
+import :Resource;
 
 // D3D12 implementation of TiledResourceManager::init_tilings().
 // This function is excluded from the common HAL.TiledMemoryManager.cpp and

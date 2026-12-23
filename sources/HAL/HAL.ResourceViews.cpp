@@ -2,6 +2,25 @@ module HAL:ResourceViews;
 
 import :Types;
 
+SERIALIZE_IMPL(HAL::ResourceView) {}
+
+SERIALIZE_IMPL(HAL::BufferView)
+{
+	ar& NVP(resource);
+}
+
+SERIALIZE_IMPL(HAL::TextureView)
+{
+	ar& NVP(resource);
+}
+
+SERIALIZE_IMPL(HAL::StructuredBufferViewDesc)
+{
+	ar& NVP(offset);
+	ar& NVP(size);
+	ar& NVP(counted);
+}
+
 namespace HAL
 {
 

@@ -2,6 +2,35 @@ module HAL:ShaderCompiler;
 
 import Core;
 
+SERIALIZE_IMPL(HAL::CompiledFunction)
+{
+	ar& NVP(name);
+
+	// Archived as UTF-16 so a blob compiled on Windows loads on Android (wchar_t width).
+	std::u16string wname16;
+	IF_SAVE()
+		wname16 = cereal::wide_detail::to_utf16(wname);
+	ar& NVP(wname16);
+	IF_LOAD()
+		wname = cereal::wide_detail::from_utf16(wname16);
+
+	ar& NVP(slots);
+}
+
+SERIALIZE_IMPL(HAL::CompiledShader)
+{
+	ar& NVP(functions);
+	ar& NVP(blob);
+	ar& NVP(entry_point);
+	ar& NVP(debug_log_formats);
+
+	IF_LOAD()
+	{
+		for (auto& [id, fmt] : debug_log_formats)
+			DebugLogStrings::get().register_format(id, fmt);
+	}
+}
+
 namespace HAL
 {
 	void DebugLogStrings::register_format(uint32_t id, std::string fmt)

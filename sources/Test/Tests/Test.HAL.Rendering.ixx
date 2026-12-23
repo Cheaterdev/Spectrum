@@ -42,7 +42,7 @@ namespace {
 		compiled.table_rtv = view.renderTarget;
 
 		auto& gfx = list->get_graphics();
-		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		switch (mode)
 		{
 		case HAL::CullMode::Back:  gfx.set_pipeline<PSOS::Tests::TestCullBack>();  break;
@@ -130,7 +130,7 @@ namespace {
 		gfx.set_signature(Layouts::DefaultLayout);
 		gfx.set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth,
-			0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+			0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		gfx.set_pipeline<PSOS::Dev::DebugViewMesh>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 
@@ -198,7 +198,7 @@ export namespace Test
 		auto& gfx = list->get_graphics();
 		// Non-zero clear color so the test actually validates clearing — a black
 		// (zero) background is indistinguishable from zeroed/uninitialized memory.
-		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 
 		gfx.set_pipeline<PSOS::Tests::TestTriangle>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
@@ -232,7 +232,7 @@ export namespace Test
 		auto& gfx = list->get_graphics();
 		// Non-zero clear color so the test actually validates clearing — a black
 		// (zero) background is indistinguishable from zeroed/uninitialized memory.
-		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 
 		gfx.set_pipeline<PSOS::Tests::TestInstancing>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
@@ -276,7 +276,7 @@ export namespace Test
 		// Clear color + depth only (D32_FLOAT has no stencil; depth=0 = far in reversed-depth)
 		gfx.set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth,
-			0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+			0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 
 		gfx.set_pipeline<PSOS::Tests::TestCube>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
@@ -389,7 +389,7 @@ export namespace Test
 		gfx.set_signature(Layouts::DefaultLayout);
 		gfx.set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth,
-			0, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
+			0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		gfx.set_pipeline<PSOS::Tests::TestMeshDirect>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
 
@@ -459,7 +459,7 @@ export namespace Test
 		compiled.table_rtv = view.renderTarget;
 
 		auto& gfx = list->get_graphics();
-		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0,
+		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0,
 			vec4(0.05f, 0.05f, 0.1f, 1.0f));
 		gfx.set_pipeline<PSOS::Tests::TestGeometryShader>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::POINT, HAL::PrimitiveTopologyFeed::LIST);

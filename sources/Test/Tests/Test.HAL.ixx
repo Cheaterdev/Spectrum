@@ -4,12 +4,6 @@
 
 export import Test.Framework;
 export import Test.HAL.TextureUtils;
-import Test.HAL.Rendering;
-import Test.HAL.SIG;
-import Test.HAL.UI;
-import Test.GUI;
-import Test.FrameGraph;
-import Test.RTX;
 
 import Core;
 import HAL;
@@ -42,6 +36,27 @@ export namespace Test
 	{
 		size_t vram = RenderSystem::get().device().get_vram();
 		ASSERT_TRUE(vram > 0);
+	}
+
+	// The debug buffer viewer finds the element type at run time (HAL::describe_elements).
+	TEST(Core.HAL, DescribeBufferElements)
+	{
+		uint numbers[] = { 7, 8, 9 };
+		auto tree = HAL::StructuredBufferView<uint>().describe(numbers, sizeof(numbers));
+		ASSERT_EQ(size_t(3), tree->get_childs().size());
+		ASSERT_TRUE(tree->get_childs().begin()->get()->get_name().find(L"7") != std::wstring::npos);
+
+		using Element = Underlying<Table::Dev::DebugLineSegment>;
+		std::vector<Element> lines(2);
+		tree = HAL::StructuredBufferView<Table::Dev::DebugLineSegment>().describe(lines.data(), lines.size() * sizeof(Element));
+		ASSERT_EQ(size_t(2), tree->get_childs().size());
+		ASSERT_FALSE(tree->get_childs().begin()->get()->get_childs().empty());
+
+		struct Unknown { uint value; } unknown[2] = {};
+		tree = HAL::StructuredBufferView<Unknown>().describe(unknown, sizeof(unknown));
+		ASSERT_TRUE(tree != nullptr);
+		ASSERT_TRUE(tree->get_childs().empty());
+		ASSERT_TRUE(tree->get_name().find(L"No view") != std::wstring::npos);
 	}
 
 	// Queue tests
@@ -489,7 +504,7 @@ export namespace Test
 
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::SetHandles | HAL::RTOptions::ClearColor,
-			0, 0, vec4(0.2f, 0.5f, 0.8f, 1.0f));
+			0.0f, 0, vec4(0.2f, 0.5f, 0.8f, 1.0f));
 
 		list->execute_and_wait();
 
@@ -518,7 +533,7 @@ export namespace Test
 		// Fill entire texture with orange as baseline
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::SetHandles | HAL::RTOptions::ClearColor,
-			0, 0, vec4(1.0f, 0.5f, 0.0f, 1.0f));
+			0.0f, 0, vec4(1.0f, 0.5f, 0.0f, 1.0f));
 
 		// Restrict scissor to top-left quadrant
 		list->get_graphics().set_scissor({0, 0, (long)(WIDTH / 2), (long)(HEIGHT / 2)});
@@ -526,7 +541,7 @@ export namespace Test
 		// Clear to blue — should cover the entire texture regardless of scissor
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::ClearColor,
-			0, 0, vec4(0.0f, 0.4f, 0.9f, 1.0f));
+			0.0f, 0, vec4(0.0f, 0.4f, 0.9f, 1.0f));
 
 		list->execute_and_wait();
 

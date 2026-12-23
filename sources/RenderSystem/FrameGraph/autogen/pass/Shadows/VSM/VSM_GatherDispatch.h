@@ -45,10 +45,7 @@ namespace Shadows
 				// TypedPass::setup() after setup_func returns true - not a
 				// substitute for setup_func's own need()/create() calls for anything
 				// else conditional.
-				static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.need(data.scene, FrameGraph::ResourceFlags::Read);
-				}
+				static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass always creates with a fixed desc, generated from
 				// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -63,11 +60,7 @@ namespace Shadows
 				// setup_func returns true - not a substitute for setup_func's own
 				// create()/recreate() calls for anything whose Desc depends on
 				// runtime state.
-				static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-				{
-					builder.create(data.VSM_LevelDispatchInfo, { 26 }, FrameGraph::ResourceFlags::CopyDest | FrameGraph::ResourceFlags::Static);
-					builder.create(data.VSM_DispatchCommands, { Constants::Shadows::VSM::MaxDispatchEntries, true }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-				}
+				static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 				// Which chain link each handler field resolved to, one named slot per
 				// field. Filled from a live frame's finished Context and applied on a
 				// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -80,12 +73,7 @@ namespace Shadows
 					FrameGraph::ChainIndex VSM_DispatchCommands = FrameGraph::ChainIndex::Unresolved;
 				};
 
-				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-				{
-					cache.scene = FrameGraph::TaskBuilder::cache_slot(data.scene, ResourceID::scene);
-					cache.VSM_LevelDispatchInfo = FrameGraph::TaskBuilder::cache_slot(data.VSM_LevelDispatchInfo, ResourceID::VSM_LevelDispatchInfo);
-					cache.VSM_DispatchCommands = FrameGraph::TaskBuilder::cache_slot(data.VSM_DispatchCommands, ResourceID::VSM_DispatchCommands);
-				}
+				static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 				// Replay counterpart of create_always/need_always. A field this pass
 				// creates gets its desc recomputed on the link the cache names, so descs
@@ -94,12 +82,7 @@ namespace Shadows
 				// one pass and nothing here reads another resource's desc, so passes can
 				// load in any order. A [Recreate] without [Size]/[Format] copies the
 				// previous link's desc, which LoadGraph does once every pass has loaded.
-				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-				{
-					builder.load(data.scene, ResourceID::scene, cache.scene);
-					builder.create_versioned(data.VSM_LevelDispatchInfo, cache.VSM_LevelDispatchInfo, { 26 });
-					builder.create_versioned(data.VSM_DispatchCommands, cache.VSM_DispatchCommands, { Constants::Shadows::VSM::MaxDispatchEntries, true });
-				}
+				static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 				// Resources this pass touches, in declaration order, each paired with
 				// whether the pass writes it (own [Write], or the view usage's

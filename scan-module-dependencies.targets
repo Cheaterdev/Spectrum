@@ -1,0 +1,142 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    MSBuild compiles a project in two rounds: every interface, then every .cpp, each .cpp referencing all interfaces of
+    the project. This puts both in one round, where a .cpp waits only for the interfaces it imports.
+
+    MSBuild's own switch for that (ScanSourceForModuleDependencies on a .cpp) does not work here: an implementation
+    unit "module X:Y;" is an MSVC extension, and the scanner reports it as a second definition of the partition X:Y, not as
+    a user of it. So the module and import lines are read here instead.
+  -->
+  <UsingTask TaskName="NarrowModuleDependencies" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ProjectDir ParameterType="System.String" Required="true" />
+      <Result ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // "Name=path.ifc;Name=path.ifc;..."
+        Func<ITaskItem, List<KeyValuePair<string, string>>> references = item =>
+            item.GetMetadata("AdditionalModuleDependencies").Split(';')
+                .Select(r => r.Split(new[] { '=' }, 2))
+                .Where(r => r.Length == 2)
+                .Select(r => new KeyValuePair<string, string>(r[0].Trim(), r[1].Trim()))
+                .ToList();
+
+        var interfaces = new Dictionary<string, ITaskItem>(StringComparer.OrdinalIgnoreCase);   // by .ifc path
+        foreach (var item in Sources.Where(i => i.GetMetadata("CompilerIteration") == "Modules"))
+            interfaces[item.GetMetadata("ModuleOutputFile")] = item;
+        var headerUnits = interfaces.Values.Where(i => i.GetMetadata("CompileAs") == "CompileAsHeaderUnit").ToList();
+
+        var line = new Regex(
+            @"^[ \t]*(?:(?:export[ \t]+)?(?<kind>module|import)\b[ \t]*(?:(?<unit>[<""])|(?<name>[\w.]*)[ \t]*(?<part>:[ \t]*[\w.]+)?[ \t]*;)|#[ \t]*include[ \t]*""(?<include>[^""]+)"")",
+            RegexOptions.Multiline);
+        var parsed = new Dictionary<string, List<Match>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in Sources)
+        {
+            if (item.GetMetadata("CompilerIteration") != "" || item.GetMetadata("PrecompiledHeader") == "Create")
+                continue;
+
+            var all = references(item);
+            var byName = new Dictionary<string, string>();
+            foreach (var r in all)
+                byName[r.Key] = r.Value;
+            var includeDirs = item.GetMetadata("AdditionalIncludeDirectories").Split(';').Where(d => d.Trim() != "")
+                .Select(d => Path.Combine(ProjectDir, d.Trim())).ToList();
+
+            string module = "";
+            var direct = new HashSet<ITaskItem>();
+            var needed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // Quoted includes are followed: some sources get their imports from a header.
+            Action<string> visit = null;
+            visit = file =>
+            {
+                if (!visited.Add(file))
+                    return;
+                List<Match> lines;
+                if (!parsed.TryGetValue(file, out lines))
+                    parsed[file] = lines = line.Matches(File.ReadAllText(file)).Cast<Match>().ToList();
+                foreach (var m in lines)
+                {
+                    if (m.Groups["include"].Success)
+                    {
+                        var header = new[] { Path.GetDirectoryName(file) }.Concat(includeDirs)
+                            .Select(d => Path.GetFullPath(Path.Combine(d, m.Groups["include"].Value))).FirstOrDefault(File.Exists);
+                        if (header != null)
+                            visit(header);
+                        continue;
+                    }
+                    if (m.Groups["unit"].Success)
+                    {
+                        direct.UnionWith(headerUnits);
+                        continue;
+                    }
+                    string name = m.Groups["name"].Value;
+                    if (m.Groups["kind"].Value == "module")
+                        module = name;
+                    else if (name == "")
+                        name = module;
+
+                    string ifc;
+                    ITaskItem dependency;
+                    if (byName.TryGetValue(name + Regex.Replace(m.Groups["part"].Value, @"\s", ""), out ifc) && interfaces.TryGetValue(ifc, out dependency))
+                    {
+                        needed.Add(ifc);
+                        direct.Add(dependency);
+                    }
+                }
+            };
+            visit(item.GetMetadata("FullPath"));
+
+            // An interface's own list already holds everything below it.
+            foreach (var dependency in direct)
+                foreach (var r in references(dependency))
+                    needed.Add(r.Value);
+
+            item.SetMetadata("AdditionalModuleDependencies", string.Join(";",
+                all.Where(r => !interfaces.ContainsKey(r.Value) || needed.Contains(r.Value)).Select(r => r.Key + "=" + r.Value)));
+            item.SetMetadata("MultiToolTaskDependency", string.Join(";",
+                new[] { item.GetMetadata("MultiToolTaskDependency") }.Concat(direct.Select(d => d.ItemSpec)).Where(d => d != "")));
+            item.SetMetadata("CompilerIteration", "Modules");
+        }
+        Result = Sources;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="NarrowModuleDependencies" AfterTargets="SetModuleDependencies"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(EnableCppModules)' == 'true' and '@(ClCompile)' != ''">
+    <NarrowModuleDependencies Sources="@(ClCompile)" ProjectDir="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Result" ItemName="_NarrowedClCompile" />
+    </NarrowModuleDependencies>
+    <ItemGroup>
+      <ClCompile Remove="@(ClCompile)" />
+      <ClCompile Include="@(_NarrowedClCompile)" />
+      <_NarrowedClCompile Remove="@(_NarrowedClCompile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    All executables copy the same third-party DLLs into one bin folder. In a parallel Rebuild, the Clean of one project would
+    delete the DLLs another has just copied. Clean deletes what these lists name, so the DLLs are taken off them.
+  -->
+  <Target Name="KeepSharedDllsOnClean" BeforeTargets="CoreCppClean;CoreClean">
+    <Delete Files="$(TLogLocation)CustomBuild.write.1.tlog;$(TLogLocation)$(ProjectName).write.1u.tlog" />
+    <ReadLinesFromFile File="$(IntermediateOutputPath)$(CleanFile)">
+      <Output TaskParameter="Lines" ItemName="_SharedDllCleanEntry" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_KeptCleanEntry Include="@(_SharedDllCleanEntry)" Condition="'%(Extension)' != '.dll'" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'@(_SharedDllCleanEntry)' != ''" File="$(IntermediateOutputPath)$(CleanFile)"
+                      Lines="@(_KeptCleanEntry)" Overwrite="true" />
+  </Target>
+</Project>

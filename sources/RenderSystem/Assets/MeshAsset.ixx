@@ -4,7 +4,6 @@ export module Graphics:MeshAsset;
 import Core;
 import :SceneObject;
 import :MaterialAsset;
-import GUI;
 
 import HAL;
 import :Texture;
@@ -62,20 +61,7 @@ export{
 
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(vertex_offset);
-			ar& NVP(vertex_count);
-			ar& NVP(material);
-			ar& NVP(index_offset);
-			ar& NVP(index_count);
-			ar& NVP(primitive);
-			ar& NVP(node_index);
-			ar& NVP(meshlets);
-			ar& NVP(base_meshlet_count);
-			ar& NVP(lod_groups);
-			ar& NVP(lod_nodes);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct MeshNode
@@ -89,13 +75,7 @@ export{
 		virtual void iterate(std::function<bool(MeshNode*)> f);
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(local_matrix);
-			ar& NVP(mesh_matrix);
-			ar& NVP(mesh_id);
-			ar& NVP(childs);
-		}
+		SERIALIZE_DECL();
 	};
 
 	class AssetLoadingContext
@@ -104,10 +84,9 @@ export{
 
 		using ptr = std::shared_ptr<AssetLoadingContext>;
 
-		GUI::user_interface::ptr ui;
 		Task::ptr loading_task;
 
-
+		virtual ~AssetLoadingContext() = default;
 	};
 
 	// What a part keeps of a range of the asset's buffer when nothing binds it: the buffer and the offsets, no descriptors.
@@ -118,11 +97,7 @@ export{
 		HAL::StructuredBufferViewDesc desc = {};
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(resource);
-			ar& NVP(desc);
-		}
+		SERIALIZE_DECL();
 	};
 
 	class CompiledMeshInfo
@@ -158,22 +133,7 @@ export{
 				std::shared_ptr<Primitive> primitive;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(primitive);
-			ar& NVP(material);
-			ar& NVP(node_index);
-			ar& NVP(vertex_buffer_view);
-			ar& NVP(index_buffer_view);
-			ar& NVP(meshet_view);
-			ar& NVP(base_meshlet_count);
-			ar& NVP(draw_arguments);
-			ar& NVP(dispatch_mesh_arguments);
-			ar& NVP(lod_group_offset);
-			ar& NVP(lod_node_offset);
-			ar& NVP(lod_node_count);
-			ar& NVP(lod_dispatch_mesh_arguments);
-		}
+		SERIALIZE_DECL();
 	};
 	class MeshData : public loader<MeshData, std::string, AssetLoadingContext::ptr>
 	{
@@ -266,58 +226,7 @@ export{
 		// Structures replaced by build_rt_proxies while their build may still run on the GPU.
 		std::vector<HAL::RaytracingAccelerationStructure::ptr> retired_ras;
 
-		SERIALIZE()
-		{
-			SAVE_PARENT(Asset);
-			{
-				PROFILE(L"mesh_ser_primitive");
-				ar& NVP(primitive);
-			}
-			{
-				PROFILE(L"mesh_ser_parts");
-				ar& NVP(meshes);
-			}
-			{
-				PROFILE(L"mesh_ser_materials");
-				ar& NVP(materials);
-			}
-			{
-				PROFILE(L"mesh_ser_nodes");
-				ar& NVP(local_transform);
-				ar& NVP(root_node);
-			}
-
-
-			{
-				PROFILE(L"mesh_ser_gpu_buffers");
-				ar& NVP(buffer);
-				ar& NVP(vertex_buffer_view);
-				ar& NVP(index_buffer_view);
-				ar& NVP(unique_indices);
-				ar& NVP(primitive_indices);
-				ar& NVP(meshlets);
-				ar& NVP(meshlet_cull_datas);
-				ar& NVP(meshlet_groups);
-
-			}
-
-			IF_LOAD()
-			{
-				{
-					PROFILE(L"mesh_ser_collect_nodes");
-					root_node.iterate([this](MeshNode* node)
-						{
-							nodes.push_back(node);
-
-							return true;
-						});
-				}
-
-				init_gpu();
-			}
-
-
-		}
+		SERIALIZE_DECL();
 
 	};
 

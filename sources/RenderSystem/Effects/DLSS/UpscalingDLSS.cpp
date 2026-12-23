@@ -2,6 +2,7 @@ module Graphics:UpscalingDLSS;
 
 
 import :FrameGraphContext;
+import :Camera;
 
 import HAL;
 

@@ -66,6 +66,7 @@ public:
 		// which runs after setup_func), so this is the one hook that covers
 		// both. Pair with builder.create_prev(prev, current) right after
 		// current's own create() to resolve the bound handle.
+		//@impl Passes::{{pass.qn}}::Context
 		static void link_history_always(Context& data, FrameGraph::TaskBuilder& builder)
 		{
 {%- for v in pass.params %}
@@ -74,6 +75,7 @@ public:
 {%- endif %}
 {%- endfor %}
 		}
+		//@end
 {% endif -%}
 {%- set always_fields = create_list('always_fields') -%}
 {%- for v in pass.params -%}
@@ -97,6 +99,7 @@ public:
 		// TypedPass::setup() after setup_func returns true - not a
 		// substitute for setup_func's own need()/create() calls for anything
 		// else conditional.
+		//@impl Passes::{{pass.qn}}::Context
 		static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
 		{
 {%- for v in pass.params %}
@@ -120,6 +123,7 @@ public:
 {%- endif %}
 {%- endfor %}
 		}
+		//@end
 {% endif -%}
 {%- set create_fields = create_list('create_fields') -%}
 {%- for v in pass.params -%}
@@ -143,6 +147,7 @@ public:
 		// setup_func returns true - not a substitute for setup_func's own
 		// create()/recreate() calls for anything whose Desc depends on
 		// runtime state.
+		//@impl Passes::{{pass.qn}}::Context
 		static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
 		{
 {%- for v in pass.params %}
@@ -196,6 +201,7 @@ public:
 {%- endif %}
 {%- endfor %}
 		}
+		//@end
 {% endif -%}
 		// Which chain link each handler field resolved to, one named slot per
 		// field. Filled from a live frame's finished Context and applied on a
@@ -214,6 +220,7 @@ public:
 {%- endfor %}
 		};
 
+		//@impl Passes::{{pass.qn}}::Context
 		static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
 		{
 {%- for v in pass.params %}
@@ -225,6 +232,7 @@ public:
 {%- endif %}
 {%- endfor %}
 		}
+		//@end
 
 		// Replay counterpart of create_always/need_always. A field this pass
 		// creates gets its desc recomputed on the link the cache names, so descs
@@ -233,6 +241,7 @@ public:
 		// one pass and nothing here reads another resource's desc, so passes can
 		// load in any order. A [Recreate] without [Size]/[Format] copies the
 		// previous link's desc, which LoadGraph does once every pass has loaded.
+		//@impl Passes::{{pass.qn}}::Context
 		static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
 		{
 {%- for v in pass.params %}
@@ -276,6 +285,7 @@ public:
 {%- endif %}
 {%- endfor %}
 		}
+		//@end
 
 {% set accesses = get_pass_accesses(pass.name) -%}
 {% if accesses | length > 0 -%}

@@ -27,6 +27,25 @@
        template<PrettyArchive Archive> void serialize(Archive& ar)
 #endif
 
+// ---- Serialization compiled once, in the class's .cpp ---
+// SERIALIZE_DECL() in the class, SERIALIZE_IMPL(Type) { ... } at global scope in one .cpp, compiled there for
+// every archive of the list below. Importers only see the declaration, so the body and everything it serializes
+// are not compiled again in each of them. An archive missing from the list is an unresolved symbol at link time.
+// A class template keeps SERIALIZE(): its body has to be visible where it is used.
+#ifndef SERIALIZE_IMPL
+#  define FOR_EACH_ARCHIVE(X, ...) \
+       X(serialization_oarchive, __VA_ARGS__) \
+       X(serialization_iarchive, __VA_ARGS__)
+
+#  define SERIALIZE_DECL() \
+       friend class cereal::access; \
+       template<class Archive> void serialize(Archive& ar)
+#  define SERIALIZE_INSTANTIATE(archive, ...) template void __VA_ARGS__::serialize<archive>(archive&);
+#  define SERIALIZE_IMPL(...) \
+       FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, __VA_ARGS__) \
+       template<class Archive> void __VA_ARGS__::serialize(Archive& ar)
+#endif
+
 // ---- Compile-time archive branch guards ---
 #ifndef IF_LOAD
 #  define IF_LOAD()  if constexpr(Archive::is_loading::value)
@@ -108,19 +127,15 @@
 #endif
 
 #ifndef CEREAL_FORCE_REGISTER
-#  define CEREAL_FORCE_REGISTER(...)                                                          \
+#  define CEREAL_FORCE_REGISTER_ONE(archive, ...)                                             \
        namespace {                                                                            \
-           [[maybe_unused]] auto const & CEREAL_CONCAT(_freg_in_,  __COUNTER__) =            \
-               cereal::detail::StaticObject<                                                  \
-                   cereal::detail::InputBindingCreator<                                       \
-                       cereal::BinaryInputArchive, __VA_ARGS__>                               \
-               >::getInstance();                                                              \
-           [[maybe_unused]] auto const & CEREAL_CONCAT(_freg_out_, __COUNTER__) =            \
-               cereal::detail::StaticObject<                                                  \
-                   cereal::detail::OutputBindingCreator<                                      \
-                       cereal::BinaryOutputArchive, __VA_ARGS__>                              \
+           [[maybe_unused]] auto const & CEREAL_CONCAT(_freg_, __COUNTER__) =                \
+               cereal::detail::StaticObject<std::conditional_t<archive::is_saving::value,     \
+                   cereal::detail::OutputBindingCreator<archive, __VA_ARGS__>,                \
+                   cereal::detail::InputBindingCreator<archive, __VA_ARGS__>>                 \
                >::getInstance();                                                              \
        }
+#  define CEREAL_FORCE_REGISTER(...)  FOR_EACH_ARCHIVE(CEREAL_FORCE_REGISTER_ONE, __VA_ARGS__)
 #endif
 
 // ---- Force-link support across static lib boundaries ---

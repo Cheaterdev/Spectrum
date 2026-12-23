@@ -1,6 +1,7 @@
 module HAL:SwapChain;
-import:Device;
-import HAL;
+import :Device;
+import :Queue;
+import :DLSS;
 
 
 import d3d12;

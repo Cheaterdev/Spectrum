@@ -3,8 +3,6 @@
 
 import Core;
 
-import HAL;
-
 
 using namespace HAL;
 namespace HAL

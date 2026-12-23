@@ -1,7 +1,7 @@
 module HAL:TiledMemoryManager;
 
 import Core;
-import HAL;
+import :Queue;
 
 namespace HAL {
 

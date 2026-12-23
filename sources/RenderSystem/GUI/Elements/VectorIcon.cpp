@@ -1,8 +1,6 @@
 module GUI:VectorIcon;
 import :Renderer;
 
-import GUI;
-
 namespace GUI
 {
     namespace Elements

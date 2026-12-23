@@ -3,6 +3,27 @@ import RenderSystem;
 
 import HAL;
 
+SERIALIZE_IMPL(HAL::texure_header)
+{
+	ar& NVP(name)& NVP(force_srgb)& NVP(mips);
+}
+
+// Texture headers are also printed to the log.
+SERIALIZE_INSTANTIATE(simple_log_archive, HAL::texure_header)
+
+SERIALIZE_IMPL(HAL::Texture)
+{
+	IF_LOAD()
+		cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>() = &RenderSystem::get().device();
+
+	ar& NVP(resource);
+
+	IF_LOAD()
+	{
+		init();
+		resource->set_name(header.name.string());
+	}
+}
 
 namespace HAL
 {

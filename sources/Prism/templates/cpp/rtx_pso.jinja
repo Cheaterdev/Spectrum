@@ -10,18 +10,12 @@ import Core;
 import :RTX;
 import :Enums;
 import :Types;
-
-
-{%- for t in payload_tables %}
-import :Autogen.Tables.{{parsed.tables[t].dqn}};
-{%- endfor %}
-{%- for s in local_slots %}
-import :Autogen.Slots.{{parsed.tables[s].dqn}};
-{%- endfor %}
+import :Autogen.Tables;
+import :Autogen.Slots;
 
 {#- Raygens and passes are declared at global scope, so anchored with ::.
     gens/passes are maps keyed by name, hence the lookup for qn. Order is the
-    Typelist order RTX.ixx static_asserts each ::ID against. -#}
+    Typelist order RTX_sig.ixx static_asserts each ::ID against. -#}
 {%- set _ = create_list('gen_names') -%}
 {%- for g in pso.gens -%}{%- do myappend('gen_names', '::' + pso.gens[g].qn) -%}{%- endfor -%}
 {%- set _ = create_list('pass_names') -%}

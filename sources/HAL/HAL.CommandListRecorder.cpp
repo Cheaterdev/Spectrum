@@ -1,12 +1,8 @@
 module HAL:CommandListRecorder;
 
 
-import :Autogen;
-
 import :Device;
 import Core;
-
-import HAL;
 
 namespace HAL
 {

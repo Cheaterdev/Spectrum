@@ -28,16 +28,7 @@ export namespace materials
 		size_t pipeline_id = -1;
 
 
-		SERIALIZE()
-		{
-			ar& NVP(ps_shader);
-			ar& NVP(ds_shader);
-			ar& NVP(hs_shader);
-		//	ar& NVP(pipeline_id);
-
-			IF_LOAD()
-				init_pipeline_id();
-		}
+		SERIALIZE_DECL();
 	};
 
 	enum PASS_TYPE
@@ -62,11 +53,7 @@ export namespace materials
 
 	private:
 
-		SERIALIZE()
-		{
-			SAVE_PARENT(Pipeline);
-			ar& NVP(pixel);
-		}
+		SERIALIZE_DECL();
 
 	};
 	class PipelinePasses : public Pipeline
@@ -130,47 +117,7 @@ export namespace materials
 		bool has_vertex_front_end() const override { return !!gbuffer_vs; }
 	private:
 
-		SERIALIZE()
-		{
-			SAVE_PARENT(Pipeline);
-
-			{
-				PROFILE(L"pso_set_gbuffer");
-				ar& NVP(gbuffer);
-			}
-			{
-				PROFILE(L"pso_set_depth_draw");
-				ar& NVP(depth_draw);
-			}
-			{
-				PROFILE(L"pso_set_voxelization");
-				ar& NVP(voxelization);
-			}
-			{
-				PROFILE(L"pso_set_vsm_depth_draw");
-				ar& NVP(vsm_depth_draw);
-			}
-			{
-				PROFILE(L"pso_set_gbuffer_vs");
-				ar& NVP(gbuffer_vs);
-			}
-			ar& NVP(transparency_mode);
-
-			// Loading leaves every variant uncreated.
-			IF_LOAD()
-			{
-				if (eager_variants())
-				{
-					PROFILE(L"pso_variant_build_all");
-					eager = true;
-					build_all(gbuffer);
-					build_all(depth_draw);
-					build_all(voxelization);
-					build_all(vsm_depth_draw);
-					build_all(gbuffer_vs);
-				}
-			}
-		}
+		SERIALIZE_DECL();
 	};
 
 	class PipelineManager :public Singleton<PipelineManager>, TypedObject<PipelineManager>
@@ -254,11 +201,7 @@ export namespace materials
 			uint64_t ps_header_hash = 0;
 			uint64_t rt_header_hash = 0;
 		private:
-			SERIALIZE()
-			{
-				ar& NVP(ps_header_hash);
-				ar& NVP(rt_header_hash);
-			}
+			SERIALIZE_DECL();
 		};
 
 		// From the graph's wiring (see resolve_transparency_mode()); it picks
@@ -381,59 +324,7 @@ export namespace materials
 		virtual void set(MESH_TYPE type, MeshRenderContext::ptr&) override;
 		virtual void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion) override;
 	private:
-		SERIALIZE() {
-			SAVE_PARENT(MaterialAsset);
-			{
-				PROFILE(L"material_ser_textures");
-				ar& NVP(textures);
-				ar& NVP(texture_to_linear);
-			}
-
-			// Editing data (the graph and the shader-include assets it is generated from) only goes into
-			// Editor files; a Device file is the same material without it (see AssetTarget).
-			bool editor_data = AssetSerialization::target() == AssetTarget::Editor;
-			ar& NVP(editor_data);
-			if (editor_data)
-			{
-				PROFILE(L"material_ser_editor_data");
-				ar& NVP(graph);
-				ar& NVP(include_file);
-				ar& NVP(include_file_raytacing);
-			}
-
-			{
-				PROFILE(L"material_ser_uniforms");
-				ar& NVP(ps_uniforms);
-				ar& NVP(tess_uniforms);
-				ar& NVP(transparency_mode);
-				ar& NVP(opacity_texture_slot);
-			}
-			{
-				PROFILE(L"material_ser_pipeline");
-				ar& NVP(pipeline);
-			}
-
-			{
-				PROFILE(L"material_ser_raytracing_lib");
-				ar& NVP(raytracing_lib);
-			}
-
-
-			IF_LOAD()
-			{
-				PROFILE(L"material_load_pipeline_resolve");
-				auto new_pip = PipelineManager::get().get_pipeline(pipeline);
-
-				pipeline = nullptr;
-				pipeline = new_pip;
-			}
-
-
-			IF_LOAD()
-			{
-				compile();
-			}
-		}
+		SERIALIZE_DECL();
 
 	};
 

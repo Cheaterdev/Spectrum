@@ -1,6 +1,6 @@
 module GUI:CheckBox;
 
-import GUI;
+import :Renderer;
 
 namespace GUI
 {

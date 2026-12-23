@@ -2,7 +2,7 @@ export module HAL:Descriptors;
 
 import :Types;
 import :Format;
-import :API.Resource;
+import Core;
 
 export namespace HAL
 {

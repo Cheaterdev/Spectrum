@@ -1,9 +1,8 @@
 module HAL;
 import Core;
-import HAL;
 
 void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::ptr>&);
-void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>&);
+const PSOSet& engine_psos();
 
 static void init_indirect_commands(HAL::Device& device, enum_array<IndirectCommands, HAL::IndirectCommand>& commands)
 {
@@ -242,9 +241,59 @@ void EngineRootLayoutHolder::init(HAL::Device& device)
 	init_signatures(device, signatures);
 }
 
+static uint next_set_position()
+{
+	static std::atomic<uint> next = 0;
+	const uint position = next++;
+	if (position >= EnginePSOHolder::MaxSets)
+		throw std::runtime_error("too many PSO sets, raise EnginePSOHolder::MaxSets");
+	return position;
+}
+
+PSOSet::PSOSet(std::string_view name, std::vector<Item> list) : name(name), items(std::move(list)), position(next_set_position())
+{
+	for (uint i = 0; i < items.size(); ++i)
+	{
+		if (items[i].index->set != PSOIndex::Unregistered)
+			throw std::runtime_error("PSO " + std::string(items[i].name) + " is in two PSO sets");
+		*items[i].index = { position, i };
+	}
+}
+
+PSOSetBuild::PSOSetBuild(HAL::Device& device, const PSOSet& set) : slots(set.items.size()), set(set)
+{
+	for (size_t i = 0; i < slots.size(); ++i)
+		slots[i].build = set.items[i].create(device, slots[i]);
+}
+
+void PSOSetBuild::wait()
+{
+	for (auto& slot : slots)
+		slot.build.wait();
+}
+
+PSOBase& PSOSetBuild::get(uint item)
+{
+	auto& slot = slots[item];
+	if (!slot.built.load(std::memory_order_acquire))
+	{
+		Log::get() << Log::LEVEL_WARNING << "PSO " << set.items[item].name << " is used before set " << set.name << " is built, waiting for it" << Log::endl;
+		slot.build.wait();
+	}
+	return *slot.pso;
+}
+
+PSOSetBuild& EnginePSOHolder::add(HAL::Device& device, const PSOSet& set)
+{
+	auto& build = sets[set.position];
+	ASSERT(!build);
+	build = std::make_unique<PSOSetBuild>(device, set);
+	return *build;
+}
+
 void EnginePSOHolder::init(HAL::Device& device)
 {
 	ScopedCounter counter("pso init");
-	init_pso(device, psos);
+	add(device, engine_psos()).wait();
 	init_indirect_commands(device, commands);
 }

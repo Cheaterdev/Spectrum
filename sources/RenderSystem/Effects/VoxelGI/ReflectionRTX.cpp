@@ -1,7 +1,10 @@
 module Graphics:ReflectionRTX;
 
 import RenderSystem;
-import Graphics;
+import :RTX;
+import :Scene;
+import :DDGI;
+import :SMAA;
 import HAL;
 import Core;
 

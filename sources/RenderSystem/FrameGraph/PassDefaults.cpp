@@ -1,8 +1,8 @@
-module Graphics;
+module Graphics:FrameGraphContext;
 import RenderSystem;
 
-import :FrameGraphContext;
 import :RTX;
+import :Scene;
 import FrameGraph;
 import HAL;
 

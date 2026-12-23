@@ -6,7 +6,6 @@ import :Log;
 import :Singleton;
 
 import :Utils;
-import :Math;
 import :Tree;
 import :shared_ptr;
 
@@ -156,7 +155,7 @@ public:
 	Profiler() {}
 
 	bool enabled = false;
-	int max_level = std::numeric_limits<int>::max();
+	uint max_level = std::numeric_limits<uint>::max();
 
 	TimedBlock* get_current() const;
 	virtual Timer start(LiteralWStr name) override;
@@ -252,3 +251,6 @@ private:
 
 
 }
+
+extern template class Events::Event<std::pair<TimedBlock*, GPUTimerInterface*>>;
+extern template class Events::Event<std::uint64_t>;

@@ -4,6 +4,8 @@ import stl.core;
 import :Singleton;
 import :Events;
 import :Data;
+import :ObjectViewer;
+import :my_unique_vector;
 
 VariableBase::VariableBase(std::string name) : name(name) {}
 
@@ -66,3 +68,10 @@ void VariableContext::remove(VariableBase* v)
 {
 	variables.erase(v);
 }
+
+template class Events::Event<base_tree*>;
+template class tree<VariableContext, std::set<VariableContext*>>;
+template class tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>;
+template class Variable<bool>;
+template class Variable<float>;
+template class Variable<int>;

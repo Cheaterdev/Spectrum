@@ -12,6 +12,11 @@ export
 {
 	namespace HAL
 	{
+		// For debug UIs: a tree with the values of `count` elements of `type`. Not a template, or every file
+		// that uses a structured buffer would compile the viewer for its elements again.
+		member_item::ptr describe_elements(const std::type_info& type, void* data, uint64 count);
+		member_item::ptr describe_table_elements(const std::type_info& type, void* data, uint64 count);
+
 		struct TextureViewDesc
 		{
 			//	uint PlaneSlice;
@@ -55,9 +60,7 @@ export
 
 			operator bool() const;
 
-			SERIALIZE()
-			{
-			}
+			SERIALIZE_DECL();
 		};
 
 		class BufferView : public ResourceView
@@ -73,10 +76,7 @@ export
 			BufferView(const Buffer::ptr& _resource);
 
 			virtual member_item::ptr describe(void* data, uint64 size);
-			SERIALIZE()
-			{
-				ar & NVP(resource);
-			}
+			SERIALIZE_DECL();
 		};
 
 		class StructuredBufferViewBase: public BufferView
@@ -114,10 +114,7 @@ export
 			virtual member_item::ptr describe();
 
 
-			SERIALIZE()
-			{
-				ar & NVP(resource);
-			}
+			SERIALIZE_DECL();
 		};
 
 
@@ -366,12 +363,7 @@ export
 			uint64 size;
 			counterType counted;
 
-			SERIALIZE()
-			{
-				ar & NVP(offset);
-				ar & NVP(size);
-				ar & NVP(counted);
-			}
+			SERIALIZE_DECL();
 		};
 
 		template <class T>
@@ -407,7 +399,7 @@ export
 				 member_item::ptr describe(void* data, uint64 size) override {
 
 
-				return ObjectTreeSerializer::describe(std::span(static_cast<T*>(data), size/get_element_size()));
+				return describe_elements(typeid(UnderlyingType), data, size / get_element_size());
 			}
 
 

@@ -2,8 +2,7 @@ module HAL:FrameManager;
 
 import Core;
 import :Types;
-
-import HAL;
+import :Queue;
 
 namespace HAL {
 
@@ -84,12 +83,112 @@ namespace HAL {
 	}
 
 
+	// GPUEntityStorage
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::GPUEntityStorage(Device& device) :
+		GPUMemoryAllocator<MemoryAllocationPolicy>(device),
+		DescriptorHeapPageManager<AllocationPolicy>(device),
+		QueryHeapPageManager<AllocationPolicy>(device),
+		storage_buffer_alignment(std::max<size_t>(1, device.get_properties().min_storage_buffer_offset_alignment))
+	{
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	ResourceHandle GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::alloc_memory(size_t size, size_t alignment, HeapIndex options)
+	{
+		// Callers align placements to their element stride so a structured view
+		// can start there; Vulkan additionally requires storage-buffer descriptor
+		// offsets to be multiples of minStorageBufferOffsetAlignment (1 on D3D12).
+		alignment = std::lcm(alignment, storage_buffer_alignment);
+		return GPUMemoryAllocator<MemoryAllocationPolicy>::alloc(size, alignment, options);
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	QueryHandle GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::alloc_query(uint size, QueryType options)
+	{
+		return QueryHeapPageManager<AllocationPolicy>::alloc(size, 1, options);
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	Handle GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::alloc_base_descriptor(uint size, DescriptorHeapIndex options)
+	{
+		auto h = DescriptorHeapPageManager<AllocationPolicy>::alloc(size, 1, options);
+
+		// LinearAllocator-backed (per-frame) storages defer their GPU-visible heap
+		// write to a single batched CopyDescriptors done at collect_descriptor_ranges().
+		constexpr bool deferred_gpu_write = std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator>;
+
+		if constexpr (deferred_gpu_write)
+			if (check(options.flags & DescriptorHeapFlags::ShaderVisible))
+				has_deferred_descriptors = true;
+
+		return Handle{ std::make_shared<DescriptorHeapStorage>(h, deferred_gpu_write), 0 };
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	void GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::collect_descriptor_ranges(DescriptorRangeList& ranges, size_t reserve_hint)
+	{
+		if (!has_deferred_descriptors) return;
+
+		DescriptorHeapPageManager<AllocationPolicy>::for_each(
+			[&](const DescriptorHeapIndex& options, uint64 from, uint64 to, HAL::DescriptorHeap::ptr heap)
+			{
+				if (!check(options.flags & DescriptorHeapFlags::ShaderVisible)) return;
+				if (to <= from) return;
+
+				HAL::DescriptorHeap* h = heap.get();
+				auto it = std::find_if(ranges.begin(), ranges.end(), [h](auto& entry) { return entry.first == h; });
+				if (it == ranges.end())
+				{
+					ranges.emplace_back(h, std::vector<std::pair<uint64, uint64>>{});
+					it = ranges.end() - 1;
+					if (reserve_hint) it->second.reserve(reserve_hint);
+				}
+				it->second.push_back({ from, to });
+			});
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	void GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::resolve_timers(std::function<void(const QueryType&, uint64, uint64, QueryHeap::ptr) > f)
+	{
+		QueryHeapPageManager<AllocationPolicy>::for_each(f);
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	void GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::reset() requires (resetable)
+	{
+		DescriptorHeapPageManager<AllocationPolicy>::for_each([](const DescriptorHeapIndex& type, uint64 from, uint64 to, HAL::DescriptorHeap::ptr heap)
+			{
+				for (uint i = static_cast<uint>(from); i < static_cast<uint>(to); i++)
+				{
+					heap->get_resource_info(i) = HAL::Views::Null();
+				}
+			});
+
+		GPUMemoryAllocator<MemoryAllocationPolicy>::reset();
+		QueryHeapPageManager<AllocationPolicy>::reset();
+		DescriptorHeapPageManager<AllocationPolicy>::reset();
+	}
+
+	template<class MemoryAllocationPolicy, class AllocationPolicy>
+	GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::~GPUEntityStorage()
+	{
+		if constexpr (resetable) reset();
+	}
+
+	template struct GPUEntityStorage<GlobalAllocationPolicy>;
+	template struct GPUEntityStorage<LocalAllocationPolicy>;
+
+
 	// StaticCompiledGPUData
 
 	StaticCompiledGPUData::StaticCompiledGPUData(Device& device)
 		: device(device), GPUEntityStorage<GlobalAllocationPolicy>(device)
 	{
 	}
+
+	StaticCompiledGPUData::~StaticCompiledGPUData() = default;
 
 
 	// FrameResources

@@ -7,8 +7,6 @@
 module HAL;
 import Core;
 import HAL;
-import ppl;
-using namespace concurrency;
 
 void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::ptr>& signatures)
 {
@@ -23,21 +21,20 @@ void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::p
 // init_pso()+override+create() manually with fully custom inline source, see
 // e.g. MaterialPreviewSession::rebuild_pso), so building one unconditionally
 // at startup would just be wasted compile time.
-void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
+const PSOSet& engine_psos()
 {
-	std::vector<task<void>> tasks;
-
+	static const PSOSet set("Engine", {
 {% for v in parsed.compute_pso -%}
 {%- set t = parsed.compute_pso[v] -%}
 {%- if t.options.ExcludeVulkan is undefined and t.options.Template is undefined %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}>(device, pso[PSO::{{t.name}}]));
+		PSOSet::item<PSOS::{{t.qn}}>(),
 {%- endif %}
 {%- endfor %}
 
 {% for v in parsed.graphics_pso -%}
 {%- set t = parsed.graphics_pso[v] -%}
 {%- if t.options.ExcludeVulkan is undefined and t.options.Template is undefined %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}>(device, pso[PSO::{{t.name}}]));
+		PSOSet::item<PSOS::{{t.qn}}>(),
 {%- endif %}
 {%- endfor %}
 
@@ -45,7 +42,7 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 {%- set t = parsed.workgraph_pso[v] %}
 {%- if t.options.ExcludeVulkan is undefined and t.options.Template is undefined %}
 {%- for node_name in t.nodes %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}_{{node_name}}>(device, pso[PSO::{{t.name}}_{{node_name}}]));
+		PSOSet::item<PSOS::{{t.qn}}_{{node_name}}>(),
 {%- endfor %}
 {%- endif %}
 {%- endfor %}
@@ -54,14 +51,14 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 {% for v in parsed.compute_pso -%}
 {%- set t = parsed.compute_pso[v] -%}
 {%- if t.options.ExcludeVulkan is defined and t.options.Template is undefined %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}>(device, pso[PSO::{{t.name}}]));
+		PSOSet::item<PSOS::{{t.qn}}>(),
 {%- endif %}
 {%- endfor %}
 
 {% for v in parsed.graphics_pso -%}
 {%- set t = parsed.graphics_pso[v] -%}
 {%- if t.options.ExcludeVulkan is defined and t.options.Template is undefined %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}>(device, pso[PSO::{{t.name}}]));
+		PSOSet::item<PSOS::{{t.qn}}>(),
 {%- endif %}
 {%- endfor %}
 
@@ -69,37 +66,11 @@ void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
 {%- set t = parsed.workgraph_pso[v] %}
 {%- if t.options.ExcludeVulkan is defined and t.options.Template is undefined %}
 {%- for node_name in t.nodes %}
-	tasks.emplace_back(PSOBase::create<PSOS::{{t.qn}}_{{node_name}}>(device, pso[PSO::{{t.name}}_{{node_name}}]));
+		PSOSet::item<PSOS::{{t.qn}}_{{node_name}}>(),
 {%- endfor %}
 {%- endif %}
 {%- endfor %}
 #endif // !HAL_BACKEND_VULKAN
-
-	when_all(begin(tasks), end(tasks)).wait();
+	});
+	return set;
 }
-
-
-{% for v in parsed.compute_pso -%}
-{%- set pso =  parsed.compute_pso[v] -%}
-{%- for vd in pso.defines -%}
-{%- set d =  pso.defines[vd] %}
-//decltype(PSOS::{{pso.name}}::{{d.name}}) PSOS::{{pso.name}}::{{d.name}};
-{%- endfor -%}
-{%- endfor -%}
-
-{%- for v in parsed.graphics_pso -%}
-{%- set pso =  parsed.graphics_pso[v] -%}
-{%- for vd in pso.defines -%}
-{%- set d =  pso.defines[vd] %}
-//decltype(PSOS::{{pso.name}}::{{d.name}}) PSOS::{{pso.name}}::{{d.name}};
-{%- endfor -%}
-{%- endfor -%}
-
-
-{%- for v in parsed.workgraph_pso -%}
-{%- set pso =  parsed.workgraph_pso[v] -%}
-{%- for vd in pso.defines -%}
-{%- set d =  pso.defines[vd] %}
-// decltype(PSOS::{{pso.name}}::{{d.name}}) PSOS::{{pso.name}}::{{d.name}};
-{%- endfor -%}
-{%- endfor -%}

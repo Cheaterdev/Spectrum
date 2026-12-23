@@ -3,6 +3,23 @@ module Graphics:MaterialAsset;
 
 import :AssetRenderer;
 
+SERIALIZE_IMPL(materials::Pipeline)
+{
+    ar& NVP(hash);
+    ar& NVP(id);
+}
+
+SERIALIZE_IMPL(materials::material)
+{
+    ar& NVP(pipeline_id);
+}
+
+SERIALIZE_IMPL(MaterialAsset)
+{
+    SAVE_PARENT(Asset);
+    SAVE_PARENT(materials::material);
+}
+
 REGISTER_TYPE(MaterialAsset);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(Asset, MaterialAsset);
 CEREAL_REGISTER_DYNAMIC_INIT(MaterialAsset);
@@ -10,8 +27,6 @@ CEREAL_FORCE_REGISTER(MaterialAsset);
 CEREAL_FORCE_REGISTER_RELATION(Asset, MaterialAsset);
 
 CEREAL_FORCE_DYNAMIC_INIT(universal_material);
-
-import Graphics;
 
 //////////////////////////////////////////////////////////////////////////
 Asset_Type MaterialAsset::get_type()

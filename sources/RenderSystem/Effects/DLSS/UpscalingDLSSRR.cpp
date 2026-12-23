@@ -1,6 +1,7 @@
 module Graphics:UpscalingDLSSRR;
 
 import :FrameGraphContext;
+import :Camera;
 import :UpscalingDLSS;
 
 import RenderSystem;

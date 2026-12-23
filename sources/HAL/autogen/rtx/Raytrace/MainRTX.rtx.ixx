@@ -10,11 +10,8 @@ import Core;
 import :RTX;
 import :Enums;
 import :Types;
-import :Autogen.Tables.Raytrace.ShadowPayload;
-import :Autogen.Tables.Raytrace.RayPayload;
-import :Autogen.Tables.Raytrace.ColorShadowPayload;
-import :Autogen.Tables.Raytrace.TranslucentPayload;
-import :Autogen.Slots.Meshes.MaterialInfo;
+import :Autogen.Tables;
+import :Autogen.Slots;
 export {
 #include "../Shadows/Shadow.h"
 #include "../Shadows/ShadowRTX.h"

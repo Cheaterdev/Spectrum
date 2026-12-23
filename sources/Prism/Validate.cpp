@@ -143,6 +143,22 @@ namespace
 		}
 	}
 
+	// Logs name a PSO without its kind or namespace, so the name has to be unique across kinds too.
+	void check_pso_names(const Parsed& parsed)
+	{
+		std::map<std::string, const parsed_type*> compute;
+		for (const auto& pso : parsed.compute_pso)
+			compute.emplace(pso.name, &pso);
+
+		for (const auto& pso : parsed.graphics_pso)
+			if (auto it = compute.find(pso.name); it != compute.end())
+			{
+				const auto& prev = it->second->loc;
+				diagnostics().error(pso, std::format("GraphicsPSO '{}' has the name of the ComputePSO at {}({},{})",
+					pso.name, prev.file, prev.line, prev.column));
+			}
+	}
+
 	const Value* find_table_field(const Parsed& parsed, const std::string& table_name, const std::string& field, int depth = 0)
 	{
 		const Table* table = parsed.tables.find(table_name);
@@ -836,6 +852,7 @@ void validate(Parsed& parsed)
 	check_duplicates(parsed.rt, "render target");
 	check_duplicates(parsed.compute_pso, "ComputePSO");
 	check_duplicates(parsed.graphics_pso, "GraphicsPSO");
+	check_pso_names(parsed);
 	check_duplicates(parsed.workgraph_pso, "WorkgraphPSO");
 	check_duplicates(parsed.raytrace_pso, "RaytracePSO");
 	check_duplicates(parsed.raytrace_gen, "RaytraceRaygen");

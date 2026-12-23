@@ -25,6 +25,7 @@ export import :Image;
 export import :Label;
 export import :ListBox;
 export import :MenuList;
+export import :MultiLineLabel;
 export import :OptionBox;
 export import :ProgressBar;
 export import :Ribbon;

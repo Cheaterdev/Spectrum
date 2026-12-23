@@ -7,6 +7,29 @@ import windows;
 import :AssetRenderer;
 using namespace concurrency;
 
+SERIALIZE_IMPL(AssetHolder) {}
+
+SERIALIZE_IMPL(Asset)
+{
+	SAVE_PARENT(AssetHolder);
+	cereal::wide_serialize(ar, name);
+	cereal::wide_serialize(ar, additional_files);
+	ar& NVP(version);
+}
+
+SERIALIZE_IMPL(AssetStorage::Header)
+{
+	ar& NVP(id);
+	cereal::wide_serialize(ar, name);
+	ar& NVP(references);
+	cereal::wide_serialize(ar, additional_files);
+	ar& NVP(type);
+}
+
+SERIALIZE_IMPL(AssetStorage::Editor)
+{
+	ar& NVP(preview);
+}
 
 REGISTER_TYPE(Asset);
 CEREAL_FORCE_REGISTER(Asset);

@@ -8,6 +8,38 @@ import Core;
 
 export namespace Test
 {
+	// A chain of four classes, each at a different address inside the last one.
+	struct CastPad { virtual ~CastPad() = default; int pad = 0; };
+	struct CastA { virtual ~CastA() = default; int a = 1; };
+	struct CastB : CastPad, CastA { int b = 2; };
+	struct CastC : CastPad { int c = 3; };
+	struct CastD : CastC, CastB { int d = 4; };
+	struct CastE : CastD { int e = 5; };
+
+	// Casts through several registered pairs, whatever order the pairs are registered in.
+	TEST(Core.Serialization, PolymorphicCastChain)
+	{
+		using Casters = cereal::detail::PolymorphicCasters;
+
+		cereal_poly_link<CastA, CastB>();
+		cereal_poly_link<CastD, CastE>();
+		ASSERT_FALSE(Casters::lookup_if_exists(typeid(CastA), typeid(CastE)).first);
+
+		cereal_poly_link<CastB, CastD>();   // joins the two
+		ASSERT_EQ(size_t(2), Casters::lookup_if_exists(typeid(CastA), typeid(CastD)).second.size());
+		ASSERT_EQ(size_t(2), Casters::lookup_if_exists(typeid(CastB), typeid(CastE)).second.size());
+		ASSERT_EQ(size_t(3), Casters::lookup_if_exists(typeid(CastA), typeid(CastE)).second.size());
+
+		auto object = std::make_shared<CastD>();
+		CastA* base = object.get();
+		ASSERT_TRUE(Casters::upcast(object, typeid(CastA)).get() == base);
+		ASSERT_TRUE(Casters::downcast<CastD>(base, typeid(CastA)) == object.get());
+
+		cereal_poly_link<CastA, CastD>();   // a direct pair replaces the longer path
+		ASSERT_EQ(size_t(1), Casters::lookup_if_exists(typeid(CastA), typeid(CastD)).second.size());
+		ASSERT_EQ(size_t(2), Casters::lookup_if_exists(typeid(CastA), typeid(CastE)).second.size());
+	}
+
 	// Test classes for complex serialization
 	struct SimpleData
 	{

@@ -198,7 +198,8 @@ export
 	}
 
 	export {
-	CEREAL_REGISTER_ARCHIVE(simple_log_archive)
+	// Not CEREAL_REGISTER_ARCHIVE'd: every REGISTER_TYPE'd class would be compiled for logging too. It only means
+	// that a polymorphic pointer cannot be logged through it.
 
 	// ---- Macro-free polymorphic caster registration ----
 	// Forces registration of a Base→Derived cast path in cereal's BFS table.

@@ -362,7 +362,7 @@ namespace GUI
                 RT::Frame::SingleColor rt;
                 rt.GetColor() = gpu->output_view.renderTarget;
                 graphics.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor,
-                                 0, 0, background_color);
+                                 0.0f, 0, background_color);
 
                 Slots::Dev::StatGraphLine sl;
                 sl.GetCount()     = (uint32_t)count;

@@ -19,12 +19,14 @@ export enum class PreviewShape
     Slab,             // a thick plate: glass, absorption, subsurface depth
     Cloth,            // a draped sheet: sheen, anisotropy
 };
+export ENUM_MAX(PreviewShape, PreviewShape::Cloth)
 
 export enum class PreviewEnvironment
 {
     Sky,
     Studio,           // softboxes on a dark backdrop (sky/studio.hlsl)
 };
+export ENUM_MAX(PreviewEnvironment, PreviewEnvironment::Studio)
 
 export enum class PreviewLobes
 {
@@ -32,6 +34,7 @@ export enum class PreviewLobes
     WithoutLobe,      // the material's extra lobe (coat, sheen, ...) switched off
     LobeDifference,   // what that lobe adds, as |with - without| x 4
 };
+export ENUM_MAX(PreviewLobes, PreviewLobes::LobeDifference)
 
 export class PreviewSettings : public VariableContext
 {

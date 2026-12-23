@@ -62,6 +62,15 @@
 #  define FALSE  0
 #endif
 
+// ---- Enum names ------------------------------------------------------------
+// Only for an enum with values above 255: without it those values silently have no name (logs,
+// Variable<T>, enum_array). Goes right after the enum, in its namespace:
+//     enum class Access : uint { ..., CopyDest = 0x400 };
+//     ENUM_MAX(Access, 0x400)
+// A smaller maximum than 255 is fine too, and makes files that use the names compile faster.
+#define ENUM_MAX(Enum, Max) \
+    constexpr auto magic_enum_define_range_adl(Enum) { return magic_enum::customize::adl_info().minmax<0, int(Max)>(); }
+
 // ---- Profiling macros -------------------------------------------------------
 #include "Profiling/macros.h"
 

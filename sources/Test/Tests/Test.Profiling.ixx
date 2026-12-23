@@ -202,7 +202,7 @@ export namespace Test
 	TEST(Core.Profiling, TimedBlockChaining)
 	{
 		auto t0 = Profiler::get().start(L"root");
-		int root_level = Profiler::current_block->level;
+		uint root_level = Profiler::current_block->level;
 		{
 			auto t1 = Profiler::get().start(L"child1");
 			int child_level = Profiler::current_block->level;

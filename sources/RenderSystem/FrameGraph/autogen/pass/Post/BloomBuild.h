@@ -56,12 +56,7 @@ namespace Post
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.ResultTexture, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Depth, FrameGraph::ResourceFlags::Read);
-				builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass always creates with a fixed desc, generated from
 			// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -76,13 +71,7 @@ namespace Post
 			// setup_func returns true - not a substitute for setup_func's own
 			// create()/recreate() calls for anything whose Desc depends on
 			// runtime state.
-			static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.create(data.ExposureState, { 1 }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-				builder.create(data.BloomCurrent, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-				builder.create(data.BloomTAA, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-				builder.create(data.BloomTAAHistory, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-			}
+			static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -99,16 +88,7 @@ namespace Post
 				FrameGraph::ChainIndex BloomTAAHistory = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.ResultTexture = FrameGraph::TaskBuilder::cache_slot(data.ResultTexture, ResourceID::ResultTexture);
-				cache.GBuffer_Depth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Depth, ResourceID::GBuffer_Depth);
-				cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-				cache.ExposureState = FrameGraph::TaskBuilder::cache_slot(data.ExposureState, ResourceID::ExposureState);
-				cache.BloomCurrent = FrameGraph::TaskBuilder::cache_slot(data.BloomCurrent, ResourceID::BloomCurrent);
-				cache.BloomTAA = FrameGraph::TaskBuilder::cache_slot(data.BloomTAA, ResourceID::BloomTAA);
-				cache.BloomTAAHistory = FrameGraph::TaskBuilder::cache_slot(data.BloomTAAHistory, ResourceID::BloomTAAHistory);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -117,16 +97,7 @@ namespace Post
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
-				builder.load(data.GBuffer_Depth, ResourceID::GBuffer_Depth, cache.GBuffer_Depth);
-				builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-				builder.create_versioned(data.ExposureState, cache.ExposureState, { 1 });
-				builder.create_versioned(data.BloomCurrent, cache.BloomCurrent, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-				builder.create_versioned(data.BloomTAA, cache.BloomTAA, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-				builder.create_versioned(data.BloomTAAHistory, cache.BloomTAAHistory, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size / 4, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

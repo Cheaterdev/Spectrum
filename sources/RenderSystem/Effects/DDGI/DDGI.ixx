@@ -5,7 +5,8 @@ export module Graphics:DDGI;
 import HAL;
 import FrameGraph;
 import Core;
-import :VSM;
+
+export class VSM;
 
 // Shared by DDGIGraph.cpp's own passes and IndirectRTX.cpp's per-pixel
 // feedback sample (raytracing.hlsl's TraceIndirectDiffuse) -- both need the

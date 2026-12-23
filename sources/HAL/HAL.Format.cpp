@@ -18,3 +18,8 @@ namespace HAL
 
 	std::string Format::to_string() { return std::string(magic_enum::enum_name(native_format)); }
 }
+
+SERIALIZE_IMPL(HAL::Format)
+{
+	ar& NVP(native_format);
+}

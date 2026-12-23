@@ -35,6 +35,7 @@ export namespace TextureStreaming
 		SampledMip = 1,    // the mip a pixel really got (the finer of what it wanted and what is resident): blue = 0, red = coarse
 		MissingMips = 2,   // how many mips short of what it wanted: green = none, red = 4 or more
 	};
+	ENUM_MAX(DebugView, DebugView::MissingMips)
 
 	class Manager;
 

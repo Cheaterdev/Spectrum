@@ -17,6 +17,12 @@ import :Resource.Texture;
 
 import Core;
 
+SERIALIZE_IMPL(HAL::Resource)
+{
+	ASSERT(serialize_from_derived);
+	ar& NVP(desc);
+}
+
 namespace HAL
 {
 	// NOTE: create_resource(Device&, ResourceDesc&, ResourceHandle) is intentionally

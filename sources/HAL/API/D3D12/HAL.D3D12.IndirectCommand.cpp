@@ -3,7 +3,7 @@
 import :Types;
 import :Utils;
 import :RootSignature;
-import :Slots;
+import :UsedSlots;
 import d3d12;
 
 namespace HAL

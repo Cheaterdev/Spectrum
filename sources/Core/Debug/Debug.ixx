@@ -3,6 +3,7 @@ export module Core:Debug;
 import stl.core;
 import stl.threading;
 import :Singleton;
+import :Utils;
 import :Log;
 import :Tree;
 import :Exceptions;

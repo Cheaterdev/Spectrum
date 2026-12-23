@@ -4,6 +4,7 @@ import stl.core;
 import vulkan;
 import Core;
 import :CommandAllocator;   // full definition needed: allocator.vk_command_pool
+import :Resource.Buffer;
 import :RootSignature;      // HAL::RootSignature (owns no Vulkan objects)
 import :API.Device;         // API::Device::get_native_device()
 import :API.DescriptorHeap; // API::DescriptorHeap::get_vk_set()

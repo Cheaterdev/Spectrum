@@ -1,13 +1,6 @@
 export module GUI:FlowSystem;
 
 
-import :FlowGraph.Canvas;
-import :FlowGraph.Comment;
-import :FlowGraph.ComponentWindow;
-import :FlowGraph.FlowManager;
-import :FlowGraph.ParameterWindow;
-
-
 import Core;
 export namespace FlowGraph
 {

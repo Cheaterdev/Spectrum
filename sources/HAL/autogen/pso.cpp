@@ -7,8 +7,6 @@
 module HAL;
 import Core;
 import HAL;
-import ppl;
-using namespace concurrency;
 
 void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::ptr>& signatures)
 {
@@ -23,236 +21,202 @@ void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::p
 // init_pso()+override+create() manually with fully custom inline source, see
 // e.g. MaterialPreviewSession::rebuild_pso), so building one unconditionally
 // at startup would just be wasted compile time.
-void init_pso(HAL::Device& device, enum_array<PSO, PSOBase::ptr>& pso)
+const PSOSet& engine_psos()
 {
-	std::vector<task<void>> tasks;
+	static const PSOSet set("Engine", {
+
+		PSOSet::item<PSOS::Editor::PreviewDiff>(),
+		PSOSet::item<PSOS::Post::BloomDownsample>(),
+		PSOSet::item<PSOS::Post::BloomUpsample>(),
+		PSOSet::item<PSOS::Post::BloomComposite>(),
+		PSOSet::item<PSOS::Post::BloomTemporal>(),
+		PSOSet::item<PSOS::Post::BloomCopy>(),
+		PSOSet::item<PSOS::Utility::BlueNoise>(),
+		PSOSet::item<PSOS::Environment::BRDF>(),
+		PSOSet::item<PSOS::GI::DDGI::DDGIProbeSelect>(),
+		PSOSet::item<PSOS::GI::DDGI::DDGIProbeConvolve>(),
+		PSOSet::item<PSOS::GI::DDGI::DDGIProbeResidencyMark>(),
+		PSOSet::item<PSOS::GI::DDGI::Dev::DDGIDebug>(),
+		PSOSet::item<PSOS::GI::DDGI::Dev::DDGIIndirectDebug>(),
+		PSOSet::item<PSOS::Dev::DebugViewGather>(),
+		PSOSet::item<PSOS::Shadows::Denoise::DenoiserShadow_Prepare>(),
+		PSOSet::item<PSOS::Shadows::Denoise::DenoiserShadow_TileClassification>(),
+		PSOSet::item<PSOS::Shadows::Denoise::DenoiserShadow_Filter>(),
+		PSOSet::item<PSOS::FrameGraphTests::FGTRayQuery>(),
+		PSOSet::item<PSOS::FrameGraphTests::FGTSamplerProbe>(),
+		PSOSet::item<PSOS::FrameGraphTests::FGTAppendTiles>(),
+		PSOSet::item<PSOS::Post::Upscale::FSR>(),
+		PSOSet::item<PSOS::Post::Upscale::RCAS>(),
+		PSOSet::item<PSOS::Tests::AppendCounter>(),
+		PSOSet::item<PSOS::Post::LensFlareGhosts>(),
+		PSOSet::item<PSOS::Post::LensFlareStreak>(),
+		PSOSet::item<PSOS::Meshes::GatherPipeline>(),
+		PSOSet::item<PSOS::Meshes::GatherBoxes>(),
+		PSOSet::item<PSOS::Meshes::SceneBvhCull>(),
+		PSOSet::item<PSOS::Meshes::InitDispatch>(),
+		PSOSet::item<PSOS::Meshes::GatherMeshes>(),
+		PSOSet::item<PSOS::Utility::DownsampleDepth>(),
+		PSOSet::item<PSOS::Utility::DownsampleDepthMip>(),
+		PSOSet::item<PSOS::Utility::MipMapping>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_Clear_Test>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_ClassifyTiles>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_SmoothTiles>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_Copy>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_BlurFirstPass1>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_BlurFirstPass0>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_TemporalStabilization>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_SIGMA_SplitScreen>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_ClassifyTiles>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction5x5>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction5x5_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PrePass>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PrePass_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_TemporalAccumulation>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_TemporalAccumulation_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HistoryFix>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_HistoryFix_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_Blur>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_Blur_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS0>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS0_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS1>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS1_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_TemporalStabilization>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_TemporalStabilization_Specular>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_SplitScreen>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_REBLUR_Validation>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_Clear_UInt4>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_GBufferPack>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_UnpackDebug>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_IndirectCombine>(),
+		PSOSet::item<PSOS::Denoise::NRD::NRD_ShadowCombine>(),
+		PSOSet::item<PSOS::Shadows::PSSM::PSSMApplyCompute>(),
+		PSOSet::item<PSOS::Meshes::GBufferDownsample>(),
+		PSOSet::item<PSOS::Dev::QuantaSplat>(),
+		PSOSet::item<PSOS::Raytrace::DispatchRaysArgsBuild>(),
+		PSOSet::item<PSOS::Shadows::RTXShadowReferenceCompute>(),
+		PSOSet::item<PSOS::Environment::SkyCompute>(),
+		PSOSet::item<PSOS::Environment::SkyCube>(),
+		PSOSet::item<PSOS::Environment::CubemapENV>(),
+		PSOSet::item<PSOS::Environment::CubemapENVDiffuse>(),
+		PSOSet::item<PSOS::Post::AA::EdgeDetectCompute>(),
+		PSOSet::item<PSOS::Post::AA::BlendWeightCompute>(),
+		PSOSet::item<PSOS::Post::AA::BlendingCompute>(),
+		PSOSet::item<PSOS::Subsurface::SSSClassify>(),
+		PSOSet::item<PSOS::Subsurface::SSSBlurH>(),
+		PSOSet::item<PSOS::Subsurface::SSSBlurV>(),
+		PSOSet::item<PSOS::Shadows::Screen::SS_Shadow>(),
+		PSOSet::item<PSOS::Editor::OutlineTemporal>(),
+		PSOSet::item<PSOS::Editor::OutlineCopy>(),
+		PSOSet::item<PSOS::StreamGpu::StreamCompact>(),
+		PSOSet::item<PSOS::TextureStreamingTests::StreamClampProbe>(),
+		PSOSet::item<PSOS::Post::TonemapHistogramClear>(),
+		PSOSet::item<PSOS::Post::TonemapHistogramBuild>(),
+		PSOSet::item<PSOS::Post::TonemapExposureAdapt>(),
+		PSOSet::item<PSOS::Post::TonemapApply>(),
+		PSOSet::item<PSOS::UI::BackdropBlur>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_Histogram2D>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_Histogram2DArray>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_Texture2D>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_Texture2DArray>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_Texture3D>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_TextureCube>(),
+		PSOSet::item<PSOS::Dev::FrameGraph_Debug_NotImplemented>(),
+		PSOSet::item<PSOS::Dev::StatGraph>(),
+		PSOSet::item<PSOS::Post::Upscale::NormalRoughnessRepack>(),
+		PSOSet::item<PSOS::GI::Voxel::Lighting>(),
+		PSOSet::item<PSOS::GI::Voxel::VoxelDownsample>(),
+		PSOSet::item<PSOS::GI::Voxel::VoxelCopy>(),
+		PSOSet::item<PSOS::GI::Voxel::VoxelZero>(),
+		PSOSet::item<PSOS::GI::Voxel::VoxelVisibility>(),
+		PSOSet::item<PSOS::Reflections::ReflectionCombine>(),
+		PSOSet::item<PSOS::GI::RTXCombine>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMCopyPageDepth>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMCopyPageDepthBatch>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDownsampleHiZBatch>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMBlockerClassify>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMApplyCompute>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMUnshadowed>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMBlockerSearchCompute>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMFullLit>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMFullShadow>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMShadowBlur>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayLit>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayDark>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayConfirmedLit>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayBlur>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayPageGrid>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayRtxReference>(),
+		PSOSet::item<PSOS::Shadows::VSM::Dev::VSMDebugOverlayContactShadow>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMGatherDispatch>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMGatherDispatchMaterial>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMScreenSpaceShadow>(),
+		PSOSet::item<PSOS::Shadows::VSM::SkyAmbient>(),
+		PSOSet::item<PSOS::Shadows::VSM::SkyAmbientDiffuse>(),
+		PSOSet::item<PSOS::Shadows::VSM::SkyAmbientSpecular>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDepthAnalysis>(),
 
 
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::PreviewDiff>(device, pso[PSO::PreviewDiff]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::BloomDownsample>(device, pso[PSO::BloomDownsample]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::BloomUpsample>(device, pso[PSO::BloomUpsample]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::BloomComposite>(device, pso[PSO::BloomComposite]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::BloomTemporal>(device, pso[PSO::BloomTemporal]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::BloomCopy>(device, pso[PSO::BloomCopy]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::BlueNoise>(device, pso[PSO::BlueNoise]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::BRDF>(device, pso[PSO::BRDF]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::DDGI::DDGIProbeSelect>(device, pso[PSO::DDGIProbeSelect]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::DDGI::DDGIProbeConvolve>(device, pso[PSO::DDGIProbeConvolve]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::DDGI::DDGIProbeResidencyMark>(device, pso[PSO::DDGIProbeResidencyMark]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::DDGI::Dev::DDGIDebug>(device, pso[PSO::DDGIDebug]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::DDGI::Dev::DDGIIndirectDebug>(device, pso[PSO::DDGIIndirectDebug]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugViewGather>(device, pso[PSO::DebugViewGather]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::Denoise::DenoiserShadow_Prepare>(device, pso[PSO::DenoiserShadow_Prepare]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::Denoise::DenoiserShadow_TileClassification>(device, pso[PSO::DenoiserShadow_TileClassification]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::Denoise::DenoiserShadow_Filter>(device, pso[PSO::DenoiserShadow_Filter]));
-	tasks.emplace_back(PSOBase::create<PSOS::FrameGraphTests::FGTRayQuery>(device, pso[PSO::FGTRayQuery]));
-	tasks.emplace_back(PSOBase::create<PSOS::FrameGraphTests::FGTSamplerProbe>(device, pso[PSO::FGTSamplerProbe]));
-	tasks.emplace_back(PSOBase::create<PSOS::FrameGraphTests::FGTAppendTiles>(device, pso[PSO::FGTAppendTiles]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::Upscale::FSR>(device, pso[PSO::FSR]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::Upscale::RCAS>(device, pso[PSO::RCAS]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::AppendCounter>(device, pso[PSO::AppendCounter]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::LensFlareGhosts>(device, pso[PSO::LensFlareGhosts]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::LensFlareStreak>(device, pso[PSO::LensFlareStreak]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherPipeline>(device, pso[PSO::GatherPipeline]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherBoxes>(device, pso[PSO::GatherBoxes]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::SceneBvhCull>(device, pso[PSO::SceneBvhCull]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::InitDispatch>(device, pso[PSO::InitDispatch]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GatherMeshes>(device, pso[PSO::GatherMeshes]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::DownsampleDepth>(device, pso[PSO::DownsampleDepth]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::DownsampleDepthMip>(device, pso[PSO::DownsampleDepthMip]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::MipMapping>(device, pso[PSO::MipMapping]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_Clear_Test>(device, pso[PSO::NRD_Clear_Test]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_ClassifyTiles>(device, pso[PSO::NRD_SIGMA_ClassifyTiles]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_SmoothTiles>(device, pso[PSO::NRD_SIGMA_SmoothTiles]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_Copy>(device, pso[PSO::NRD_SIGMA_Copy]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_BlurFirstPass1>(device, pso[PSO::NRD_SIGMA_BlurFirstPass1]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_BlurFirstPass0>(device, pso[PSO::NRD_SIGMA_BlurFirstPass0]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_TemporalStabilization>(device, pso[PSO::NRD_SIGMA_TemporalStabilization]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_SIGMA_SplitScreen>(device, pso[PSO::NRD_SIGMA_SplitScreen]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_ClassifyTiles>(device, pso[PSO::NRD_REBLUR_ClassifyTiles]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction>(device, pso[PSO::NRD_REBLUR_HitDistReconstruction]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction5x5>(device, pso[PSO::NRD_REBLUR_HitDistReconstruction5x5]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction_Specular>(device, pso[PSO::NRD_REBLUR_HitDistReconstruction_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HitDistReconstruction5x5_Specular>(device, pso[PSO::NRD_REBLUR_HitDistReconstruction5x5_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PrePass>(device, pso[PSO::NRD_REBLUR_PrePass]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PrePass_Specular>(device, pso[PSO::NRD_REBLUR_PrePass_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_TemporalAccumulation>(device, pso[PSO::NRD_REBLUR_TemporalAccumulation]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_TemporalAccumulation_Specular>(device, pso[PSO::NRD_REBLUR_TemporalAccumulation_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HistoryFix>(device, pso[PSO::NRD_REBLUR_HistoryFix]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_HistoryFix_Specular>(device, pso[PSO::NRD_REBLUR_HistoryFix_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_Blur>(device, pso[PSO::NRD_REBLUR_Blur]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_Blur_Specular>(device, pso[PSO::NRD_REBLUR_Blur_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS0>(device, pso[PSO::NRD_REBLUR_PostBlurTS0]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS0_Specular>(device, pso[PSO::NRD_REBLUR_PostBlurTS0_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS1>(device, pso[PSO::NRD_REBLUR_PostBlurTS1]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_PostBlurTS1_Specular>(device, pso[PSO::NRD_REBLUR_PostBlurTS1_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_TemporalStabilization>(device, pso[PSO::NRD_REBLUR_TemporalStabilization]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_TemporalStabilization_Specular>(device, pso[PSO::NRD_REBLUR_TemporalStabilization_Specular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_SplitScreen>(device, pso[PSO::NRD_REBLUR_SplitScreen]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_REBLUR_Validation>(device, pso[PSO::NRD_REBLUR_Validation]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_Clear_UInt4>(device, pso[PSO::NRD_Clear_UInt4]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_GBufferPack>(device, pso[PSO::NRD_GBufferPack]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_UnpackDebug>(device, pso[PSO::NRD_UnpackDebug]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_IndirectCombine>(device, pso[PSO::NRD_IndirectCombine]));
-	tasks.emplace_back(PSOBase::create<PSOS::Denoise::NRD::NRD_ShadowCombine>(device, pso[PSO::NRD_ShadowCombine]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::PSSM::PSSMApplyCompute>(device, pso[PSO::PSSMApplyCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GBufferDownsample>(device, pso[PSO::GBufferDownsample]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::QuantaSplat>(device, pso[PSO::QuantaSplat]));
-	tasks.emplace_back(PSOBase::create<PSOS::Raytrace::DispatchRaysArgsBuild>(device, pso[PSO::DispatchRaysArgsBuild]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::RTXShadowReferenceCompute>(device, pso[PSO::RTXShadowReferenceCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::SkyCompute>(device, pso[PSO::SkyCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::SkyCube>(device, pso[PSO::SkyCube]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::CubemapENV>(device, pso[PSO::CubemapENV]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::CubemapENVDiffuse>(device, pso[PSO::CubemapENVDiffuse]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::EdgeDetectCompute>(device, pso[PSO::EdgeDetectCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::BlendWeightCompute>(device, pso[PSO::BlendWeightCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::BlendingCompute>(device, pso[PSO::BlendingCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Subsurface::SSSClassify>(device, pso[PSO::SSSClassify]));
-	tasks.emplace_back(PSOBase::create<PSOS::Subsurface::SSSBlurH>(device, pso[PSO::SSSBlurH]));
-	tasks.emplace_back(PSOBase::create<PSOS::Subsurface::SSSBlurV>(device, pso[PSO::SSSBlurV]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::Screen::SS_Shadow>(device, pso[PSO::SS_Shadow]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::OutlineTemporal>(device, pso[PSO::OutlineTemporal]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::OutlineCopy>(device, pso[PSO::OutlineCopy]));
-	tasks.emplace_back(PSOBase::create<PSOS::StreamGpu::StreamCompact>(device, pso[PSO::StreamCompact]));
-	tasks.emplace_back(PSOBase::create<PSOS::TextureStreamingTests::StreamClampProbe>(device, pso[PSO::StreamClampProbe]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapHistogramClear>(device, pso[PSO::TonemapHistogramClear]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapHistogramBuild>(device, pso[PSO::TonemapHistogramBuild]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapExposureAdapt>(device, pso[PSO::TonemapExposureAdapt]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::TonemapApply>(device, pso[PSO::TonemapApply]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::BackdropBlur>(device, pso[PSO::BackdropBlur]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_Histogram2D>(device, pso[PSO::FrameGraph_Debug_Histogram2D]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_Histogram2DArray>(device, pso[PSO::FrameGraph_Debug_Histogram2DArray]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_Texture2D>(device, pso[PSO::FrameGraph_Debug_Texture2D]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_Texture2DArray>(device, pso[PSO::FrameGraph_Debug_Texture2DArray]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_Texture3D>(device, pso[PSO::FrameGraph_Debug_Texture3D]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_TextureCube>(device, pso[PSO::FrameGraph_Debug_TextureCube]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::FrameGraph_Debug_NotImplemented>(device, pso[PSO::FrameGraph_Debug_NotImplemented]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::StatGraph>(device, pso[PSO::StatGraph]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::Upscale::NormalRoughnessRepack>(device, pso[PSO::NormalRoughnessRepack]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::Lighting>(device, pso[PSO::Lighting]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::VoxelDownsample>(device, pso[PSO::VoxelDownsample]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::VoxelCopy>(device, pso[PSO::VoxelCopy]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::VoxelZero>(device, pso[PSO::VoxelZero]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::VoxelVisibility>(device, pso[PSO::VoxelVisibility]));
-	tasks.emplace_back(PSOBase::create<PSOS::Reflections::ReflectionCombine>(device, pso[PSO::ReflectionCombine]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::RTXCombine>(device, pso[PSO::RTXCombine]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMCopyPageDepth>(device, pso[PSO::VSMCopyPageDepth]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMCopyPageDepthBatch>(device, pso[PSO::VSMCopyPageDepthBatch]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDownsampleHiZBatch>(device, pso[PSO::VSMDownsampleHiZBatch]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMBlockerClassify>(device, pso[PSO::VSMBlockerClassify]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMApplyCompute>(device, pso[PSO::VSMApplyCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMUnshadowed>(device, pso[PSO::VSMUnshadowed]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMBlockerSearchCompute>(device, pso[PSO::VSMBlockerSearchCompute]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMFullLit>(device, pso[PSO::VSMFullLit]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMFullShadow>(device, pso[PSO::VSMFullShadow]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMShadowBlur>(device, pso[PSO::VSMShadowBlur]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayLit>(device, pso[PSO::VSMDebugOverlayLit]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayDark>(device, pso[PSO::VSMDebugOverlayDark]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayConfirmedLit>(device, pso[PSO::VSMDebugOverlayConfirmedLit]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayBlur>(device, pso[PSO::VSMDebugOverlayBlur]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayPageGrid>(device, pso[PSO::VSMDebugOverlayPageGrid]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayRtxReference>(device, pso[PSO::VSMDebugOverlayRtxReference]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::Dev::VSMDebugOverlayContactShadow>(device, pso[PSO::VSMDebugOverlayContactShadow]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMGatherDispatch>(device, pso[PSO::VSMGatherDispatch]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMGatherDispatchMaterial>(device, pso[PSO::VSMGatherDispatchMaterial]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMScreenSpaceShadow>(device, pso[PSO::VSMScreenSpaceShadow]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::SkyAmbient>(device, pso[PSO::SkyAmbient]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::SkyAmbientDiffuse>(device, pso[PSO::SkyAmbientDiffuse]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::SkyAmbientSpecular>(device, pso[PSO::SkyAmbientSpecular]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDepthAnalysis>(device, pso[PSO::VSMDepthAnalysis]));
-
-
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugLinesDraw>(device, pso[PSO::DebugLinesDraw]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugLinesOccluded>(device, pso[PSO::DebugLinesOccluded]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugViewMesh>(device, pso[PSO::DebugViewMesh]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::DebugViewQuantaMesh>(device, pso[PSO::DebugViewQuantaMesh]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::Text::GlyphRender>(device, pso[PSO::GlyphRender]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestTriangle>(device, pso[PSO::TestTriangle]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestInstancing>(device, pso[PSO::TestInstancing]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestCube>(device, pso[PSO::TestCube]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestCullNone>(device, pso[PSO::TestCullNone]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestCullBack>(device, pso[PSO::TestCullBack]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestCullFront>(device, pso[PSO::TestCullFront]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestGeometryShader>(device, pso[PSO::TestGeometryShader]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestMeshDirect>(device, pso[PSO::TestMeshDirect]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestSIGColor>(device, pso[PSO::TestSIGColor]));
-	tasks.emplace_back(PSOBase::create<PSOS::Tests::TestSIGCopy>(device, pso[PSO::TestSIGCopy]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::RenderBoxes>(device, pso[PSO::RenderBoxes]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::RenderToDS>(device, pso[PSO::RenderToDS]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::QualityColor>(device, pso[PSO::QualityColor]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::QualityToStencil>(device, pso[PSO::QualityToStencil]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::QualityToStencilREfl>(device, pso[PSO::QualityToStencilREfl]));
-	tasks.emplace_back(PSOBase::create<PSOS::Utility::CopyTexture>(device, pso[PSO::CopyTexture]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::PSSM::PSSMMask>(device, pso[PSO::PSSMMask]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::PSSM::PSSMApply>(device, pso[PSO::PSSMApply]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GBufferDraw>(device, pso[PSO::GBufferDraw]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::GBufferDrawVS>(device, pso[PSO::GBufferDrawVS]));
-	tasks.emplace_back(PSOBase::create<PSOS::Meshes::DepthDraw>(device, pso[PSO::DepthDraw]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::Voxelization>(device, pso[PSO::Voxelization]));
-	tasks.emplace_back(PSOBase::create<PSOS::Environment::Sky>(device, pso[PSO::Sky]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::EdgeDetect>(device, pso[PSO::EdgeDetect]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::BlendWeight>(device, pso[PSO::BlendWeight]));
-	tasks.emplace_back(PSOBase::create<PSOS::Post::AA::Blending>(device, pso[PSO::Blending]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::DrawBox>(device, pso[PSO::DrawBox]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::DrawAxis>(device, pso[PSO::DrawAxis]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::DrawMask>(device, pso[PSO::DrawMask]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::DrawRing>(device, pso[PSO::DrawRing]));
-	tasks.emplace_back(PSOBase::create<PSOS::Editor::GizmoResolve>(device, pso[PSO::GizmoResolve]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::NinePatch>(device, pso[PSO::NinePatch]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::SimpleRect>(device, pso[PSO::SimpleRect]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::CanvasBack>(device, pso[PSO::CanvasBack]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::UILayerRestore>(device, pso[PSO::UILayerRestore]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::UIFx>(device, pso[PSO::UIFx]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::UIShadow>(device, pso[PSO::UIShadow]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::BackdropDraw>(device, pso[PSO::BackdropDraw]));
-	tasks.emplace_back(PSOBase::create<PSOS::UI::CanvasLines>(device, pso[PSO::CanvasLines]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::StatGraphLines>(device, pso[PSO::StatGraphLines]));
-	tasks.emplace_back(PSOBase::create<PSOS::GI::Voxel::Dev::VoxelDebug>(device, pso[PSO::VoxelDebug]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDepthDraw>(device, pso[PSO::VSMDepthDraw]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDepthDrawVS>(device, pso[PSO::VSMDepthDrawVS]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDepthDrawConservative>(device, pso[PSO::VSMDepthDrawConservative]));
-	tasks.emplace_back(PSOBase::create<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(device, pso[PSO::VSMDepthDrawMaterial]));
+		PSOSet::item<PSOS::Dev::DebugLinesDraw>(),
+		PSOSet::item<PSOS::Dev::DebugLinesOccluded>(),
+		PSOSet::item<PSOS::Dev::DebugViewMesh>(),
+		PSOSet::item<PSOS::Dev::DebugViewQuantaMesh>(),
+		PSOSet::item<PSOS::UI::Text::GlyphRender>(),
+		PSOSet::item<PSOS::Tests::TestTriangle>(),
+		PSOSet::item<PSOS::Tests::TestInstancing>(),
+		PSOSet::item<PSOS::Tests::TestCube>(),
+		PSOSet::item<PSOS::Tests::TestCullNone>(),
+		PSOSet::item<PSOS::Tests::TestCullBack>(),
+		PSOSet::item<PSOS::Tests::TestCullFront>(),
+		PSOSet::item<PSOS::Tests::TestGeometryShader>(),
+		PSOSet::item<PSOS::Tests::TestMeshDirect>(),
+		PSOSet::item<PSOS::Tests::TestSIGColor>(),
+		PSOSet::item<PSOS::Tests::TestSIGCopy>(),
+		PSOSet::item<PSOS::Meshes::RenderBoxes>(),
+		PSOSet::item<PSOS::Utility::RenderToDS>(),
+		PSOSet::item<PSOS::Utility::QualityColor>(),
+		PSOSet::item<PSOS::Utility::QualityToStencil>(),
+		PSOSet::item<PSOS::Utility::QualityToStencilREfl>(),
+		PSOSet::item<PSOS::Utility::CopyTexture>(),
+		PSOSet::item<PSOS::Shadows::PSSM::PSSMMask>(),
+		PSOSet::item<PSOS::Shadows::PSSM::PSSMApply>(),
+		PSOSet::item<PSOS::Meshes::GBufferDraw>(),
+		PSOSet::item<PSOS::Meshes::GBufferDrawVS>(),
+		PSOSet::item<PSOS::Meshes::DepthDraw>(),
+		PSOSet::item<PSOS::GI::Voxel::Voxelization>(),
+		PSOSet::item<PSOS::Environment::Sky>(),
+		PSOSet::item<PSOS::Post::AA::EdgeDetect>(),
+		PSOSet::item<PSOS::Post::AA::BlendWeight>(),
+		PSOSet::item<PSOS::Post::AA::Blending>(),
+		PSOSet::item<PSOS::Editor::DrawBox>(),
+		PSOSet::item<PSOS::Editor::DrawAxis>(),
+		PSOSet::item<PSOS::Editor::DrawMask>(),
+		PSOSet::item<PSOS::Editor::DrawRing>(),
+		PSOSet::item<PSOS::Editor::GizmoResolve>(),
+		PSOSet::item<PSOS::UI::NinePatch>(),
+		PSOSet::item<PSOS::UI::SimpleRect>(),
+		PSOSet::item<PSOS::UI::CanvasBack>(),
+		PSOSet::item<PSOS::UI::UILayerRestore>(),
+		PSOSet::item<PSOS::UI::UIFx>(),
+		PSOSet::item<PSOS::UI::UIShadow>(),
+		PSOSet::item<PSOS::UI::BackdropDraw>(),
+		PSOSet::item<PSOS::UI::CanvasLines>(),
+		PSOSet::item<PSOS::Dev::StatGraphLines>(),
+		PSOSet::item<PSOS::GI::Voxel::Dev::VoxelDebug>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDepthDraw>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDepthDrawVS>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDepthDrawConservative>(),
+		PSOSet::item<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(),
 
 #ifndef HAL_BACKEND_VULKAN
 
 
 
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::WorkGR_ClassifyPixels_Node>(device, pso[PSO::WorkGR_ClassifyPixels_Node]));
-	tasks.emplace_back(PSOBase::create<PSOS::Dev::WorkGR_Shadows_Node>(device, pso[PSO::WorkGR_Shadows_Node]));
+		PSOSet::item<PSOS::Dev::WorkGR_ClassifyPixels_Node>(),
+		PSOSet::item<PSOS::Dev::WorkGR_Shadows_Node>(),
 #endif // !HAL_BACKEND_VULKAN
-
-	when_all(begin(tasks), end(tasks)).wait();
+	});
+	return set;
 }
-
-
-
-//decltype(PSOS::DenoiserShadow_Filter::Pass) PSOS::DenoiserShadow_Filter::Pass;
-//decltype(PSOS::RCAS::cas) PSOS::RCAS::cas;
-//decltype(PSOS::GatherPipeline::CheckFrustum) PSOS::GatherPipeline::CheckFrustum;
-//decltype(PSOS::GatherPipeline::CaptureVisibility) PSOS::GatherPipeline::CaptureVisibility;
-//decltype(PSOS::GatherPipeline::ClusterLod) PSOS::GatherPipeline::ClusterLod;
-//decltype(PSOS::GatherPipeline::Quanta) PSOS::GatherPipeline::Quanta;
-//decltype(PSOS::GatherBoxes::CheckFrustum) PSOS::GatherBoxes::CheckFrustum;
-//decltype(PSOS::InitDispatch::CheckFrustum) PSOS::InitDispatch::CheckFrustum;
-//decltype(PSOS::GatherMeshes::Invisible) PSOS::GatherMeshes::Invisible;
-//decltype(PSOS::MipMapping::NonPowerOfTwo) PSOS::MipMapping::NonPowerOfTwo;
-//decltype(PSOS::MipMapping::Gamma) PSOS::MipMapping::Gamma;
-//decltype(PSOS::MipMapping::Slices) PSOS::MipMapping::Slices;
-//decltype(PSOS::BackdropBlur::Up) PSOS::BackdropBlur::Up;
-//decltype(PSOS::Lighting::SecondBounce) PSOS::Lighting::SecondBounce;
-//decltype(PSOS::VoxelDownsample::Count) PSOS::VoxelDownsample::Count;
-//decltype(PSOS::VSMShadowBlur::VsmRtxVerify) PSOS::VSMShadowBlur::VsmRtxVerify;
-//decltype(PSOS::VSMGatherDispatch::Quanta) PSOS::VSMGatherDispatch::Quanta;
-//decltype(PSOS::GlyphRender::Format) PSOS::GlyphRender::Format;
-//decltype(PSOS::CopyTexture::Format) PSOS::CopyTexture::Format;
-//decltype(PSOS::GBufferDraw::HiZOcclusion) PSOS::GBufferDraw::HiZOcclusion;
-//decltype(PSOS::GBufferDraw::CaptureMeshlets) PSOS::GBufferDraw::CaptureMeshlets;
-//decltype(PSOS::GBufferDraw::ClusterLod) PSOS::GBufferDraw::ClusterLod;
-//decltype(PSOS::GBufferDraw::Quanta) PSOS::GBufferDraw::Quanta;
-//decltype(PSOS::DepthDraw::HiZOcclusion) PSOS::DepthDraw::HiZOcclusion;
-//decltype(PSOS::DepthDraw::ClusterLod) PSOS::DepthDraw::ClusterLod;
-//decltype(PSOS::DepthDraw::Quanta) PSOS::DepthDraw::Quanta;
-//decltype(PSOS::Voxelization::Dynamic) PSOS::Voxelization::Dynamic;
-//decltype(PSOS::BackdropDraw::Direct) PSOS::BackdropDraw::Direct;
-//decltype(PSOS::VSMDepthDraw::Quanta) PSOS::VSMDepthDraw::Quanta;
-//decltype(PSOS::VSMDepthDrawConservative::Quanta) PSOS::VSMDepthDrawConservative::Quanta;

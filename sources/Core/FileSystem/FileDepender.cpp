@@ -15,6 +15,16 @@ std::time_t to_time_t(TP tp)
     return system_clock::to_time_t(sctp);
 }
 
+SERIALIZE_IMPL(resource_file_depender::depender)
+{
+	ar& NVP(file_name)& NVP(modify_time);
+}
+
+SERIALIZE_IMPL(resource_file_depender)
+{
+	ar& NVP(files);
+}
+
 bool resource_file_depender::depender::need_update() const
 {
     auto file = FileSystem::get().get_file(file_name);

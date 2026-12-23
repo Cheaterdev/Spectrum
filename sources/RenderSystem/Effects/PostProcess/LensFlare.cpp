@@ -1,7 +1,6 @@
 module Graphics:LensFlare;
 
 import RenderSystem;
-import Graphics;
 import HAL;
 import Core;
 

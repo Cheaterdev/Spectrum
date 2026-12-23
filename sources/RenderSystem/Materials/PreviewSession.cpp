@@ -11,6 +11,13 @@ import Core;
 
 using namespace HAL;
 
+struct materials::MaterialPreviewSession::scene_3d
+{
+	Scene::ptr             scene;
+	MeshAssetInstance::ptr mesh;
+	camera                 cam;
+};
+
 materials::MaterialPreviewSession::MaterialPreviewSession(universal_material* material) : material(material)
 {
 }
@@ -79,17 +86,20 @@ void materials::MaterialPreviewSession::rebuild_pso()
 
 void materials::MaterialPreviewSession::ensure_3d_scene()
 {
-	if (preview_scene)
+	if (preview_3d)
 		return;
+
+	auto created = std::make_shared<scene_3d>();
 
 	// Lives for the session's lifetime -- never enters any FrameGraph, never
 	// gets a real material assigned (we bypass the indirect mesh-shader
 	// pipeline entirely and dispatch_mesh it directly in dispatch(), so the
 	// mesh's own default material is irrelevant).
-	preview_mesh.reset(new MeshAssetInstance(EngineAssets::material_tester.get_asset()));
+	created->mesh.reset(new MeshAssetInstance(EngineAssets::material_tester.get_asset()));
 
-	preview_scene = std::make_shared<Scene>();
-	preview_scene->add_child(preview_mesh);
+	created->scene = std::make_shared<Scene>();
+	created->scene->add_child(created->mesh);
+	preview_3d = created;
 }
 
 void materials::MaterialPreviewSession::dispatch()
@@ -121,6 +131,7 @@ void materials::MaterialPreviewSession::dispatch()
 	if (want_3d)
 	{
 		ensure_3d_scene();
+		auto& [preview_scene, preview_mesh, preview_cam] = *preview_3d;
 
 		// Real rasterization, not a full-screen dispatch -- pixels outside
 		// the mesh silhouette never get a PS invocation, so they'd otherwise

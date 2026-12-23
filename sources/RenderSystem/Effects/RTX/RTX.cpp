@@ -2,6 +2,8 @@ module Graphics:RTX;
 import HAL;
 import Core;
 
+RTX::RTX() = default;
+RTX::~RTX() = default;
 
 void RTX::prepare(HAL::CommandList::ptr& list)
 {

@@ -21,10 +21,7 @@ export
 			texure_header(std::filesystem::path name, bool force_srgb = false, bool mips = true);
 			auto  operator<=>(const  texure_header& r)  const = default;
 		private:
-			SERIALIZE()
-			{
-				ar& NVP(name)& NVP(force_srgb)& NVP(mips);
-			}
+			SERIALIZE_DECL();
 		};
 
 		enum class PixelSpace : int {
@@ -100,24 +97,7 @@ export
 			void upload_data(HAL::texture_data::ptr);
 			Texture::ptr compress();
 
-			SERIALIZE()
-			{
-			if constexpr (!Archive::is_saving::value)
-				{
-				 cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>() = &RenderSystem::get().device();
-
-			}
-				ar& NVP(resource);
-				if constexpr (Archive::is_saving::value)
-				{
-
-				}
-				else
-				{
-					init();
-					resource->set_name(header.name.string());
-				}
-			}
+			SERIALIZE_DECL();
 		};
 	}
 

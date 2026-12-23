@@ -963,6 +963,93 @@ graph_output::graph_output(Node* n) : output(n)
 
 } // namespace FlowGraph
 
+SERIALIZE_IMPL(FlowGraph::parameter_type) {}
+
+SERIALIZE_IMPL(FlowGraph::strict_parameter)
+{
+	SAVE_PARENT(parameter_type);
+}
+
+SERIALIZE_IMPL(FlowGraph::parameter)
+{
+	ar& NVP(type);
+	ar& NVP(name);
+	ar& NVP(only_one_input);
+	ar& NVP(can_input);
+	ar& NVP(can_output);
+}
+
+SERIALIZE_IMPL(FlowGraph::connection)
+{
+	ar& NVP(from);
+	ar& NVP(to);
+}
+
+SERIALIZE_IMPL(FlowGraph::input)
+{
+	SAVE_PARENT(parameter);
+}
+
+SERIALIZE_IMPL(FlowGraph::output)
+{
+	SAVE_PARENT(parameter);
+}
+
+SERIALIZE_IMPL(FlowGraph::window)
+{
+	ar& NVP(name);
+	ar& NVP(pos);
+	ar& NVP(size);
+}
+
+SERIALIZE_IMPL(FlowGraph::Node)
+{
+	SAVE_PARENT(window);
+
+	ar& NVP(input_parametres);
+	ar& NVP(output_parametres);
+
+	for (auto n : input_parametres)
+		n->owner = this;
+
+	for (auto n : output_parametres)
+		n->owner = this;
+}
+
+SERIALIZE_IMPL(FlowGraph::graph_input)
+{
+	SAVE_PARENT(input);
+}
+
+SERIALIZE_IMPL(FlowGraph::graph_output)
+{
+	SAVE_PARENT(output);
+}
+
+SERIALIZE_IMPL(FlowGraph::graph)
+{
+	SAVE_PARENT(Node);
+	ar& NVP(nodes);
+	ar& NVP(cam_pos);
+	ar& NVP(windows);
+	ar& NVP(pos_in);
+	ar& NVP(pos_out);
+
+	for (auto n : nodes)
+		n->owner = this;
+
+	for (auto n : windows)
+		n->owner = this;
+
+	ar& NVP(connections);
+
+	IF_LOAD()
+	{
+		for (auto& c : connections)
+			c->registrate(this);
+	}
+}
+
 REGISTER_TYPE(FlowGraph::window);
 REGISTER_TYPE(FlowGraph::Node);
 REGISTER_TYPE(FlowGraph::input);

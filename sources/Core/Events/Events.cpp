@@ -74,4 +74,43 @@ prop_handler::~prop_handler()
 	helpers.clear();
 }
 
+// ---- event_base -------------------------------------------------------------
+
+void event_base::attach(prop_handler* owner, std::shared_ptr<prop_helper> helper)
+{
+	std::lock_guard<std::mutex> g(m);
+
+	auto h = helper.get();
+	helper->owner = this;
+	helper->runner = dynamic_cast<Runner*>(owner);
+	helper->remove_func = [this, h]()
+	{
+		std::lock_guard<std::mutex> g(m);
+		i_helpers.erase(std::find(i_helpers.begin(), i_helpers.end(), h));
+	};
+	i_helpers.emplace_back(h);
+
+	add_helper(owner, helper);
+}
+
+bool event_base::has_handlers()
+{
+	std::lock_guard<std::mutex> g(m);
+	return !i_helpers.empty();
+}
+
+event_base::~event_base()
+{
+	std::lock_guard<std::mutex> g(m);
+	for (auto& p : i_helpers)
+	{
+		if (p)p->clear_remove();
+	}
+}
+
+template class Event<>;
+template class Event<bool>;
+template class Event<float>;
+template class Event<int>;
+
 } // namespace Events

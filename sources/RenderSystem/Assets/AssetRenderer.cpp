@@ -545,7 +545,7 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
     {
         HAL::CompiledRT compiled_rt;
         compiled_rt.table_rtv = result_view.renderTarget;
-        list->get_graphics().set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0, 0, vec4(0, 0, 0, 0));
+        list->get_graphics().set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0, 0, 0, 0));
     }
 
     auto& compute = list->get_compute();

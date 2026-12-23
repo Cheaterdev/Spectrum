@@ -2,6 +2,7 @@ module Graphics:SMAA;
 
 
 import :FrameGraphContext;
+import :TextureAsset;
 import :UpscalingDLSS;
 
 import HAL;

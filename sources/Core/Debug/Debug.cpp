@@ -27,7 +27,7 @@ ObjectTracker::~ObjectTracker()
 	std::lock_guard<std::mutex> g(m);
 	for (auto& o : objects)
 	{
-		Log::get() << "LEAKED OBJECT (" << name << "): '" << o->get_name() << "' stacktrace \n" << o->get_creation_stack() << Log::endl;
+		Log::get() << "LEAKED OBJECT (" << name << "): '" << o->get_name() << "' stacktrace \n" << o->get_creation_stack().to_string() << Log::endl;
 	}
 }
 

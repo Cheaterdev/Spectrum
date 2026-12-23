@@ -1,6 +1,5 @@
 ﻿module GUI:Table;
 
-import GUI;
 import :Renderer;
 
 namespace GUI

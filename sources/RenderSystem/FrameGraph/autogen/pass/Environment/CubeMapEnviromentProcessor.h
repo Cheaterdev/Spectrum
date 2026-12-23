@@ -44,10 +44,7 @@ namespace Environment
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.sky_cubemap, FrameGraph::ResourceFlags::Read);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass always creates with a fixed desc, generated from
 			// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -62,11 +59,7 @@ namespace Environment
 			// setup_func returns true - not a substitute for setup_func's own
 			// create()/recreate() calls for anything whose Desc depends on
 			// runtime state.
-			static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.create(data.sky_cubemap_filtered, { ivec3(64, 64, 0), HAL::Format::R11G11B10_FLOAT, 1, 0 }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-				builder.create(data.sky_cubemap_filtered_diffuse, { ivec3(16, 16, 0), HAL::Format::R11G11B10_FLOAT, 1, 0 }, FrameGraph::ResourceFlags::UnorderedAccess | FrameGraph::ResourceFlags::Static);
-			}
+			static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -79,12 +72,7 @@ namespace Environment
 				FrameGraph::ChainIndex sky_cubemap_filtered_diffuse = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.sky_cubemap = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap, ResourceID::sky_cubemap);
-				cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-				cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -93,12 +81,7 @@ namespace Environment
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.sky_cubemap, ResourceID::sky_cubemap, cache.sky_cubemap);
-				builder.create_versioned(data.sky_cubemap_filtered, cache.sky_cubemap_filtered, { ivec3(64, 64, 0), HAL::Format::R11G11B10_FLOAT, 1, 0 });
-				builder.create_versioned(data.sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse, { ivec3(16, 16, 0), HAL::Format::R11G11B10_FLOAT, 1, 0 });
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

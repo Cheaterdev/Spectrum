@@ -1,7 +1,6 @@
 module Graphics:Tonemap;
 
 import RenderSystem;
-import Graphics;
 import HAL;
 import Core;
 

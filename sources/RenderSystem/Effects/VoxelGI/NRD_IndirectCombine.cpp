@@ -1,7 +1,7 @@
 module Graphics:NRD_IndirectCombine;
 
 import RenderSystem;
-import Graphics;
+import :Context;
 import HAL;
 import Core;
 

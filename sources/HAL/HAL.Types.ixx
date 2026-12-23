@@ -43,6 +43,15 @@ export namespace HAL
 
 	using GPUAddressPtr = uint64;
 
+	// One write of CopyContext::update_buffer_batch.
+	constexpr uint ALL_SUBRESOURCES = std::numeric_limits<uint>::max();
+
+	struct BufferWrite
+	{
+		uint64 offset;                       // bytes into the resource
+		std::span<const std::byte> bytes;
+	};
+
 	struct Viewport
 	{
 		float2 pos;
@@ -93,6 +102,7 @@ export namespace HAL
 		COMPUTE2,
 		COMPUTE3
 	};
+	ENUM_MAX(CommandListType, 15)
 
 	constexpr bool is_compute_queue(CommandListType t)
 	{
@@ -165,6 +175,7 @@ export namespace HAL
 		//VIDEO_QUEUE_COMMON,
 		UNDEFINED = 1<<15
 	};
+	ENUM_MAX(TextureLayout, 256)
 	
 	CommandListType get_best_cmd_type(TextureLayout layout);
 	enum class BarrierSync : uint
@@ -207,6 +218,7 @@ export namespace HAL
 		ALL_COMPUTE = CLEAR_UNORDERED_ACCESS_VIEW | COMPUTE_SHADING | RAYTRACING | RAYTRACING | COPY | EXECUTE_INDIRECT | EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO | BUILD_RAYTRACING_ACCELERATION_STRUCTURE,
 		ALL_DIRECT = ALL_COMPUTE | DRAW | ALL_SHADING
 	};
+	ENUM_MAX(BarrierSync, 1024)
 
 	enum class BarrierAccess : uint
 	{
@@ -237,6 +249,7 @@ export namespace HAL
 		VIDEO_ENCODE_WRITE = 0x400000,
 		NO_ACCESS = 0x80000000
 	};
+	ENUM_MAX(BarrierAccess, 1024)
 
 struct ResourceState
 {
@@ -396,17 +409,13 @@ private:
 		StencilOp      StencilPassOp;
 		ComparisonFunc StencilFunc;
 
-		bool operator==(const StencilDesc&) const = default;
-		auto operator<=>(const StencilDesc& r)  const = default;
+		// Defaulted in HAL.Types.cpp, like the other comparisons below: a comparison written here is compiled again
+		// in every file that imports HAL.
+		bool operator==(const StencilDesc&) const;
+		std::strong_ordering operator<=>(const StencilDesc& r)  const;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(StencilFailOp);
-			ar& NVP(StencilDepthFailOp);
-			ar& NVP(StencilPassOp);
-			ar& NVP(StencilFunc);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct RasterizerState
@@ -423,19 +432,11 @@ private:
 		int depth_bias = 0;
 		float depth_bias_clamp = 0.0f;
 		float slope_scaled_depth_bias = 0.0f;
-		bool operator==(const RasterizerState&) const = default;
-		auto operator<=>(const  RasterizerState& r)  const = default;
+		bool operator==(const RasterizerState&) const;
+		std::partial_ordering operator<=>(const  RasterizerState& r)  const;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(cull_mode);
-			ar& NVP(fill_mode);
-			ar& NVP(conservative);
-			ar& NVP(depth_bias);
-			ar& NVP(depth_bias_clamp);
-			ar& NVP(slope_scaled_depth_bias);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct RenderTarget
@@ -445,17 +446,10 @@ private:
 		Blend source = Blend::SrcAlpha;
 		Blend dest_alpha = Blend::Zero;
 		Blend source_alpha = Blend::One;
-		bool operator==(const RenderTarget&) const = default;
-		std::strong_ordering  operator<=>(const  RenderTarget& r)  const = default;
+		bool operator==(const RenderTarget&) const;
+		std::strong_ordering  operator<=>(const  RenderTarget& r)  const;
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(enabled);
-			ar& NVP(source);
-			ar& NVP(dest);
-			ar& NVP(dest_alpha);
-			ar& NVP(source_alpha);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct BlendState
@@ -463,38 +457,12 @@ private:
 		bool independ_blend = false;
 
 		std::array<RenderTarget, 8> render_target;
-		bool operator==(const BlendState&) const = default;
-		std::strong_ordering operator<=>(const  BlendState& r)  const
-		{
-
-			if (independ_blend == r.independ_blend)
-			{
-
-
-				for (int i = 0; i < 8; i++)
-				{
-					if (render_target[i] != r.render_target[i])
-						return 	render_target[i] <=> r.render_target[i];
-				}
-
-
-			}
-
-
-			return independ_blend <=> r.independ_blend;
-
-		}
+		bool operator==(const BlendState&) const;
+		std::strong_ordering operator<=>(const  BlendState& r)  const;
 
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(independ_blend);
-
-			ar& NVP(render_target);
-			for (auto& r : render_target) // ICE Here
-				ar& NVP(r);
-		}
+		SERIALIZE_DECL();
 	};
 
 
@@ -520,21 +488,10 @@ private:
 			stencil_desc.StencilPassOp = StencilOp::Keep;
 			stencil_desc.StencilFunc = ComparisonFunc::GREATER;
 		}
-		bool operator==(const RenderTargetState& r) const = default;
-		auto operator<=>(const  RenderTargetState& r)  const = default;
+		bool operator==(const RenderTargetState& r) const;
+		std::strong_ordering operator<=>(const  RenderTargetState& r)  const;
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(enable_depth);
-			ar& NVP(enable_depth_write);
-			ar& NVP(ds_format);
-			ar& NVP(rtv_formats);
-			ar& NVP(func);
-			ar& NVP(enable_stencil);
-			ar& NVP(stencil_read_mask);
-			ar& NVP(stencil_write_mask);
-			ar& NVP(stencil_desc);
-		}
+		SERIALIZE_DECL();
 
 	};
 
@@ -589,9 +546,8 @@ private:
 		bool is2D() const { return Dimensions.y != 0 && Dimensions.z == 0; }
 		bool is3D() const { return Dimensions.y != 0 && Dimensions.z != 0; }
 
-		bool operator==(const TextureDesc&) const = default;
-		bool operator!=(const TextureDesc&) const = default;
-		auto operator<=>(const TextureDesc&)  const = default;
+		bool operator==(const TextureDesc&) const;
+		std::strong_ordering operator<=>(const TextureDesc&)  const;
 
 		inline uint CalcSubresource(uint MipSlice, uint ArraySlice, uint PlaneSlice) const
 		{
@@ -624,13 +580,7 @@ private:
 		return subres/ (MipLevels * ArraySize);
 		}
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(Dimensions);
-			ar& NVP(ArraySize);
-			ar& NVP(MipLevels);
-			ar& NVP(Format);
-		}
+		SERIALIZE_DECL();
 
 	};
 
@@ -638,15 +588,11 @@ private:
 	{
 		size_t SizeInBytes;
 
-		bool operator==(const BufferDesc&) const = default;
-		bool operator!=(const BufferDesc&) const = default;
-		auto operator<=>(const BufferDesc&)  const = default;
+		bool operator==(const BufferDesc&) const;
+		std::strong_ordering operator<=>(const BufferDesc&)  const;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(SizeInBytes);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct FeedbackDesc
@@ -654,15 +600,11 @@ private:
 		Resource* texture;
 
 
-		bool operator==(const FeedbackDesc&) const = default;
-		bool operator!=(const FeedbackDesc&) const = default;
-		auto operator<=>(const FeedbackDesc&)  const = default;
+		bool operator==(const FeedbackDesc&) const;
+		std::strong_ordering operator<=>(const FeedbackDesc&)  const;
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(texture);
-		}
+		SERIALIZE_DECL();
 	};
 
 	struct ResourceDesc
@@ -670,9 +612,8 @@ private:
 		std::variant<TextureDesc, BufferDesc, FeedbackDesc> desc = BufferDesc{ 0 };
 		ResFlags Flags;
 
-		bool operator==(const ResourceDesc&) const = default;
-		bool operator!=(const ResourceDesc&) const = default;
-		auto operator<=>(const ResourceDesc&)  const = default;
+		bool operator==(const ResourceDesc&) const;
+		std::strong_ordering operator<=>(const ResourceDesc&)  const;
 
 
 		static ResourceDesc Buffer(size_t SizeInBytes, ResFlags Flags = ResFlags::ShaderResource)
@@ -741,11 +682,7 @@ private:
 			return std::get<HAL::TextureDesc>(desc);
 		}
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(desc);
-			ar& NVP(Flags);
-		}
+		SERIALIZE_DECL();
 
 	};
 
@@ -808,6 +745,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 			SELF,
 			HELP_BUFFER
 		};
+		ENUM_MAX(counterType, 2)
 	struct shader_macro
 	{
 		std::string name;
@@ -816,10 +754,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 		shader_macro(std::string name, std::string value = "1");	GEN_DEF_COMP(shader_macro)
 
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(name)& NVP(value);
-		}
+		SERIALIZE_DECL();
 	};
 
 		enum class ShaderOptions:uint
@@ -827,6 +762,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 		None = 0,
 		FP16 = 1
 	};
+	ENUM_MAX(ShaderOptions, 1)
 
 	struct shader_header
 	{
@@ -838,14 +774,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 
 		GEN_DEF_COMP(shader_header)
 	private:
-		SERIALIZE()
-		{
-			ar& NVP(file_name);
-			ar& NVP(entry_point);
-			ar& NVP(flags);
-			ar& NVP(macros);
-			ar& NVP(contains_text);
-		}
+		SERIALIZE_DECL();
 	};
 
 	class shader_include

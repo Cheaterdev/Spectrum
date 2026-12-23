@@ -1,7 +1,8 @@
 module Graphics:DDGI;
 
 import RenderSystem;
-import Graphics;
+import :VSM;
+import :RTX;
 import HAL;
 import Core;
 

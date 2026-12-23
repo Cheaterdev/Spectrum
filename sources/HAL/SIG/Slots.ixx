@@ -6,6 +6,7 @@ import :DescriptorHeap;
 import :Enums;
 //import :Buffer;
 import :SIG;
+import :UsedSlots;
 	import :Utils;
 struct placement_info
 {
@@ -20,6 +21,8 @@ struct placement_info
 	}
 };
 export std::optional<SlotID> get_slot(std::string_view slot_name);   // autogen.ixx exports it too; every declaration must agree (Clang)
+export uint get_table_index(SlotID id);
+export std::string get_slot_name(SlotID id);
 
 // Report a table slot that compiled with nothing bound, once per slot.
 //
@@ -522,43 +525,6 @@ export {
 			return compiled;
 		}
 	};
-
-	class UsedSlots
-	{
-
-	public:
-		std::set<SlotID> slots_usage;
-		void merge(SlotID id)
-		{
-			slots_usage.insert(id);
-
-		}
-
-
-		void merge(UsedSlots& other)
-		{
-			slots_usage.insert(other.slots_usage.begin(), other.slots_usage.end());
-
-		}
-		void clear()
-		{
-			slots_usage.clear();
-		}
-		bool uses(SlotID id)const
-		{
-			return slots_usage.contains(id);
-		}
-		bool empty() const
-		{
-			return slots_usage.empty();
-		}
-	private:
-		SERIALIZE()
-		{
-			ar& NVP(slots_usage);
-		}
-	};
-
 
 	 template<class Context>
 	struct EntryPoints

@@ -4,7 +4,10 @@ import vulkan;
 import :Types;
 import :Utils;
 import :RootSignature;
-import :Slots;
+import :Device;
+import :Concepts;
+import :SIG;
+import :UsedSlots;
 
 // Vulkan indirect command — VkDrawIndexedIndirectCommand / VkDispatchIndirectCommand.
 // For Phase 0: stub that mirrors the D3D12 IndirectCommand interface so

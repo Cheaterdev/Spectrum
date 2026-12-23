@@ -51,14 +51,7 @@ namespace UI
 			// TypedPass::setup() after setup_func returns true - not a
 			// substitute for setup_func's own need()/create() calls for anything
 			// else conditional.
-			static void need_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.need(data.swapchain, FrameGraph::ResourceFlags::RenderTarget);
-				if (builder.exists(data.UI_PreDraw_Sync))
-					builder.need(data.UI_PreDraw_Sync, FrameGraph::ResourceFlags::Read);
-				if (builder.exists(data.ResultTexture))
-					builder.need(data.ResultTexture, FrameGraph::ResourceFlags::Read);
-			}
+			static void need_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -71,12 +64,7 @@ namespace UI
 				FrameGraph::ChainIndex ResultTexture = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.swapchain = FrameGraph::TaskBuilder::cache_slot(data.swapchain, ResourceID::swapchain);
-				cache.UI_PreDraw_Sync = FrameGraph::TaskBuilder::cache_slot(data.UI_PreDraw_Sync, ResourceID::UI_PreDraw_Sync);
-				cache.ResultTexture = FrameGraph::TaskBuilder::cache_slot(data.ResultTexture, ResourceID::ResultTexture);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -85,12 +73,7 @@ namespace UI
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.load(data.swapchain, ResourceID::swapchain, cache.swapchain);
-				builder.load(data.UI_PreDraw_Sync, ResourceID::UI_PreDraw_Sync, cache.UI_PreDraw_Sync);
-				builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

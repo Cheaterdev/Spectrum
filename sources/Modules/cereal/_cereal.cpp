@@ -30,4 +30,33 @@ namespace cereal { namespace detail {
         return t;
     }
 
+    // Keeps the shortest chain of casts between every two related types: a new pair can only add chains that go
+    // from something above `base`, through the pair, to something below `derived`.
+    void register_caster(std::type_index base, std::type_index derived, PolymorphicCaster const* caster)
+    {
+        using Path = std::vector<PolymorphicCaster const*>;
+
+        const auto lock = StaticObject<PolymorphicCasters>::lock();
+        auto& map = StaticObject<PolymorphicCasters>::getInstance().map;
+
+        std::vector<std::pair<std::type_index, Path>> above = { { base, {} } }, below = { { derived, {} } };
+        for (auto& [type, paths] : map)
+            if (auto it = paths.find(base); it != paths.end())
+                above.emplace_back(type, it->second);
+        if (auto it = map.find(derived); it != map.end())
+            for (auto& [type, path] : it->second)
+                below.emplace_back(type, path);
+
+        for (auto& [from, head] : above)
+            for (auto& [to, tail] : below)
+            {
+                Path& path = map[from][to];
+                if (!path.empty() && path.size() <= head.size() + 1 + tail.size())
+                    continue;
+                path = head;
+                path.push_back(caster);
+                path.insert(path.end(), tail.begin(), tail.end());
+            }
+    }
+
 } }

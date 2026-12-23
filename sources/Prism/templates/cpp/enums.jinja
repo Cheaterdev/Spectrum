@@ -15,20 +15,6 @@ export
 		{{parsed.layouts|list| map(attribute='name') | join(',\n		')}}
 	};
 
-	enum class PSO: int
-	{
-		{%- set _ = create_list('all_psos') -%}
-		{%- for v in parsed.compute_pso -%}{%- do myappend('all_psos', v) -%}{%- endfor -%}
-		{%- for v in parsed.graphics_pso -%}{%- do myappend('all_psos', v) -%}{%- endfor -%}
-		{%- for v in parsed.workgraph_pso -%}
-		{%- set pso = parsed.workgraph_pso[v] -%}
-		{%- for node_name in pso.nodes -%}
-		{%- do myappend('all_psos', v + '_' + node_name) -%}
-		{%- endfor -%}
-		{%- endfor %}
-		{{ get_list('all_psos') | join(',\n		')}}
-	};
-
 	enum class SlotID: unsigned int
 	{
 {% for v in parsed.tables -%}
@@ -47,3 +33,13 @@ export
 	};{{ enum.ns_braces }}
 {%- endfor %}
 }
+
+// magic_enum finds an enum's names by trying every value up to a global limit, again in each file that
+// uses them. The exact ranges are known, so give them to it.
+{%- for e in parsed.enums %}
+{%- set enum = parsed.enums[e] %}
+template<> struct magic_enum::customize::enum_range<{{enum.qn}}>
+{
+	static constexpr int min = 0, max = std::max({ {% for v in enum.values %}int({{enum.qn}}::{{v.name}}){% if not loop.last %}, {% endif %}{% endfor %} });
+};
+{%- endfor %}

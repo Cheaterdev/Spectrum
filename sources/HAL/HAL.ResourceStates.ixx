@@ -6,7 +6,6 @@ export module HAL:ResourceStates;
 import Core;
 
 import :Types;
-import :DescriptorHeap;   // ResourceInfo, ALL_SUBRESOURCES
 
 using namespace HAL;
 
@@ -17,6 +16,7 @@ export
 	{
 		class Transitions;
 		class TiledResourceManager;
+		struct ResourceInfo;
 
 
 		// Per-(resource, command list) state. Extends the generic tracked-object

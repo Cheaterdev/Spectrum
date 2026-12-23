@@ -133,6 +133,8 @@ namespace HAL {
 	// (the singleton CBV_SRV_UAV and Sampler heaps), so linear scan beats tree lookups.
 	using DescriptorRangeList = std::vector<std::pair<HAL::DescriptorHeap*, std::vector<std::pair<uint64, uint64>>>>;
 
+	// Defined and instantiated in HAL.FrameManager.cpp, for the two policies used: with the bodies here, every file
+	// importing this one compiled them (and the page allocators under them) again, about 0.4 s each time.
 	template<class MemoryAllocationPolicy, class AllocationPolicy = MemoryAllocationPolicy>
 	struct GPUEntityStorage :
 		public GPUEntityStorageInterface,
@@ -142,51 +144,21 @@ namespace HAL {
 	{
 		static constexpr bool resetable = std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator> || std::is_same_v<typename MemoryAllocationPolicy::AllocatorType, LinearAllocator>;
 
-		GPUEntityStorage(Device& device) :
-			GPUMemoryAllocator<AllocationPolicy>(device),
-			QueryHeapPageManager<AllocationPolicy>(device),
-			DescriptorHeapPageManager<AllocationPolicy>(device),
-			storage_buffer_alignment(std::max<size_t>(1, device.get_properties().min_storage_buffer_offset_alignment))
-		{
-
-		}
-		GPUMemoryAllocator<MemoryAllocationPolicy>::HandleType alloc_memory(size_t size, size_t alignment, GPUMemoryAllocator<MemoryAllocationPolicy>::HeapMemoryOptions options) override
-		{
-			// Callers align placements to their element stride so a structured view
-			// can start there; Vulkan additionally requires storage-buffer descriptor
-			// offsets to be multiples of minStorageBufferOffsetAlignment (1 on D3D12).
-			alignment = std::lcm(alignment, storage_buffer_alignment);
-			return GPUMemoryAllocator<MemoryAllocationPolicy>::alloc(size, alignment, options);
-		}
+		GPUEntityStorage(Device& device);
+		ResourceHandle alloc_memory(size_t size, size_t alignment, HeapIndex options) override;
 
 	private:
 		size_t storage_buffer_alignment;
 	public:
 
-		QueryHeapPageManager<AllocationPolicy>::HandleType  alloc_query(uint size, QueryHeapPageManager<AllocationPolicy>::HeapMemoryOptions options) override
-		{
-			return QueryHeapPageManager<AllocationPolicy>::alloc(size, 1, options);
-		}
+		QueryHandle alloc_query(uint size, QueryType options) override;
 
 		// Set once this storage allocates a descriptor from a shader-visible heap. Lets
 		// collect_descriptor_ranges skip the whole page-walk for storages that never
 		// touched one (transitions-only, memory-only, RTV/DSV-only command lists, etc).
 		bool has_deferred_descriptors = false;
 
-		Handle  alloc_base_descriptor(uint size, DescriptorHeapPageManager<AllocationPolicy>::HeapMemoryOptions options) override
-		{
-			auto h = DescriptorHeapPageManager<AllocationPolicy>::alloc(size, 1, options);
-
-			// LinearAllocator-backed (per-frame) storages defer their GPU-visible heap
-			// write to a single batched CopyDescriptors done at collect_descriptor_ranges().
-			constexpr bool deferred_gpu_write = std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator>;
-
-			if constexpr (deferred_gpu_write)
-				if (check(options.flags & DescriptorHeapFlags::ShaderVisible))
-					has_deferred_descriptors = true;
-
-			return Handle{ std::make_shared<DescriptorHeapStorage>(h, deferred_gpu_write), 0 };
-		}
+		Handle  alloc_base_descriptor(uint size, DescriptorHeapIndex options) override;
 
 		// Accumulates every shader-visible page's [start, current-watermark) range into
 		// the caller's flat range list, keyed by physical heap. Pure collection - no D3D12
@@ -194,61 +166,13 @@ namespace HAL {
 		// CopyDescriptors call per heap (see FrameResources::commit_descriptors_to_gpu).
 		// reserve_hint: upper bound on how many storages will contribute, used to size a
 		// heap's range vector once, on its first range.
-		void collect_descriptor_ranges(DescriptorRangeList& ranges, size_t reserve_hint = 0)
-		{
-			if (!has_deferred_descriptors) return;
+		void collect_descriptor_ranges(DescriptorRangeList& ranges, size_t reserve_hint = 0);
 
-			DescriptorHeapPageManager<AllocationPolicy>::for_each(
-				[&](const DescriptorHeapPageManager<AllocationPolicy>::HeapMemoryOptions& options, uint64 from, uint64 to, HAL::DescriptorHeap::ptr heap)
-				{
-					if (!check(options.flags & DescriptorHeapFlags::ShaderVisible)) return;
-					if (to <= from) return;
+		void resolve_timers(std::function<void(const QueryType&, uint64, uint64, QueryHeap::ptr) > f) override;
 
-					HAL::DescriptorHeap* h = heap.get();
-					auto it = std::find_if(ranges.begin(), ranges.end(), [h](auto& entry) { return entry.first == h; });
-					if (it == ranges.end())
-					{
-						ranges.emplace_back(h, std::vector<std::pair<uint64, uint64>>{});
-						it = ranges.end() - 1;
-						if (reserve_hint) it->second.reserve(reserve_hint);
-					}
-					it->second.push_back({ from, to });
-				});
-		}
+		void reset() requires (resetable);
 
-
-		void resolve_timers(std::function<void(const QueryType&, uint64, uint64, QueryHeap::ptr) > f) override
-		{
-
-			QueryHeapPageManager<AllocationPolicy>::for_each(f);
-
-		}
-
-
-		void reset() requires (resetable)
-		{
-
-			DescriptorHeapPageManager<AllocationPolicy>::for_each([](const DescriptorHeapPageManager<AllocationPolicy>::HeapMemoryOptions& type, uint64 from, uint64 to, HAL::DescriptorHeap::ptr heap)
-				{
-
-					for (uint i = static_cast<uint>(from); i < static_cast<uint>(to); i++)
-					{
-						heap->get_resource_info(i) = HAL::Views::Null();
-					}
-
-				});
-
-			GPUMemoryAllocator<MemoryAllocationPolicy>::reset();
-			QueryHeapPageManager<AllocationPolicy>::reset();
-			DescriptorHeapPageManager<AllocationPolicy>::reset();
-		}
-
-
-
-		~GPUEntityStorage()
-		{
-			if constexpr (resetable) reset();
-		}
+		~GPUEntityStorage();
 	};
 
 
@@ -289,6 +213,7 @@ namespace HAL {
 		using GPUEntityStorage<GlobalAllocationPolicy>::place_raw;
 
 		StaticCompiledGPUData(Device& device);
+		~StaticCompiledGPUData();
 	};
 
 	class FrameResources :public SharedObject<FrameResources>, public GPUEntityStorage<LocalAllocationPolicy>

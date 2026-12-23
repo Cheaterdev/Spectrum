@@ -127,13 +127,7 @@ public:
     ::FlowGraph::input::ptr get_input_by_name(const std::string& input);
 
 private:
-    SERIALIZE()
-    {
-        SAVE_PARENT(MaterialNode);
-        ar& NVP(nodedef);
-        ar& NVP(uniforms);
-        IF_LOAD() ensure_uniforms();
-    }
+    SERIALIZE_DECL();
 };
 
 }

@@ -4,8 +4,7 @@ import stl.core;
 import Core;
 #include "HAL.Vulkan.SpirvEntryPoints.h"
 import DXCompiler;
-import :Slots;       // get_slot
-import :Autogen;     // get_table_index
+import HAL;          // get_slot, get_table_index
 
 // Vulkan implementation of the reflect_shader() seam declared in
 // DXC/DXC.ShaderCompiler.cpp. D3D12 reads slot usage from the DXIL reflection

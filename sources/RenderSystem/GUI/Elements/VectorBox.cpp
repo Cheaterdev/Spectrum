@@ -35,14 +35,14 @@ namespace GUI
         float4 vector_box::get_value() const
         {
             float4 v = { 0, 0, 0, 0 };
-            for (size_t i = 0; i < boxes.size(); i++)
+            for (uint i = 0; i < boxes.size(); i++)
                 v[i] = boxes[i]->get_value();
             return v;
         }
 
         void vector_box::set_value(float4 v)
         {
-            for (size_t i = 0; i < boxes.size(); i++)
+            for (uint i = 0; i < boxes.size(); i++)
                 boxes[i]->set_value(v[i]);
         }
 

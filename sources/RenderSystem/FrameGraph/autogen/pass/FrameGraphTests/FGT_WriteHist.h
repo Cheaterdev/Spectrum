@@ -35,10 +35,7 @@ namespace FrameGraphTests
 			// which runs after setup_func), so this is the one hook that covers
 			// both. Pair with builder.create_prev(prev, current) right after
 			// current's own create() to resolve the bound handle.
-			static void link_history_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.link_history(data.FGT_Hist.id, data.FGT_HistPrev.id);
-			}
+			static void link_history_always(Context& data, FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass always creates with a fixed desc, generated from
 			// each field's own [Size]/[Format] annotation (plus [Always] for the
@@ -53,11 +50,7 @@ namespace FrameGraphTests
 			// setup_func returns true - not a substitute for setup_func's own
 			// create()/recreate() calls for anything whose Desc depends on
 			// runtime state.
-			static void create_always(Context& data, FrameGraph::TaskBuilder& builder)
-			{
-				builder.create(data.FGT_Hist, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-				builder.create_prev(data.FGT_HistPrev, data.FGT_Hist);
-			}
+			static void create_always(Context& data, FrameGraph::TaskBuilder& builder);
 			// Which chain link each handler field resolved to, one named slot per
 			// field. Filled from a live frame's finished Context and applied on a
 			// replayed one, so a replay neither re-runs create_always/need_always nor
@@ -69,11 +62,7 @@ namespace FrameGraphTests
 				FrameGraph::ChainIndex FGT_HistPrev = FrameGraph::ChainIndex::Unresolved;
 			};
 
-			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-			{
-				cache.FGT_Hist = FrameGraph::TaskBuilder::cache_slot(data.FGT_Hist, ResourceID::FGT_Hist);
-				cache.FGT_HistPrev = FrameGraph::TaskBuilder::cache_slot(data.FGT_HistPrev, ResourceID::FGT_HistPrev);
-			}
+			static void save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache);
 
 			// Replay counterpart of create_always/need_always. A field this pass
 			// creates gets its desc recomputed on the link the cache names, so descs
@@ -82,11 +71,7 @@ namespace FrameGraphTests
 			// one pass and nothing here reads another resource's desc, so passes can
 			// load in any order. A [Recreate] without [Size]/[Format] copies the
 			// previous link's desc, which LoadGraph does once every pass has loaded.
-			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-			{
-				builder.create_versioned(data.FGT_Hist, cache.FGT_Hist, { ivec3(builder.graph->get_context<Table::FrameGraphTests::FGTestState>().size, 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 });
-				builder.load(data.FGT_HistPrev, ResourceID::FGT_HistPrev, cache.FGT_HistPrev);
-			}
+			static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 			// Resources this pass touches, in declaration order, each paired with
 			// whether the pass writes it (own [Write], or the view usage's

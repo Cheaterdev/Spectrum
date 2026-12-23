@@ -479,7 +479,7 @@ export
 		friend class TypedHandle<T>;
 		virtual void Free(TypedHandle<T>& handle) = 0;
 	public:
-		virtual	T& aquire(uint64 offset) {
+		T& aquire(uint64 offset) {
 			return aquire(offset, 1)[0];
 		}
 

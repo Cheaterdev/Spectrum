@@ -86,7 +86,7 @@ namespace Bend
 		result.LightCoordinate_Shader[0] = ((inLightProjection[0] / xy_light_w) * +0.5f + 0.5f) * (float)inViewportSize[0];
 		result.LightCoordinate_Shader[1] = ((inLightProjection[1] / xy_light_w) * -0.5f + 0.5f) * (float)inViewportSize[1];
 		result.LightCoordinate_Shader[2] = inLightProjection[3] == 0 ? 0 : (inLightProjection[2] / inLightProjection[3]);
-		result.LightCoordinate_Shader[3] = inLightProjection[3] > 0 ? 1 : -1;
+		result.LightCoordinate_Shader[3] = inLightProjection[3] > 0 ? 1.0f : -1.0f;
 
 		if (inExpandedZRange)
 		{
