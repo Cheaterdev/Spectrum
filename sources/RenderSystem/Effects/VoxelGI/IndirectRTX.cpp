@@ -22,14 +22,14 @@ void PassDefault<Passes::GI::IndirectRTXHalf>::render(
 	auto& sceneinfo   = context.graph->get_context<SceneInfo>();
 	auto& compute     = context.get_list()->get_compute();
 
-	compute.set_signature(RTX::get().rtx.m_root_sig);
+	compute.set_signature(RTX::get().rtx.root_sig);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 	context.graph->set_slot(SlotID::SceneData, compute);
 
 	{
 		Slots::GI::IndirectRTXHalfGBuffer half_gbuffer;
-		half_gbuffer.GetDepth()   = data.GBuffer_HalfDepth->texture2D;
-		half_gbuffer.GetNormals() = data.GBuffer_HalfNormals->texture2D;
+		half_gbuffer.GetDepth()   = data.GBuffer_HalfDepth->texture_2d;
+		half_gbuffer.GetNormals() = data.GBuffer_HalfNormals->texture_2d;
 		compute.set(half_gbuffer);
 	}
 
@@ -37,8 +37,8 @@ void PassDefault<Passes::GI::IndirectRTXHalf>::render(
 		PROFILE_GPU(L"indirect_rtx_half");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
-			output.GetNoise()     = noisy_output.rwTexture2D;
-			output.GetBlueNoise() = data.BlueNoise->texture2D;
+			output.GetNoise()     = noisy_output.rw_texture_2d;
+			output.GetBlueNoise() = data.BlueNoise->texture_2d;
 			// DDGI probe-volume feedback term, sampled by TraceIndirectDiffuse
 			// (raytracing.hlsl) -- see [[project-ddgi]] planning notes. One
 			// DDGIInfo per cascade; TraceIndirectDiffuse picks the finest one
@@ -73,7 +73,7 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-	command_list->get_compute().set_signature(RTX::get().rtx.m_root_sig);
+	command_list->get_compute().set_signature(RTX::get().rtx.root_sig);
 
 	auto& compute = command_list->get_compute();
 
@@ -92,8 +92,8 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 
 	{
 		Slots::GI::IndirectRTXUpscale upscale;
-		upscale.GetNoiseHalf()  = data.RTXIndirectNoiseHalf->texture2D;
-		upscale.GetTileFlags()  = data.TileClassifyTiles->texture2D;
+		upscale.GetNoiseHalf()  = data.RTXIndirectNoiseHalf->texture_2d;
+		upscale.GetTileFlags()  = data.TileClassifyTiles->texture_2d;
 		compute.set(upscale);
 	}
 
@@ -101,8 +101,8 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 		PROFILE_GPU(L"indirect_rtx_only");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
-			output.GetNoise()     = noisy_output.rwTexture2D;
-			output.GetBlueNoise() = data.BlueNoise->texture2D;
+			output.GetNoise()     = noisy_output.rw_texture_2d;
+			output.GetBlueNoise() = data.BlueNoise->texture_2d;
 			// DDGI probe-volume feedback term, sampled by TraceIndirectDiffuse
 			// (raytracing.hlsl) -- see [[project-ddgi]] planning notes. One
 			// DDGIInfo per cascade; TraceIndirectDiffuse picks the finest one

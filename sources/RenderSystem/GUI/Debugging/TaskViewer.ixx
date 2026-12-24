@@ -11,7 +11,7 @@ export namespace GUI
             class TaskViewer : public  GUI::Elements::scroll_container
             {
 
-                    std::map<Task*, base::ptr> tasks;
+                    std::map<task_info*, base::ptr> tasks;
                     std::mutex m;
                 public:
                     using ptr = s_ptr<TaskViewer>;

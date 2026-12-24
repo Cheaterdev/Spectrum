@@ -4,8 +4,8 @@ import :Debug;
 
 export namespace HAL
 {
-    void EnableGPUDebug();   // enables Vulkan validation layers
-    void EnableShaderModel(); // no-op in Vulkan (shader model is SPIR-V)
+    void enable_gpu_debug();   // enables Vulkan validation layers
+    void enable_shader_model(); // no-op in Vulkan (shader model is SPIR-V)
     void init();
 
     // The VkInstance is created once in HAL::init() and lives for the duration

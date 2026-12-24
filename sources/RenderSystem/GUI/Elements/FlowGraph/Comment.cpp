@@ -31,7 +31,7 @@ void GUI::Elements::FlowGraph::comment::draw(Context& c)
    c.renderer->draw(c, Skin::get().FlowComment.Active, get_render_bounds());
 }
 
-GUI::Elements::FlowGraph::comment::comment(canvas* canva, ::FlowGraph::window* wnd)
+GUI::Elements::FlowGraph::comment::comment(canvas* canva, ::FlowGraph::Window* wnd)
 {
     thinkable = true;
     this->wnd = wnd;

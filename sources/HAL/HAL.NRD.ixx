@@ -1,5 +1,5 @@
 // NVIDIA NRD (Real-time Denoisers) — REBLUR/RELAX/SIGMA. Statically linked
-// (nrd.lib), unlike nvidia::Streamline: NRD makes zero GAPI calls itself
+// (nrd.lib), unlike Nvidia::Streamline: NRD makes zero GAPI calls itself
 // (GetComputeDispatches() hands back a list of {shader, constants, resource
 // bindings} for the engine to execute), so there's no device/DLL-hooking
 // concern — CreateInstance() itself is pure CPU-side, no device parameter.
@@ -43,7 +43,7 @@ import :Resource.Texture;
 import :ResourceViews;
 import :CommandList;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	// Real per-frame REBLUR_DIFFUSE inputs (see [[project-nrd-integration]]),
 	// supplied by NRD_REBLUR_Execute's render() (Effects/VoxelGI/NRD_REBLUR_
@@ -104,9 +104,9 @@ export namespace nvidia
 		uint64 frame = 0;
 	};
 
-	class NRD : public Singleton<NRD>
+	class NRD : public singleton<NRD>
 	{
-		friend class Singleton<NRD>;
+		friend class singleton<NRD>;
 		NRD();
 		~NRD();
 

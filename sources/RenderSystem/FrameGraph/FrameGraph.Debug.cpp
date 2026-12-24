@@ -72,7 +72,7 @@ public:
 	const wchar_t* pass_name = nullptr;
 	std::string resource_name;
 
-	Events::prop_helper* helper = nullptr;
+	events::prop_helper* helper = nullptr;
 
 	image::ptr rendered_image;
 	MultiLineLabel::ptr rendered_text;
@@ -153,7 +153,7 @@ public:
 						uint2 debug_size = int2::max({ 64,64 }, rendered_image->get_render_bounds().size);
 
 
-						if (!rendered_image->texture.texture || uint2(rendered_image->texture.texture->get_desc().as_texture().Dimensions.xy) != debug_size)
+						if (!rendered_image->texture.texture || uint2(rendered_image->texture.texture->get_desc().as_texture().dimensions.xy) != debug_size)
 						{
 							HAL::ResourceDesc desc = HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { debug_size }, 1, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess);
 							rendered_image->texture.texture = std::make_shared<Texture>(RenderSystem::get().device(), desc);
@@ -180,8 +180,8 @@ public:
 							buffer_info->visible = false;
 							{
 								Slots::Dev::FrameGraph_Debug_Common common;
-								common.GetTarget() = rendered_image->texture.texture->texture_2d().rwTexture2D;
-								common.GetTargetSize() = rendered_image->texture.texture->get_desc().as_texture().Dimensions.xy;
+								common.GetTarget() = rendered_image->texture.texture->texture_2d().rw_texture_2d;
+								common.GetTargetSize() = rendered_image->texture.texture->get_desc().as_texture().dimensions.xy;
 								compute.set(common);
 							}
 
@@ -193,7 +193,7 @@ public:
 								{
 									Slots::Dev::FrameGraph_Debug_Texture2D tex2d;
 									tex2d.GetSource() = *source;
-									tex2d.GetSourceSize() = info->resource->get_desc().as_texture().Dimensions.xy;
+									tex2d.GetSourceSize() = info->resource->get_desc().as_texture().dimensions.xy;
 									tex2d.GetOffset() = offset;
 									tex2d.GetScale() = img_scale;
 
@@ -207,14 +207,14 @@ public:
 
 								mat4x4 view;
 								mat4x4 proj;
-								camera_3d.set_projection_params(Math::pi / 4, float(debug_size.x) / debug_size.y, 1, 1500);
+								camera_3d.set_projection_params(math::pi / 4, float(debug_size.x) / debug_size.y, 1, 1500);
 
 								camera_3d.frame_move(0.1f);
 								camera_3d.update();
 								{
 									Slots::Dev::FrameGraph_Debug_Texture3D tex3d;
 									tex3d.GetSource() = *source;
-									tex3d.GetSourceSize() = info->resource->get_desc().as_texture().Dimensions;
+									tex3d.GetSourceSize() = info->resource->get_desc().as_texture().dimensions;
 									tex3d.GetCamera() = camera_3d.camera_cb.current;
 
 									compute.set(tex3d);
@@ -227,7 +227,7 @@ public:
 							}
 
 
-							compute.dispatch(uint3(rendered_image->texture.texture->get_desc().as_texture().Dimensions.xy, 1));
+							compute.dispatch(uint3(rendered_image->texture.texture->get_desc().as_texture().dimensions.xy, 1));
 							//	MipMapGenerator::get().copy_texture_2d_slow(list->get_graphics(), rendered_image->texture.texture, );
 						}
 						else
@@ -318,7 +318,7 @@ public:
 		camera_3d.input(value / 100);
 		//	 img_scale =value>0?2.0f:1.0f; 
 		img_scale *= 1 + value / 10.0f;
-		img_scale = Math::clamp(img_scale, 0.1f, 10.0f);
+		img_scale = math::clamp(img_scale, 0.1f, 10.0f);
 
 		vec2 mp = wheel_pos - rendered_image->get_render_bounds().pos;
 		offset = img_scale / prev_scale * (offset - mp) + mp;
@@ -714,13 +714,13 @@ void histogram_view::draw(Context& c)
 
 void resource_preview::select_mip(int mip)
 {
-	m_sel_mip = Math::clamp(mip, 0, std::max(m_mip_count - 1, 0));
+	m_sel_mip = math::clamp(mip, 0, std::max(m_mip_count - 1, 0));
 	m_mip_combo->get_label()->text = "Mip " + std::to_string(m_sel_mip);
 }
 
 void resource_preview::select_array(int index)
 {
-	m_sel_array = Math::clamp(index, 0, std::max(m_array_count - 1, 0));
+	m_sel_array = math::clamp(index, 0, std::max(m_array_count - 1, 0));
 	m_array_combo->get_label()->text = "Array " + std::to_string(m_sel_array);
 }
 
@@ -753,10 +753,10 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 
 		// Create / resize render target — render-thread-owned via m_current_tex.
 		bool need_new = !m_current_tex ||
-			uint2(m_current_tex->get_desc().as_texture().Dimensions.xy) != SZ;
+			uint2(m_current_tex->get_desc().as_texture().dimensions.xy) != SZ;
 		if (need_new)
 		{
-			HAL::ResourceDesc desc = HAL::ResourceDesc::Tex2D(
+			HAL::ResourceDesc desc = HAL::ResourceDesc::tex2d(
 				HAL::Format::R8G8B8A8_UNORM, { SZ }, 1, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess);
 			m_current_tex = std::make_shared<Texture>(RenderSystem::get().device(), desc);
@@ -780,12 +780,12 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 		{
 			{
 				m_fit_done = true;
-				auto   d   = res_desc.as_texture().Dimensions;
+				auto   d   = res_desc.as_texture().dimensions;
 				float2 src = { float(d.x), float(d.y) };
 				float2 dst = float2(SZ);
 				float  fit = std::min(dst.x / src.x, dst.y / src.y);
 				{
-					Thread::Lockable::guard lk(m_state_mutex);
+					thread::lockable::guard lk(m_state_mutex);
 					m_scale = fit;
 					m_pan   = (dst - src * fit) * 0.5f;
 				}
@@ -808,7 +808,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				// Info tab: the TextureDesc as stored, the format, and what the texture costs in memory.
 				{
 					const HAL::TextureDesc& td = res_desc.as_texture();
-					HAL::Format format = td.Format;
+					HAL::Format format = td.format;
 
 					auto bytes_text = [](uint64 n) -> std::string
 					{
@@ -820,12 +820,12 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 
 					// The data itself: every mip of every slice at the format's size, depth slices included.
 					uint64 data_bytes = 0;
-					for (uint mip = 0; mip < td.MipLevels; ++mip)
+					for (uint mip = 0; mip < td.mip_levels; ++mip)
 					{
 						const uint3 mip_size = td.get_size(mip);
-						data_bytes += format.surface_info(uint2(mip_size.x, mip_size.y)).numBytes * std::max(mip_size.z, 1u);
+						data_bytes += format.surface_info(uint2(mip_size.x, mip_size.y)).num_bytes * std::max(mip_size.z, 1u);
 					}
-					data_bytes *= td.ArraySize;
+					data_bytes *= td.array_size;
 
 					// What the device actually reserves for it (alignment and padding included).
 					std::string memory = bytes_text(data_bytes) + " data";
@@ -837,12 +837,12 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 					if (format.is_compressed())  format_text += ", block-compressed";
 					else                         format_text += std::format(", {} B/texel", format.size());
 
-					std::string desc_text = std::format("{} x {} x {}, array {}, {} mips", td.Dimensions.x, td.Dimensions.y, td.Dimensions.z, td.ArraySize, td.MipLevels);
+					std::string desc_text = std::format("{} x {} x {}, array {}, {} mips", td.dimensions.x, td.dimensions.y, td.dimensions.z, td.array_size, td.mip_levels);
 
 					std::string flags_text;
 					auto add_flag = [&](HAL::ResFlags f, const char* name)
 					{
-						if (!check(res_desc.Flags & f)) return;
+						if (!check(res_desc.flags & f)) return;
 						if (!flags_text.empty()) flags_text += " | ";
 						flags_text += name;
 					};
@@ -865,8 +865,8 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 					});
 				}
 
-				uint mip_count   = res_desc.as_texture().MipLevels;
-				uint array_count = res_desc.as_texture().ArraySize;
+				uint mip_count   = res_desc.as_texture().mip_levels;
+				uint array_count = res_desc.as_texture().array_size;
 				run_on_ui([this, mip_count, array_count]()
 				{
 					m_mip_count   = (int)mip_count;
@@ -896,12 +896,12 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 		if (m_refit || (!m_user_view && m_fit_size != SZ))
 		{
 			m_refit = 0;
-			auto   d   = res_desc.as_texture().Dimensions;
+			auto   d   = res_desc.as_texture().dimensions;
 			float2 src = { float(d.x), float(d.y) };
 			float2 dst = float2(SZ);
 			float  fit = std::min(dst.x / src.x, dst.y / src.y);
 
-			Thread::Lockable::guard lk(m_state_mutex);
+			thread::lockable::guard lk(m_state_mutex);
 			m_scale    = fit;
 			m_pan      = (dst - src * fit) * 0.5f;
 			m_fit_size = SZ;
@@ -911,7 +911,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 
 		if (!m_stats)
 			m_stats = std::make_shared<HAL::StructuredBufferView<uint>>(RenderSystem::get().device(), preview_stats::words,
-				HAL::counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+				HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 		const int cursor_x = m_cursor_x;
 		const int cursor_y = m_cursor_y;
@@ -921,7 +921,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 		auto bind_common = [&](uint extra_flags = 0)
 		{
 			Slots::Dev::FrameGraph_Debug_Common common;
-			common.GetTarget()             = m_current_tex->texture_2d().rwTexture2D;
+			common.GetTarget()             = m_current_tex->texture_2d().rw_texture_2d;
 			common.GetTargetSize()         = SZ;
 			common.GetSelectedMip()        = (uint)m_sel_mip;
 			common.GetSelectedArrayIndex() = (uint)m_sel_array;
@@ -929,7 +929,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			common.GetCursor()             = int2(cursor_x, cursor_y);
 			common.GetFlags()              = (m_linear ? 4u : 0u) | (m_checker ? 8u : 0u) | (m_normal ? 16u : 0u) | extra_flags;
 			common.GetExposure()           = m_exposure;
-			common.GetStats()              = m_stats->rwStructuredBuffer;
+			common.GetStats()              = m_stats->rw_structured_buffer;
 			compute.set(common);
 		};
 		bind_common();
@@ -940,25 +940,25 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			float2 snap_pan;
 			float  snap_scale;
 			{
-				Thread::Lockable::guard lk(m_state_mutex);
+				thread::lockable::guard lk(m_state_mutex);
 				snap_pan   = m_pan;
 				snap_scale = m_scale;
 			}
-			uint array_size = res_desc.as_texture().ArraySize;
+			uint array_size = res_desc.as_texture().array_size;
 
 			// A resource with no ResFlags::ShaderResource (UAV-only or
 			// depth-stencil-only, e.g. GBuffer_Quality) has no SRV descriptor
 			// written at all -- Texture2DView::init() only calls .create() on
-			// texture2D/texture2DArray inside `if (ShaderResource)`, while the
+			// texture_2d/texture_2d_array inside `if (ShaderResource)`, while the
 			// descriptor SLOTS are always allocated. Binding an unwritten slot
 			// samples whatever unrelated resource last occupied it and shows
 			// its contents here, with no D3D12 validation error. Skip instead.
-			const bool srv_ok = (array_size > 1) ? src->texture2DArray.is_written()
-			                                     : src->texture2D.is_written();
+			const bool srv_ok = (array_size > 1) ? src->texture_2d_array.is_written()
+			                                     : src->texture_2d.is_written();
 			if (!srv_ok)
 				return;
 
-			const uint2 source_size = res_desc.as_texture().Dimensions.xy;
+			const uint2 source_size = res_desc.as_texture().dimensions.xy;
 			auto bind_source = [&]()
 			{
 				if (array_size > 1)
@@ -1016,16 +1016,16 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 		{
 			// Same class of bug as the Texture2D srv_ok check above: a UAV-only
 			// volume (no ResFlags::ShaderResource, e.g. voxel GI volumes) never
-			// has texture3D.create() called, so the descriptor slot is allocated
+			// has texture_3d.create() called, so the descriptor slot is allocated
 			// but unwritten -- sampling it shows whatever unrelated resource
 			// last occupied that heap slot, and since heap slots cycle frame to
 			// frame, a different one each time (the "flickering garbage" symptom).
-			if (!src->texture3D.is_written())
+			if (!src->texture_3d.is_written())
 				return;
 
 			auto snap_cam_cb = [&]() {
-				Thread::Lockable::guard lk(m_state_mutex);
-				m_cam_3d.set_projection_params(Math::pi / 4,
+				thread::lockable::guard lk(m_state_mutex);
+				m_cam_3d.set_projection_params(math::pi / 4,
 					float(SZ.x) / float(SZ.y), 1.0f, 1500.0f);
 				m_cam_3d.frame_move(0.1f);
 				m_cam_3d.update();
@@ -1034,20 +1034,20 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_Texture3D>();
 			Slots::Dev::FrameGraph_Debug_Texture3D tex3d;
 			tex3d.GetSource()     = *src;
-			tex3d.GetSourceSize() = res_desc.as_texture().Dimensions;
+			tex3d.GetSourceSize() = res_desc.as_texture().dimensions;
 			tex3d.GetCamera()     = snap_cam_cb;
 			compute.set(tex3d);
 		}
 		else if (auto* src = dynamic_cast<HAL::CubeView*>(m_source.get()))
 		{
-			// Same as above: textureCube is only created under ShaderResource.
-			if (!src->textureCube.is_written())
+			// Same as above: texture_cube is only created under ShaderResource.
+			if (!src->texture_cube.is_written())
 				return;
 
 			compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_TextureCube>();
 			Slots::Dev::FrameGraph_Debug_TextureCube cube;
-			cube.GetSource()     = src->textureCube;
-			cube.GetSourceSize() = res_desc.as_texture().Dimensions.xy;
+			cube.GetSource()     = src->texture_cube;
+			cube.GetSourceSize() = res_desc.as_texture().dimensions.xy;
 			compute.set(cube);
 		}
 		else
@@ -1188,7 +1188,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			if (!m_buffer_inited)
 			{
 				m_buffer_inited = true;
-				uint64 sz = res_desc.as_buffer().SizeInBytes;
+				uint64 sz = res_desc.as_buffer().size_in_bytes;
 				run_on_ui([this, sz]()
 				{
 					m_type_lbl->text       = std::string("Type:     ") + resource_icons::buffer + " Buffer";
@@ -1247,7 +1247,7 @@ bool resource_preview::on_mouse_move(vec2 pos)
 	{
 		vec2 delta = pos - m_prev;
 		{
-			Thread::Lockable::guard lk(m_state_mutex);
+			thread::lockable::guard lk(m_state_mutex);
 			m_pan += float2(delta);
 			m_cam_3d.input(float2(delta) / 1000.0f);
 		}
@@ -1277,11 +1277,11 @@ bool resource_preview::on_wheel(mouse_wheel type, float value, vec2 wpos)
 	m_user_view = true;
 	vec2 pivot = wpos - m_img->get_render_bounds().pos;
 	{
-		Thread::Lockable::guard lk(m_state_mutex);
+		thread::lockable::guard lk(m_state_mutex);
 		float prev = m_scale;
 		m_cam_3d.input(value / 100.0f);
 		m_scale *= 1.0f + value / 10.0f;
-		m_scale  = Math::clamp(m_scale, 0.01f, 50.0f);
+		m_scale  = math::clamp(m_scale, 0.01f, 50.0f);
 		m_pan    = m_scale / prev * (m_pan - float2(pivot)) + float2(pivot);
 	}
 	return true;

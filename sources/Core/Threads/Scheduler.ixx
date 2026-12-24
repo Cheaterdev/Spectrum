@@ -7,14 +7,14 @@ import stl.core;
 export
 {
 	// Strict: a worker takes nothing of a priority while it has anything higher queued on any lane it serves.
-	//   IDLE   only when the worker has nothing else: work that must never delay what is queued (PSO variant creation
-	//          behind asset loads). It waits as long as the worker's lanes have a backlog at LOW or above.
-	enum class TaskPriority : int
+	//   Idle   only when the worker has nothing else: work that must never delay what is queued (PSO variant creation
+	//          behind asset loads). It waits as long as the worker's lanes have a backlog at Low or above.
+	enum class task_priority : int
 	{
-		IDLE,
-		LOW,
-		NORMAL,
-		HIGH
+		Idle,
+		Low,
+		Normal,
+		High
 	};
 
 	// A lane is a class of work with its own queues, served by a subset of the workers (the worker's lane mask).
@@ -24,7 +24,7 @@ export
 	//   Asset       asset loading and its continuations: about half of the unreserved workers
 	//   Background  long, low-value work (previews, saves): a few workers
 	// The first workers serve General only ("reserved"): background lanes never get them, so frame work always has some.
-	enum class TaskLane : int
+	enum class task_lane : int
 	{
 		General,
 		Asset,
@@ -32,28 +32,28 @@ export
 		Count
 	};
 
-	struct TaskOptions
+	struct enqueue_options
 	{
-		TaskPriority priority = TaskPriority::NORMAL;   // higher first, FIFO within a priority
-		TaskLane lane = TaskLane::General;
+		task_priority priority = task_priority::Normal;   // higher first, FIFO within a priority
+		task_lane lane = task_lane::General;
 		const wchar_t* name = nullptr;   // a literal: the task is a PROFILE scope of this name, so captures show it
 	};
 
 	// Do not block a worker on the result of a task of its own lane: when every worker of the lane does it, nothing
 	// is left to run what they wait for. Chain continuations instead.
-	class thread_pool : public Singleton<thread_pool>
+	class thread_pool : public singleton<thread_pool>
 	{
-		friend class Singleton<thread_pool>;
+		friend class singleton<thread_pool>;
 
 	public:
 		template<class F>
 		auto enqueue(F&& f) -> std::future<typename std::invoke_result<F>::type>
 		{
-			return enqueue(TaskOptions{}, std::forward<F>(f));
+			return enqueue(enqueue_options{}, std::forward<F>(f));
 		}
 
 		template<class F>
-		auto enqueue(TaskOptions options, F&& f) -> std::future<typename std::invoke_result<F>::type>
+		auto enqueue(enqueue_options options, F&& f) -> std::future<typename std::invoke_result<F>::type>
 		{
 			if (stop) throw std::runtime_error("the thread pool is shutting down");
 			using return_type = typename std::invoke_result<F>::type;
@@ -68,11 +68,11 @@ export
 		template<class F>
 		void enqueue_detached(F&& f)
 		{
-			enqueue_detached(TaskOptions{}, std::forward<F>(f));
+			enqueue_detached(enqueue_options{}, std::forward<F>(f));
 		}
 
 		template<class F>
-		void enqueue_detached(TaskOptions options, F&& f)
+		void enqueue_detached(enqueue_options options, F&& f)
 		{
 			if (stop) throw std::runtime_error("the thread pool is shutting down");
 			submit_impl(std::forward<F>(f), options);
@@ -82,18 +82,18 @@ export
 		std::string describe();
 
 	private:
-		struct Impl;
-		std::unique_ptr<Impl> pimpl;
-		void submit_impl(std::function<void()> f, TaskOptions options);
+		struct impl;
+		std::unique_ptr<impl> pimpl;
+		void submit_impl(std::function<void()> f, enqueue_options options);
 		explicit thread_pool();
 		virtual ~thread_pool();
 		std::atomic<bool> stop = false;
 	};
 
 	// Runs a task on the thread pool at a given time.
-	class scheduler : public Singleton<scheduler>
+	class scheduler : public singleton<scheduler>
 	{
-		friend class Singleton<scheduler>;
+		friend class singleton<scheduler>;
 
 		std::mutex queue_mutex;
 		std::multimap<std::chrono::steady_clock::time_point, std::function<void()>> tasks;   // the first is the next to run

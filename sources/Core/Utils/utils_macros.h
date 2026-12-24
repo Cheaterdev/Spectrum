@@ -30,8 +30,8 @@
 #  ifdef DEV
 #    define THREAD_CHECKER        mutable std::atomic<std::thread::id> __checker_;
 #    define ASSERT_SINGLETHREAD   Checker __g__(__checker_);
-#    define THREAD_SCOPE(x)       volatile ThreadScope SPECTRUM_UNIQUE_NAME(ThreadType::x)
-#    define CHECK_THREAD(x)       { ThreadScope::check_type(ThreadType::x); }
+#    define THREAD_SCOPE(x)       volatile thread_scope SPECTRUM_UNIQUE_NAME(thread_type::x)
+#    define CHECK_THREAD(x)       { thread_scope::check_type(thread_type::x); }
 #  else
 #    define THREAD_CHECKER
 #    define ASSERT_SINGLETHREAD

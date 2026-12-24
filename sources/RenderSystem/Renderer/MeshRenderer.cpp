@@ -178,7 +178,7 @@ void  mesh_renderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_co
 
 	{
 
-		compute.set_pipeline<PSOS::Meshes::GatherMeshes>(PSOS::Meshes::GatherMeshes::Invisible.Use(invisibleToo));
+		compute.set_pipeline<PSOS::Meshes::GatherMeshes>(PSOS::Meshes::GatherMeshes::Invisible.use(invisibleToo));
 		// Bound check must be the commands_boxes counter (what the indirect
 		// dispatch was sized from) — binding the scene's total mesh count lets
 		// the tail threads of the last group read stale BoxInfo entries past
@@ -232,7 +232,7 @@ void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, 
 			if (dispatch_args)
 				graphics.exec_indirect(*dispatch_args, 1);
 			else
-				compute.dispatch((int)Math::DivideByMultiple(direct_count, 64), 1, 1);
+				compute.dispatch((int)math::divide_by_multiple(direct_count, 64), 1, 1);
 		}
 
 
@@ -277,10 +277,10 @@ static void set_draw_feedback(HAL::GraphicsContext& graphics, bool quanta_draw, 
 	}
 	else
 	{
-		feedback.GetPages() = TextureStreaming::Manager::get().feedback().rwStructuredBuffer;
+		feedback.GetPages() = TextureStreaming::Manager::get().feedback().rw_structured_buffer;
 	}
 
-	feedback.GetTextures() = stream_feedback ? TextureStreaming::Manager::get().feedback().rwStructuredBuffer : feedback.GetPages();
+	feedback.GetTextures() = stream_feedback ? TextureStreaming::Manager::get().feedback().rw_structured_buffer : feedback.GetPages();
 	feedback.GetStream_debug() = stream_feedback ? static_cast<uint32_t>(TextureStreaming::Manager::debug_view()) : 0u;
 	feedback.GetTexture_epoch() = stream_feedback ? TextureStreaming::Manager::get().epoch() : 0u;
 	graphics.set(feedback);
@@ -344,10 +344,10 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 			PROFILE_GPU(L"GatherMats");
 
 			compute.set_pipeline<PSOS::Meshes::GatherPipeline>(
-				PSOS::Meshes::GatherPipeline::CheckFrustum.Use(needCulling) |
-				PSOS::Meshes::GatherPipeline::CaptureVisibility.Use(capture_stage.has_value()) |
-				PSOS::Meshes::GatherPipeline::ClusterLod.Use(walk_lod) |
-				PSOS::Meshes::GatherPipeline::Quanta.Use(quanta_draw));
+				PSOS::Meshes::GatherPipeline::CheckFrustum.use(needCulling) |
+				PSOS::Meshes::GatherPipeline::CaptureVisibility.use(capture_stage.has_value()) |
+				PSOS::Meshes::GatherPipeline::ClusterLod.use(walk_lod) |
+				PSOS::Meshes::GatherPipeline::Quanta.use(quanta_draw));
 			compute.set(gatherData);
 			compute.set(gather);
 			if (capture_stage)
@@ -364,7 +364,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 				if (dispatch_args)
 					compute.exec_indirect(*dispatch_args, 1);
 				else
-					compute.dispatch((int)Math::DivideByMultiple(direct_count, 64), 1, 1);
+					compute.dispatch((int)math::divide_by_multiple(direct_count, 64), 1, 1);
 			}
 
 		}
@@ -433,12 +433,12 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 
 	uint max_meshes = 1024 * 1024;
 
-	commands_boxes = std::make_shared<virtual_gpu_buffer<Table::Meshes::BoxInfo>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	visible_boxes = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_ids = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_invisible_ids = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	commands_boxes = std::make_shared<VirtualGPUBuffer<Table::Meshes::BoxInfo>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	visible_boxes = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_invisible_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	for (int i = 0; i < 8; i++)
-		commands_buffer[i] = std::make_shared<virtual_gpu_buffer<DrawMeshCommand>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		commands_buffer[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 		auto list = (RenderSystem::get().device().get_upload_list());
 			
@@ -482,19 +482,19 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 
 		// Written by CS_boxes (InterlockedMax on InstanceCount, IndexCount
 		// restored alongside), zeroed per stage via clear_uav — needs UAV.
-		draw_boxes_first = HAL::StructuredBufferView<DrawIndexedArguments>(RenderSystem::get().device(), 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		draw_boxes_first = HAL::StructuredBufferView<DrawIndexedArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	}
 
 
 	{
-		gather_meshes_args = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		render_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		retest_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		gather_meshes_args = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		render_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		retest_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	}
 	{
 		Slots::Meshes::GatherPipelineGlobal gather;
-		gather.GetCommands() = meshes_ids->buffer.structuredBuffer;
+		gather.GetCommands() = meshes_ids->buffer.structured_buffer;
 
 		gather.GetMeshes_count() = meshes_ids->buffer.counter_view;
 
@@ -504,7 +504,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 
 	{
 		Slots::Meshes::GatherPipelineGlobal gather;
-		gather.GetCommands() = meshes_invisible_ids->buffer.structuredBuffer;
+		gather.GetCommands() = meshes_invisible_ids->buffer.structured_buffer;
 		gather.GetMeshes_count() = meshes_invisible_ids->buffer.counter_view;
 		gather_invisible = gather.compile(RenderSystem::get().device().get_static_gpu_data());
 		//	gather_invisible = meshes_invisible_ids->buffer->help_buffer->get_resource_address();
@@ -623,11 +623,11 @@ void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_c
 			if (!passes || !passes->bind_vertex_front_end(graphics))
 				continue;
 
-			// A direct draw reads this draw's tables from their slots (IndirectDraw == DRAW_ID_NONE).
+			// A direct draw reads this draw's tables from their slots (IndirectDraw == draw_id_none).
 			graphics.set(material->compiled_material_info);
 			graphics.set(part.compiled_mesh_info);
 			graphics.set(part.mesh_instance_info);
 			graphics.set_index_buffer(part.index_buffer_view.get_index_buffer_view());
-			graphics.draw_indexed(part.draw_arguments.IndexCountPerInstance, 0, 0);
+			graphics.draw_indexed(part.draw_arguments.index_count_per_instance, 0, 0);
 		}
 }

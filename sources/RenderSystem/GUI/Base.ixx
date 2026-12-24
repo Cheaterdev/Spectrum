@@ -489,9 +489,9 @@ namespace GUI
     };
 
     class drag_n_drop;
-    class base : public tree<base, my_unique_vector<std::shared_ptr<base>>>, public Events::prop_handler //, public Graphics::renderable
+    class base : public Tree<base, my_unique_vector<std::shared_ptr<base>>>, public events::prop_handler //, public Graphics::renderable
     {
-            friend tree_base;
+            friend TreeBase;
             friend class user_interface;
             friend class drag_n_drop;
             friend class Elements::layouts::horizontal;
@@ -895,7 +895,7 @@ namespace GUI
         ivec2 target_size = { 0, 0 };
     };
 
-    class user_interface : public base, public InputHandler, public Events::Runner
+    class user_interface : public base, public InputHandler, public events::runner
     {
             friend class base;
             float dt = 0;

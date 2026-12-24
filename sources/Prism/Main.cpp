@@ -204,7 +204,7 @@ static void render_expr(const Parsed& parsed, have_expr& e)
 		suppress_space = tight_after;
 	};
 
-	// tiles(...) -> Math::DivideByMultiple(...) etc.; anything else unchanged.
+	// tiles(...) -> math::divide_by_multiple(...) etc.; anything else unchanged.
 	auto cpp_function = [](const std::string& name)
 	{
 		auto it = size_functions().find(name);
@@ -1332,7 +1332,7 @@ int main(int argc, char** argv)
 		// [Size = 128] (a literal) resolves to "128" as-is. [Size =
 		// ViewportContext::frame_size] (owner_name set, not a literal)
 		// resolves to a get_context<Table::Owner>().field call -- the exact
-		// call ContextTypeFor's static-upcast redirect (Core:Holdable) makes
+		// call context_type_for's static-upcast redirect (Core:Holdable) makes
 		// correct regardless of which real C++ type actually implements
 		// Table::Owner. A bare identifier with no owner (no known use yet)
 		// passes through as-is, on the assumption it names something

@@ -19,7 +19,7 @@ import HAL;
 void BRDF::create_new()
 {
 
-	texture.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex3D(HAL::Format::R16G16B16A16_FLOAT, { 64, 64, 64 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)));
+	texture.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex3d(HAL::Format::R16G16B16A16_FLOAT, { 64, 64, 64 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)));
 	HAL::CommandList::ptr list(new HAL::CommandList(HAL::CommandListType::DIRECT, RenderSystem::get().device()));
 	list->begin(L"BRDF");
 
@@ -30,7 +30,7 @@ void BRDF::create_new()
 
 	{
 		Slots::Environment::BRDF data;
-		data.GetOutput() = texture->texture_3d().mips[0].rwTexture3D;
+		data.GetOutput() = texture->texture_3d().mips[0].rw_texture_3d;
 		compute_context.set(data);
 	}
 

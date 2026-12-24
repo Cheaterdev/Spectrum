@@ -57,7 +57,7 @@ export namespace Test
 		camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
 		cam.update();
 		r.on_frame = [&](Graph& g) {
 			g.add_slot_generator([&](Graph& g) {
@@ -65,8 +65,8 @@ export namespace Test
 				fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sunDir;
 				fi.GetCamera()         = cam.camera_cb.current;
 				fi.GetPrevCamera()     = cam.camera_cb.current;
-				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				g.register_slot_setter(fi.compile(*g.builder.current_frame));
 			});
 		};
@@ -114,7 +114,7 @@ export namespace Test
 		camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
 		cam.update();
 
 		auto render = [&](auto& pipeline, bool rtx_reference, auto setup)
@@ -139,8 +139,8 @@ export namespace Test
 					fi.GetSunDir().xyz     = sun;
 					fi.GetCamera()         = cam.camera_cb.current;
 					fi.GetPrevCamera()     = cam.camera_cb.current;
-					fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-					fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+					fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+					fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 					g.register_slot_setter(fi.compile(*g.builder.current_frame));
 				});
 			};
@@ -206,13 +206,13 @@ export namespace Test
 		camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
 		cam.update();
 
 		// The shader's formula on the CPU: min over the central half of
 		// 2 * |wpos - camera| * tan(fov/2) / height, wpos reconstructed from depth.
 		float expected = std::numeric_limits<float>::max();
-		const float tan_half_fov = std::tan(Math::pi / 8);
+		const float tan_half_fov = std::tan(math::pi / 8);
 		for (int y = h / 4; y < h / 4 + h / 2; ++y)
 			for (int x = w / 4; x < w / 4 + w / 2; ++x)
 			{
@@ -237,8 +237,8 @@ export namespace Test
 				Slots::Frame::FrameInfo fi;
 				fi.GetCamera()         = cam.camera_cb.current;
 				fi.GetPrevCamera()     = cam.camera_cb.current;
-				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				g.register_slot_setter(fi.compile(*g.builder.current_frame));
 			});
 		};
@@ -354,7 +354,7 @@ namespace
 			const float a = move_camera ? 0.05f * frame : 0.0f;
 			cam.position = vec3(-9.0f * std::sin(a), 7.0f, -9.0f * std::cos(a));
 			cam.target   = vec3(0.0f, 0.0f, 0.0f);
-			cam.set_projection_params(Math::pi / 4, Test::kReferenceAspect, 0.1f, 100.0f);
+			cam.set_projection_params(math::pi / 4, Test::kReferenceAspect, 0.1f, 100.0f);
 			cam.update();
 		};
 
@@ -392,8 +392,8 @@ namespace
 				fi.GetSunDir().xyz     = sun;
 				fi.GetCamera()         = cam.camera_cb.current;
 				fi.GetPrevCamera()     = cam.camera_cb.prev;
-				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				g.register_slot_setter(fi.compile(*g.builder.current_frame));
 			});
 			g.add_slot_generator([&](Graph& g) { g.register_slot_setter(world.scene->compiledScene); });
@@ -500,7 +500,7 @@ export namespace Test
 			compute.clear_counter(*data.FGT_TileList);
 			Slots::FrameGraphTests::FGTAppendTiles tiles;
 			tiles.GetGrid()  = uint2(gx, gy);
-			tiles.GetTiles() = data.FGT_TileList->appendStructuredBuffer;
+			tiles.GetTiles() = data.FGT_TileList->append_structured_buffer;
 			compute.set(tiles);
 			compute.set_pipeline<PSOS::FrameGraphTests::FGTAppendTiles>();
 			compute.dispatch(ivec2(gx, gy), ivec2{ 8, 8 });
@@ -508,7 +508,7 @@ export namespace Test
 		p.fGT_CopyTileList.render_func = [&](auto& data, FrameContext& ctx) {
 			result = data.FGT_TileListCopy.info->resource;
 			auto* list = data.FGT_TileList.info->resource.get();
-			bytes = list->get_desc().as_buffer().SizeInBytes;
+			bytes = list->get_desc().as_buffer().size_in_bytes;
 			ctx.get_list()->get_copy().copy_buffer(result.get(), 0, list, 0, bytes);
 		};
 		GraphRunner r;

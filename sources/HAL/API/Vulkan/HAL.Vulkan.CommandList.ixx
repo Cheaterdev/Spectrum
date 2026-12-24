@@ -33,7 +33,7 @@ export namespace HAL
             // causes threading-validation errors when another thread uses that pool.
             VkCommandPool   vk_cmd_pool = VK_NULL_HANDLE;
             CommandListType type;
-            Device*         m_device    = nullptr;
+            Device*         device    = nullptr;
 
             // Pointer to the pool mutex; locked in begin(), unlocked in end().
             // Raw pointer (not unique_lock) so CommandList stays copy-constructible —
@@ -49,8 +49,8 @@ export namespace HAL
         private:
 
             // Dynamic rendering state — populated by set_rtv(), consumed by draw calls.
-            static constexpr uint32_t MAX_COLOR_ATTACHMENTS = 8;   // D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
-            std::array<VkImageView, MAX_COLOR_ATTACHMENTS> current_color_views{};
+            static constexpr uint32_t max_color_attachments = 8;   // D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
+            std::array<VkImageView, max_color_attachments> current_color_views{};
             uint32_t    current_color_count = 0;
             VkImageView current_depth_view  = VK_NULL_HANDLE;
             VkExtent2D  current_extent      = {};
@@ -133,19 +133,19 @@ export namespace HAL
 
             // --- Common recording API ---
             void global_barrier();
-            void clear_uav(const Handles::UAV& h, vec4 ClearColor);
-            void clear_uav_uint(const Handles::UAV& h, uint4 ClearColor);
+            void clear_uav(const Handles::UAV& h, vec4 clear_color);
+            void clear_uav_uint(const Handles::UAV& h, uint4 clear_color);
         private:
             void clear_storage_image(VkImage img, const Views::UnorderedAccess& uav, const VkClearColorValue& cv);
             void clear_storage_buffer(const API::Resource& res, const Views::UnorderedAccess& uav, uint4 bits);
         public:
-            void clear_rtv(const Handles::RTV& h, vec4 ClearColor);
+            void clear_rtv(const Handles::RTV& h, vec4 clear_color);
             void clear_stencil(const Handles::DSV& dsv, uint8 stencil);
             void clear_depth(const Handles::DSV& dsv, float depth);
             void clear_depth_rects(const Handles::DSV& dsv, float depth, std::vector<sizer_long> rects);
             void clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil);
             void set_topology(HAL::PrimitiveTopologyType topology,
-                              HAL::PrimitiveTopologyFeed feedType = HAL::PrimitiveTopologyFeed::LIST,
+                              HAL::PrimitiveTopologyFeed feed_type = HAL::PrimitiveTopologyFeed::LIST,
                               bool adjusted = false, uint controlpoints = 0);
             void set_stencil_ref(uint ref);
 
@@ -159,7 +159,7 @@ export namespace HAL
             void discard(const HAL::Resource* resource);
             void set_descriptor_heaps(DescriptorHeap* cbv, DescriptorHeap* sampler);
             void insert_time(const QueryHandle& handle, uint offset);
-            void resolve_times(const QueryHeap* pQueryHeap, uint32_t NumQueries, ResourceAddress destination);
+            void resolve_times(const QueryHeap* query_heap, uint32_t num_queries, ResourceAddress destination);
             void set_graphics_signature(const HAL::RootSignature::ptr& s);
             void set_compute_signature(const HAL::RootSignature::ptr& s);
             void draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset);
@@ -195,9 +195,9 @@ export namespace HAL
             void copy_texture(const Resource::ptr& to, ivec3 to_pos,
                               const Resource::ptr& from, ivec3 from_pos, ivec3 size);
             void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box,
-                                uint sub_resource, ResourceAddress address, texture_layout layout);
+                                uint sub_resource, ResourceAddress address, TextureFootprint layout);
             void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box,
-                              uint sub_resource, ResourceAddress target, texture_layout layout);
+                              uint sub_resource, ResourceAddress target, TextureFootprint layout);
             void read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count,
                             uint sub_resource, ResourceAddress target);
             void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count,

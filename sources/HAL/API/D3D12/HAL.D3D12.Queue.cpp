@@ -5,7 +5,6 @@ import dstorage;
 import windows;
 import Core;
 import :Queue;
-#undef THIS
 
 namespace HAL
 {
@@ -20,27 +19,27 @@ namespace HAL
     // API::Queue::construct).  Do not redefine it here — doing so produces an
     // LNK2005 duplicate-symbol error at executable link time.
 
-    void Queue::update_tile_mappings(const update_tiling_info& infos)
+    void Queue::update_tile_mappings(const UpdateTilingInfo& infos)
     {
         PROFILE(L"update_tile_mappings");
-        std::vector<D3D12_TILED_RESOURCE_COORDINATE> startCoordinates;
-        std::vector<D3D12_TILE_REGION_SIZE> regionSizes;
-        std::vector<D3D12_TILE_RANGE_FLAGS> rangeFlags;
-        std::vector<uint> heapRangeStartOffsets;
-        std::vector<uint> rangeTileCounts;
+        std::vector<D3D12_TILED_RESOURCE_COORDINATE> start_coordinates;
+        std::vector<D3D12_TILE_REGION_SIZE> region_sizes;
+        std::vector<D3D12_TILE_RANGE_FLAGS> range_flags;
+        std::vector<uint> heap_range_start_offsets;
+        std::vector<uint> range_tile_counts;
 
         for (auto& [heap, tiles] : infos.tiles)
         {
-            startCoordinates.clear();
-            regionSizes.clear();
-            rangeFlags.clear();
-            heapRangeStartOffsets.clear();
-            rangeTileCounts.clear();
-            startCoordinates.reserve(tiles.size());
-            regionSizes.reserve(tiles.size());
-            rangeFlags.reserve(tiles.size());
-            heapRangeStartOffsets.reserve(tiles.size());
-            rangeTileCounts.reserve(tiles.size());
+            start_coordinates.clear();
+            region_sizes.clear();
+            range_flags.clear();
+            heap_range_start_offsets.clear();
+            range_tile_counts.clear();
+            start_coordinates.reserve(tiles.size());
+            region_sizes.reserve(tiles.size());
+            range_flags.reserve(tiles.size());
+            heap_range_start_offsets.reserve(tiles.size());
+            range_tile_counts.reserve(tiles.size());
 
             const ResourceTile* previous = nullptr;   // the tile the last region ends with, while that region can still grow
 
@@ -52,50 +51,50 @@ namespace HAL
                 // row), and never unmaps: they have no heap tile to be consecutive in.
                 if (previous && heap && previous->heap_position.count == 1 && tile.heap_position.count == 1
                     && tile.subresource == previous->subresource && tile.pos.y == previous->pos.y && tile.pos.z == previous->pos.z
-                    && tile.pos.x == previous->pos.x + int(regionSizes.back().NumTiles)
-                    && tile.heap_position.offset == previous->heap_position.offset + regionSizes.back().NumTiles)
+                    && tile.pos.x == previous->pos.x + int(region_sizes.back().NumTiles)
+                    && tile.heap_position.offset == previous->heap_position.offset + region_sizes.back().NumTiles)
                 {
-                    regionSizes.back().NumTiles++;
-                    rangeTileCounts.back()++;
+                    region_sizes.back().NumTiles++;
+                    range_tile_counts.back()++;
                     continue;
                 }
 
-                D3D12_TILED_RESOURCE_COORDINATE TRC;
-                TRC.X = tile.pos.x;
-                TRC.Y = tile.pos.y;
-                TRC.Z = tile.pos.z;
-                TRC.Subresource = tile.subresource;
+                D3D12_TILED_RESOURCE_COORDINATE tile_start;
+                tile_start.X = tile.pos.x;
+                tile_start.Y = tile.pos.y;
+                tile_start.Z = tile.pos.z;
+                tile_start.Subresource = tile.subresource;
 
-                D3D12_TILE_REGION_SIZE TRS;
-                TRS.UseBox = false;
-                TRS.Width = 1;
-                TRS.Height = 1;
-                TRS.Depth = 1;
-                TRS.NumTiles = tile.heap_position.count;
+                D3D12_TILE_REGION_SIZE tile_region;
+                tile_region.UseBox = false;
+                tile_region.Width = 1;
+                tile_region.Height = 1;
+                tile_region.Depth = 1;
+                tile_region.NumTiles = tile.heap_position.count;
 
-                startCoordinates.push_back(TRC);
-                regionSizes.push_back(TRS);
+                start_coordinates.push_back(tile_start);
+                region_sizes.push_back(tile_region);
 
                 if (tile.heap_position.heap)
-                    rangeFlags.push_back(D3D12_TILE_RANGE_FLAG_NONE);
+                    range_flags.push_back(D3D12_TILE_RANGE_FLAG_NONE);
                 else
-                    rangeFlags.push_back(D3D12_TILE_RANGE_FLAG_NULL);
+                    range_flags.push_back(D3D12_TILE_RANGE_FLAG_NULL);
 
-                heapRangeStartOffsets.push_back((uint)tile.heap_position.offset);
-                rangeTileCounts.push_back((uint)TRS.NumTiles);
+                heap_range_start_offsets.push_back((uint)tile.heap_position.offset);
+                range_tile_counts.push_back((uint)tile_region.NumTiles);
                 previous = &tile;
             }
 
             native->UpdateTileMappings(
                 (infos.resource)->get_dx(),
-                uint(startCoordinates.size()),
-                startCoordinates.data(),
-                regionSizes.data(),
+                uint(start_coordinates.size()),
+                start_coordinates.data(),
+                region_sizes.data(),
                 heap ? heap->native_heap.Get() : nullptr,
-                uint(rangeFlags.size()),
-                rangeFlags.data(),
-                heapRangeStartOffsets.data(),
-                rangeTileCounts.data(),
+                uint(range_flags.size()),
+                range_flags.data(),
+                heap_range_start_offsets.data(),
+                range_tile_counts.data(),
                 D3D12_TILE_MAPPING_FLAG_NONE
             );
         }
@@ -114,16 +113,16 @@ namespace HAL
             source.Z = infos.source_pos.z;
             source.Subresource = infos.source_subres;
 
-            D3D12_TILE_REGION_SIZE TRS;
-            TRS.UseBox = true;
-            TRS.Width = infos.size.x;
-            TRS.Height = infos.size.y;
-            TRS.Depth = infos.size.z;
-            TRS.NumTiles = TRS.Width * TRS.Height * TRS.Depth;
+            D3D12_TILE_REGION_SIZE tile_region;
+            tile_region.UseBox = true;
+            tile_region.Width = infos.size.x;
+            tile_region.Height = infos.size.y;
+            tile_region.Depth = infos.size.z;
+            tile_region.NumTiles = tile_region.Width * tile_region.Height * tile_region.Depth;
 
             auto dx_target_resource = (infos.resource)->get_dx();
             auto dx_source_resource = (infos.source)->get_dx();
-            native->CopyTileMappings(dx_target_resource, &target, dx_source_resource, &source, &TRS, D3D12_TILE_MAPPING_FLAG_NONE);
+            native->CopyTileMappings(dx_target_resource, &target, dx_source_resource, &source, &tile_region, D3D12_TILE_MAPPING_FLAG_NONE);
         }
 
     }
@@ -136,10 +135,10 @@ namespace HAL
         return { cpu_start, gpu_start, frequency };
     }
 
-    DirectStorageQueue::DirectStorageQueue(Device& device) : device(device), requestCounter(device)
+    DirectStorageQueue::DirectStorageQueue(Device& device) : device(device), request_counter(device)
     {
         TEST(device, DStorageGetFactory(IID_PPV_ARGS(&factory)));
-        if constexpr (Debug::CheckErrors)
+        if constexpr (Debug::check_errors)
             factory->SetDebugFlags(DSTORAGE_DEBUG_BREAK_ON_ERROR | DSTORAGE_DEBUG_SHOW_ERRORS);
         // 32MB was silently dropping GPU-decompressed subresources whose request
         // size approached/exceeded it (observed: an 8192^2 mip, ~21MB compressed /
@@ -149,13 +148,13 @@ namespace HAL
 
         // Create a DirectStorage queue which will be used to load data into a
         // buffer on the GPU.
-        DSTORAGE_QUEUE_DESC queueDesc{};
-        queueDesc.Capacity = DStorage::MAX_QUEUE_CAPACITY;
-        queueDesc.Priority = DSTORAGE_PRIORITY_NORMAL;
-        queueDesc.SourceType = DSTORAGE_REQUEST_SOURCE_FILE;
-        queueDesc.Device = device.get_native_device().Get();
+        DSTORAGE_QUEUE_DESC queue_desc{};
+        queue_desc.Capacity = DStorage::MAX_QUEUE_CAPACITY;
+        queue_desc.Priority = DSTORAGE_PRIORITY_NORMAL;
+        queue_desc.SourceType = DSTORAGE_REQUEST_SOURCE_FILE;
+        queue_desc.Device = device.get_native_device().Get();
 
-        TEST(device, factory->CreateQueue(&queueDesc, IID_PPV_ARGS(&native)));
+        TEST(device, factory->CreateQueue(&queue_desc, IID_PPV_ARGS(&native)));
         auto res = native->GetCompressionSupport(DSTORAGE_COMPRESSION_FORMAT_GDEFLATE);
         Log::get() << res << Log::endl;
     }
@@ -178,10 +177,10 @@ namespace HAL
 
     HAL::FenceWaiter DirectStorageQueue::signal()
     {
-        auto value = ++m_fenceValue;
-        native->EnqueueSignal(requestCounter.m_fence.Get(), value);
+        auto value = ++fence_value;
+        native->EnqueueSignal(request_counter.native_fence.Get(), value);
 
-        return FenceWaiter{ &requestCounter, value };
+        return FenceWaiter{ &request_counter, value };
     }
     void DirectStorageQueue::signal_and_wait()
     {
@@ -192,12 +191,12 @@ namespace HAL
 
     bool DirectStorageQueue::is_complete(uint64 fence)
     {
-        return requestCounter.get_completed_value() >= fence;
+        return request_counter.get_completed_value() >= fence;
     }
 
     FenceWaiter DirectStorageQueue::get_waiter()
     {
-        return FenceWaiter{ &requestCounter, 0 };
+        return FenceWaiter{ &request_counter, 0 };
     }
 
     // One spelling per file, so close_file() finds what a request opened.
@@ -368,32 +367,32 @@ namespace HAL
     {
         void Queue::construct(HAL::CommandListType type, Device* device)
         {
-            auto THIS = static_cast<HAL::Queue*>(this);
+            auto self = static_cast<HAL::Queue*>(this);
 
             auto t = CounterManager::get().start_count<Queue>();
 
             // Describe and create the command queue.
-            D3D12_COMMAND_QUEUE_DESC queueDesc = {};
+            D3D12_COMMAND_QUEUE_DESC queue_desc = {};
 
       /*      if (type == CommandListType::DIRECT)
             {
-                queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_HIGH;
+                queue_desc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_HIGH;
             }
             else
             {
-                queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+                queue_desc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
             }*/
-                                  queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
-            queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT;
-            queueDesc.Type = ::to_native(type);
-            queueDesc.NodeMask = 1;
-            device->native_device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&native));
+                                  queue_desc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+            queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT;
+            queue_desc.Type = ::to_native(type);
+            queue_desc.NodeMask = 1;
+            device->native_device->CreateCommandQueue(&queue_desc, IID_PPV_ARGS(&native));
 
             auto name = std::string("DXQueue: ") + std::string(magic_enum::enum_name(type));
 
             native->SetName(convert(name).c_str());
 
-            native->GetTimestampFrequency(&THIS->frequency);
+            native->GetTimestampFrequency(&self->frequency);
         }
 
         void Queue::execute(const API::CommandList* list)
@@ -431,14 +430,14 @@ namespace HAL
             if (!waiter) return;
             PROFILE(L"Queue::gpu_wait");
             flush();
-            native->Wait(waiter.fence->m_fence.Get(), waiter.value);
+            native->Wait(waiter.fence->native_fence.Get(), waiter.value);
         }
 
         void Queue::signal(Fence& fence, Fence::CounterType value)
         {
             PROFILE(L"Queue::signal");
             flush();
-            native->Signal(fence.m_fence.Get(), value);
+            native->Signal(fence.native_fence.Get(), value);
         }
     }
 }

@@ -92,8 +92,8 @@ namespace TextureStreaming
 		: streamer(std::make_shared<Streaming::Streamer>(static_cast<Streaming::Backend&>(*this), MaxPageIds))
 		, m(streamer->mutex())
 		, mip_feedback(std::make_unique<Streaming::GpuFeedback>(RenderSystem::get().device(), MaxMipIds, streamer))
-		, mip_present(RenderSystem::get().device(), MaxMipIds, HAL::counterType::NONE, HAL::ResFlags::ShaderResource)
-		, stream_info(RenderSystem::get().device(), ViewCapacity * 2, HAL::counterType::NONE, HAL::ResFlags::ShaderResource)
+		, mip_present(RenderSystem::get().device(), MaxMipIds, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
+		, stream_info(RenderSystem::get().device(), ViewCapacity * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
 	{
 		// Heap memory is taken as tiles load and given back as they go, up to the pool size.
 		streamer->use_demand_pool();
@@ -129,7 +129,7 @@ namespace TextureStreaming
 		streamer->stop();
 
 		for (auto& tile : pool)
-			tile.handle.Free();
+			tile.handle.free();
 	}
 
 	bool Manager::supported()
@@ -162,7 +162,7 @@ namespace TextureStreaming
 
 	void Manager::release_slot(uint32_t slot)
 	{
-		pool[slot].handle.Free();
+		pool[slot].handle.free();
 		pool[slot] = HAL::TileHeapPosition{};
 	}
 
@@ -301,7 +301,7 @@ namespace TextureStreaming
 		return static_cast<size_t>(stream.gcount()) == size;
 	}
 
-	std::shared_ptr<Streamed> Manager::create(const HAL::texture_data::ptr& data, const std::wstring& name)
+	std::shared_ptr<Streamed> Manager::create(const HAL::TextureData::ptr& data, const std::wstring& name)
 	{
 		ASSERT(data);
 		return create_streamed(*data, data, nullptr, name);
@@ -313,21 +313,21 @@ namespace TextureStreaming
 		return create_streamed(*file, nullptr, file, name);
 	}
 
-	std::shared_ptr<TileFile> Manager::bake(const HAL::texture_data::ptr& data)
+	std::shared_ptr<TileFile> Manager::bake(const HAL::TextureData::ptr& data)
 	{
 		ASSERT(supported());
 		ASSERT(data && data->array_size == 1 && data->depth <= 1);
 
 		auto& device = RenderSystem::get().device();
 
-		auto desc = HAL::ResourceDesc::Tex2D(data->format.to_typeless(), { data->width, data->height }, 1, data->mip_maps,
+		auto desc = HAL::ResourceDesc::tex2d(data->format.to_typeless(), { data->width, data->height }, 1, data->mip_maps,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::Virtual | HAL::ResFlags::NoSamplerFeedback | HAL::ResFlags::RestInCommon);
 		auto texture = std::make_shared<HAL::Texture>(device, desc, HAL::TextureLayout::COPY_QUEUE);
 		auto& tiled = texture->resource->get_tiled_manager();
 		const uint32_t standard = tiled.unpacked_mip_count;
 
 		auto file = std::make_shared<TileFile>();
-		static_cast<HAL::texture_data_header&>(*file) = *data;
+		static_cast<HAL::TextureDataHeader&>(*file) = *data;
 
 		// Every tile of every standard mip gets memory and the texels of its mip.
 		{
@@ -376,14 +376,14 @@ namespace TextureStreaming
 		return file;
 	}
 
-	std::shared_ptr<Streamed> Manager::create_streamed(const HAL::texture_data_header& header, const HAL::texture_data::ptr& data, const std::shared_ptr<TileFile>& file, const std::wstring& name)
+	std::shared_ptr<Streamed> Manager::create_streamed(const HAL::TextureDataHeader& header, const HAL::TextureData::ptr& data, const std::shared_ptr<TileFile>& file, const std::wstring& name)
 	{
 		ASSERT(supported());
 		ASSERT(header.array_size == 1 && header.depth <= 1);
 
 		auto& device = RenderSystem::get().device();
 
-		auto desc = HAL::ResourceDesc::Tex2D(header.format.to_typeless(), { header.width, header.height }, 1, header.mip_maps,
+		auto desc = HAL::ResourceDesc::tex2d(header.format.to_typeless(), { header.width, header.height }, 1, header.mip_maps,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::Virtual | HAL::ResFlags::NoSamplerFeedback | HAL::ResFlags::RestInCommon);
 
 		auto streamed = std::make_shared<Streamed>();
@@ -978,7 +978,7 @@ namespace TextureStreaming
 					if (changes_tile(ops[i]))
 						last[tile_key(ops[i])] = i;
 
-				HAL::update_tiling_info info;
+				HAL::UpdateTilingInfo info;
 				info.resource = texture.resource;
 				bool recorded = false;
 

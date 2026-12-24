@@ -11,13 +11,13 @@ export
 
 class VectorType;
 
-struct ShaderParamType:public ::FlowGraph::parameter_type
+struct ShaderParamType:public ::FlowGraph::ParameterType
 {
 	 int M;
      int N;
      std::string    name;
 
-     bool can_cast(parameter_type* other) override;
+     bool can_cast(ParameterType* other) override;
      ShaderParamType() = default;
      constexpr  ShaderParamType(int M, int N, std::string name):M(M),N(N), name(name)
     {
@@ -32,7 +32,7 @@ private:
     SERIALIZE_DECL();
 };
 
-class VectorType:public ::FlowGraph::parameter_type
+class VectorType:public ::FlowGraph::ParameterType
 {
 public:
    constexpr VectorType()
@@ -40,7 +40,7 @@ public:
 
 	}
 
-	bool can_cast(parameter_type* other) override;
+	bool can_cast(ParameterType* other) override;
 
 
 private:
@@ -64,7 +64,7 @@ struct shader_parameter
 };
 
 
-struct ShaderParams:public Singleton<ShaderParams>
+struct ShaderParams:public singleton<ShaderParams>
 {
     // TODO: make const
     const  VectorType VECTOR;
@@ -182,7 +182,7 @@ class MaterialTNode : public T, public  GUI::Elements::FlowGraph::VisualGraph
 
 
 typedef MaterialTNode<::FlowGraph::Node> MaterialNode;
-typedef MaterialTNode<::FlowGraph::graph> MaterialGraphNode;
+typedef MaterialTNode<::FlowGraph::Graph> MaterialGraphNode;
 
     
 
@@ -216,9 +216,9 @@ struct Uniform
 		{
 			int i_value;
 			float f_value;
-			Vector<vector_data_t<float,2>> f2_value;
-			Vector<vector_data_t<float,3>> f3_value;
-			Vector<vector_data_t<float,4>> f4_value;
+			vector_t<vector_data_t<float,2>> f2_value;
+			vector_t<vector_data_t<float,3>> f3_value;
+			vector_t<vector_data_t<float,4>> f4_value;
 
 			int raw_data[4];
 		};
@@ -229,7 +229,7 @@ struct Uniform
 	Uniform();
 
 
-    Events::Event<Uniform*> on_change;
+    events::event<Uniform*> on_change;
     using ptr = std::shared_ptr<Uniform>;
 
     SERIALIZE_DECL();
@@ -241,7 +241,7 @@ struct TextureSRVParams
 	using ptr = std::shared_ptr<TextureSRVParams>;
 	
 	Asset::ref asset;
-	Events::prop<bool> to_linear;
+	events::prop<bool> to_linear;
 
 	
 	TextureSRVParams();
@@ -258,7 +258,7 @@ struct ShaderSource
     std::string uniforms;
 	std::string text;
 	std::string function_name;
-	std::vector<HAL::shader_macro> macros;
+	std::vector<HAL::ShaderMacro> macros;
 };
 class MaterialContext : public FlowGraph::GraphContext
 {
@@ -354,7 +354,7 @@ class MaterialContext : public FlowGraph::GraphContext
 		int get_preview_slot(FlowGraph::Node* node);
 		int get_preview_slot_count();
 
-        /*	virtual FlowGraph::graph* create_graph(){
+        /*	virtual FlowGraph::Graph* create_graph(){
         return new MaterialGraph();
         }*/
 };
@@ -368,17 +368,17 @@ class MaterialFunction : public MaterialGraphNode
 
     protected:
 
-        virtual std::list<Node::ptr>  on_drop(MyVariant value) override;
+        virtual std::list<Node::ptr>  on_drop(my_variant value) override;
 
 
         virtual void on_finish() override;
 
-        std::string generate_struct(std::vector<FlowGraph::output::ptr>& parameters);
+        std::string generate_struct(std::vector<FlowGraph::Output::ptr>& parameters);
 
 
-        std::string generate_input(std::vector<FlowGraph::input::ptr>& parameters);
+        std::string generate_input(std::vector<FlowGraph::Input::ptr>& parameters);
 
-        std::string generate_output(std::vector<FlowGraph::output::ptr>& parameters);
+        std::string generate_output(std::vector<FlowGraph::Output::ptr>& parameters);
         std::string text;
 
         void operator()(MaterialContext* mat_context) override;
@@ -407,19 +407,19 @@ class MaterialFunction : public MaterialGraphNode
 
 class MaterialGraph : public MaterialFunction
 {
-        FlowGraph::input::ptr position;
-        FlowGraph::input::ptr texcoord;
+        FlowGraph::Input::ptr position;
+        FlowGraph::Input::ptr texcoord;
 
 
 
-        FlowGraph::output::ptr i_base_color;
-        FlowGraph::output::ptr i_metallic;
-     //   FlowGraph::output::ptr i_specular;
-        FlowGraph::output::ptr i_roughness;
-        FlowGraph::output::ptr i_emissive;
-        FlowGraph::output::ptr i_normal;
-        FlowGraph::output::ptr i_tess_displacement;
-        FlowGraph::output::ptr i_glow;
+        FlowGraph::Output::ptr i_base_color;
+        FlowGraph::Output::ptr i_metallic;
+     //   FlowGraph::Output::ptr i_specular;
+        FlowGraph::Output::ptr i_roughness;
+        FlowGraph::Output::ptr i_emissive;
+        FlowGraph::Output::ptr i_normal;
+        FlowGraph::Output::ptr i_tess_displacement;
+        FlowGraph::Output::ptr i_glow;
         // Registered after i_glow so they append to the end of the generated
         // COMPILED_FUNC output list (keeps existing output order stable).
         // Transparency, in MaterialX's vocabulary. The members keep their original
@@ -427,45 +427,45 @@ class MaterialGraph : public MaterialFunction
         // after MaterialX: i_refraction is "ior", i_transmission "transmission
         // weight", i_absorption_distance "transmission depth". thickness is 0 for a
         // thin-walled surface and positive for a solid one (MaterialX thin_walled).
-        FlowGraph::output::ptr i_opacity;
-        FlowGraph::output::ptr i_refraction;
-        FlowGraph::output::ptr i_thickness;
-        FlowGraph::output::ptr i_transmission;
-        FlowGraph::output::ptr i_absorption_distance;
+        FlowGraph::Output::ptr i_opacity;
+        FlowGraph::Output::ptr i_refraction;
+        FlowGraph::Output::ptr i_thickness;
+        FlowGraph::Output::ptr i_transmission;
+        FlowGraph::Output::ptr i_absorption_distance;
         // Clearcoat lobe (shading model CLEARCOAT, see common/shading_model.hlsl).
         // Not serialized as members: graphs saved before these existed have no
         // such ports, so after loading they are looked up by name and added when
         // missing (restore_coat_outputs), which keeps the saved format unchanged.
-        FlowGraph::output::ptr i_coat;
-        FlowGraph::output::ptr i_coat_roughness;
+        FlowGraph::Output::ptr i_coat;
+        FlowGraph::Output::ptr i_coat_roughness;
         // Sheen lobe (shading model SHEEN); same load-time restoration as the coat.
-        FlowGraph::output::ptr i_sheen;
-        FlowGraph::output::ptr i_sheen_roughness;
+        FlowGraph::Output::ptr i_sheen;
+        FlowGraph::Output::ptr i_sheen_roughness;
         // Anisotropic specular (shading model ANISOTROPIC): strength, and the
         // tangent's rotation about the normal in turns (0..1).
-        FlowGraph::output::ptr i_anisotropy;
-        FlowGraph::output::ptr i_anisotropy_rotation;
+        FlowGraph::Output::ptr i_anisotropy;
+        FlowGraph::Output::ptr i_anisotropy_rotation;
         // Subsurface scattering (shading model SUBSURFACE): weight, the per-channel
         // mean free path and a scale on it, in scene units.
-        FlowGraph::output::ptr i_sss_weight;
-        FlowGraph::output::ptr i_sss_radius;
-        FlowGraph::output::ptr i_sss_scale;
+        FlowGraph::Output::ptr i_sss_weight;
+        FlowGraph::Output::ptr i_sss_radius;
+        FlowGraph::Output::ptr i_sss_scale;
         // How far the sheen colour follows the base colour: 0 white, 1 tinted like it.
         // Registered last so graphs saved before it existed gain it at the same position.
-        FlowGraph::output::ptr i_sheen_tint;
+        FlowGraph::Output::ptr i_sheen_tint;
         // Colour of transmitted light / what a solid absorbs to over the depth.
         // Negative (the default) means "use the base colour", which is what graphs
         // saved before this output existed did.
-        FlowGraph::output::ptr i_transmission_color;
+        FlowGraph::Output::ptr i_transmission_color;
         // Where opacity cuts out (UsdPreviewSurface's opacityThreshold, glTF's
         // alpha cutoff). Left unwired it is 0.5, the old fixed cutout. Wired to a
         // constant 0 the material is blended instead: see
         // universal_material::resolve_transparency_mode.
-        FlowGraph::output::ptr i_opacity_threshold;
+        FlowGraph::Output::ptr i_opacity_threshold;
         // Thin-film interference on the specular layer (shading model THINFILM):
         // film thickness in nanometres (0 = none) and its index of refraction.
-        FlowGraph::output::ptr i_thin_film_thickness;
-        FlowGraph::output::ptr i_thin_film_ior;
+        FlowGraph::Output::ptr i_thin_film_thickness;
+        FlowGraph::Output::ptr i_thin_film_ior;
 
         void set_translucent_defaults();
         void restore_coat_outputs();
@@ -487,37 +487,37 @@ class MaterialGraph : public MaterialFunction
         MaterialGraph();
         virtual ~MaterialGraph();
         virtual GUI::base::ptr create_editor_window() override;
-        FlowGraph::input::ptr get_texcoord();
-        FlowGraph::input::ptr get_position();
+        FlowGraph::Input::ptr get_texcoord();
+        FlowGraph::Input::ptr get_position();
 
-        FlowGraph::output::ptr get_base_color();
+        FlowGraph::Output::ptr get_base_color();
 
-        FlowGraph::output::ptr get_mettalic();
-    //    FlowGraph::output::ptr get_specular();
-        FlowGraph::output::ptr get_normals();
+        FlowGraph::Output::ptr get_mettalic();
+    //    FlowGraph::Output::ptr get_specular();
+        FlowGraph::Output::ptr get_normals();
 
-        FlowGraph::output::ptr get_glow();
-           FlowGraph::output::ptr get_roughness();
-    FlowGraph::output::ptr get_tess_displacement();
-        FlowGraph::output::ptr get_opacity();
-        FlowGraph::output::ptr get_ior();
-        FlowGraph::output::ptr get_thickness();
-        FlowGraph::output::ptr get_transmission_weight();
-        FlowGraph::output::ptr get_transmission_color();
-        FlowGraph::output::ptr get_transmission_depth();
-        FlowGraph::output::ptr get_opacity_threshold();
-        FlowGraph::output::ptr get_thin_film_thickness();
-        FlowGraph::output::ptr get_thin_film_ior();
-        FlowGraph::output::ptr get_coat();
-        FlowGraph::output::ptr get_coat_roughness();
-        FlowGraph::output::ptr get_sheen();
-        FlowGraph::output::ptr get_sheen_roughness();
-        FlowGraph::output::ptr get_anisotropy();
-        FlowGraph::output::ptr get_anisotropy_rotation();
-        FlowGraph::output::ptr get_subsurface_weight();
-        FlowGraph::output::ptr get_subsurface_radius();
-        FlowGraph::output::ptr get_subsurface_scale();
-        FlowGraph::output::ptr get_sheen_tint();
+        FlowGraph::Output::ptr get_glow();
+           FlowGraph::Output::ptr get_roughness();
+    FlowGraph::Output::ptr get_tess_displacement();
+        FlowGraph::Output::ptr get_opacity();
+        FlowGraph::Output::ptr get_ior();
+        FlowGraph::Output::ptr get_thickness();
+        FlowGraph::Output::ptr get_transmission_weight();
+        FlowGraph::Output::ptr get_transmission_color();
+        FlowGraph::Output::ptr get_transmission_depth();
+        FlowGraph::Output::ptr get_opacity_threshold();
+        FlowGraph::Output::ptr get_thin_film_thickness();
+        FlowGraph::Output::ptr get_thin_film_ior();
+        FlowGraph::Output::ptr get_coat();
+        FlowGraph::Output::ptr get_coat_roughness();
+        FlowGraph::Output::ptr get_sheen();
+        FlowGraph::Output::ptr get_sheen_roughness();
+        FlowGraph::Output::ptr get_anisotropy();
+        FlowGraph::Output::ptr get_anisotropy_rotation();
+        FlowGraph::Output::ptr get_subsurface_weight();
+        FlowGraph::Output::ptr get_subsurface_radius();
+        FlowGraph::Output::ptr get_subsurface_scale();
+        FlowGraph::Output::ptr get_sheen_tint();
         void set_translucent_outputs_enabled(bool enabled);
         void set_coat_outputs_enabled(bool enabled);
         virtual void start(MaterialContext* context);
@@ -534,7 +534,7 @@ class MaterialGraph : public MaterialFunction
 // sampled node's live computed-value preview.
 class TextureAssetNode : public MaterialNode, public AssetHolder
 {
-        FlowGraph::output::ptr o_texture;
+        FlowGraph::Output::ptr o_texture;
 
         TextureAssetNode();
         TextureSRVParams::ptr texture_info;
@@ -565,8 +565,8 @@ class TextureAssetNode : public MaterialNode, public AssetHolder
 // directly instead of taken as an input -- see TextureAssetNode's comment.
 class SamplingNode : public MaterialNode
 {
-        FlowGraph::input::ptr i_tc, i_texture;
-        FlowGraph::output::ptr o_vec4, o_r, o_g, o_b, o_a;
+        FlowGraph::Input::ptr i_tc, i_texture;
+        FlowGraph::Output::ptr o_vec4, o_r, o_g, o_b, o_a;
 
     public:
         using ptr = s_ptr<SamplingNode>;
@@ -579,7 +579,7 @@ class SamplingNode : public MaterialNode
         // walking the graph backward from e.g. get_opacity() can follow one
         // more hop to find the TextureAssetNode actually driving it (see
         // universal_material::find_opacity_texture).
-        FlowGraph::input::ptr get_texture_input() const { return i_texture; }
+        FlowGraph::Input::ptr get_texture_input() const { return i_texture; }
 
              	static ptr create_default() {
 			return std::make_shared<SamplingNode>();
@@ -599,8 +599,8 @@ SamplingNode::ptr make_sampling_node(MaterialGraph* graph, TextureAsset::ptr ass
 
 class PowerNode : public MaterialNode
 {
-        FlowGraph::input::ptr i_vec, i_power;
-        FlowGraph::output::ptr o_value;
+        FlowGraph::Input::ptr i_vec, i_power;
+        FlowGraph::Output::ptr o_value;
      PowerNode();
     public:
         using ptr = s_ptr<PowerNode>;
@@ -618,7 +618,7 @@ class PowerNode : public MaterialNode
 
 class VectorNode : public MaterialNode
 {
-        FlowGraph::output::ptr o_value;
+        FlowGraph::Output::ptr o_value;
         Uniform::ptr uniform;
 
         VectorNode();
@@ -640,7 +640,7 @@ class VectorNode : public MaterialNode
 
 class ScalarNode : public MaterialNode
 {
-        FlowGraph::output::ptr o_value;
+        FlowGraph::Output::ptr o_value;
         Uniform::ptr uniform;
 
         ScalarNode() = default;
@@ -661,8 +661,8 @@ class ScalarNode : public MaterialNode
 };
 class SumNode : public MaterialNode
 {
-        FlowGraph::input::ptr i_vec, i_power;
-        FlowGraph::output::ptr o_value;
+        FlowGraph::Input::ptr i_vec, i_power;
+        FlowGraph::Output::ptr o_value;
     public:
         using ptr = s_ptr<SumNode>;
 
@@ -678,8 +678,8 @@ class SumNode : public MaterialNode
 
 class MulNode : public MaterialNode
 {
-        FlowGraph::input::ptr i_vec, i_power;
-        FlowGraph::output::ptr o_value;
+        FlowGraph::Input::ptr i_vec, i_power;
+        FlowGraph::Output::ptr o_value;
     public:
         using ptr = s_ptr<MulNode>;
 
@@ -700,8 +700,8 @@ class MulNode : public MaterialNode
 // by hand in the material editor's node picker (REGISTER_MATERIAL_NODE below).
 class ReconstructNormalZNode : public MaterialNode
 {
-        FlowGraph::input::ptr i_r, i_g;
-        FlowGraph::output::ptr o_normal;
+        FlowGraph::Input::ptr i_r, i_g;
+        FlowGraph::Output::ptr o_normal;
     public:
         using ptr = s_ptr<ReconstructNormalZNode>;
 
@@ -728,7 +728,7 @@ void MaterialTNode<T>::operator()(::FlowGraph::GraphContext* c)
     // MaterialFunction traversal nests correctly; skip container nodes
     // themselves -- only leaf nodes represent a single computed value.
     FlowGraph::Node* prev_capturing = mat_context->capturing_node;
-    if (!dynamic_cast<::FlowGraph::graph*>(this))
+    if (!dynamic_cast<::FlowGraph::Graph*>(this))
         mat_context->capturing_node = this;
 
     (*this)(mat_context);
@@ -749,7 +749,7 @@ GUI::base::ptr MaterialTNode<T>::build_live_preview_widget()
     // get a preview slice -- capture_value() skips them (see
     // MaterialTNode<T>::operator()) since their "outputs" are boundary pins,
     // not a single computed value. Bail out before building an empty widget.
-    if (dynamic_cast<::FlowGraph::graph*>(this))
+    if (dynamic_cast<::FlowGraph::Graph*>(this))
         return nullptr;
 
     if (!MaterialGraph::create_node_preview_hook)
@@ -758,7 +758,7 @@ GUI::base::ptr MaterialTNode<T>::build_live_preview_widget()
     // Walk up to the owning MaterialGraph (nodes inside a nested
     // MaterialFunction have that function as their immediate owner, not the
     // root graph) to reach preview_material.
-    ::FlowGraph::graph* cur = this->get_graph();
+    ::FlowGraph::Graph* cur = this->get_graph();
     while (cur)
     {
         if (auto* g = dynamic_cast<MaterialGraph*>(cur))
@@ -777,13 +777,13 @@ export {   // reopened for the classes that follow
 class SpecToMetNode : public MaterialNode
 {
 	struct {
-		FlowGraph::input::ptr albedo;
-		FlowGraph::input::ptr specular;
+		FlowGraph::Input::ptr albedo;
+		FlowGraph::Input::ptr specular;
 	} inputs;
 
 	struct {
-		FlowGraph::output::ptr albedo;
-		FlowGraph::output::ptr metallic;
+		FlowGraph::Output::ptr albedo;
+		FlowGraph::Output::ptr metallic;
 	} outputs;
 
 
@@ -810,8 +810,8 @@ private:
 class TiledTextureNode : public MaterialNode, public AssetHolder
 {
 
-        FlowGraph::input::ptr i_tc;
-        FlowGraph::output::ptr o_vec4, o_r, o_g, o_b, o_a;
+        FlowGraph::Input::ptr i_tc;
+        FlowGraph::Output::ptr o_vec4, o_r, o_g, o_b, o_a;
      //   TiledTexture::ref asset;
         TiledTextureNode();
     public:

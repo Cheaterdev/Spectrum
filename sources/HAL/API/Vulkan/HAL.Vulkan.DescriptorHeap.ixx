@@ -51,9 +51,9 @@ export namespace HAL
 
     struct DescriptorHeapDesc
     {
-        uint Count;
-        DescriptorHeapType HeapType;
-        DescriptorHeapFlags Flags;
+        uint count;
+        DescriptorHeapType heap_type;
+        DescriptorHeapFlags flags;
     };
 
     class DescriptorHeap;

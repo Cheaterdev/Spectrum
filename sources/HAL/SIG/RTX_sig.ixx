@@ -34,9 +34,9 @@ struct SelectLocal<T>
 
 
 
-	struct alignas(64) raygen_type
+	struct alignas(64) RaygenType
 	{
-		HAL::shader_identifier id;
+		HAL::ShaderIdentifier id;
 
 	private:
 		SERIALIZE()
@@ -51,7 +51,7 @@ struct SelectLocal<T>
 	// One object of each type. Not a std::tuple: that is one class per element, compiled again in every file that uses
 	// MainRTX.
 	template<class... Ts>
-	struct type_set : Ts...
+	struct TypeSet : Ts...
 	{
 		template<class T>       T& get()       { return static_cast<T&>(*this); }
 		template<class T> const T& get() const { return static_cast<const T&>(*this); }
@@ -68,36 +68,36 @@ struct SelectLocal<T>
 	template< class T, typename TypeListOne, typename TypeListTwo> struct RTXPSO;
 
 	template<class T, typename... Passes, typename... Raygens>
-	struct RTXPSO<T, Typelist<Passes...>, Typelist<Raygens...>> : public virtual Events::prop_handler
+	struct RTXPSO<T, Typelist<Passes...>, Typelist<Raygens...>> : public virtual events::prop_handler
 	{
-		using this_type = RTXPSO<T, Typelist<Passes...>, Typelist<Raygens...>>;
+		using ThisType = RTXPSO<T, Typelist<Passes...>, Typelist<Raygens...>>;
 
-		type_set<Passes...> passes;
-		type_set<Raygens...> raygen;
+		TypeSet<Passes...> passes;
+		TypeSet<Raygens...> raygen;
 
-		static const uint MaxPayloadSizeInBytes = static_cast<uint>(std::max({ sizeof(Underlying<typename Passes::Payload>)... }));
-		static const uint MaxAttributeSizeInBytes = sizeof(float2);
+		static const uint max_payload_size_in_bytes = static_cast<uint>(std::max({ sizeof(Underlying<typename Passes::Payload>)... }));
+		static const uint max_attribute_size_in_bytes = sizeof(float2);
 
-		HAL::Device* m_device = nullptr;
-		HAL::StateObject::ptr m_dxrStateObject;
-		HAL::RootSignature::ptr m_root_sig;
-		HAL::RootSignature::ptr m_local_sig;
+		HAL::Device* device = nullptr;
+		HAL::StateObject::ptr dxr_state_object;
+		HAL::RootSignature::ptr root_sig;
+		HAL::RootSignature::ptr local_sig;
 
-		IdGenerator<Thread::Free> ids;
+		id_generator<thread::free> ids;
 		
-		struct material
+		struct Material
 		{
 			std::wstring wshader_name;
-			Events::Event<> on_change;
+			events::event<> on_change;
 			uint local_addr;
 			//D3D12_GPU_VIRTUAL_ADDRESS local_addr_ids;
 
-			HAL::library_shader::ptr raytracing_lib;		
+			HAL::LibraryShader::ptr raytracing_lib;		
 		};
 
-		struct alignas(32) hit_type
+		struct alignas(32) HitType
 		{
-			HAL::shader_identifier id;
+			HAL::ShaderIdentifier id;
 			uint local_addr;
 		//	D3D12_GPU_VIRTUAL_ADDRESS local_addr_ids;
 
@@ -114,23 +114,23 @@ struct SelectLocal<T>
 			}
 		};
 
-		//	using hit_type = shader_identifier;
+		//	using HitType = ShaderIdentifier;
 		// Made once (their sizes are the pass and raygen counts), so their addresses stay valid in DispatchRays
 		// records built elsewhere (raygen_address()). init_ids() fills pending_*; prepare() uploads them.
-		HAL::StructuredBufferView<HAL::shader_identifier> miss_ids;
-		HAL::StructuredBufferView<raygen_type> raygen_ids;
-		std::vector<HAL::shader_identifier> pending_miss_ids;
-		std::vector<raygen_type> pending_raygen_ids;
+		HAL::StructuredBufferView<HAL::ShaderIdentifier> miss_ids;
+		HAL::StructuredBufferView<RaygenType> raygen_ids;
+		std::vector<HAL::ShaderIdentifier> pending_miss_ids;
+		std::vector<RaygenType> pending_raygen_ids;
 		bool ids_dirty = false;
 
-		HAL::virtual_gpu_buffer<hit_type>::ptr hitgroup_ids;
+		HAL::VirtualGPUBuffer<HitType>::ptr hitgroup_ids;
 
 
 		// Materials with the same hit library share one collection: the library is cached by its text and macros, so
 		// they differ only in the data their local_addr points at, and the hit record carries that separately.
-		struct library_group
+		struct LibraryGroup
 		{
-			HAL::library_shader::ptr library;	// keeps the `groups` key alive
+			HAL::LibraryShader::ptr library;	// keeps the `groups` key alive
 			std::wstring name;
 			// Written by the build task before it sets `built`; read only after seeing `built`.
 			HAL::StateObject::ptr collection;
@@ -141,23 +141,23 @@ struct SelectLocal<T>
 			bool in_state_object = false;
 			bool queued = false;	// in pending_groups
 		};
-		using group_ptr = std::shared_ptr<library_group>;
+		using GroupPtr = std::shared_ptr<LibraryGroup>;
 
-		struct material_info
+		struct MaterialInfo
 		{
 			uint index;
-			TypedHandle<hit_type> handle;
-			group_ptr group;
+			typed_handle<HitType> handle;
+			GroupPtr group;
 		};
 
 
-		std::map< material*, material_info> materials;
-		std::map<material*, material_info> new_materials;
+		std::map< Material*, MaterialInfo> materials;
+		std::map<Material*, MaterialInfo> new_materials;
 		// Groups no material uses any more stay (the state object cannot shrink), so a material switching back finds
 		// its old library already linked.
-		std::map<HAL::library_shader*, group_ptr> groups;
+		std::map<HAL::LibraryShader*, GroupPtr> groups;
 		// Groups not in the state object yet: building, or built and waiting for update().
-		std::vector<group_ptr> pending_groups;
+		std::vector<GroupPtr> pending_groups;
 
 		// Linked groups no material uses. Nothing relinks the state object without them yet; past this many it is
 		// worth doing.
@@ -171,17 +171,17 @@ struct SelectLocal<T>
 		static void init_collection(HAL::StateObjectDesc& desc, const HAL::RootSignature::ptr& global_root)
 		{
 			desc.global_root = global_root;
-			desc.MaxTraceRecursionDepth = T::MaxTraceRecursionDepth;
-			desc.MaxAttributeSizeInBytes = MaxAttributeSizeInBytes;
-			desc.MaxPayloadSizeInBytes = MaxPayloadSizeInBytes;
+			desc.max_trace_recursion_depth = T::max_trace_recursion_depth;
+			desc.max_attribute_size_in_bytes = max_attribute_size_in_bytes;
+			desc.max_payload_size_in_bytes = max_payload_size_in_bytes;
 		}
 
 		void init_collection(HAL::StateObjectDesc& desc)
 		{
-			init_collection(desc, m_root_sig);
+			init_collection(desc, root_sig);
 		}
 
-		uint get_index(material* mat)
+		uint get_index(Material* mat)
 		{
 
 			std::lock_guard<std::mutex> g(m);
@@ -194,12 +194,12 @@ struct SelectLocal<T>
 		}
 
 		// Under the lock. `to_build` is set when the group is new: start_group_build() it once the lock is released.
-		group_ptr join_group(material* mat, group_ptr& to_build)
+		GroupPtr join_group(Material* mat, GroupPtr& to_build)
 		{
 			auto& group = groups[mat->raytracing_lib.operator->()];
 			if (!group)
 			{
-				group = std::make_shared<library_group>();
+				group = std::make_shared<LibraryGroup>();
 				group->library = mat->raytracing_lib;
 				group->name = std::wstring(L"lib_") + std::to_wstring(ids.get());
 				to_build = group;
@@ -219,7 +219,7 @@ struct SelectLocal<T>
 		}
 
 		// Under the lock.
-		void leave_group(group_ptr& group)
+		void leave_group(GroupPtr& group)
 		{
 			if (group && --group->use_count == 0 && group->in_state_object)
 			{
@@ -227,7 +227,7 @@ struct SelectLocal<T>
 				if (dead_groups > dead_group_warning && !dead_group_warned)
 				{
 					dead_group_warned = true;
-					Log::get() << Log::LEVEL_WARNING << "RTXPSO: " << dead_groups
+					Log::get() << Log::level_warning << "RTXPSO: " << dead_groups
 						<< " hit libraries in the state object are used by no material; it is not relinked without them" << Log::endl;
 				}
 			}
@@ -237,7 +237,7 @@ struct SelectLocal<T>
 		// One collection with the exports and hit groups of every per-material pass. Static: the build task must not
 		// reach RTXPSO, which can be gone before the task ends.
 		static HAL::StateObject::ptr make_group_collection(const HAL::RootSignature::ptr& global_root,
-			const HAL::RootSignature::ptr& local_root, const library_group& group)
+			const HAL::RootSignature::ptr& local_root, const LibraryGroup& group)
 		{
 			HAL::StateObjectDesc collection;
 			collection.type = StateObjectType::Collection;
@@ -257,11 +257,11 @@ struct SelectLocal<T>
 
 		// The collection is a driver compile, so it runs on the asset lane while the material loads, not in update();
 		// update() links it once `built` is set. The task holds the group and the signatures, never `this`.
-		void start_group_build(group_ptr group)
+		void start_group_build(GroupPtr group)
 		{
 			// IDLE, like the PSO variants: a queued asset load goes first.
-			thread_pool::get().enqueue_detached(TaskOptions{ TaskPriority::IDLE, TaskLane::Asset },
-				[group, global_root = m_root_sig, local_root = m_local_sig]()
+			thread_pool::get().enqueue_detached(enqueue_options{ task_priority::Idle, task_lane::Asset },
+				[group, global_root = root_sig, local_root = local_sig]()
 				{
 					HAL::StateObject::ptr collection;
 					{
@@ -272,7 +272,7 @@ struct SelectLocal<T>
 						}
 						catch (const std::exception& e)
 						{
-							Log::get() << Log::LEVEL_ERROR << "RTXPSO: hit library collection failed: " << e.what() << Log::endl;
+							Log::get() << Log::level_error << "RTXPSO: hit library collection failed: " << e.what() << Log::endl;
 						}
 					}
 					group->collection = std::move(collection);
@@ -280,14 +280,14 @@ struct SelectLocal<T>
 				});
 		}
 
-		void init_material(material* mat)
+		void init_material(Material* mat)
 		{
-			// A loaded material's hit library is looked up on first access (shader_with_id): do that here, not in
+			// A loaded material's hit library is looked up on first access (ShaderWithId): do that here, not in
 			// join_group() under the lock, where every loading material would queue behind it.
 			if (mat->raytracing_lib)
 				(void)mat->raytracing_lib.operator->();
 
-			group_ptr to_build;
+			GroupPtr to_build;
 			{
 				std::lock_guard<std::mutex> g(m);
 
@@ -304,7 +304,7 @@ struct SelectLocal<T>
 					if (mat->raytracing_lib)
 						(void)mat->raytracing_lib.operator->();
 
-					group_ptr to_build;
+					GroupPtr to_build;
 					{
 						std::lock_guard<std::mutex> g(m);
 
@@ -313,7 +313,7 @@ struct SelectLocal<T>
 						auto it = owner.find(mat);
 						if (it == owner.end())
 							return;
-						material_info& info = it->second;
+						MaterialInfo& info = it->second;
 
 						// The same library is the same code (it is cached by text and macros), so the group stays.
 						if (!info.group || info.group->library.operator->() != mat->raytracing_lib.operator->())
@@ -337,8 +337,8 @@ struct SelectLocal<T>
 		}
 
 		// From the material's teardown. Its hit-table range stays allocated: frames in flight may still index it, and
-		// virtual_gpu_buffer::free() would hand it out again at once.
-		void remove_material(material* mat)
+		// VirtualGPUBuffer::free() would hand it out again at once.
+		void remove_material(Material* mat)
 		{
 			std::lock_guard<std::mutex> g(m);
 
@@ -374,11 +374,11 @@ struct SelectLocal<T>
 		void compile()
 		{
 			std::lock_guard<std::mutex> g(m);
-			HAL::StateObjectDesc raytracingPipeline;
-			raytracingPipeline.global_root = m_root_sig;
+			HAL::StateObjectDesc raytracing_pipeline;
+			raytracing_pipeline.global_root = root_sig;
 			{
 				auto init_part = [&](auto& e) {
-					raytracingPipeline.collections.emplace_back(e.m_Collection);
+					raytracing_pipeline.collections.emplace_back(e.collection);
 				};
 
 				(init_part(passes.template get<Passes>()), ...);
@@ -387,9 +387,9 @@ struct SelectLocal<T>
 
 			for (auto& [lib, group] : groups)
 				if (group->in_state_object)
-					raytracingPipeline.collections.emplace_back(group->collection);
-			m_dxrStateObject = std::make_shared<HAL::StateObject>(raytracingPipeline);
-			m_dxrStateObject->event_change.register_handler(this, [this]() {
+					raytracing_pipeline.collections.emplace_back(group->collection);
+			dxr_state_object = std::make_shared<HAL::StateObject>(raytracing_pipeline);
+			dxr_state_object->event_change.register_handler(this, [this]() {
 				std::lock_guard<std::mutex> g(m);
 				init_ids();
 				});
@@ -398,7 +398,7 @@ struct SelectLocal<T>
 		}
 
 
-		void update_material(material* mat)
+		void update_material(Material* mat)
 		{
 			std::lock_guard<std::mutex> g(m);
 
@@ -416,8 +416,8 @@ struct SelectLocal<T>
 			pending_miss_ids.clear();
 			pending_raygen_ids.clear();
 
-			(passes.template get<Passes>().init_ids(m_dxrStateObject, pending_miss_ids), ...);
-			(raygen.template get<Raygens>().init_ids(m_dxrStateObject, pending_raygen_ids), ...);
+			(passes.template get<Passes>().init_ids(dxr_state_object, pending_miss_ids), ...);
+			(raygen.template get<Raygens>().init_ids(dxr_state_object, pending_raygen_ids), ...);
 			ids_dirty = true;
 
 			for (auto& [mat, info] : materials)
@@ -435,7 +435,7 @@ struct SelectLocal<T>
 		}
 
 		// Under the lock.
-		void write_material_ids(material* mat, material_info& info)
+		void write_material_ids(Material* mat, MaterialInfo& info)
 		{
 			const std::wstring* group_name = (info.group && info.group->in_state_object) ? &info.group->name : nullptr;
 
@@ -443,7 +443,7 @@ struct SelectLocal<T>
 			int i = 0;
 			auto init_part = [&](auto& e) {
 
-				e.init_material_ids(m_dxrStateObject, group_name, mat->local_addr, elem[i]);
+				e.init_material_ids(dxr_state_object, group_name, mat->local_addr, elem[i]);
 				i++;
 			};
 
@@ -463,10 +463,10 @@ struct SelectLocal<T>
 			std::lock_guard<std::mutex> g(m);
 
 			std::list<HAL::StateObject::ptr> collections;
-			std::set<library_group*> landed;
+			std::set<LibraryGroup*> landed;
 			for (auto it = pending_groups.begin(); it != pending_groups.end();)
 			{
-				library_group& group = **it;
+				LibraryGroup& group = **it;
 				if (!group.built.load(std::memory_order_acquire))
 				{
 					++it;
@@ -486,17 +486,17 @@ struct SelectLocal<T>
 			if (!collections.empty())
 			{
 				PROFILE(L"rtx_add_to_state_object");
-				m_dxrStateObject = HAL::StateObject::add(m_dxrStateObject, collections);
-				m_dxrStateObject->event_change.register_handler(this, [this]() {
+				dxr_state_object = HAL::StateObject::add(dxr_state_object, collections);
+				dxr_state_object->event_change.register_handler(this, [this]() {
 					std::lock_guard<std::mutex> g(m);
 					init_ids();
 					});
-				for (library_group* group : landed)
+				for (LibraryGroup* group : landed)
 					group->in_state_object = true;
-				all_ids = !m_dxrStateObject->keeps_identifiers();
+				all_ids = !dxr_state_object->keeps_identifiers();
 			}
 
-			std::set<material*> added;
+			std::set<Material*> added;
 			for (auto it = new_materials.begin(); it != new_materials.end();)
 			{
 				if (it->second.group && !it->second.group->built.load(std::memory_order_acquire))
@@ -540,13 +540,13 @@ struct SelectLocal<T>
 
 		RTXPSO(HAL::Device& device)
 		{
-			m_device = &device;
-			m_root_sig = device.get_engine_root_layout_holder().GetSignature(T::global_sig)->template create_global_signature<typename SelectLocal<Passes>::type...>();
-			m_local_sig = create_local_signature<typename SelectLocal<Passes>::type...>(device);
-			hitgroup_ids = std::make_shared< HAL::virtual_gpu_buffer<hit_type>>(device, 1024 * 1024);
+			this->device = &device;
+			root_sig = device.get_engine_root_layout_holder().get_signature(T::global_sig)->template create_global_signature<typename SelectLocal<Passes>::type...>();
+			local_sig = create_local_signature<typename SelectLocal<Passes>::type...>(device);
+			hitgroup_ids = std::make_shared< HAL::VirtualGPUBuffer<HitType>>(device, 1024 * 1024);
 
-			miss_ids = HAL::StructuredBufferView<HAL::shader_identifier>(device, sizeof...(Passes));
-			raygen_ids = HAL::StructuredBufferView<raygen_type>(device, sizeof...(Raygens));
+			miss_ids = HAL::StructuredBufferView<HAL::ShaderIdentifier>(device, sizeof...(Passes));
+			raygen_ids = HAL::StructuredBufferView<RaygenType>(device, sizeof...(Raygens));
 			miss_ids.resource->set_name("RTXPSO::miss_ids");
 			raygen_ids.resource->set_name("RTXPSO::raygen_ids");
 
@@ -567,8 +567,8 @@ struct SelectLocal<T>
 
 
 			static_assert(static_cast<uint>(generator) == Rg::ID);
-			compute.set_pipeline(m_dxrStateObject);
-			compute.dispatch_rays<hit_type, HAL::shader_identifier, HAL::shader_identifier>(size,
+			compute.set_pipeline(dxr_state_object);
+			compute.dispatch_rays<HitType, HAL::ShaderIdentifier, HAL::ShaderIdentifier>(size,
 				hitgroup_ids->buffer.get_resource_address(), static_cast<uint>(hitgroup_ids->max_size()),
 				miss_ids.get_resource_address(), static_cast<uint>(miss_ids.get_count()),
 				raygen_ids.get_resource_address(generator),
@@ -597,8 +597,8 @@ struct SelectLocal<T>
 	template <class Desc>
 	struct RaytraceRaygen
 	{
-		HAL::StateObject::ptr m_Collection;
-		HAL::shader_identifier raygen_id;
+		HAL::StateObject::ptr collection;
+		HAL::ShaderIdentifier raygen_id;
 
 		// This raygen's own reflected slots -- the null-slot check scope for
 		// its dispatches (see commit_tables' check_scope). Hit/miss slots are
@@ -606,25 +606,25 @@ struct SelectLocal<T>
 		// its payload (e.g. RayPayload::use_vsm_shadow), which reflection
 		// cannot see.
 		UsedSlots slots;
-		HAL::library_shader::ptr library;
+		HAL::LibraryShader::ptr library;
 
 		template<class RTX>
 		void init(RTX& rtx)
 		{
-			HAL::StateObjectDesc raytracingPipeline;
-			raytracingPipeline.type = StateObjectType::Collection;
+			HAL::StateObjectDesc raytracing_pipeline;
+			raytracing_pipeline.type = StateObjectType::Collection;
 
-			rtx.init_collection(raytracingPipeline);
+			rtx.init_collection(raytracing_pipeline);
 
 			HAL::LibraryObject lib;
-			lib.library = HAL::library_shader::get_resource({ std::string(Desc::shader), "" , HAL::ShaderOptions::None, {} });
+			lib.library = HAL::LibraryShader::get_resource({ std::string(Desc::shader), "" , HAL::ShaderOptions::None, {} });
 			lib.export_shader(std::wstring(Desc::raygen));
-			raytracingPipeline.libraries.emplace_back(lib);
+			raytracing_pipeline.libraries.emplace_back(lib);
 
 			library = lib.library;
 			update_slots();
 
-			m_Collection = std::make_shared<HAL::StateObject>(raytracingPipeline);
+			collection = std::make_shared<HAL::StateObject>(raytracing_pipeline);
 		}
 
 		void update_slots()
@@ -659,7 +659,7 @@ struct SelectLocal<T>
 			return reflected.starts_with(name) && reflected.substr(name.size()).starts_with(L"@@");
 		}
 
-		void init_ids(HAL::StateObject::ptr& state, std::vector<raygen_type>& raygen_ids)
+		void init_ids(HAL::StateObject::ptr& state, std::vector<RaygenType>& raygen_ids)
 		{
 			// Also runs after a hot reload rebuilt the state object, so
 			// refresh the scope from the reloaded library here too.
@@ -667,7 +667,7 @@ struct SelectLocal<T>
 
 			raygen_id = state->get_shader_id(std::wstring(Desc::raygen));
 
-			raygen_type gen;
+			RaygenType gen;
 
 			gen.id = raygen_id;
 			raygen_ids.push_back(gen);
@@ -678,25 +678,25 @@ struct SelectLocal<T>
 	template <class Desc>
 	struct RaytracePass
 	{
-		HAL::StateObject::ptr m_Collection;
+		HAL::StateObject::ptr collection;
 
-		HAL::shader_identifier group_id;
-		HAL::shader_identifier miss_id;
+		HAL::ShaderIdentifier group_id;
+		HAL::ShaderIdentifier miss_id;
 
 		template<class RTX>
 		void init(RTX& rtx)
 		{
-			HAL::StateObjectDesc raytracingPipeline;
-			raytracingPipeline.type = StateObjectType::Collection;
-			rtx.init_collection(raytracingPipeline);
+			HAL::StateObjectDesc raytracing_pipeline;
+			raytracing_pipeline.type = StateObjectType::Collection;
+			rtx.init_collection(raytracing_pipeline);
 
 			HAL::LibraryObject lib;
-			lib.library = HAL::library_shader::get_resource({ std::string(Desc::shader), "" , HAL::ShaderOptions::None, {} });
+			lib.library = HAL::LibraryShader::get_resource({ std::string(Desc::shader), "" , HAL::ShaderOptions::None, {} });
 
 			if constexpr (!Desc::per_material)
 			{
 				HAL::HitGroup group;
-				group.local_root = rtx.m_local_sig;
+				group.local_root = rtx.local_sig;
 				group.name = std::wstring(Desc::name);
 				group.closest_hit_shader = std::wstring(Desc::hit_name);
 				group.type = HAL::HitGroupType::TRIANGLES;
@@ -705,15 +705,15 @@ struct SelectLocal<T>
 					group.any_hit_shader = std::wstring(Desc::any_hit_name);
 					lib.export_shader(std::wstring(Desc::any_hit_name));
 				}
-				raytracingPipeline.hit_groups.emplace_back(group);
+				raytracing_pipeline.hit_groups.emplace_back(group);
 				lib.export_shader(std::wstring(Desc::hit_name));
 			}
 
 
 			lib.export_shader(std::wstring(Desc::miss_name));
-			raytracingPipeline.libraries.emplace_back(lib);
+			raytracing_pipeline.libraries.emplace_back(lib);
 
-			m_Collection = std::make_shared<HAL::StateObject>(raytracingPipeline);
+			collection = std::make_shared<HAL::StateObject>(raytracing_pipeline);
 		}
 
 		// This pass's exports and hit group, into the one collection of a hit library shared by all per-material
@@ -761,13 +761,13 @@ struct SelectLocal<T>
 			}
 			else
 			{
-				hit.id = group_name ? state->get_shader_id(*group_name + std::wstring(Desc::name)) : HAL::shader_identifier{};
+				hit.id = group_name ? state->get_shader_id(*group_name + std::wstring(Desc::name)) : HAL::ShaderIdentifier{};
 				hit.local_addr = local_addr;
 			}
 
 		}
 
-		void init_ids(HAL::StateObject::ptr& state, std::vector<HAL::shader_identifier>& miss_ids)
+		void init_ids(HAL::StateObject::ptr& state, std::vector<HAL::ShaderIdentifier>& miss_ids)
 		{
 			if constexpr (!Desc::per_material) group_id = state->get_shader_id(std::wstring(Desc::name));
 			miss_id = state->get_shader_id(std::wstring(Desc::miss_name));

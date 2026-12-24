@@ -12,7 +12,7 @@ export
 	{
 
 		
-		struct update_tiling_info
+		struct UpdateTilingInfo
 		{
 			std::map<Heap*, std::vector<ResourceTile>> tiles;
 			Resource* resource = nullptr;
@@ -25,9 +25,9 @@ export
 			uint target_subres;
 
 			// Phase 5.9 fix: a zero_tile() eviction's old ResourceHandle must not
-			// be Free()'d until the GPU has actually finished with the tile it
+			// be free()'d until the GPU has actually finished with the tile it
 			// was backing -- PagePool::free() (the allocator behind
-			// ResourceHandle::Free()) releases the sub-allocation for immediate
+			// ResourceHandle::free()) releases the sub-allocation for immediate
 			// reuse with no fence delay, so freeing here-and-now let a
 			// completely unrelated allocation (observed: GUI label textures)
 			// alias the same physical memory while VSM's reserved-resource
@@ -91,9 +91,9 @@ export
 
 		protected:
 			uint3 tile_shape;
-			void load_tiles_internal(update_tiling_info& target, uint3 from, uint3 to, uint storage_index, bool recursive);
+			void load_tiles_internal(UpdateTilingInfo& target, uint3 from, uint3 to, uint storage_index, bool recursive);
 
-			static void commit(update_tiling_info& info, CommandList* list);
+			static void commit(UpdateTilingInfo& info, CommandList* list);
 
 		public:
 			TiledResourceManager(Resource* resource);
@@ -119,17 +119,17 @@ export
 			// walk needs to increment it directly. Prefer the array_slice/mip
 			// overloads of load_tiles()/zero_tiles() below unless you
 			// specifically need one tile.
-			void load_tile(update_tiling_info& target, uint3 pos, uint storage_index, bool recursive);
-			void zero_tile(update_tiling_info& target, uint3 pos, uint storage_index);
-			void copy_mappings(update_tiling_info& target, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size);
+			void load_tile(UpdateTilingInfo& target, uint3 pos, uint storage_index, bool recursive);
+			void zero_tile(UpdateTilingInfo& target, uint3 pos, uint storage_index);
+			void copy_mappings(UpdateTilingInfo& target, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size);
 
-			void load_packed(update_tiling_info& target);
+			void load_packed(UpdateTilingInfo& target);
 
 			bool is_tiled() const;
 
 			uint3 get_tiles_count(uint array_slice = 0, uint mip = 0);
 			uint3 get_tile_shape();
-			void map_buffer_part(update_tiling_info& target, size_t offset, size_t size);
+			void map_buffer_part(UpdateTilingInfo& target, size_t offset, size_t size);
 
 			void load_tiles(CommandList* list, uint3 from, uint3 to, uint array_slice = 0, uint mip = 0);
 			// Unmaps a tile range for a given (array_slice, mip) -- one
@@ -141,10 +141,10 @@ export
 			void zero_tiles(CommandList* list, uint3 from, uint3 to, uint array_slice = 0, uint mip = 0);
 
 			// Phase 5.10: same range as load_tiles()/zero_tiles() above, but
-			// applied to MULTIPLE array slices in one update_tiling_info and
+			// applied to MULTIPLE array slices in one UpdateTilingInfo and
 			// one commit()/update_tilings() call, instead of one call per
 			// slice. update_tile_mappings() (HAL.Queue.cpp) issues one real
-			// ID3D12CommandQueue::UpdateTileMappings per update_tiling_info
+			// ID3D12CommandQueue::UpdateTileMappings per UpdateTilingInfo
 			// it drains -- calling load_tiles()/zero_tiles() once per slot in
 			// a loop means one native call per slot; these two exist so a
 			// caller batching many slots' worth of (un)mapping in the same
@@ -156,7 +156,7 @@ export
 			template<std::ranges::view R>
 			void load_tiles2(CommandList* list, R tiles, uint array_slice = 0, uint mip = 0, bool recursive = false)
 			{
-				update_tiling_info info;
+				UpdateTilingInfo info;
 				info.resource = resource;
 
 				uint storage_index = flat_index(array_slice, mip);
@@ -194,22 +194,22 @@ export
 
 			void copy_mappings(CommandList& list, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size);
 
-			void map_tile(update_tiling_info&, uint3 target_pos, TileHeapPosition pos);
+			void map_tile(UpdateTilingInfo&, uint3 target_pos, TileHeapPosition pos);
 
 			// Maps or unmaps one tile of the (slice, mip) subresource `storage_index` names, to a position in a heap the
 			// caller owns (a streamer's pool of tiles). Unlike load_tile/zero_tile nothing is allocated or freed here and the
 			// coarser mips are left alone: the caller decides when the memory behind the tile may be reused.
-			void map_tile(update_tiling_info&, uint3 target_pos, uint storage_index, TileHeapPosition pos);
-			void unmap_tile(update_tiling_info&, uint3 target_pos, uint storage_index);
+			void map_tile(UpdateTilingInfo&, uint3 target_pos, uint storage_index, TileHeapPosition pos);
+			void unmap_tile(UpdateTilingInfo&, uint3 target_pos, uint storage_index);
 
 
 			void load_packed(CommandList& list);
 
-			Events::Event<uint4> on_load;
-			Events::Event<uint4> on_zero;
+			events::event<uint4> on_load;
+			events::event<uint4> on_zero;
 
 
-			void on_tile_update(update_tiling_info& info);
+			void on_tile_update(UpdateTilingInfo& info);
 		};
 	}
 }

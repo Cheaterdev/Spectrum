@@ -7,7 +7,7 @@ import Core;
 
 export namespace Test
 {
-	HAL::texture_data::ptr readback_texture(HAL::TextureResource* tex, uint sub_resource = 0);
+	HAL::TextureData::ptr readback_texture(HAL::TextureResource* tex, uint sub_resource = 0);
 
 	// Render size for golden-image tests of scenes (meshes, lighting, post):
 	// at small sizes a missing triangle or a one-pixel seam falls between
@@ -65,7 +65,7 @@ export namespace Test
 	// Same comparison for data already read back (compare.sub_resource unused),
 	// e.g. several subresources fetched in one readback list.
 	void check_texture_data_reference(
-		HAL::texture_data::ptr       actual,
+		HAL::TextureData::ptr       actual,
 		const std::string&           name,
 		const TextureCompare&        compare       = {},
 		const std::filesystem::path& reference_dir = "test_references",

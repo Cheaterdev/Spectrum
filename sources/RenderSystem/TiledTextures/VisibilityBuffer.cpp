@@ -7,12 +7,12 @@ import HAL;
 
 VisibilityBuffer::VisibilityBuffer(uint3 sizes) :sizes(sizes)
 {
-	auto desc = HAL::ResourceDesc::Tex3D(HAL::Format::R8_UINT, { sizes.x, sizes.y, sizes.z }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
+	auto desc = HAL::ResourceDesc::tex3d(HAL::Format::R8_UINT, { sizes.x, sizes.y, sizes.z }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
 
 	buffer = std::make_shared<HAL::Texture>(RenderSystem::get().device(), desc);
 	buffer->resource->set_name("VisibilityBuffer::buffer");
 
-	load_tiles_buffer = HAL::StructuredBufferView<uint4>(RenderSystem::get().device(), sizes.x * sizes.y * sizes.z, HAL::counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	load_tiles_buffer = HAL::StructuredBufferView<uint4>(RenderSystem::get().device(), sizes.x * sizes.y * sizes.z, HAL::CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 }
 /*
 void VisibilityBuffer::wait_for_results()
@@ -72,7 +72,7 @@ std::future<visibility_update> VisibilityBuffer::update(HAL::CommandList::ptr& l
 		});
 
 
-	list->clear_uav(buffer->texture_3d().mips[0].rwTexture3D);
+	list->clear_uav(buffer->texture_3d().mips[0].rw_texture_3d);
 
 	return future;
 }

@@ -8,7 +8,7 @@ import :Enums;
 import :SIG;
 import :UsedSlots;
 	import :Utils;
-struct placement_info
+struct PlacementInfo
 {
 	uint offset;
 	uint size;
@@ -38,7 +38,7 @@ export std::string get_slot_name(SlotID id);
 // What is wrong is unbound AND read -- which this cannot see from here. So
 // this produces the candidate list, not a verdict.
 //
-// Free function, not a static member: Slot_Compiler is a template, so a static
+// Free function, not a static member: SlotCompiler is a template, so a static
 // member would be per-Context-instantiation and the dedup would leak. Locked
 // because table compilation runs across FrameGraph worker threads.
 inline void report_unbound_slot(const char* member)
@@ -64,7 +64,7 @@ inline void fail_unbound_slot(const char* member)
 		if (!seen.insert(member ? member : "").second) return;
 	}
 
-	Log::get() << Log::LEVEL_ERROR << "[sig] unbound table member without [Auto]: "
+	Log::get() << Log::level_error << "[sig] unbound table member without [Auto]: "
 	           << (member ? member : "<unnamed>") << Log::endl;
 	// Also straight to stderr: the assert terminates before the log file is flushed.
 	std::cerr << "[sig] unbound table member without [Auto]: " << (member ? member : "<unnamed>") << std::endl;
@@ -98,7 +98,7 @@ template<class E> struct NullViewFor<HLSL::Texture2D<E>>
 {
 	static HAL::Views::ShaderResource make()
 	{
-		// MipLevels must be explicit: with no resource, "0 means all of them"
+		// mip_levels must be explicit: with no resource, "0 means all of them"
 		// has nothing to resolve against.
 		return { nullptr, null_format_of<E>(), HAL::Views::ShaderResource::Texture2D{ 0, 1, 0, 0.0f } };
 	}
@@ -188,7 +188,7 @@ template<class E> struct NullViewFor<HLSL::RWTexture2DArray<E>>
 };
 
 template<IsGPUEntityStorageInterface Context>
-class Slot_Compiler
+class SlotCompiler
 {
 	void pad()
 	{
@@ -228,7 +228,7 @@ public:
 	}
 
 	std::stringstream s;
-	Slot_Compiler() :s(std::stringstream::out | std::stringstream::binary)
+	SlotCompiler() :s(std::stringstream::out | std::stringstream::binary)
 	{
 
 	}
@@ -256,7 +256,7 @@ public:
 		// a pass that wants last frame's history and gets zeros is still a pass
 		// with unwired history. Annotating a member must not become a way to
 		// silence the detector that found it.
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			if (member) report_unbound_slot(member);
 
 		uint offset = HAL::get_null_descriptor(NullViewFor<T>::make()).get_offset();
@@ -291,7 +291,7 @@ public:
 				}
 				else
 				{
-					if constexpr (BuildOptions::Dev)
+					if constexpr (BuildOptions::dev)
 						if (member) report_unbound_slot(member);
 
 					// The null descriptor, never index 0. Not pushed into
@@ -302,7 +302,7 @@ public:
 			}
 
 			auto info = context->place_raw(offsets);
-			auto srv = info.resource->template create_view<HAL::StructuredBufferView<uint>>(*context, HAL::StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,HAL::counterType::NONE }).structuredBuffer;
+			auto srv = info.resource->template create_view<HAL::StructuredBufferView<uint>>(*context, HAL::StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,HAL::CounterType::None }).structured_buffer;
 			if (srv.get_storage()->can_free())
 				descriptors.insert(srv.get_storage());
 			offset = srv.get_offset();
@@ -322,7 +322,7 @@ public:
 			resources.push_back({ &handle.get_resource_info(), bind_whole_resource });
 			offset = handle.get_offset();
 		}
-		else if constexpr (BuildOptions::Dev)
+		else if constexpr (BuildOptions::dev)
 			fail_unbound_slot(member);   // offset stays 0 -- see fail_unbound_slot
 
 		s.write(reinterpret_cast<const char*>(&offset), sizeof(offset));
@@ -353,7 +353,7 @@ public:
 
 	}
 
-	template<SIG_TYPES::Table T>
+	template<SigTypes::Table T>
 	void compile(const T& t, const char* = nullptr) //equires (std::is_base_of_v<T, Handle>)
 	{
 		pad();
@@ -387,7 +387,7 @@ public:
 				}
 				else
 				{
-					if constexpr (BuildOptions::Dev)
+					if constexpr (BuildOptions::dev)
 						fail_unbound_slot(member);   // index 0 -- see fail_unbound_slot
 					offsets.emplace_back(0);
 				}
@@ -395,7 +395,7 @@ public:
 
 
 			auto info = context->place_raw(offsets);
-			auto srv = info.resource->template create_view<HAL::StructuredBufferView<uint>>(*context, HAL::StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,HAL::counterType::NONE }).structuredBuffer;
+			auto srv = info.resource->template create_view<HAL::StructuredBufferView<uint>>(*context, HAL::StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,HAL::CounterType::None }).structured_buffer;
 			if (srv.get_storage()->can_free())
 				descriptors.insert(srv.get_storage());
 			offset = srv.get_offset();
@@ -423,7 +423,7 @@ public:
 
 
 	template<class T>
-	placement_info compile(const T& t, const char* = nullptr)
+	PlacementInfo compile(const T& t, const char* = nullptr)
 	{
 		auto st = s.str().length();
 		auto start = s.str().length() % sizeof(uint4);
@@ -440,20 +440,20 @@ public:
 	}
 
 	template<>
-	placement_info compile(const bool& t, const char*)
+	PlacementInfo compile(const bool& t, const char*)
 	{
 		return compile(uint(t));
 	}
 };
 
-template<class T> concept IsSlot_Compiler = std::is_base_of_v<Slot_Compiler<typename T::Context>, T>;
+template<class T> concept IsSlotCompiler = std::is_base_of_v<SlotCompiler<typename T::Context>, T>;
 export {
 
 
 	template<class Table, class _Slot>
 	struct CompiledData
 	{
-		static constexpr SIG_TYPE_COMPILED TYPE = SIG_TYPE_COMPILED::Slot;
+		static constexpr SigTypeCompiled TYPE = SigTypeCompiled::Slot;
 
 		static constexpr SlotID ID = Table::ID;
 		using Slot = _Slot;
@@ -481,7 +481,7 @@ export {
 
 		using Compiled = CompiledData<Table, Slot>;
 
-	template<IsSlot_Compiler Compiler>
+	template<IsSlotCompiler Compiler>
 		void compile(Compiler& compiler) const
 	{
 				Table::compile(compiler);
@@ -492,24 +492,24 @@ export {
 		Compiled compile(Context& context) const  requires (std::is_base_of_v<GPUEntityStorageInterface,Context>)
 		{
 
-			Slot_Compiler<Context> Slot_Compiler;
-			Slot_Compiler.context = &context;
-			Table::compile(Slot_Compiler);
+			SlotCompiler<Context> slot_compiler;
+			slot_compiler.context = &context;
+			Table::compile(slot_compiler);
 
 
 			Compiled compiled;
 
-			auto str = Slot_Compiler.s.str();
+			auto str = slot_compiler.s.str();
 
 			auto ptr = reinterpret_cast<const std::byte*>(str.data());
 			std::vector<std::byte> data;
 			data.assign(ptr, ptr + str.size());
 
-			auto info = context.place_data(Math::roundUp(data.size(), 256), 256);
+			auto info = context.place_data(math::round_up(data.size(), 256), 256);
 			context.write(info, data);
 
-			compiled.resources = std::move(Slot_Compiler.resources);
-			compiled.descriptors = std::move(Slot_Compiler.descriptors);
+			compiled.resources = std::move(slot_compiler.resources);
+			compiled.descriptors = std::move(slot_compiler.descriptors);
 
 
 			auto hlsl = context.alloc_descriptor(1, HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible });
@@ -540,7 +540,7 @@ export {
 			 }
 		struct Record
 		{
-			Slot_Compiler<Context> Slot_Compiler;
+			SlotCompiler<Context> slot_compiler;
 			uint stride = 0;
 			uint count = 0;
 
@@ -554,11 +554,11 @@ export {
 		{
 			auto& rec = records[id];
 
-						uint beg = uint(rec.Slot_Compiler.s.str().size());
-			rec.Slot_Compiler.context = context;
-			elem.compile(rec.Slot_Compiler);
+						uint beg = uint(rec.slot_compiler.s.str().size());
+			rec.slot_compiler.context = context;
+			elem.compile(rec.slot_compiler);
 
-						uint end = uint(rec.Slot_Compiler.s.str().size());
+						uint end = uint(rec.slot_compiler.s.str().size());
 			++rec.count;
 			rec.stride = sizeof(Table);
 			ASSERT(end - beg == sizeof(Table));
@@ -581,15 +581,15 @@ export {
 
 
 				HAL::NodeGPUInput& input = rec_cpu[i];
-				input.EntrypointIndex = id;
-				input.NumRecords = id_records.count;
+				input.entrypoint_index = id;
+				input.num_records = id_records.count;
 
-				auto binary = id_records.Slot_Compiler.s.str();
+				auto binary = id_records.slot_compiler.s.str();
 				auto gpu_binary = context->place_data(binary.size(), 256);
 
 				std::memcpy(gpu_binary.get_cpu_data(), binary.data(), binary.size());
-				input.Records.StartAddress = to_native(gpu_binary);
-				input.Records.StrideInBytes = id_records.stride;
+				input.records.start_address = to_native(gpu_binary);
+				input.records.stride_in_bytes = id_records.stride;
 
 
 				++i;
@@ -599,11 +599,11 @@ export {
 			auto res = context->place_data(sizeof(HAL::MultiNodeGPUInput), 256);
 
 			HAL::MultiNodeGPUInput& t = *reinterpret_cast<HAL::MultiNodeGPUInput*>(res.get_cpu_data());
-			t.NumNodeInputs = uint(records.size());
+			t.num_node_inputs = uint(records.size());
 
-			t.NodeInputs.StartAddress = to_native(id_rec_data);
+			t.node_inputs.start_address = to_native(id_rec_data);
 
-			t.NodeInputs.StrideInBytes = sizeof(HAL::NodeGPUInput);
+			t.node_inputs.stride_in_bytes = sizeof(HAL::NodeGPUInput);
 			//	std::memcpy(info2.get_cpu_data(), &t, sizeof(t));
 
 
@@ -612,25 +612,25 @@ export {
 			//	HAL::NodeGPUInput t;
 
 
-			//	t.EntrypointIndex = 0;
-			//	t.NumRecords = 1;
-			//	t.Records.StartAddress = compiled.const_buffer.address;
-			//	t.Records.StrideInBytes = sizeof(input);
+			//	t.entrypoint_index = 0;
+			//	t.num_records = 1;
+			//	t.records.start_address = compiled.const_buffer.address;
+			//	t.records.stride_in_bytes = sizeof(input);
 			//	std::memcpy(info2.get_cpu_data(), &t, sizeof(t));
 			//}
 
 
-			//auto info3 = context.place_data(Math::roundUp(sizeof(HAL::MultiNodeGPUInput), 256), 256);
+			//auto info3 = context.place_data(math::round_up(sizeof(HAL::MultiNodeGPUInput), 256), 256);
 
 
 			//{
 			//	HAL::MultiNodeGPUInput t;
 
 
-			//	t.NumNodeInputs = 1;
-			//	t.NodeInputs.StartAddress = to_native(info2);
+			//	t.num_node_inputs = 1;
+			//	t.node_inputs.start_address = to_native(info2);
 
-			//	t.NodeInputs.StrideInBytes = sizeof(HAL::NodeGPUInput);
+			//	t.node_inputs.stride_in_bytes = sizeof(HAL::NodeGPUInput);
 
 			//	std::memcpy(info3.get_cpu_data(), &t, sizeof(t));
 			//}

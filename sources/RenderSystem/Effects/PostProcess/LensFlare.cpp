@@ -87,8 +87,8 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 		compute.set_pipeline<PSOS::Post::LensFlareGhosts>();
 
 		Slots::Post::LensFlareGhosts params;
-		params.GetSource()          = source.texture2D;
-		params.GetTarget()          = ghosts.rwTexture2D;
+		params.GetSource()          = source.texture_2d;
+		params.GetTarget()          = ghosts.rw_texture_2d;
 		params.GetGhost_intensity() = g_ghost_intensity;
 		params.GetHalo_intensity()  = g_halo_intensity;
 		params.GetHalo_radius()     = g_halo_radius;
@@ -105,11 +105,11 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 	PROFILE(L"lens_flare_streaks");
 	compute.set_pipeline<PSOS::Post::LensFlareStreak>();
 
-	const float rotation   = g_streak_rotation * Math::pi / 180.0f;
+	const float rotation   = g_streak_rotation * math::pi / 180.0f;
 	const int   iterations = streak_iterations(flare_size);
 	for (uint d = 0; d < directions; d++)
 	{
-		const float angle = rotation + 2.0f * Math::pi * d / directions;
+		const float angle = rotation + 2.0f * math::pi * d / directions;
 		const float2 dir = float2(std::cos(angle), std::sin(angle));
 
 		// source -> A -> B -> A -> ... ping-pong; every level is also summed
@@ -121,9 +121,9 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 			const bool to_a = (it % 2) == 0;
 
 			Slots::Post::LensFlareStreak params;
-			params.GetSource()       = it == 0 ? source.texture2D : (to_a ? streak_b.texture2D : streak_a.texture2D);
-			params.GetTarget()       = to_a ? streak_a.rwTexture2D : streak_b.rwTexture2D;
-			params.GetAccum()        = streaks.rwTexture2D;
+			params.GetSource()       = it == 0 ? source.texture_2d : (to_a ? streak_b.texture_2d : streak_a.texture_2d);
+			params.GetTarget()       = to_a ? streak_a.rw_texture_2d : streak_b.rw_texture_2d;
+			params.GetAccum()        = streaks.rw_texture_2d;
 			params.GetDirection()    = dir;
 			params.GetTexel()        = texel;
 			params.GetStep()         = step;

@@ -16,41 +16,41 @@ export
 {
 	class LogBlock;
 
-	enum class log_level_internal : int { level_none = 0, level_error = 1, level_warning = 2, level_info = 3, level_debug = 4, level_all = 65536 };
+	enum class LogLevelInternal : int { None = 0, Error = 1, Warning = 2, Info = 3, Debug = 4, All = 65536 };
 
-	template<log_level_internal L>
+	template<LogLevelInternal L>
 	struct LogLevel
 	{
-		static const std::string NAME;
+		static const std::string name;
 	};
 
-	class Log : public Singleton<Log>
+	class Log : public singleton<Log>
 	{
-		friend class Singleton<Log>;
+		friend class singleton<Log>;
 		friend class LogBlock;
 
-		struct endline {};
+		struct EndLine {};
 		std::mutex m;
-		log_level_internal logging_level;
+		LogLevelInternal logging_level;
 	protected:
 		Log();
 		virtual ~Log();
 	public:
-		template<log_level_internal L>
+		template<LogLevelInternal L>
 		void set_logging_level(const LogLevel<L>&)
 		{
 			logging_level = L;
 		}
 
-		Events::Event<const LogBlock*> on_log;
+		events::event<const LogBlock*> on_log;
 
-		static endline endl;
-		static const LogLevel<log_level_internal::level_none>    LEVEL_NONE;
-		static const LogLevel<log_level_internal::level_error>   LEVEL_ERROR;
-		static const LogLevel<log_level_internal::level_warning> LEVEL_WARNING;
-		static const LogLevel<log_level_internal::level_info>    LEVEL_INFO;
-		static const LogLevel<log_level_internal::level_debug>   LEVEL_DEBUG;
-		static const LogLevel<log_level_internal::level_all>     LEVEL_ALL;
+		static EndLine endl;
+		static const LogLevel<LogLevelInternal::None>    level_none;
+		static const LogLevel<LogLevelInternal::Error>   level_error;
+		static const LogLevel<LogLevelInternal::Warning> level_warning;
+		static const LogLevel<LogLevelInternal::Info>    level_info;
+		static const LogLevel<LogLevelInternal::Debug>   level_debug;
+		static const LogLevel<LogLevelInternal::All>     level_all;
 
 		template<class T>
 		LogBlock operator<<(const T& smth);
@@ -61,12 +61,12 @@ export
 		virtual void crash_error(HRESULT hr, std::string_view at = "");
 	};
 
-	struct shared_data
+	struct SharedData
 	{
 		std::stringstream s;
-		simple_log_archive archive;
+		SimpleLogArchive archive;
 
-		shared_data();
+		SharedData();
 	};
 
 	class LogBlock
@@ -75,9 +75,9 @@ export
 
 		Log& log;
 
-		std::shared_ptr<shared_data> data;
-		log_level_internal current_level;
-		log_level_internal log_level;
+		std::shared_ptr<SharedData> data;
+		LogLevelInternal current_level;
+		LogLevelInternal log_level;
 		std::string current_level_name;
 
 		bool need_logging() const
@@ -85,23 +85,23 @@ export
 			return (current_level <= log_level);
 		}
 	public:
-		LogBlock(Log& output, log_level_internal level);
+		LogBlock(Log& output, LogLevelInternal level);
 
 		std::string get_level() const
 		{
 			return current_level_name;
 		}
 
-		log_level_internal get_level_internal() const
+		LogLevelInternal get_level_internal() const
 		{
 			return current_level;
 		}
 
-		template<log_level_internal L>
+		template<LogLevelInternal L>
 		LogBlock& operator<<(const LogLevel<L>&)
 		{
 			current_level = L;
-			current_level_name = std::string(LogLevel<L>::NAME);
+			current_level_name = std::string(LogLevel<L>::name);
 			return *this;
 		}
 
@@ -120,7 +120,7 @@ export
 		}
 
 		template<class T>
-		LogBlock operator<<(const T& smth) requires (!std::is_enum_v<T> && Printable<T>)
+		LogBlock operator<<(const T& smth) requires (!std::is_enum_v<T> && printable<T>)
 		{
 			if (need_logging())
 				data->s << smth;
@@ -128,7 +128,7 @@ export
 		}
 
 		template<class T>
-		LogBlock& operator<<(const T& smth) requires (!std::is_enum_v<T> && !Printable<T> && NonString<T>)
+		LogBlock& operator<<(const T& smth) requires (!std::is_enum_v<T> && !printable<T> && non_string<T>)
 		{
 			if (need_logging())
 			{
@@ -138,12 +138,12 @@ export
 			return *this;
 		}
 
-		Log& operator<<(const Log::endline& smth);
+		Log& operator<<(const Log::EndLine& smth);
 
 		std::string get_string() const;
 	};
 
-	class LogListener : public Events::prop_handler
+	class LogListener : public events::prop_handler
 	{
 		virtual void on_log(const LogBlock&) = 0;
 	protected:
@@ -152,9 +152,9 @@ export
 		virtual ~LogListener();
 	};
 
-	class FileTXTLogger : public Singleton<FileTXTLogger>, public LogListener
+	class FileTXTLogger : public singleton<FileTXTLogger>, public LogListener
 	{
-		friend class Singleton<FileTXTLogger>;
+		friend class singleton<FileTXTLogger>;
 
 		std::ofstream log_file;
 
@@ -164,26 +164,26 @@ export
 		void on_log(const LogBlock& log);
 	};
 
-	class VSOutputLogger : public Singleton<VSOutputLogger>, public LogListener
+	class VSOutputLogger : public singleton<VSOutputLogger>, public LogListener
 	{
-		friend class Singleton<VSOutputLogger>;
+		friend class singleton<VSOutputLogger>;
 
 		void on_log(const LogBlock& log);
 	};
 
-	class StdoutLogger : public Singleton<StdoutLogger>, public LogListener
+	class StdoutLogger : public singleton<StdoutLogger>, public LogListener
 	{
-		friend class Singleton<StdoutLogger>;
+		friend class singleton<StdoutLogger>;
 		StdoutLogger() = default;
 		virtual ~StdoutLogger() = default;
 		void on_log(const LogBlock& log);
 	};
 
-	class ConsoleLogger : public Singleton<ConsoleLogger>, public LogListener
+	class ConsoleLogger : public singleton<ConsoleLogger>, public LogListener
 	{
-		friend class Singleton<ConsoleLogger>;
+		friend class singleton<ConsoleLogger>;
 		bool even;
-		log_level_internal prev_log_level = log_level_internal::level_none;
+		LogLevelInternal prev_log_level = LogLevelInternal::None;
 		ConsoleLogger();
 		virtual ~ConsoleLogger();
 		void on_log(const LogBlock& log);
@@ -191,21 +191,21 @@ export
 
 	// A logger per system T, so that the logging level can be set for each.
 	template<class T>
-	class ClassLogger : public Singleton<ClassLogger<T>>
+	class ClassLogger : public singleton<ClassLogger<T>>
 	{
-		log_level_internal logging_level;
-		friend class Singleton<ClassLogger<T>>;
+		LogLevelInternal logging_level;
+		friend class singleton<ClassLogger<T>>;
 	protected:
 		ClassLogger()
 		{
-			logging_level = log_level_internal::level_none;
+			logging_level = LogLevelInternal::None;
 		}
 
 		virtual ~ClassLogger()
 		{
 		}
 	public:
-		template<log_level_internal L>
+		template<LogLevelInternal L>
 		void set_logging_level(const LogLevel<L>&)
 		{
 			logging_level = L;
@@ -221,7 +221,7 @@ export
 		}
 	};
 
-	void EVENT(std::string_view s);
+	void log_event(std::string_view s);
 
 } // end export: Clang rejects out-of-class member definitions inside `export { }`
 

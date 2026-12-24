@@ -56,7 +56,7 @@ void materials::MaterialPreviewSession::rebuild_pso()
 		// main editor scene concurrently touches every frame, and boundary
 		// meshlets were flickering in/out under that contention.
 		mpso.amplification = { "shaders/gbuffer/mesh_shader.hlsl", "AS", HAL::ShaderOptions::None,
-			{ HAL::shader_macro("DISABLE_MESHLET_CULL") }, false };
+			{ HAL::ShaderMacro("DISABLE_MESHLET_CULL") }, false };
 
 		pso3d->psos[key] = mpso.create(RenderSystem::get().device());
 		pso = nullptr;
@@ -116,12 +116,12 @@ void materials::MaterialPreviewSession::dispatch()
 		return;
 	}
 
-	bool need_views = !results || (int)results->get_desc().as_texture().ArraySize != count;
+	bool need_views = !results || (int)results->get_desc().as_texture().array_size != count;
 
 	if (need_views)
 	{
 		results.reset(new HAL::Texture(RenderSystem::get().device(),
-			HAL::ResourceDesc::Tex2D(HAL::Format::R32G32B32A32_FLOAT, { preview_resolution, preview_resolution }, count, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { preview_resolution, preview_resolution }, count, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)));
 	}
 
@@ -137,7 +137,7 @@ void materials::MaterialPreviewSession::dispatch()
 		// the mesh silhouette never get a PS invocation, so they'd otherwise
 		// keep whatever was in the texture before (garbage on first use,
 		// stale content on redispatch).
-		list->clear_uav(results->texture_2d().rwTexture2DArray, vec4(0.05f, 0.05f, 0.05f, 1.0f));
+		list->clear_uav(results->texture_2d().rw_texture_2d_array, vec4(0.05f, 0.05f, 0.05f, 1.0f));
 
 		preview_scene->update_transforms();
 		auto mn = preview_scene->get_min();
@@ -152,13 +152,13 @@ void materials::MaterialPreviewSession::dispatch()
 		// that view instead of a fixed 3/4 angle.
 		float yaw = material->preview_orbit.x, pitch = material->preview_orbit.y;
 		vec3 dir = vec3(
-			Math::cos(pitch) * Math::sin(yaw),
-			Math::sin(pitch),
-			Math::cos(pitch) * Math::cos(yaw));
+			math::cos(pitch) * math::sin(yaw),
+			math::sin(pitch),
+			math::cos(pitch) * math::cos(yaw));
 
 		preview_cam.target   = (mn + mx) / 2;
 		preview_cam.position = preview_cam.target + dir * (base_dist * material->preview_zoom);
-		preview_cam.set_projection_params(Math::pi / 4, 1.0f, 0.01f, base_dist * 4.0f + 1.0f);
+		preview_cam.set_projection_params(math::pi / 4, 1.0f, 0.01f, base_dist * 4.0f + 1.0f);
 		preview_cam.update();
 
 		dispatched_orbit = material->preview_orbit;
@@ -179,7 +179,7 @@ void materials::MaterialPreviewSession::dispatch()
 		if (!preview_depth)
 		{
 			preview_depth.reset(new HAL::Texture(RenderSystem::get().device(),
-				HAL::ResourceDesc::Tex2D(HAL::Format::R32_TYPELESS, { preview_resolution, preview_resolution }, 1, 1,
+				HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, { preview_resolution, preview_resolution }, 1, 1,
 					HAL::ResFlags::DepthStencil)));
 		}
 
@@ -193,20 +193,20 @@ void materials::MaterialPreviewSession::dispatch()
 		// UAV-only PS -- see material_preview.prism).
 		{
 			RT::Frame::DepthOnly rt;
-			rt.GetDepth() = preview_depth->texture_2d().depthStencil;
+			rt.GetDepth() = preview_depth->texture_2d().depth_stencil;
 			auto rtv = rt.compile(*list);
 			graphics.set_rtv(rtv, RTOptions::Default | RTOptions::ClearDepth);
 		}
 
 		// Binds the PSO + MaterialPreviewInfo (results/textures/uniforms).
-		material->render_preview_3d(graphics, pso3d, results->texture_2d().rwTexture2DArray);
+		material->render_preview_3d(graphics, pso3d, results->texture_2d().rw_texture_2d_array);
 
 		graphics.set(preview_scene->compiledScene);
 		{
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera() = preview_cam.camera_cb.current;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			graphics.set(frameInfo);
 		}
 
@@ -223,7 +223,7 @@ void materials::MaterialPreviewSession::dispatch()
 	}
 	else
 	{
-		material->render_preview(list->get_compute(), pso, results->texture_2d().rwTexture2DArray, ivec2(preview_resolution));
+		material->render_preview(list->get_compute(), pso, results->texture_2d().rw_texture_2d_array, ivec2(preview_resolution));
 	}
 
 	// The result is left readable without an explicit transition: the dispatch
@@ -274,10 +274,10 @@ HAL::Texture2DView materials::MaterialPreviewSession::get_slice_view(int slot)
 
 namespace
 {
-	std::map<::FlowGraph::graph*, std::unique_ptr<materials::MaterialPreviewSession>> g_preview_sessions;
+	std::map<::FlowGraph::Graph*, std::unique_ptr<materials::MaterialPreviewSession>> g_preview_sessions;
 }
 
-void materials::MaterialPreviewSession::open(::FlowGraph::graph* g)
+void materials::MaterialPreviewSession::open(::FlowGraph::Graph* g)
 {
 	auto* mg = dynamic_cast<MaterialGraph*>(g);
 	if (!mg)
@@ -295,18 +295,18 @@ void materials::MaterialPreviewSession::open(::FlowGraph::graph* g)
 	g_preview_sessions[g] = std::make_unique<MaterialPreviewSession>(mat);
 }
 
-void materials::MaterialPreviewSession::close(::FlowGraph::graph* g)
+void materials::MaterialPreviewSession::close(::FlowGraph::Graph* g)
 {
 	g_preview_sessions.erase(g);
 }
 
-materials::MaterialPreviewSession* materials::MaterialPreviewSession::find(::FlowGraph::graph* g)
+materials::MaterialPreviewSession* materials::MaterialPreviewSession::find(::FlowGraph::Graph* g)
 {
 	auto it = g_preview_sessions.find(g);
 	return it != g_preview_sessions.end() ? it->second.get() : nullptr;
 }
 
-GUI::base::ptr materials::open_material_editor(::FlowGraph::graph::ptr g)
+GUI::base::ptr materials::open_material_editor(::FlowGraph::Graph::ptr g)
 {
 	auto canva = GUI::Elements::FlowGraph::manager::get().create_canvas(g);
 	if (!canva)

@@ -1,5 +1,5 @@
 // NVIDIA DLSS Super Resolution — options, sizing query, and the evaluate call.
-// Split out of nvidia::Streamline so DLSS-RR can get its own sibling later.
+// Split out of Nvidia::Streamline so DLSS-RR can get its own sibling later.
 // Entirely backend-agnostic via HAL::Resource::get_native()/get_native_state().
 export module HAL:DLSS;
 
@@ -9,7 +9,7 @@ import :Streamline;
 import :Resource;
 import :CommandList;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	enum class DLSSMode
 	{
@@ -29,9 +29,9 @@ export namespace nvidia
 		ivec2 render_size_max;
 	};
 
-	class DLSS : public Singleton<DLSS>
+	class DLSS : public singleton<DLSS>
 	{
-		friend class Singleton<DLSS>;
+		friend class singleton<DLSS>;
 		DLSS();
 
 		PFun_slDLSSGetOptimalSettings* fn_get_optimal_settings = nullptr;

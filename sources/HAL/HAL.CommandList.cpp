@@ -28,96 +28,96 @@ static void visit_subres(const HAL::ResourceInfo& info, F&& f)
 	std::visit(overloaded{
 		[&](const HAL::Views::ShaderResource& v) {
 			std::visit(overloaded{
-				[&](const HAL::Views::ShaderResource::Buffer&) { f(v.Resource, SubresRange::all()); },
+				[&](const HAL::Views::ShaderResource::Buffer&) { f(v.resource, SubresRange::all()); },
 				[&](const HAL::Views::ShaderResource::Texture2D& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (t.MipLevels == desc.MipLevels && t.MostDetailedMip == 0 && desc.is2D())
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0 && desc.is_2d())
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MostDetailedMip, t.MipLevels, 0, 1, t.PlaneSlice, 1 });
+						f(v.resource, SubresRange{ t.most_detailed_mip, t.mip_levels, 0, 1, t.plane_slice, 1 });
 				},
 				[&](const HAL::Views::ShaderResource::Texture2DArray& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (t.MipLevels == desc.MipLevels && t.MostDetailedMip == 0 && t.FirstArraySlice == 0 && t.ArraySize == desc.ArraySize && desc.is2D())
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0 && t.first_array_slice == 0 && t.array_size == desc.array_size && desc.is_2d())
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MostDetailedMip, t.MipLevels, t.FirstArraySlice, t.ArraySize, t.PlaneSlice, 1 });
+						f(v.resource, SubresRange{ t.most_detailed_mip, t.mip_levels, t.first_array_slice, t.array_size, t.plane_slice, 1 });
 				},
 				[&](const HAL::Views::ShaderResource::Texture3D& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (t.MipLevels == desc.MipLevels && t.MostDetailedMip == 0)
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0)
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MostDetailedMip, t.MipLevels, 0, 1, 0, 1 });
+						f(v.resource, SubresRange{ t.most_detailed_mip, t.mip_levels, 0, 1, 0, 1 });
 				},
 				[&](const HAL::Views::ShaderResource::Cube& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (t.MipLevels == desc.MipLevels && t.MostDetailedMip == 0)
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0)
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MostDetailedMip, t.MipLevels, 0, 6, 0, 1 });
+						f(v.resource, SubresRange{ t.most_detailed_mip, t.mip_levels, 0, 6, 0, 1 });
 				},
-				[&](const HAL::Views::ShaderResource::Raytracing&) { f(v.Resource, SubresRange::all()); },
+				[&](const HAL::Views::ShaderResource::Raytracing&) { f(v.resource, SubresRange::all()); },
 				[&](auto) { ASSERT(false); std::unreachable(); }
-			}, v.View);
+			}, v.view);
 		},
 		[&](const HAL::Views::UnorderedAccess& v) {
 			std::visit(overloaded{
 				[&](const HAL::Views::UnorderedAccess::Buffer& b) {
-					f(v.Resource, SubresRange::all());
-					if (b.CounterResource) f(b.CounterResource, SubresRange::all());
+					f(v.resource, SubresRange::all());
+					if (b.counter_resource) f(b.counter_resource, SubresRange::all());
 				},
 				[&](const HAL::Views::UnorderedAccess::Texture2D& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (desc.MipLevels == 1 && desc.is2D())
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (desc.mip_levels == 1 && desc.is_2d())
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MipSlice, 1, 0, 1, t.PlaneSlice, 1 });
+						f(v.resource, SubresRange{ t.mip_slice, 1, 0, 1, t.plane_slice, 1 });
 				},
 				[&](const HAL::Views::UnorderedAccess::Texture2DArray& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (desc.MipLevels == 1 && desc.is2D() && desc.ArraySize == 1)
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (desc.mip_levels == 1 && desc.is_2d() && desc.array_size == 1)
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MipSlice, 1, t.FirstArraySlice, t.ArraySize, t.PlaneSlice, 1 });
+						f(v.resource, SubresRange{ t.mip_slice, 1, t.first_array_slice, t.array_size, t.plane_slice, 1 });
 				},
 				[&](const HAL::Views::UnorderedAccess::Texture3D& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (t.FirstWSlice == 0 && t.WSize == desc.Dimensions.z && desc.MipLevels == 1)
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (t.first_w_slice == 0 && t.w_size == desc.dimensions.z && desc.mip_levels == 1)
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MipSlice, 1, 0, 1, 0, 1 });
+						f(v.resource, SubresRange{ t.mip_slice, 1, 0, 1, 0, 1 });
 				},
 				[&](auto) { ASSERT(false); std::unreachable(); }
-			}, v.View);
+			}, v.view);
 		},
 		[&](const HAL::Views::RenderTarget& v) {
 			std::visit(overloaded{
 				[&](const HAL::Views::RenderTarget::Texture2D& t) {
-					auto& desc = v.Resource->get_desc().as_texture();
-					if (desc.MipLevels == 1 && desc.is2D() == 1)
-						f(v.Resource, SubresRange::all());
+					auto& desc = v.resource->get_desc().as_texture();
+					if (desc.mip_levels == 1 && desc.is_2d() == 1)
+						f(v.resource, SubresRange::all());
 					else
-						f(v.Resource, SubresRange{ t.MipSlice, 1, 0, 1, t.PlaneSlice, 1 });
+						f(v.resource, SubresRange{ t.mip_slice, 1, 0, 1, t.plane_slice, 1 });
 				},
 				[&](const HAL::Views::RenderTarget::Texture2DArray& t) {
-					f(v.Resource, SubresRange{ t.MipSlice, 1, t.FirstArraySlice, t.ArraySize, t.PlaneSlice, 1 });
+					f(v.resource, SubresRange{ t.mip_slice, 1, t.first_array_slice, t.array_size, t.plane_slice, 1 });
 				},
 				[&](auto) { ASSERT(false); std::unreachable(); }
-			}, v.View);
+			}, v.view);
 		},
 		[&](const HAL::Views::DepthStencil& v) {
 			std::visit(overloaded{
 				[&](const HAL::Views::DepthStencil::Texture2D& t) {
-					f(v.Resource, SubresRange{ t.MipSlice, 1, 0, 1, 0, 1 });
+					f(v.resource, SubresRange{ t.mip_slice, 1, 0, 1, 0, 1 });
 				},
 				[&](const HAL::Views::DepthStencil::Texture2DArray& t) {
-					f(v.Resource, SubresRange{ t.MipSlice, 1, t.FirstArraySlice, t.ArraySize, 0, 1 });
+					f(v.resource, SubresRange{ t.mip_slice, 1, t.first_array_slice, t.array_size, 0, 1 });
 				},
 				[&](auto) { ASSERT(false); std::unreachable(); }
-			}, v.View);
+			}, v.view);
 		},
-		[&](const HAL::Views::ConstantBuffer& v) { f(v.Resource, SubresRange::all()); },
+		[&](const HAL::Views::ConstantBuffer& v) { f(v.resource, SubresRange::all()); },
 		[&](auto) { ASSERT(false); std::unreachable(); }
 	}, info.view);
 }
@@ -148,7 +148,7 @@ namespace HAL
 	{
 		queue_type = list->get_type();
 
-		querys.Free();
+		querys.free();
 
 		querys = list->alloc_query(2, QueryType::Timestamp);
 
@@ -201,14 +201,14 @@ namespace HAL
 
 
 		debug_buffers = std::make_shared<DebugBuffers>();
-		debug_buffers->entries = StructuredBufferView<Table::Dev::DebugStruct>(device, 64, HAL::counterType::NONE,
+		debug_buffers->entries = StructuredBufferView<Table::Dev::DebugStruct>(device, 64, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource |
 			HAL::ResFlags::UnorderedAccess);
 		// Claimed by Log()'s InterlockedAdd to hand out a distinct slot per
 		// call within one dispatch/draw -- not read back to the CPU (see
 		// print_debug: an unwritten DebugStruct::format_id is indistinguishable
 		// from 0 either way, so the readback just skips zero entries instead).
-		debug_buffers->log_count = StructuredBufferView<uint>(device, 1, HAL::counterType::NONE,
+		debug_buffers->log_count = StructuredBufferView<uint>(device, 1, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource |
 			HAL::ResFlags::UnorderedAccess);
 	}
@@ -262,7 +262,7 @@ namespace HAL
 			uint32_t count = std::min<uint32_t>(*pending->count, (uint32_t)pending->entries.size());
 			if (count == 0) return;
 
-			LogBlock block(Log::get(), log_level_internal::level_all);
+			LogBlock block(Log::get(), LogLevelInternal::All);
 
 			if (first_debug_log)
 			{
@@ -489,16 +489,16 @@ namespace HAL
 		compiler.insert_time(handle, offset);
 	}
 
-	void Eventer::resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<uint64>)> f)
+	void Eventer::resolve_times(QueryHeap* query_heap, uint32_t num_queries, std::function<void(std::span<uint64>)> f)
 	{
-		auto info = read_data(NumQueries * sizeof(uint64), GPUEntityStorageInterface::DEFAULT_ALIGN,
+		auto info = read_data(num_queries * sizeof(uint64), GPUEntityStorageInterface::default_align,
 		                      static_cast<uint>(type));
 
-		compiler.resolve_times(pQueryHeap, NumQueries, info);
-		on_execute_funcs.emplace_back([info, f, NumQueries]()
+		compiler.resolve_times(query_heap, num_queries, info);
+		on_execute_funcs.emplace_back([info, f, num_queries]()
 		{
 			auto data = reinterpret_cast<uint64*>(info.get_cpu_data());
-			f(std::span(data, NumQueries));
+			f(std::span(data, num_queries));
 		});
 	}
 
@@ -520,7 +520,7 @@ namespace HAL
 
 	void GraphicsContext::validate()
 	{
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 		{
 			auto graphics = dynamic_cast<PipelineState*>(get_base().current_pipeline);
 			if (graphics)
@@ -584,8 +584,8 @@ namespace HAL
 	template<class View, class H>
 	static vec4 resource_clear_value(const H& h)
 	{
-		if (auto* v = std::get_if<View>(&h.get_resource_info().view); v && v->Resource)
-			return v->Resource->get_clear_value();
+		if (auto* v = std::get_if<View>(&h.get_resource_info().view); v && v->resource)
+			return v->resource->get_clear_value();
 		return vec4(0, 0, 0, 0);
 	}
 
@@ -637,37 +637,37 @@ namespace HAL
 			auto& view = std::get<HAL::Views::RenderTarget>(table_rtv.get_resource_info().view);
 
 			std::visit(overloaded{
-				           [&](const HAL::Views::RenderTarget::Buffer& Buffer)
+				           [&](const HAL::Views::RenderTarget::Buffer& buffer)
 					           {
 					           ASSERT(false);
 					           std::unreachable();
 					           },
-				           [&](const HAL::Views::RenderTarget::Texture1D& Texture1D)
+				           [&](const HAL::Views::RenderTarget::Texture1D& texture_1d)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture1D.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_1d.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::RenderTarget::Texture1DArray& Texture1DArray)
+				           [&](const HAL::Views::RenderTarget::Texture1DArray& texture_1d_array)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture1DArray.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_1d_array.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::RenderTarget::Texture2D& Texture2D)
+				           [&](const HAL::Views::RenderTarget::Texture2D& texture_2d)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture2D.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_2d.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::RenderTarget::Texture2DArray& Texture2DArray)
+				           [&](const HAL::Views::RenderTarget::Texture2DArray& texture_2d_array)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture2DArray.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_2d_array.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::RenderTarget::Texture3D& Texture3D)
+				           [&](const HAL::Views::RenderTarget::Texture3D& texture_3d)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture3D.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_3d.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::RenderTarget::Texture2DMS& Texture2DMS)
+				           [&](const HAL::Views::RenderTarget::Texture2DMS& texture_2d_ms)
 					           {
 					           ASSERT(false);
 					           std::unreachable();
 					           },
-				           [&](const HAL::Views::RenderTarget::Texture2DMSArray& Texture2DMSArray)
+				           [&](const HAL::Views::RenderTarget::Texture2DMSArray& texture_2d_ms_array)
 					           {
 					           ASSERT(false);
 					           std::unreachable();
@@ -677,35 +677,35 @@ namespace HAL
 					           ASSERT(false);
 					           std::unreachable();
 					           }
-			           }, view.View);
+			           }, view.view);
 		}
 		else if (table_dsv)
 		{
 			auto& view = std::get<HAL::Views::DepthStencil>(table_dsv.get_resource_info().view);
 
 			std::visit(overloaded{
-				           [&](const HAL::Views::DepthStencil::Texture1D& Texture1D)
+				           [&](const HAL::Views::DepthStencil::Texture1D& texture_1d)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture1D.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_1d.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::DepthStencil::Texture1DArray& Texture1DArray)
+				           [&](const HAL::Views::DepthStencil::Texture1DArray& texture_1d_array)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture1DArray.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_1d_array.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::DepthStencil::Texture2D& Texture2D)
+				           [&](const HAL::Views::DepthStencil::Texture2D& texture_2d)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture2D.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_2d.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::DepthStencil::Texture2DArray& Texture2DArray)
+				           [&](const HAL::Views::DepthStencil::Texture2DArray& texture_2d_array)
 				           {
-					           size = view.Resource->get_desc().as_texture().get_size(Texture2DArray.MipSlice).xy;
+					           size = view.resource->get_desc().as_texture().get_size(texture_2d_array.mip_slice).xy;
 				           },
-				           [&](const HAL::Views::DepthStencil::Texture2DMS& Texture2DMS)
+				           [&](const HAL::Views::DepthStencil::Texture2DMS& texture_2d_ms)
 					           {
 					           ASSERT(false);
 					           std::unreachable();
 					           },
-				           [&](const HAL::Views::DepthStencil::Texture2DMSArray& Texture2DMSArray)
+				           [&](const HAL::Views::DepthStencil::Texture2DMSArray& texture_2d_ms_array)
 					           {
 					           ASSERT(false);
 					           std::unreachable();
@@ -715,7 +715,7 @@ namespace HAL
 					           ASSERT(false);
 					           std::unreachable();
 					           }
-			           }, view.View);
+			           }, view.view);
 		}
 
 		if (size.x)
@@ -754,7 +754,7 @@ namespace HAL
 		PROFILE_GPU(L"draw_indexed");
 		base.pre_command<false, true>(*this, BarrierSync::DRAW);
 
-		get_base().add_resource_usage(index.Resource, ResourceStates::INDEX_BUFFER);
+		get_base().add_resource_usage(index.resource, ResourceStates::INDEX_BUFFER);
 		list->set_index_buffer(index);
 
 		list->draw_indexed(index_count, index_offset, vertex_offset, instance_count, instance_offset);
@@ -763,7 +763,7 @@ namespace HAL
 
 	void GraphicsContext::dispatch_mesh(DispatchMeshArguments args)
 	{
-		dispatch_mesh(ivec3{args.ThreadGroupCountX, args.ThreadGroupCountY, args.ThreadGroupCountZ});
+		dispatch_mesh(ivec3{args.thread_group_count_x, args.thread_group_count_y, args.thread_group_count_z});
 	}
 
 	void GraphicsContext::dispatch_mesh(ivec3 v)
@@ -864,7 +864,7 @@ namespace HAL
 
 		// One upload allocation per chunk, not per batch: a batch can be every page of a freshly loaded scene, and the
 		// upload allocator sizes are 32-bit and meant for per-frame amounts.
-		constexpr uint64 ChunkBytes = 16ull * 1024 * 1024;
+		constexpr uint64 chunk_bytes = 16ull * 1024 * 1024;
 
 		for (size_t first = 0; first < order.size();)
 		{
@@ -872,7 +872,7 @@ namespace HAL
 			uint64 chunk = 0;
 			do
 				chunk += order[last++]->bytes.size();
-			while (last < order.size() && chunk + order[last]->bytes.size() <= ChunkBytes);
+			while (last < order.size() && chunk + order[last]->bytes.size() <= chunk_bytes);
 
 			auto info = base.place_data(chunk);
 			std::byte* cpu = info.get_cpu_data();
@@ -927,7 +927,7 @@ namespace HAL
 		{
 			// Only each row's real bytes are read: a source in the footprint file layout ends at the last row's real
 			// bytes, not at a full pitch, so copying whole pitches would run past the end of the caller's data.
-			const uint64 row_bytes = resource->get_desc().as_texture().Format.surface_info({ static_cast<uint>(box.x), static_cast<uint>(box.y) }).rowBytes;
+			const uint64 row_bytes = resource->get_desc().as_texture().format.surface_info({ static_cast<uint>(box.x), static_cast<uint>(box.y) }).row_bytes;
 			const uint64 src_slice = slice_stride ? slice_stride : uint64(row_stride) * layout.rows_count;
 			const auto* src = reinterpret_cast<const std::byte*>(data);
 			std::byte* dst = info.get_cpu_data();
@@ -945,19 +945,19 @@ namespace HAL
 
 
 		list->update_texture(resource, offset, box, sub_resource, info, layout);
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
 
 	std::future<bool> CopyContext::read_texture(Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource,
-	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
+	                                            std::function<void(std::span<std::byte>, TextureFootprint)> f)
 	{
 		return read_texture(resource.get(), offset, box, sub_resource, f);
 	}
 
 	std::future<bool> CopyContext::read_texture(const Resource* resource, ivec3 offset, ivec3 box, uint sub_resource,
-	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
+	                                            std::function<void(std::span<std::byte>, TextureFootprint)> f)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 
@@ -967,7 +967,7 @@ namespace HAL
 		auto info = base.read_data(layout.size, layout.alignment, static_cast<uint>(base.get_type()));
 		list->read_texture(resource, offset, box, sub_resource, info, layout);
 
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		auto result = std::make_shared<std::promise<bool>>();
 		base.on_execute_funcs.push_back([result, info, f, layout]()
@@ -982,7 +982,7 @@ namespace HAL
 	}
 
 	std::future<bool> CopyContext::read_texture(const HAL::Resource* resource, uint sub_resource,
-	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
+	                                            std::function<void(std::span<std::byte>, TextureFootprint)> f)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 		base.add_resource_usage(resource, ResourceStates::COPY_SOURCE, sub_resource);
@@ -992,7 +992,7 @@ namespace HAL
 		list->read_texture(resource, 0, resource->get_desc().as_texture().get_size(sub_resource), sub_resource, info,
 		                   layout);
 
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		auto result = std::make_shared<std::promise<bool>>();
 		base.on_execute_funcs.push_back([result, info, f, layout]()
@@ -1009,16 +1009,16 @@ namespace HAL
 	std::future<bool> CopyContext::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource,
 	                                          std::function<void(std::span<std::byte>)> f)
 	{
-		constexpr uint64 TileBytes = 64 * 1024;
+		constexpr uint64 tile_bytes = 64 * 1024;
 
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 		base.add_resource_usage(resource, ResourceStates::COPY_SOURCE, sub_resource);
 
-		const uint64 size = uint64(tile_count.x) * tile_count.y * tile_count.z * TileBytes;
-		auto info = base.read_data(size, TileBytes, static_cast<uint>(base.get_type()));
+		const uint64 size = uint64(tile_count.x) * tile_count.y * tile_count.z * tile_bytes;
+		auto info = base.read_data(size, tile_bytes, static_cast<uint>(base.get_type()));
 		list->read_tiles(resource, first_tile, tile_count, sub_resource, info);
 
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		auto result = std::make_shared<std::promise<bool>>();
 		base.on_execute_funcs.push_back([result, info, f]()
@@ -1034,13 +1034,13 @@ namespace HAL
 
 	void CopyContext::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, std::span<const std::byte> data)
 	{
-		constexpr uint64 TileBytes = 64 * 1024;
-		ASSERT(data.size() == uint64(tile_count.x) * tile_count.y * tile_count.z * TileBytes);
+		constexpr uint64 tile_bytes = 64 * 1024;
+		ASSERT(data.size() == uint64(tile_count.x) * tile_count.y * tile_count.z * tile_bytes);
 
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 		base.add_resource_usage(resource, ResourceStates::COPY_DEST, sub_resource);
 
-		auto info = base.place_data(data.size(), TileBytes);
+		auto info = base.place_data(data.size(), tile_bytes);
 		std::memcpy(info.get_cpu_data(), data.data(), data.size());
 		list->write_tiles(resource, first_tile, tile_count, sub_resource, info);
 
@@ -1063,9 +1063,9 @@ namespace HAL
 
 		base.add_resource_usage(resource, ResourceStates::COPY_SOURCE);
 
-		auto info = base.read_data(size, GPUEntityStorageInterface::DEFAULT_ALIGN, static_cast<uint>(base.get_type()));
+		auto info = base.read_data(size, GPUEntityStorageInterface::default_align, static_cast<uint>(base.get_type()));
 		list->copy_buffer(info.resource, info.resource_offset, resource, offset, size);
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		base.on_execute_funcs.push_back([result, info, f, size]()
 		{
@@ -1089,9 +1089,9 @@ namespace HAL
 			return result->get_future();
 		}
 
-		auto info = base.read_data(size, GPUEntityStorageInterface::DEFAULT_ALIGN, static_cast<uint>(base.get_type()));
+		auto info = base.read_data(size, GPUEntityStorageInterface::default_align, static_cast<uint>(base.get_type()));
 		ASSERT(false);
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		auto result = std::make_shared<std::promise<bool>>();
 		base.on_execute_funcs.push_back([result, info, f, size]()
@@ -1222,7 +1222,7 @@ namespace HAL
 			void Transitions::transition_present(const HAL::Resource* resource_ptr)
 			{
 				begin_op(BarrierSync::NONE);
-				add_resource_usage(resource_ptr, { BarrierSync::NONE, BarrierAccess::NO_ACCESS, TextureLayout::PRESENT }, ALL_SUBRESOURCES);
+				add_resource_usage(resource_ptr, { BarrierSync::NONE, BarrierAccess::NO_ACCESS, TextureLayout::PRESENT }, all_subresources);
 			}
 
 
@@ -1265,7 +1265,7 @@ namespace HAL
 				track_object(*const_cast<HAL::Resource*>(resource));
 
 				auto& usages = const_cast<HAL::Resource*>(resource)->get_state(this).operations[op_index];
-				usages.emplace_back(ALL_SUBRESOURCES, state);
+				usages.emplace_back(all_subresources, state);
 				usages.back().step     = op_step;
 				usages.back().after_op = true;
 
@@ -1368,10 +1368,10 @@ namespace HAL
 			// [Barrier = ALL] drops the view entirely and records a bare
 			// whole-resource use: there is then no range to expand at all, so
 			// the resource stays on compile_transitions' single
-			// current[ALL_SUBRESOURCES] entry instead of diverging into one
+			// current[all_subresources] entry instead of diverging into one
 			// per slice.
 			record_usage(resource, whole_resource
-				? HAL::OperationUsage(ALL_SUBRESOURCES, target_state)
+				? HAL::OperationUsage(all_subresources, target_state)
 				: HAL::OperationUsage(&info, target_state));
 		}
 			}
@@ -1580,7 +1580,7 @@ namespace HAL
 	}
 
 
-	void CopyContext::copy_buffer(Resource* dest, uint64 s_dest, Resource* source, uint64 s_source, uint64 size)
+	void CopyContext::copy_buffer(Resource* dest, uint64 dest_offset, Resource* source, uint64 source_offset, uint64 size)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 
@@ -1588,7 +1588,7 @@ namespace HAL
 		base.add_resource_usage(dest, ResourceStates::COPY_DEST);
 
 
-		list->copy_buffer(dest, s_dest, source, s_source, size);
+		list->copy_buffer(dest, dest_offset, source, source_offset, size);
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
 
@@ -1616,7 +1616,7 @@ namespace HAL
 		base.add_resource_usage(dest, ResourceStates::COPY_DEST, dest_subres);
 
 		list->copy_texture(dest, dest_subres, source, source_subres);
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
@@ -1629,7 +1629,7 @@ namespace HAL
 		base.add_resource_usage(from, ResourceStates::COPY_SOURCE);
 		base.add_resource_usage(to, ResourceStates::COPY_DEST);
 		list->copy_texture(to, to_pos, from, from_pos, size);
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 			TEST(base.get_device(), base.get_device().get_device_removed_reason());
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
@@ -1674,9 +1674,9 @@ namespace HAL
 	void ComputeContext::dispatch(ivec3 a, ivec3 b)
 	{
 		ivec3 res;
-		res.x = Math::DivideByMultiple(a.x, b.x);
-		res.y = Math::DivideByMultiple(a.y, b.y);
-		res.z = Math::DivideByMultiple(a.z, b.z);
+		res.x = math::divide_by_multiple(a.x, b.x);
+		res.y = math::divide_by_multiple(a.y, b.y);
+		res.z = math::divide_by_multiple(a.z, b.z);
 		dispatch(res.x, res.y, res.z);
 	}
 
@@ -1823,7 +1823,7 @@ namespace HAL
 		{ PROFILE(L"transitions");
 		  if (command_buffer) get_base().add_resource_usage(command_buffer, ResourceStates::INDIRECT_ARGUMENT);
 		  if (counter_buffer) get_base().add_resource_usage(counter_buffer, ResourceStates::INDIRECT_ARGUMENT);
-		  get_base().add_resource_usage(static_cast<HAL::Resource*>(index.Resource.get()), ResourceStates::INDEX_BUFFER); }
+		  get_base().add_resource_usage(static_cast<HAL::Resource*>(index.resource.get()), ResourceStates::INDEX_BUFFER); }
 
 		list->set_index_buffer(index);
 
@@ -1876,22 +1876,22 @@ namespace HAL
 
 		for (auto g : bottom.geometry)
 		{
-			base.add_resource_usage(g.IndexBuffer.resource,
+			base.add_resource_usage(g.index_buffer.resource,
 			                HAL::ResourceState(BarrierSync::COMPUTE_SHADING, BarrierAccess::SHADER_RESOURCE,
 			                                   TextureLayout::UNDEFINED));
-			base.add_resource_usage(g.VertexBuffer.resource, {
+			base.add_resource_usage(g.vertex_buffer.resource, {
 				                BarrierSync::COMPUTE_SHADING, BarrierAccess::SHADER_RESOURCE, TextureLayout::UNDEFINED
 			                });
-			base.add_resource_usage(g.Transform3x4.resource, {
+			base.add_resource_usage(g.transform_3x4.resource, {
 				                BarrierSync::COMPUTE_SHADING, BarrierAccess::SHADER_RESOURCE, TextureLayout::UNDEFINED
 			                });
 		}
 
-		base.add_resource_usage(build_desc.DestAccelerationStructureData.resource, ResourceStates::RAYTRACING_STRUCTURE_WRITE);
-		base.add_resource_usage(build_desc.SourceAccelerationStructureData.resource,
+		base.add_resource_usage(build_desc.dest_acceleration_structure_data.resource, ResourceStates::RAYTRACING_STRUCTURE_WRITE);
+		base.add_resource_usage(build_desc.source_acceleration_structure_data.resource,
 		                ResourceStates::RAYTRACING_STRUCTURE_WRITE);
 
-		base.add_resource_usage(build_desc.ScratchAccelerationStructureData.resource, {
+		base.add_resource_usage(build_desc.scratch_acceleration_structure_data.resource, {
 			                BarrierSync::COMPUTE_SHADING, BarrierAccess::UNORDERED_ACCESS, TextureLayout::UNDEFINED
 		                });
 		list->build_ras(build_desc, bottom);
@@ -1905,10 +1905,10 @@ namespace HAL
 	{
 		base.pre_command<false, false>(*this, BarrierSync::BUILD_RAYTRACING_ACCELERATION_STRUCTURE);
 
-		base.add_resource_usage(build_desc.DestAccelerationStructureData.resource, ResourceStates::RAYTRACING_STRUCTURE_WRITE);
-		base.add_resource_usage(build_desc.SourceAccelerationStructureData.resource,
+		base.add_resource_usage(build_desc.dest_acceleration_structure_data.resource, ResourceStates::RAYTRACING_STRUCTURE_WRITE);
+		base.add_resource_usage(build_desc.source_acceleration_structure_data.resource,
 		                ResourceStates::RAYTRACING_STRUCTURE_WRITE);
-		base.add_resource_usage(build_desc.ScratchAccelerationStructureData.resource, {
+		base.add_resource_usage(build_desc.scratch_acceleration_structure_data.resource, {
 			                BarrierSync::COMPUTE_SHADING, BarrierAccess::UNORDERED_ACCESS, TextureLayout::UNDEFINED
 		                });
 
@@ -2055,7 +2055,7 @@ namespace HAL
 			id++;
 		}
 
-		if constexpr (Debug::CheckErrors)
+		if constexpr (Debug::check_errors)
 		{
 			auto pipeline = get_base().current_pipeline;
 			const UsedSlots& checked = check_scope ? *check_scope : pipeline->slots;
@@ -2128,13 +2128,13 @@ namespace HAL
 		// Vulkan does not reflect slot usage yet (its slot list is empty), so any
 		// DefaultLayout pipeline there may read it. The root signature check keeps
 		// the write off other layouts, where this index is a different parameter.
-		const bool default_layout = root_sig == base.get_device().get_engine_root_layout_holder().GetSignature(Layouts::DefaultLayout);
+		const bool default_layout = root_sig == base.get_device().get_engine_root_layout_holder().get_signature(Layouts::DefaultLayout);
 		const bool reads_draw_id  = pipeline->slots.slots_usage.contains(SlotID::IndirectDraw)
 		                         || pipeline->slots.slots_usage.empty();
 		if (default_layout && reads_draw_id)
 		{
 			const auto i = get_table_index(SlotID::IndirectDraw);
-			set_const_buffer(i, 0, DRAW_ID_NONE);
+			set_const_buffer(i, 0, draw_id_none);
 			auto& row = tables[i];
 			row.slot_id = SlotID::IndirectDraw;
 			row.dirty   = false;
@@ -2153,7 +2153,7 @@ namespace HAL
 			for (uint i = 0; i < table_rtv.get_count(); i++)
 			{
 				auto& view = std::get<HAL::Views::RenderTarget>(table_rtv[i].get_resource_info().view);
-				result.emplace_back(view.Format);
+				result.emplace_back(view.format);
 			}
 		}
 		return result;
@@ -2164,7 +2164,7 @@ namespace HAL
 		if (!table_dsv) return HAL::Format::UNKNOWN;
 		auto& view = std::get<HAL::Views::DepthStencil>((table_dsv).get_resource_info().view);
 
-		return view.Format;
+		return view.format;
 	}
 
 
@@ -2290,7 +2290,7 @@ namespace HAL
 
 	void SignatureDataSetter::set_signature(Layouts layout)
 	{
-		set_signature(base.get_device().get_engine_root_layout_holder().GetSignature(layout));
+		set_signature(base.get_device().get_engine_root_layout_holder().get_signature(layout));
 	}
 
 	void SignatureDataSetter::set_cb(uint index, const Handles::CBV& cb, BarrierSync operation)
@@ -2314,9 +2314,9 @@ namespace HAL
 		return base;
 	}
 
-	void GraphicsContext::set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType, bool adjusted, uint controlpoints)
+	void GraphicsContext::set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type, bool adjusted, uint controlpoints)
 	{
-		list->set_topology(topology, feedType, adjusted, controlpoints);
+		list->set_topology(topology, feed_type, adjusted, controlpoints);
 	}
 
 	void GraphicsContext::set_stencil_ref(uint ref)
@@ -2365,7 +2365,7 @@ namespace HAL
 		device.context_generator.free(this);
 	}
 
-	void CommandList::update_tilings(HAL::update_tiling_info&& info)
+	void CommandList::update_tilings(HAL::UpdateTilingInfo&& info)
 	{
 		// Every virtual buffer hands one in each frame, changed or not.
 		if (info.tiles.empty() && info.pending_free.empty() && !info.source)
@@ -2376,18 +2376,18 @@ namespace HAL
 		track_object(*resource);
 	}
 
-	void CommandList::clear_uav(const Handles::UAV& h, std::optional<vec4> ClearColor, bool whole_resource)
+	void CommandList::clear_uav(const Handles::UAV& h, std::optional<vec4> clear_color, bool whole_resource)
 	{
 		begin_op(BarrierSync::CLEAR_UNORDERED_ACCESS_VIEW);
 		add_resource_usage(h.get_resource_info(), BarrierSync::CLEAR_UNORDERED_ACCESS_VIEW, whole_resource);
-		compiler.clear_uav(h, ClearColor ? *ClearColor : resource_clear_value<Views::UnorderedAccess>(h));
+		compiler.clear_uav(h, clear_color ? *clear_color : resource_clear_value<Views::UnorderedAccess>(h));
 	}
 
-	void CommandList::clear_uav_uint(const Handles::UAV& h, uint4 ClearColor, bool whole_resource)
+	void CommandList::clear_uav_uint(const Handles::UAV& h, uint4 clear_color, bool whole_resource)
 	{
 		begin_op(BarrierSync::CLEAR_UNORDERED_ACCESS_VIEW);
 		add_resource_usage(h.get_resource_info(), BarrierSync::CLEAR_UNORDERED_ACCESS_VIEW, whole_resource);
-		compiler.clear_uav_uint(h, ClearColor);
+		compiler.clear_uav_uint(h, clear_color);
 	}
 
 	void CommandList::clear_dsv(const Handles::DSV& h, bool clear_depth, bool clear_stencil,
@@ -2446,7 +2446,7 @@ namespace HAL
 
 	// One linear pass per resource across the whole group. Cost is proportional
 	// to real activity, not to a resource's declared subresource count: a
-	// resource used whole stays a single ALL_SUBRESOURCES entry from start to
+	// resource used whole stays a single all_subresources entry from start to
 	// finish and never pays per-mip anything.
 	void CommandListGroup::plan_resources()
 	{
@@ -2531,7 +2531,7 @@ namespace HAL
 			// Where the group has left each subresource so far -- carried
 			// ACROSS lists, which is the whole point: list N+1 diffs against
 			// where list N actually left the resource, not against the resting
-			// layout. The ALL_SUBRESOURCES key is the uniform value standing in
+			// layout. The all_subresources key is the uniform value standing in
 			// for every subresource with no entry of its own, so a
 			// whole-resource lifetime costs exactly one entry.
 			// Per-subresource state for this group, kept as RANGES.
@@ -2546,9 +2546,9 @@ namespace HAL
 			if (resource->get_desc().is_texture())
 			{
 				const auto& tex = resource->get_desc().as_texture();
-				dim_mips   = std::max(1u, (uint)tex.MipLevels);
-				dim_slices = std::max(1u, (uint)tex.ArraySize);
-				dim_planes = std::max(1u, resource->get_device().Subresources(resource->get_desc())
+				dim_mips   = std::max(1u, (uint)tex.mip_levels);
+				dim_slices = std::max(1u, (uint)tex.array_size);
+				dim_planes = std::max(1u, resource->get_device().subresources(resource->get_desc())
 					/ (dim_mips * dim_slices));
 			}
 
@@ -2556,7 +2556,7 @@ namespace HAL
 			// one directly) as the rectangle it stands for.
 			auto index_to_range = [&](uint subres) -> SubresRange
 			{
-				if (subres == ALL_SUBRESOURCES || !resource->get_desc().is_texture())
+				if (subres == all_subresources || !resource->get_desc().is_texture())
 					return SubresRange::all();
 
 				const auto& tex = resource->get_desc().as_texture();
@@ -2707,7 +2707,7 @@ namespace HAL
 								: from_undefined();
 
 							barriers_target->transition(resource, before, after,
-								SubresRange::all(), BarrierFlags::SINGLE | BarrierFlags::DISCARD);
+								SubresRange::all(), BarrierFlags::Single | BarrierFlags::Discard);
 
 							discard_pending = false;
 
@@ -2815,7 +2815,7 @@ namespace HAL
 							if (before == after && !uav_ordering)
 								return;
 
-							barriers_target->transition(resource, before, after, piece, BarrierFlags::SINGLE);
+							barriers_target->transition(resource, before, after, piece, BarrierFlags::Single);
 						});
 
 						for (auto& up : updates) current.assign(up.first, up.second);
@@ -2885,7 +2885,7 @@ namespace HAL
 			// enters a group at its resting layout and leaves at its resting
 			// layout, so groups are independent of the order they are submitted
 			// in and the next group can assume where it is without being told.
-			if constexpr (BuildOptions::Dev)
+			if constexpr (BuildOptions::dev)
 			{
 				ASSERT(current.check_disjoint());
 				current.visit(SubresRange::all(), [&](SubresRange, const ResourceState* st)
@@ -2922,7 +2922,7 @@ namespace HAL
 		tasks.reserve(lists.size());
 
 		for (auto& list : lists)
-			tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [list]()
+			tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [list]()
 			{
 					PROFILE(static_cast<CommandListBase*>(list.get())->get_name());
 				auto ca = list->frame_resources->get_ca(list->get_type());

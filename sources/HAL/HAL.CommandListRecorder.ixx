@@ -44,12 +44,12 @@ export namespace HAL
 			std::string        resource_name;
 			HAL::ResourceState before;
 			HAL::ResourceState after;
-			// Representative flat index (ALL_SUBRESOURCES when the barrier covers
+			// Representative flat index (all_subresources when the barrier covers
 			// more than one) -- what the continuity tracking keys on. `range` is
 			// the exact extent, for display.
 			uint               subres = 0;
 			HAL::SubresRange   range;
-			HAL::BarrierFlags  flags  = HAL::BarrierFlags::NONE;
+			HAL::BarrierFlags  flags  = HAL::BarrierFlags::None;
 			// Opaque per-instance id (the source Resource address). A recreate()
 			// makes a NEW Resource object with the SAME name, so the debugger uses
 			// this to tell old/new instances apart and separate them. Never
@@ -101,8 +101,8 @@ export namespace HAL
 			void clear()                 noexcept {}
 			const std::vector<CommandRecord>& get() const
 			{
-				static const std::vector<CommandRecord> s_empty;
-				return s_empty;
+				static const std::vector<CommandRecord> empty;
+				return empty;
 			}
 			std::vector<CommandRecord> take() { return {}; }
 		};
@@ -157,7 +157,7 @@ export namespace HAL
 		std::vector<Cmd> tasks;
 		std::vector<std::function<void(API::CommandList&)>> fn_pool; // shared_ptr captures
 		[[no_unique_address]]
-		std::conditional_t<BuildOptions::Dev, DevRecorder, NullRecorder> debug_recorder;
+		std::conditional_t<BuildOptions::dev, DevRecorder, NullRecorder> debug_recorder;
 	public:
 		const API::CommandList& get_list() const;
 		void create(CommandListType type, Device& device);
@@ -170,22 +170,22 @@ export namespace HAL
 		void func(std::function<void(API::CommandList&)> f);
 
 		void global_barrier();
-		void clear_uav(const Handles::UAV& h, vec4 ClearColor = vec4(0, 0, 0, 0));
-		void clear_uav_uint(const Handles::UAV& h, uint4 ClearColor = uint4(0, 0, 0, 0));
-		void clear_rtv(const Handles::RTV& h, vec4 ClearColor);
+		void clear_uav(const Handles::UAV& h, vec4 clear_color = vec4(0, 0, 0, 0));
+		void clear_uav_uint(const Handles::UAV& h, uint4 clear_color = uint4(0, 0, 0, 0));
+		void clear_rtv(const Handles::RTV& h, vec4 clear_color);
 		void clear_stencil(const Handles::DSV& dsv, uint8 stencil);
 		void clear_depth(const Handles::DSV& dsv, float depth);
 		void clear_depth_rects(const Handles::DSV& dsv, float depth, std::vector<sizer_long> rects);
 		void clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil);
 
-		void set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType = HAL::PrimitiveTopologyFeed::LIST, bool adjusted = false, uint controlpoints = 0);
+		void set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type = HAL::PrimitiveTopologyFeed::LIST, bool adjusted = false, uint controlpoints = 0);
 		void set_stencil_ref(uint ref);
 		void discard(const  HAL::Resource* resource);
 
 		void set_name(std::wstring_view name);
 		void set_descriptor_heaps(DescriptorHeap* cbv, DescriptorHeap* sampler);
 		void insert_time(const QueryHandle& handle, uint offset);
-		void resolve_times(const QueryHeap* pQueryHeap, uint32_t NumQueries, ResourceAddress destination);
+		void resolve_times(const QueryHeap* query_heap, uint32_t num_queries, ResourceAddress destination);
 		void set_graphics_signature(const HAL::RootSignature::ptr& s);
 		void set_compute_signature(const HAL::RootSignature::ptr& s);
 		void draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset);
@@ -211,8 +211,8 @@ export namespace HAL
 		void build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescTopInputs& top);
 		void copy_texture(const Resource::ptr& dest, int dest_subres, const Resource::ptr& source, int source_subres);
 		void copy_texture(const Resource::ptr& to, ivec3 to_pos, const Resource::ptr& from, ivec3 from_pos, ivec3 size);
-		void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, texture_layout layout);
-		void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, texture_layout layout);
+		void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, TextureFootprint layout);
+		void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, TextureFootprint layout);
 		void read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress target);
 		void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source);
 
@@ -223,7 +223,7 @@ export namespace HAL
 
 		template<class Hit, class Miss, class Raygen>
 		void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer) {
-			if constexpr (BuildOptions::Dev)
+			if constexpr (BuildOptions::dev)
 				debug_recorder.push_back({CommandType::DispatchRays,
 					"DispatchRays " + std::to_string(size.x) + "x" + std::to_string(size.y) + "x" + std::to_string(size.z)});
 			Cmd cmd; cmd.type = CommandType::DispatchRays;

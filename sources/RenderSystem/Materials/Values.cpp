@@ -419,7 +419,7 @@ MaterialContext::~MaterialContext()
 {
 }
 
-std::list<FlowGraph::Node::ptr>  MaterialFunction::on_drop(MyVariant value)
+std::list<FlowGraph::Node::ptr>  MaterialFunction::on_drop(my_variant value)
 {
 	auto item = value.get<GUI::Elements::asset_item::ptr>();
 
@@ -495,7 +495,7 @@ void MaterialFunction::on_finish()
 		o->send_next();
 }
 
-std::string MaterialFunction::generate_struct(std::vector<FlowGraph::output::ptr>& parameters)
+std::string MaterialFunction::generate_struct(std::vector<FlowGraph::Output::ptr>& parameters)
 {
 	std::string res;
 	auto mat_context = static_cast<MaterialContext*>(context);
@@ -513,7 +513,7 @@ std::string MaterialFunction::generate_struct(std::vector<FlowGraph::output::ptr
 	return struct_name;
 }
 
-std::string MaterialFunction::generate_input(std::vector<FlowGraph::input::ptr>& parameters)
+std::string MaterialFunction::generate_input(std::vector<FlowGraph::Input::ptr>& parameters)
 {
 	std::string res;
 	auto mat_context = static_cast<MaterialContext*>(context);
@@ -540,7 +540,7 @@ std::string MaterialFunction::generate_input(std::vector<FlowGraph::input::ptr>&
 	return res;
 }
 
-std::string MaterialFunction::generate_output(std::vector<FlowGraph::output::ptr>& parameters)
+std::string MaterialFunction::generate_output(std::vector<FlowGraph::Output::ptr>& parameters)
 {
 	std::string res;
 	auto mat_context = static_cast<MaterialContext*>(context);
@@ -587,7 +587,7 @@ void MaterialFunction::operator()(MaterialContext* mat_context)
 	auto output_struct = generate_output(output_parametres);
 	func_call += ")";
 	text += "void " + func_name + "( " + input_struct + delim + output_struct + ", float lod )\n{\n";
-	FlowGraph::graph::operator()(context);
+	FlowGraph::Graph::operator()(context);
 }
 
 MaterialFunction::MaterialFunction()
@@ -639,7 +639,7 @@ REGISTER_MATERIAL_NODE(ReconstructNormalZNode);
 
 SERIALIZE_IMPL(ShaderParamType)
 {
-	SAVE_PARENT(::FlowGraph::parameter_type);
+	SAVE_PARENT(::FlowGraph::ParameterType);
 	ar& NVP(M);
 	ar& NVP(N);
 	ar& NVP(name);
@@ -647,7 +647,7 @@ SERIALIZE_IMPL(ShaderParamType)
 
 SERIALIZE_IMPL(VectorType)
 {
-	SAVE_PARENT(::FlowGraph::parameter_type);
+	SAVE_PARENT(::FlowGraph::ParameterType);
 }
 
 SERIALIZE_IMPL(shader_parameter)
@@ -658,7 +658,7 @@ SERIALIZE_IMPL(shader_parameter)
 
 SERIALIZE_IMPL(MaterialFunction)
 {
-	SAVE_PARENT(::FlowGraph::graph);
+	SAVE_PARENT(::FlowGraph::Graph);
 }
 
 SERIALIZE_IMPL(TextureAssetNode)
@@ -767,7 +767,7 @@ SERIALIZE_IMPL(TextureSRVParams)
 
 SERIALIZE_IMPL(MaterialGraph)
 {
-	SAVE_PARENT(::FlowGraph::graph);
+	SAVE_PARENT(::FlowGraph::Graph);
 	ar& NVP(position);
 	ar& NVP(texcoord);
 	ar& NVP(i_base_color);
@@ -823,9 +823,9 @@ CEREAL_FORCE_REGISTER(ShaderParamType);
 CEREAL_FORCE_REGISTER(VectorType);
 
 // ---- Polymorphic relations ----
-// parameter_type subtypes (stored as unique_ptr<parameter_type> in parameter::type)
-CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::parameter_type, ShaderParamType);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::parameter_type, VectorType);
+// ParameterType subtypes (stored as unique_ptr<ParameterType> in parameter::type)
+CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::ParameterType, ShaderParamType);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::ParameterType, VectorType);
 // Node subtypes (stored as shared_ptr<FlowGraph::Node> in graph::nodes)
 CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::Node, MaterialNode);   // abstract; needed for transitive paths
 CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::Node, TextureAssetNode); // SAVE_PARENT(Node) in serialize
@@ -837,13 +837,13 @@ CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialNode,      VectorNode);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialNode,      SpecToMetNode);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialNode,      ReconstructNormalZNode);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialNode,      TiledTextureNode);
-// MaterialGraph chain (FlowGraph::graph→MaterialGraph, transitive Node→graph already in FlowGraph.cpp)
-CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::graph, MaterialGraph);
+// MaterialGraph chain (FlowGraph::Graph→MaterialGraph, transitive Node→graph already in FlowGraph.cpp)
+CEREAL_REGISTER_POLYMORPHIC_RELATION(::FlowGraph::Graph, MaterialGraph);
 
 // Force-init casters at static-init time — shallower pairs first so BFS
 // builds transitive paths (e.g. Node→ScalarNode) in a single pass.
-CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::parameter_type, ShaderParamType);
-CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::parameter_type, VectorType);
+CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::ParameterType, ShaderParamType);
+CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::ParameterType, VectorType);
 CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Node,  MaterialNode);
 CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Node,  TextureAssetNode);
 CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Node,  SamplingNode);
@@ -854,7 +854,7 @@ CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       VectorNode);
 CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       SpecToMetNode);
 CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       ReconstructNormalZNode);
 CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       TiledTextureNode);
-CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::graph, MaterialGraph);
+CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Graph, MaterialGraph);
 
 
 MaterialGraph::MaterialGraph()
@@ -930,141 +930,141 @@ MaterialGraph::~MaterialGraph()
 {
 }
 
-FlowGraph::input::ptr MaterialGraph::get_texcoord()
+FlowGraph::Input::ptr MaterialGraph::get_texcoord()
 {
 	return texcoord;
 }
 
-FlowGraph::input::ptr MaterialGraph::get_position()
+FlowGraph::Input::ptr MaterialGraph::get_position()
 {
 	return position;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_base_color()
+FlowGraph::Output::ptr MaterialGraph::get_base_color()
 {
 	return i_base_color;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_mettalic()
+FlowGraph::Output::ptr MaterialGraph::get_mettalic()
 {
 	return i_metallic;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_roughness()
+FlowGraph::Output::ptr MaterialGraph::get_roughness()
 {
 	return i_roughness;
 }
 
 
-FlowGraph::output::ptr MaterialGraph::get_normals()
+FlowGraph::Output::ptr MaterialGraph::get_normals()
 {
 	return i_normal;
 }
 
 
-FlowGraph::output::ptr MaterialGraph::get_glow()
+FlowGraph::Output::ptr MaterialGraph::get_glow()
 {
 	return i_glow;
 }
 
 
 
-FlowGraph::output::ptr MaterialGraph::get_tess_displacement()
+FlowGraph::Output::ptr MaterialGraph::get_tess_displacement()
 {
 	return i_tess_displacement;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_opacity()
+FlowGraph::Output::ptr MaterialGraph::get_opacity()
 {
 	return i_opacity;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_ior()
+FlowGraph::Output::ptr MaterialGraph::get_ior()
 {
 	return i_refraction;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_thickness()
+FlowGraph::Output::ptr MaterialGraph::get_thickness()
 {
 	return i_thickness;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_transmission_weight()
+FlowGraph::Output::ptr MaterialGraph::get_transmission_weight()
 {
 	return i_transmission;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_transmission_color()
+FlowGraph::Output::ptr MaterialGraph::get_transmission_color()
 {
 	return i_transmission_color;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_transmission_depth()
+FlowGraph::Output::ptr MaterialGraph::get_transmission_depth()
 {
 	return i_absorption_distance;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_opacity_threshold()
+FlowGraph::Output::ptr MaterialGraph::get_opacity_threshold()
 {
 	return i_opacity_threshold;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_thin_film_thickness()
+FlowGraph::Output::ptr MaterialGraph::get_thin_film_thickness()
 {
 	return i_thin_film_thickness;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_thin_film_ior()
+FlowGraph::Output::ptr MaterialGraph::get_thin_film_ior()
 {
 	return i_thin_film_ior;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_coat()
+FlowGraph::Output::ptr MaterialGraph::get_coat()
 {
 	return i_coat;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_coat_roughness()
+FlowGraph::Output::ptr MaterialGraph::get_coat_roughness()
 {
 	return i_coat_roughness;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_sheen()
+FlowGraph::Output::ptr MaterialGraph::get_sheen()
 {
 	return i_sheen;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_sheen_roughness()
+FlowGraph::Output::ptr MaterialGraph::get_sheen_roughness()
 {
 	return i_sheen_roughness;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_anisotropy()
+FlowGraph::Output::ptr MaterialGraph::get_anisotropy()
 {
 	return i_anisotropy;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_anisotropy_rotation()
+FlowGraph::Output::ptr MaterialGraph::get_anisotropy_rotation()
 {
 	return i_anisotropy_rotation;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_subsurface_weight()
+FlowGraph::Output::ptr MaterialGraph::get_subsurface_weight()
 {
 	return i_sss_weight;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_subsurface_radius()
+FlowGraph::Output::ptr MaterialGraph::get_subsurface_radius()
 {
 	return i_sss_radius;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_subsurface_scale()
+FlowGraph::Output::ptr MaterialGraph::get_subsurface_scale()
 {
 	return i_sss_scale;
 }
 
-FlowGraph::output::ptr MaterialGraph::get_sheen_tint()
+FlowGraph::Output::ptr MaterialGraph::get_sheen_tint()
 {
 	return i_sheen_tint;
 }
@@ -1227,7 +1227,7 @@ void MaterialGraph::start(MaterialContext* context)
 
 	for (auto n : nodes)
 	{
-		graph* g = dynamic_cast<graph*>(n.get());
+		Graph* g = dynamic_cast<Graph*>(n.get());
 
 		if (g)
 			g->start(context);
@@ -1583,7 +1583,7 @@ static bool is_numeric_type(const ShaderParamType& t)
 	return t.M == 1 || t.M == 3 || t.M == 4;
 }
 
-bool ShaderParamType::can_cast(parameter_type* other)
+bool ShaderParamType::can_cast(ParameterType* other)
 {
 	VectorType* vtype = dynamic_cast<VectorType*>(other);
 
@@ -1653,7 +1653,7 @@ int ShaderParamType::get_size()
     return M * N * sizeof(float);
 }
 
-bool VectorType::can_cast(parameter_type* other)
+bool VectorType::can_cast(ParameterType* other)
 {
     VectorType* vtype = dynamic_cast<VectorType*>(other);
 
@@ -1691,13 +1691,13 @@ TextureSRVParams::TextureSRVParams(Asset::ref&& asset, bool to_linear)
 SpecToMetNode::SpecToMetNode()
 {
     // Explicit types are required here, not cosmetic: register_input/
-    // register_output default to strict_parameter when omitted, and
-    // strict_parameter::can_cast() is permissive as a *source* type (any
+    // register_output default to StrictParameter when omitted, and
+    // StrictParameter::can_cast() is permissive as a *source* type (any
     // destination accepts it) but ShaderParamType::can_cast() -- which runs
     // when THIS node's outputs are the source being linked INTO a strictly
     // typed destination like MaterialGraph's base_color/metallic -- only
     // recognizes VectorType/ShaderParamType sources, so an untyped
-    // strict_parameter output there silently fails can_link() (link()
+    // StrictParameter output there silently fails can_link() (link()
     // returns false, no exception, no connection made).
     inputs.albedo   = register_input("albedo", ShaderParams::get().VECTOR);
     inputs.specular = register_input("specular", ShaderParams::get().VECTOR);

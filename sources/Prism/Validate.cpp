@@ -470,7 +470,7 @@ namespace
 		// name counts too (DefaultLayout::Instance0, Constants-style owners).
 		static const std::set<std::string> RESERVED = {
 			"Constants", "Context", "ContextField", "Core", "FrameGraph", "HAL", "HLSL", "Handlers",
-			"IndirectCommands", "Layouts", "Math", "PSO", "PSOS", "PassID", "Passes", "Pipelines",
+			"IndirectCommands", "Layouts", "math", "PSO", "PSOS", "PassID", "Passes", "Pipelines",
 			"RT", "RTX", "ResourceFlags", "ResourceID", "SlotID", "Slots", "Table", "Tables",
 			"concurrency", "std",
 		};
@@ -829,8 +829,8 @@ std::vector<std::string> payload_access(const Table& table, const Value& field, 
 const std::map<std::string, std::string>& size_functions()
 {
 	static const std::map<std::string, std::string> functions = {
-		{ "tiles", "Math::DivideByMultiple" }, // tiles(v, n): n-sized tiles covering v, per component, rounded up
-		{ "area",  "Math::Area" },             // area(v): element count of a grid of size v
+		{ "tiles", "math::divide_by_multiple" }, // tiles(v, n): n-sized tiles covering v, per component, rounded up
+		{ "area",  "math::area" },             // area(v): element count of a grid of size v
 		{ "ivec2", "ivec2" },                  // ivec2(w, h): a non-square 2D size
 	};
 	return functions;

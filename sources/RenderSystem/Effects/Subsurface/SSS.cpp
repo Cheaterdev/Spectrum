@@ -65,12 +65,12 @@ namespace
 		{
 			Slots::Subsurface::SSSBlurParams params;
 			gbuffer.SetTable(params.GetGbuffer());
-			params.GetSource() = source.texture2D;
-			params.GetTarget() = target.rwTexture2D;
+			params.GetSource() = source.texture_2d;
+			params.GetTarget() = target.rw_texture_2d;
 
 			if (specular)
 			{
-				params.GetSpecular()     = specular->texture2D;
+				params.GetSpecular()     = specular->texture_2d;
 				params.GetAdd_specular() = 1;
 			}
 
@@ -79,7 +79,7 @@ namespace
 
 		{
 			Slots::Subsurface::SSSTilesRead tiles;
-			tiles.GetTiles() = data.SSSTiles->structuredBuffer;
+			tiles.GetTiles() = data.SSSTiles->structured_buffer;
 			compute.set(tiles);
 		}
 
@@ -104,7 +104,7 @@ void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::S
 
 	{
 		Slots::Subsurface::SSSTilesAppend tiles;
-		tiles.GetTiles() = data.SSSTiles->appendStructuredBuffer;
+		tiles.GetTiles() = data.SSSTiles->append_structured_buffer;
 		compute.set(tiles);
 	}
 

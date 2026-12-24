@@ -1,18 +1,18 @@
 module Core:Tasks;
 
-std::shared_ptr<Task> TaskInfoManager::create_task(std::wstring name)
+std::shared_ptr<task_info> task_info_manager::create_task(std::wstring name)
 {
-	auto task = std::make_shared<Task>(name);
+	auto task = std::make_shared<task_info>(name);
 	return task;
 }
 
-Task::Task(std::wstring name)
+task_info::task_info(std::wstring name)
 {
 	this->name = name;
-	TaskInfoManager::get().on_start_task(this);
+	task_info_manager::get().on_start_task(this);
 }
 
-Task::~Task()
+task_info::~task_info()
 {
-	TaskInfoManager::get().on_end_task(this);
+	task_info_manager::get().on_end_task(this);
 }

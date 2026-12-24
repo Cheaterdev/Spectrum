@@ -66,7 +66,7 @@ namespace
             if (b.address < end && b.address + b.size > begin)
             {
                 found = true;
-                Log::get() << Log::LEVEL_ERROR << "[Vulkan]     in live buffer " << describe(b) << ", offset "
+                Log::get() << Log::level_error << "[Vulkan]     in live buffer " << describe(b) << ", offset "
                            << hex(begin > b.address ? begin - b.address : 0) << Log::endl;
             }
             else if (b.address + b.size <= begin && (!below || b.address + b.size > below->address + below->size))
@@ -74,17 +74,17 @@ namespace
         }
         for (auto& b : freed_buffers)
             if (b.address < end && b.address + b.size > begin)
-                Log::get() << Log::LEVEL_ERROR << "[Vulkan]     in recently freed buffer " << describe(b) << ", offset "
+                Log::get() << Log::level_error << "[Vulkan]     in recently freed buffer " << describe(b) << ", offset "
                            << hex(begin > b.address ? begin - b.address : 0) << Log::endl;
         if (found)
             return;
 
-        Log::get() << Log::LEVEL_ERROR << "[Vulkan]     no live buffer contains this address" << Log::endl;
+        Log::get() << Log::level_error << "[Vulkan]     no live buffer contains this address" << Log::endl;
         if (below)
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan]     nearest live buffer below: " << describe(*below) << ", "
+            Log::get() << Log::level_error << "[Vulkan]     nearest live buffer below: " << describe(*below) << ", "
                        << hex(begin - (below->address + below->size)) << " bytes past its end" << Log::endl;
         if (begin < lowest)
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan]     the address is below every live buffer (lowest " << hex(lowest)
+            Log::get() << Log::level_error << "[Vulkan]     the address is below every live buffer (lowest " << hex(lowest)
                        << "): it may be an offset of " << hex(begin) << " from a null (0) base address" << Log::endl;
     }
 
@@ -92,7 +92,7 @@ namespace
     {
         if (!fn_get_checkpoints)
         {
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan] no diagnostic checkpoints (VK_NV_device_diagnostic_checkpoints unavailable)" << Log::endl;
+            Log::get() << Log::level_error << "[Vulkan] no diagnostic checkpoints (VK_NV_device_diagnostic_checkpoints unavailable)" << Log::endl;
             return;
         }
         std::lock_guard g(checkpoint_mutex);
@@ -102,7 +102,7 @@ namespace
             fn_get_checkpoints(queue, &count, nullptr);
             std::vector<VkCheckpointDataNV> data(count, VkCheckpointDataNV{ VK_STRUCTURE_TYPE_CHECKPOINT_DATA_NV });
             fn_get_checkpoints(queue, &count, data.data());
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan] last checkpoints on queue " << name << ": " << count << Log::endl;
+            Log::get() << Log::level_error << "[Vulkan] last checkpoints on queue " << name << ": " << count << Log::endl;
             for (uint32_t i = 0; i < count; i++)
             {
                 const auto value = reinterpret_cast<uintptr_t>(data[i].pCheckpointMarker);
@@ -114,24 +114,24 @@ namespace
                 const std::string stage = data[i].stage == VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT    ? "top of pipe"
                                         : data[i].stage == VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT ? "bottom of pipe"
                                         : "stage " + hex(data[i].stage);
-                Log::get() << Log::LEVEL_ERROR << "[Vulkan]   " << stage << ": " << label << Log::endl;
+                Log::get() << Log::level_error << "[Vulkan]   " << stage << ": " << label << Log::endl;
             }
         }
     }
 
     void log_device_fault(const char* where)
     {
-        Log::get() << Log::LEVEL_ERROR << "[Vulkan] VK_ERROR_DEVICE_LOST detected at " << where << Log::endl;
+        Log::get() << Log::level_error << "[Vulkan] VK_ERROR_DEVICE_LOST detected at " << where << Log::endl;
         if (!fn_get_fault_info || fault_device == VK_NULL_HANDLE)
         {
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan] no VK_EXT_device_fault report available" << Log::endl;
+            Log::get() << Log::level_error << "[Vulkan] no VK_EXT_device_fault report available" << Log::endl;
             return;
         }
 
         VkDeviceFaultCountsEXT counts{ VK_STRUCTURE_TYPE_DEVICE_FAULT_COUNTS_EXT };
         if (fn_get_fault_info(fault_device, &counts, nullptr) != VK_SUCCESS)
         {
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan] vkGetDeviceFaultInfoEXT (counts) failed" << Log::endl;
+            Log::get() << Log::level_error << "[Vulkan] vkGetDeviceFaultInfoEXT (counts) failed" << Log::endl;
             return;
         }
 
@@ -145,17 +145,17 @@ namespace
         VkResult r = fn_get_fault_info(fault_device, &counts, &info);
         if (r != VK_SUCCESS && r != VK_INCOMPLETE)
         {
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan] vkGetDeviceFaultInfoEXT failed: " << static_cast<int>(r) << Log::endl;
+            Log::get() << Log::level_error << "[Vulkan] vkGetDeviceFaultInfoEXT failed: " << static_cast<int>(r) << Log::endl;
             return;
         }
 
-        Log::get() << Log::LEVEL_ERROR << "[Vulkan] device fault: " << info.description
+        Log::get() << Log::level_error << "[Vulkan] device fault: " << info.description
                    << " (" << addresses.size() << " addresses, " << vendors.size() << " vendor records)" << Log::endl;
         for (auto& a : addresses)
         {
             // The fault lies within reportedAddress rounded down/up to addressPrecision.
             const uint64_t mask = a.addressPrecision ? ~(a.addressPrecision - 1) : ~0ull;
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan]   " << std::string(magic_enum::enum_name(a.addressType))
+            Log::get() << Log::level_error << "[Vulkan]   " << std::string(magic_enum::enum_name(a.addressType))
                        << " address 0x" << std::hex << a.reportedAddress
                        << " (range 0x" << (a.reportedAddress & mask) << " +0x" << a.addressPrecision << ")"
                        << std::dec << Log::endl;
@@ -168,7 +168,7 @@ namespace
             }
         }
         for (auto& v : vendors)
-            Log::get() << Log::LEVEL_ERROR << "[Vulkan]   vendor: " << v.description
+            Log::get() << Log::level_error << "[Vulkan]   vendor: " << v.description
                        << " code 0x" << std::hex << v.vendorFaultCode
                        << " data 0x" << v.vendorFaultData << std::dec << Log::endl;
     }
@@ -247,39 +247,39 @@ namespace HAL
 {
     // ---- Common HAL::Device methods ----------------------------------------
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
+    TextureFootprint Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
     {
         auto& desc = rdesc.as_texture();
         // Use the actual mip level's dimensions (and depth for 3D) — NOT mip 0.
         // The previous version always returned the mip-0 layout, which corrupted
         // readback (and thus the texture cache) for multi-mip and volume textures.
         const uint mip = desc.get_mip(sub_resource);
-        const uint w = std::max(1u, desc.Dimensions.x >> mip);
-        const uint h = desc.is1D() ? 1u : std::max(1u, desc.Dimensions.y >> mip);
-        const uint d = desc.is3D() ? std::max(1u, desc.Dimensions.z >> mip) : 1u;
-        auto info = desc.Format.surface_info({ w, h });
-        const uint64 size = static_cast<uint64>(info.numBytes) * d;
+        const uint w = std::max(1u, desc.dimensions.x >> mip);
+        const uint h = desc.is_1d() ? 1u : std::max(1u, desc.dimensions.y >> mip);
+        const uint d = desc.is_3d() ? std::max(1u, desc.dimensions.z >> mip) : 1u;
+        auto info = desc.format.surface_info({ w, h });
+        const uint64 size = static_cast<uint64>(info.num_bytes) * d;
         return {
-            size, info.numRows, info.rowBytes,
-            static_cast<uint>(info.numBytes), 256u, desc.Format
+            size, info.num_rows, info.row_bytes,
+            static_cast<uint>(info.num_bytes), 256u, desc.format
         };
     }
 
-    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
+    TextureRangeLayout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
     {
-        // The D3D12 footprints, not this backend's tight copy rows: the layout is the file format (see texture_range_layout).
+        // The D3D12 footprints, not this backend's tight copy rows: the layout is the file format (see TextureRangeLayout).
         return copyable_footprints(rdesc.as_texture(), first_subresource, count);
     }
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
+    TextureFootprint Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
     {
         auto& desc = rdesc.as_texture();
-        auto info = desc.Format.surface_info({ (uint)box.x, (uint)box.y });
-        uint64 res_stride = Math::AlignUp((uint64)info.rowBytes, 256ull);
-        uint64 size = res_stride * info.numRows * box.z;
+        auto info = desc.format.surface_info({ (uint)box.x, (uint)box.y });
+        uint64 res_stride = math::align_up((uint64)info.row_bytes, 256ull);
+        uint64 size = res_stride * info.num_rows * box.z;
         return {
-            size, info.numRows, static_cast<uint>(res_stride),
-            static_cast<uint>(res_stride * info.numRows), 512u, desc.Format
+            size, info.num_rows, static_cast<uint>(res_stride),
+            static_cast<uint>(res_stride * info.num_rows), 512u, desc.format
         };
     }
 
@@ -362,8 +362,8 @@ namespace HAL
 
         void Device::init(DeviceDesc& device_desc)
         {
-            auto THIS = static_cast<HAL::Device*>(this);
-            THIS->adapter = device_desc.adapter;
+            auto self = static_cast<HAL::Device*>(this);
+            self->adapter = device_desc.adapter;
             vk_instance = HAL::get_vk_instance();
             vk_physical = device_desc.adapter ? device_desc.adapter->get_vk_physical() : VK_NULL_HANDLE;
 
@@ -685,7 +685,7 @@ namespace HAL
             null_descriptor = has_robustness2 && robustness2_features.nullDescriptor;
             conservative_raster = has_ext(VK_EXT_CONSERVATIVE_RASTERIZATION_EXTENSION_NAME);
             if (!null_descriptor)
-                Log::get() << Log::LEVEL_WARNING << "[Vulkan] nullDescriptor unsupported: unbound descriptor "
+                Log::get() << Log::level_warning << "[Vulkan] nullDescriptor unsupported: unbound descriptor "
                               "slots stay unwritten (reading them is undefined)" << Log::endl;
 
             {
@@ -805,7 +805,7 @@ namespace HAL
                 vk12_props.pNext = &rt_props;
             vkGetPhysicalDeviceProperties2(vk_physical, &props2);
 
-            auto& p = THIS->properties;
+            auto& p = self->properties;
             p.name = props2.properties.deviceName;
             p.ray_query     = ray_query_ok && fn_get_as_build_sizes && fn_create_as && fn_destroy_as
                            && fn_cmd_build_as && fn_get_as_address;
@@ -814,12 +814,12 @@ namespace HAL
             // identifiers, records 32/64 bytes apart, table starts 64-aligned.
             // A device whose group handles or alignments differ can't use them.
             rt_max_recursion_depth = rt_props.maxRayRecursionDepth;
-            const bool rt_layout_ok = rt_props.shaderGroupHandleSize == sizeof(HAL::shader_identifier)
+            const bool rt_layout_ok = rt_props.shaderGroupHandleSize == sizeof(HAL::ShaderIdentifier)
                 && rt_props.shaderGroupBaseAlignment <= 64 && rt_props.shaderGroupHandleAlignment <= 32;
             p.rtx = p.ray_query && rt_pipeline_features_ok && rt_layout_ok
                  && fn_create_rt_pipelines && fn_get_rt_group_handles && fn_cmd_trace_rays;
             if (rt_pipeline_features_ok && !rt_layout_ok)
-                Log::get() << Log::LEVEL_WARNING << "[Vulkan] ray tracing pipelines off: group handle size "
+                Log::get() << Log::level_warning << "[Vulkan] ray tracing pipelines off: group handle size "
                            << rt_props.shaderGroupHandleSize << ", base alignment " << rt_props.shaderGroupBaseAlignment
                            << ", handle alignment " << rt_props.shaderGroupHandleAlignment << Log::endl;
             set_ray_tracing_pipeline_stage(p.rtx);
@@ -862,7 +862,7 @@ namespace HAL
             {
                 sparse_memory_type_bits = ~0u;
                 auto merge = [&](const VkMemoryRequirements& req, const char* what) {
-                    if (req.alignment != SPARSE_TILE_SIZE)
+                    if (req.alignment != sparse_tile_size)
                         Log::get().crash_error(std::string("[Vulkan] sparse block size of ") + what + " is "
                             + std::to_string(req.alignment) + ", the tile grid assumes 64 KB");
                     sparse_memory_type_bits &= req.memoryTypeBits;
@@ -871,7 +871,7 @@ namespace HAL
 
                 VkBufferCreateInfo bci{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
                 bci.flags = VK_BUFFER_CREATE_SPARSE_BINDING_BIT | VK_BUFFER_CREATE_SPARSE_RESIDENCY_BIT;
-                bci.size  = SPARSE_TILE_SIZE;
+                bci.size  = sparse_tile_size;
                 bci.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
                 VkBuffer probe_buffer = VK_NULL_HANDLE;
                 vkCreateBuffer(vk_device, &bci, nullptr, &probe_buffer);
@@ -897,7 +897,7 @@ namespace HAL
                     VkImage image = VK_NULL_HANDLE;
                     if (!format_props || vkCreateImage(vk_device, &ici, nullptr, &image) != VK_SUCCESS)
                     {
-                        Log::get() << Log::LEVEL_WARNING << "[Vulkan] sparse " << what << " unsupported" << Log::endl;
+                        Log::get() << Log::level_warning << "[Vulkan] sparse " << what << " unsupported" << Log::endl;
                         return false;
                     }
                     VkMemoryRequirements ireq{};
@@ -917,12 +917,12 @@ namespace HAL
                     // heap can back every sparse kind. Heaps also carry the memory placed (non-sparse)
                     // resources are bound into, so fall back to a type every plain kind accepts and give up on
                     // sparse-bound (reserved) resources, which would need the tile heap.
-                    Log::get() << Log::LEVEL_WARNING << "[Vulkan] no memory type accepts every sparse resource kind; "
+                    Log::get() << Log::level_warning << "[Vulkan] no memory type accepts every sparse resource kind; "
                         "heaps use the placed-resource memory type, reserved (sparse) resources are unavailable" << Log::endl;
 
                     uint32_t plain_bits = ~0u;
                     VkBufferCreateInfo pbci{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
-                    pbci.size  = SPARSE_TILE_SIZE;
+                    pbci.size  = sparse_tile_size;
                     pbci.usage = buffer_usage;
                     VkBuffer plain_buffer = VK_NULL_HANDLE;
                     vkCreateBuffer(vk_device, &pbci, nullptr, &plain_buffer);
@@ -951,7 +951,7 @@ namespace HAL
                     plain_image(VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT);
                     plain_image(VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
 
-                    Log::get() << Log::LEVEL_INFO << "[Vulkan] placed-resource memoryTypeBits 0x" << std::hex << plain_bits << std::dec << Log::endl;
+                    Log::get() << Log::level_info << "[Vulkan] placed-resource memoryTypeBits 0x" << std::hex << plain_bits << std::dec << Log::endl;
                     if (!plain_bits)
                         Log::get().crash_error("[Vulkan] no memory type accepts every placed resource kind either");
                     sparse_memory_type_bits = plain_bits;
@@ -978,14 +978,14 @@ namespace HAL
             {
                 // DescriptorHeapFactory's shader-visible heap sizes; heaps clamp to
                 // the capacities computed from them below.
-                constexpr uint64_t REQUESTED_RESOURCES = 65536 * 8;
-                constexpr uint64_t REQUESTED_SAMPLERS  = 2048;
-                constexpr uint32_t SMP_BASE            = 384;
+                constexpr uint64_t requested_resources = 65536 * 8;
+                constexpr uint64_t requested_samplers  = 2048;
+                constexpr uint32_t smp_base            = 384;
 
                 // A mutable descriptor counts against the limit of every type in its
                 // list, and the counter binding adds another N storage buffers.
                 const auto& L = vk12_props;
-                uint64_t cap = REQUESTED_RESOURCES;
+                uint64_t cap = requested_resources;
                 for (uint64_t limit : {
                          uint64_t(L.maxDescriptorSetUpdateAfterBindSampledImages),
                          uint64_t(L.maxDescriptorSetUpdateAfterBindStorageImages),
@@ -1005,17 +1005,17 @@ namespace HAL
                 if (p.name.find("Adreno") != std::string::npos)
                     cap = std::min<uint64_t>(cap, 65536 * 4);
                 resource_heap_capacity = static_cast<uint32_t>(cap);
-                sampler_heap_capacity  = static_cast<uint32_t>(std::min<uint64_t>({ REQUESTED_SAMPLERS,
-                    L.maxDescriptorSetUpdateAfterBindSamplers - NUM_INLINE_SMP,
-                    L.maxPerStageDescriptorUpdateAfterBindSamplers - NUM_INLINE_SMP }));
-                if (cap < REQUESTED_RESOURCES)
-                    Log::get() << Log::LEVEL_WARNING << "[Vulkan] resource descriptor heap limited to "
-                               << resource_heap_capacity << " of " << REQUESTED_RESOURCES << " by device limits" << Log::endl;
+                sampler_heap_capacity  = static_cast<uint32_t>(std::min<uint64_t>({ requested_samplers,
+                    L.maxDescriptorSetUpdateAfterBindSamplers - num_inline_smp,
+                    L.maxPerStageDescriptorUpdateAfterBindSamplers - num_inline_smp }));
+                if (cap < requested_resources)
+                    Log::get() << Log::level_warning << "[Vulkan] resource descriptor heap limited to "
+                               << resource_heap_capacity << " of " << requested_resources << " by device limits" << Log::endl;
 
                 // Static samplers, in Frame::FrameLayout order (register sN = binding
-                // SMP_BASE + N): linearWrap, pointClamp, linearClamp, anisoBorder,
+                // smp_base + N): linearWrap, pointClamp, linearClamp, anisoBorder,
                 // pointBorder, vsmShadow (comparison), linearBorderBlack.
-                const SamplerDesc* descs[NUM_INLINE_SMP] = {
+                const SamplerDesc* descs[num_inline_smp] = {
                     &Samplers::SamplerLinearWrapDesc,
                     &Samplers::SamplerPointClampDesc,
                     &Samplers::SamplerLinearClampDesc,
@@ -1024,7 +1024,7 @@ namespace HAL
                     &Samplers::SamplerShadowComparisonDesc,
                     &Samplers::SamplerLinearBorderBlackDesc,
                 };
-                for (uint32_t i = 0; i < NUM_INLINE_SMP; ++i)
+                for (uint32_t i = 0; i < num_inline_smp; ++i)
                 {
                     auto ci = to_native_sampler_ci(*descs[i]);
                     vkCreateSampler(vk_device, &ci, nullptr, &inline_samplers[i]);
@@ -1034,10 +1034,10 @@ namespace HAL
                     VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT;
 
                 // ---- Set 0 ----
-                constexpr uint32_t SET0_BINDINGS = 2 + NUM_INLINE_SMP;
-                VkDescriptorSetLayoutBinding bindings[SET0_BINDINGS]{};
-                VkDescriptorBindingFlags     flags[SET0_BINDINGS]{};
-                VkMutableDescriptorTypeListEXT mutable_lists[SET0_BINDINGS]{};
+                constexpr uint32_t set0_bindings = 2 + num_inline_smp;
+                VkDescriptorSetLayoutBinding bindings[set0_bindings]{};
+                VkDescriptorBindingFlags     flags[set0_bindings]{};
+                VkMutableDescriptorTypeListEXT mutable_lists[set0_bindings]{};
 
                 bindings[0] = { 0, VK_DESCRIPTOR_TYPE_MUTABLE_EXT, resource_heap_capacity, VK_SHADER_STAGE_ALL, nullptr };
                 flags[0]    = bindless_flags;
@@ -1047,21 +1047,21 @@ namespace HAL
                 bindings[1] = { 2, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, resource_heap_capacity, VK_SHADER_STAGE_ALL, nullptr };
                 flags[1]    = bindless_flags;
 
-                for (uint32_t i = 0; i < NUM_INLINE_SMP; ++i)
-                    bindings[2 + i] = { SMP_BASE + i, VK_DESCRIPTOR_TYPE_SAMPLER, 1, VK_SHADER_STAGE_ALL, &inline_samplers[i] };
+                for (uint32_t i = 0; i < num_inline_smp; ++i)
+                    bindings[2 + i] = { smp_base + i, VK_DESCRIPTOR_TYPE_SAMPLER, 1, VK_SHADER_STAGE_ALL, &inline_samplers[i] };
 
                 VkMutableDescriptorTypeCreateInfoEXT mutable_ci{ VK_STRUCTURE_TYPE_MUTABLE_DESCRIPTOR_TYPE_CREATE_INFO_EXT };
-                mutable_ci.mutableDescriptorTypeListCount = SET0_BINDINGS;
+                mutable_ci.mutableDescriptorTypeListCount = set0_bindings;
                 mutable_ci.pMutableDescriptorTypeLists    = mutable_lists;
 
                 VkDescriptorSetLayoutBindingFlagsCreateInfo flags_ci{ VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO };
-                flags_ci.bindingCount  = SET0_BINDINGS;
+                flags_ci.bindingCount  = set0_bindings;
                 flags_ci.pBindingFlags = flags;
                 flags_ci.pNext         = &mutable_ci;
 
                 VkDescriptorSetLayoutCreateInfo set0_ci{ VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO };
                 set0_ci.flags        = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
-                set0_ci.bindingCount = SET0_BINDINGS;
+                set0_ci.bindingCount = set0_bindings;
                 set0_ci.pBindings    = bindings;
                 set0_ci.pNext        = &flags_ci;
                 process_result(vkCreateDescriptorSetLayout(vk_device, &set0_ci, nullptr, &resource_set_layout), "resource set layout");
@@ -1081,7 +1081,7 @@ namespace HAL
 
                 // ---- Pipeline layout ----
                 VkDescriptorSetLayout set_layouts[] = { resource_set_layout, sampler_set_layout };
-                VkPushConstantRange push_range{ VK_SHADER_STAGE_ALL, 0, PUSH_CONSTANT_SIZE };
+                VkPushConstantRange push_range{ VK_SHADER_STAGE_ALL, 0, push_constant_size };
 
                 VkPipelineLayoutCreateInfo pl_ci{ VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO };
                 pl_ci.setLayoutCount         = static_cast<uint32_t>(std::size(set_layouts));
@@ -1137,11 +1137,11 @@ namespace HAL
         VkDevice Device::get_native_device() const { return vk_device; }
         VkResult Device::get_device_removed_reason() const { return VK_SUCCESS; }
 
-        uint Device::Subresources(const ResourceDesc& desc) const
+        uint Device::subresources(const ResourceDesc& desc) const
         {
             if (desc.is_buffer()) return 1;
             auto t = desc.as_texture();
-            return t.MipLevels * t.ArraySize;
+            return t.mip_levels * t.array_size;
         }
 
         size_t Device::get_vram()
@@ -1157,14 +1157,14 @@ namespace HAL
 
         size_t Device::get_upload_heap()
         {
-            auto THIS = static_cast<HAL::Device*>(this);
-            return THIS->get_heap_factory().get_upload_bytes() / 1024 / 1024;
+            auto self = static_cast<HAL::Device*>(this);
+            return self->get_heap_factory().get_upload_bytes() / 1024 / 1024;
         }
 
         size_t Device::get_readback_heap()
         {
-            auto THIS = static_cast<HAL::Device*>(this);
-            return THIS->get_heap_factory().get_readback_bytes() / 1024 / 1024;
+            auto self = static_cast<HAL::Device*>(this);
+            return self->get_heap_factory().get_readback_bytes() / 1024 / 1024;
         }
 
         ResourceAllocationInfo Device::get_alloc_info(const ResourceDesc& desc)
@@ -1177,7 +1177,7 @@ namespace HAL
             if (desc.is_buffer())
             {
                 VkBufferCreateInfo bci{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
-                bci.size  = desc.as_buffer().SizeInBytes;
+                bci.size  = desc.as_buffer().size_in_bytes;
                 bci.usage = buffer_usage;
 
                 VkMemoryRequirements2 req{ VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2 };
@@ -1193,36 +1193,36 @@ namespace HAL
             {
                 auto& t = desc.as_texture();
                 VkImageCreateInfo ici{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
-                ici.imageType   = t.is3D() ? VK_IMAGE_TYPE_3D :
-                                  t.is1D() ? VK_IMAGE_TYPE_1D : VK_IMAGE_TYPE_2D;
-                ici.format      = to_native(t.Format);
-                ici.extent      = { t.Dimensions.x,
-                                    t.is1D() ? 1u : t.Dimensions.y,
-                                    t.is3D() ? t.Dimensions.z : 1u };
-                // MipLevels=0 means "full chain" (resolved the same way in
+                ici.imageType   = t.is_3d() ? VK_IMAGE_TYPE_3D :
+                                  t.is_1d() ? VK_IMAGE_TYPE_1D : VK_IMAGE_TYPE_2D;
+                ici.format      = to_native(t.format);
+                ici.extent      = { t.dimensions.x,
+                                    t.is_1d() ? 1u : t.dimensions.y,
+                                    t.is_3d() ? t.dimensions.z : 1u };
+                // mip_levels=0 means "full chain" (resolved the same way in
                 // Resource::init); vkGetDeviceImageMemoryRequirements requires >= 1.
-                ici.mipLevels   = t.MipLevels;
+                ici.mipLevels   = t.mip_levels;
                 if (ici.mipLevels == 0)
                 {
-                    uint max_dim = std::max({ t.Dimensions.x,
-                                              t.is1D() ? 1u : t.Dimensions.y,
-                                              t.is3D() ? t.Dimensions.z : 1u });
+                    uint max_dim = std::max({ t.dimensions.x,
+                                              t.is_1d() ? 1u : t.dimensions.y,
+                                              t.is_3d() ? t.dimensions.z : 1u });
                     ici.mipLevels = max_dim > 0u
                         ? static_cast<uint>(std::floor(std::log2(
                               static_cast<float>(max_dim)))) + 1u
                         : 1u;
                 }
-                ici.arrayLayers = t.ArraySize;
+                ici.arrayLayers = t.array_size;
                 ici.samples     = VK_SAMPLE_COUNT_1_BIT;
                 // Keep in sync with Resource::init — requirements must be queried
                 // for the same usage the image is actually created with.
                 ici.usage       = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
                                 | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-                if (check(desc.Flags & ResFlags::UnorderedAccess))
+                if (check(desc.flags & ResFlags::UnorderedAccess))
                     ici.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
-                if (check(desc.Flags & ResFlags::RenderTarget))
+                if (check(desc.flags & ResFlags::RenderTarget))
                     ici.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-                if (check(desc.Flags & ResFlags::DepthStencil))
+                if (check(desc.flags & ResFlags::DepthStencil))
                 {
                     ici.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
                     // Same real depth format Resource::init creates the image with.
@@ -1239,7 +1239,7 @@ namespace HAL
 
                 result.size      = req.memoryRequirements.size;
                 result.alignment = req.memoryRequirements.alignment;
-                result.flags     = check(desc.Flags & (ResFlags::RenderTarget | ResFlags::DepthStencil))
+                result.flags     = check(desc.flags & (ResFlags::RenderTarget | ResFlags::DepthStencil))
                                  ? HeapFlags::RTDS_ONLY : HeapFlags::TEXTURES_ONLY;
             }
             else
@@ -1262,12 +1262,12 @@ namespace HAL
             return { sizes.accelerationStructureSize, sizes.buildScratchSize, sizes.updateScratchSize };
         }
 
-        RaytracingPrebuildInfo Device::calculateBuffers(const RaytracingBuildDescBottomInputs& inputs)
+        RaytracingPrebuildInfo Device::calculate_buffers(const RaytracingBuildDescBottomInputs& inputs)
         {
             return build_sizes(to_native(inputs), fn_get_as_build_sizes, vk_device);
         }
 
-        RaytracingPrebuildInfo Device::calculateBuffers(const RaytracingBuildDescTopInputs& inputs)
+        RaytracingPrebuildInfo Device::calculate_buffers(const RaytracingBuildDescTopInputs& inputs)
         {
             return build_sizes(to_native(inputs), fn_get_as_build_sizes, vk_device);
         }

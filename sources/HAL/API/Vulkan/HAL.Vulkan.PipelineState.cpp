@@ -205,7 +205,7 @@ namespace HAL
             // With no shader compiler an empty shader never fills in later (with one it does: material shaders are
             // async), and every draw with this pipeline is then skipped without a word.
             if (!ShaderCompiler::can_compile)
-                Log::get() << Log::LEVEL_ERROR << "pipeline '" << desc.name << "' not built: a shader has no blob "
+                Log::get() << Log::level_error << "pipeline '" << desc.name << "' not built: a shader has no blob "
                            << "(precompiled shader missing from the cache)" << Log::endl;
             for (VkShaderModule m : modules_to_destroy)
                 vkDestroyShaderModule(vk_dev, m, nullptr);
@@ -272,10 +272,10 @@ namespace HAL
                                    uint8_t write_mask) -> VkStencilOpState
             {
                 VkStencilOpState r{};
-                r.failOp      = to_vk_stencil(s.StencilFailOp);
-                r.passOp      = to_vk_stencil(s.StencilPassOp);
-                r.depthFailOp = to_vk_stencil(s.StencilDepthFailOp);
-                r.compareOp   = to_vk_cmp(s.StencilFunc);
+                r.failOp      = to_vk_stencil(s.stencil_fail_op);
+                r.passOp      = to_vk_stencil(s.stencil_pass_op);
+                r.depthFailOp = to_vk_stencil(s.stencil_depth_fail_op);
+                r.compareOp   = to_vk_cmp(s.stencil_func);
                 r.compareMask = read_mask;
                 r.writeMask   = write_mask;
                 return r;
@@ -389,7 +389,7 @@ namespace HAL
             tracked_info->is_mesh     = has_mesh;
         }
         else
-            Log::get() << Log::LEVEL_WARNING << "vkCreateGraphicsPipelines failed "
+            Log::get() << Log::level_warning << "vkCreateGraphicsPipelines failed "
                        << name.c_str() << " code=" << static_cast<int>(r) << Log::endl;
 
         // Shader modules can be destroyed after pipeline creation.
@@ -417,7 +417,7 @@ namespace HAL
         const auto& blob = desc.shader->get_blob();
         if (blob.empty() || blob.size() % 4 != 0)
         {
-            Log::get() << Log::LEVEL_ERROR << "compute pipeline '" << desc.name << "': no usable shader blob (" << blob.size() << " bytes)" << Log::endl;
+            Log::get() << Log::level_error << "compute pipeline '" << desc.name << "': no usable shader blob (" << blob.size() << " bytes)" << Log::endl;
             return;
         }
 
@@ -433,7 +433,7 @@ namespace HAL
         const VkResult module_result = vkCreateShaderModule(vk_dev, &module_ci, nullptr, &cs_module);
         if (cs_module == VK_NULL_HANDLE)
         {
-            Log::get() << Log::LEVEL_ERROR << "vkCreateShaderModule failed for compute pipeline '" << desc.name << "' code=" << (int)module_result << Log::endl;
+            Log::get() << Log::level_error << "vkCreateShaderModule failed for compute pipeline '" << desc.name << "' code=" << (int)module_result << Log::endl;
             return;
         }
 
@@ -447,7 +447,7 @@ namespace HAL
         VkPipeline pipeline = VK_NULL_HANDLE;
         const VkResult pipeline_result = vkCreateComputePipelines(vk_dev, VK_NULL_HANDLE, 1, &cp_ci, nullptr, &pipeline);
         if (pipeline_result != VK_SUCCESS)
-            Log::get() << Log::LEVEL_ERROR << "vkCreateComputePipelines failed for '" << desc.name << "' code=" << (int)pipeline_result << Log::endl;
+            Log::get() << Log::level_error << "vkCreateComputePipelines failed for '" << desc.name << "' code=" << (int)pipeline_result << Log::endl;
         tracked_info->vk_pipeline = pipeline;
         tracked_info->vk_device   = vk_dev;
 
@@ -509,7 +509,7 @@ namespace HAL
 
         for (const StateObjectDesc* part : parts)
         {
-            recursion = std::max(recursion, part->MaxTraceRecursionDepth);
+            recursion = std::max(recursion, part->max_trace_recursion_depth);
 
             for (auto& l : part->libraries)
             {
@@ -597,7 +597,7 @@ namespace HAL
             tracked_info->vk_pipeline = pipeline;
             tracked_info->vk_device   = vk_dev;
 
-            const size_t handle_size = sizeof(HAL::shader_identifier);
+            const size_t handle_size = sizeof(HAL::ShaderIdentifier);
             group_handles.resize(groups.size() * handle_size);
             dev.fn_get_rt_group_handles(vk_dev, pipeline, 0, static_cast<uint32_t>(groups.size()),
                                         group_handles.size(), group_handles.data());
@@ -608,10 +608,10 @@ namespace HAL
         event_change();
     }
 
-    HAL::shader_identifier StateObject::get_shader_id(std::wstring_view name)
+    HAL::ShaderIdentifier StateObject::get_shader_id(std::wstring_view name)
     {
         // An all-zero handle is a null shader group: a ray reaching it does nothing.
-        HAL::shader_identifier id{};
+        HAL::ShaderIdentifier id{};
         auto it = group_indices.find(std::wstring(name));
         if (it != group_indices.end())
             std::memcpy(id.data(), group_handles.data() + size_t(it->second) * id.size(), id.size());

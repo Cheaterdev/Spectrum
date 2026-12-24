@@ -49,7 +49,7 @@ export
 			bool whole_resource = false;
 		};
 
-		class DescriptorHeap : public SharedObject<DescriptorHeap>, public API::DescriptorHeap, public TypedObject<DescriptorHeap>
+		class DescriptorHeap : public shared_object<DescriptorHeap>, public API::DescriptorHeap, public TypedObject<DescriptorHeap>
 		{
 			friend struct Handle;
 			std::vector<ResourceInfo> resources;
@@ -99,12 +99,12 @@ export
 			using HeapPageType = HAL::DescriptorHeap;
 			using HeapMemoryOptions = DescriptorHeapIndex;
 
-			static constexpr size_t PageAlignment = 256;
+			static constexpr size_t page_alignment = 256;
 		};
 
 		using DescriptorHeapAllocation = Allocators::PagedAllocation<HAL::DescriptorHeap>;
 
-		class DescriptorHeapStorage:public SharedObject<DescriptorHeapStorage>,public ObjectState<TrackedObjectState>, public TrackedObject
+		class DescriptorHeapStorage:public shared_object<DescriptorHeapStorage>,public object_state<tracked_object_state>, public tracked_object
 		{
 			DescriptorHeapAllocation handle;
 			uint count = 0;
@@ -168,7 +168,7 @@ export
 			// True once .create()'s underlying operator=(view_desc) has
 			// actually written a descriptor into this slot (see the
 			// `written` member's own comment below). Used at the point a
-			// NAMED view field (texture2D, texture2DArray, rwTexture2D, ...)
+			// NAMED view field (texture_2d, texture_2d_array, rw_texture_2d, ...)
 			// gets pulled out of one struct and bound into another (the
 			// HasTexture2D-etc.-constrained operator= overloads in
 			// HAL.HLSL.ixx) -- that is specifically "about to be sampled by
@@ -202,7 +202,7 @@ export
 			bool written = false;
 		};
 
-		namespace internal // TODO oops, exported
+		namespace Internal // TODO oops, exported
 		{
 			template<HandleType handle_type>
 		struct TypedHandle :public Handle
@@ -226,12 +226,12 @@ export
 
 		namespace  Handles
 		{
-			using CBV = internal::TypedHandle<HandleType::CBV>;
-			using SRV = internal::TypedHandle<HandleType::SRV>;
-			using UAV = internal::TypedHandle<HandleType::UAV>;
-			using RTV = internal::TypedHandle<HandleType::RTV>;
-			using DSV = internal::TypedHandle<HandleType::DSV>;
-			using Sampler = internal::TypedHandle<HandleType::SMP>;
+			using CBV = Internal::TypedHandle<HandleType::CBV>;
+			using SRV = Internal::TypedHandle<HandleType::SRV>;
+			using UAV = Internal::TypedHandle<HandleType::UAV>;
+			using RTV = Internal::TypedHandle<HandleType::RTV>;
+			using DSV = Internal::TypedHandle<HandleType::DSV>;
+			using Sampler = Internal::TypedHandle<HandleType::SMP>;
 		}
 
 		template<typename T> concept HandleClass = std::is_base_of_v<HAL::Handle, T>;
@@ -240,16 +240,16 @@ export
 
 		class DescriptorHeapFactory:public Allocators::PageCache<DescriptorHeapContext, GlobalAllocationPolicy>
 		{
-			ptr_type gpu_sampler;
-			ptr_type gpu_cbv_srv_uav;
+			PtrType gpu_sampler;
+			PtrType gpu_cbv_srv_uav;
 
 			Device& device;
-			virtual ptr_type make_heap(DescriptorHeapIndex index, size_t size) override;
+			virtual PtrType make_heap(DescriptorHeapIndex index, size_t size) override;
 
 		public:
 			DescriptorHeapFactory(Device& device);
-			ptr_type get_sampler_heap();
-			ptr_type get_cbv_srv_uav_heap();
+			PtrType get_sampler_heap();
+			PtrType get_cbv_srv_uav_heap();
 		};
 		template<class AllocationPolicy>
 		class DescriptorHeapPageManager :public Allocators::PagedAllocator<DescriptorHeapContext, AllocationPolicy>
@@ -282,7 +282,7 @@ export
 
 		// Never pushes the descriptor's ResourceInfo into a bound-resource list:
 		// there is no resource, so there is nothing to transition. See
-		// Slot_Compiler::compile_auto.
+		// SlotCompiler::compile_auto.
 		const Handle& get_null_descriptor(const Views::ShaderResource& proto);
 		const Handle& get_null_descriptor(const Views::UnorderedAccess& proto);
 	}

@@ -1,11 +1,11 @@
-// NVIDIA Streamline — D3D12-specific half. nvidia::Streamline (HAL:Streamline)
+// NVIDIA Streamline — D3D12-specific half. Nvidia::Streamline (HAL:Streamline)
 // owns the API-agnostic part. Split the same way HAL:API.Device / HAL:Device are.
 export module HAL:API.Streamline;
 
 import :Utils;
 import streamline;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	namespace API
 	{

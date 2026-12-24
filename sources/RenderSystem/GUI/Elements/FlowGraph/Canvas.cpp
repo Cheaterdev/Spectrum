@@ -155,7 +155,7 @@ bool GUI::Elements::FlowGraph::link_spline::test(vec2 p)
 		float denom = cb_dot(bd, bd) + cb_dot(diff, bd2);
 		if (std::abs(denom) < 1e-6f) break;
 
-		best_t = Math::clamp(best_t - num / denom, 0.0f, 1.0f);
+		best_t = math::clamp(best_t - num / denom, 0.0f, 1.0f);
 	}
 
 	float2 closest = cb_eval(p1, p2, p3, p4, best_t);
@@ -174,7 +174,7 @@ void GUI::Elements::FlowGraph::link_spline::update(float dt)
 
 	if (selected)
 	{
-		float l = 0.5f + 0.5f * sin(Math::m_2_pi * (phase += dt));
+		float l = 0.5f + 0.5f * sin(math::two_pi * (phase += dt));
 		color = vec4(50, 150, 200, 255) / 255.0f * l + (1 - l) * vec4(16, 46, 100, 255) / 255.0f;
 	}
 
@@ -204,7 +204,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 	graph_data.GetInv_pixel() = vec2(1, 1) / user_ui->size.get();
 	c.command_list->get_graphics().set(graph_data);
 
-	c.renderer->draw(c, RenderSystem::get().device().get_engine_pso_holder().GetPSO<PSOS::UI::CanvasBack>(), get_render_bounds());
+	c.renderer->draw(c, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::CanvasBack>(), get_render_bounds());
 
 
 	if (linking.size())
@@ -238,7 +238,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 		auto data = c.command_list->place_data(sizeof(Table::UI::VSLine) * vertexes.size(), sizeof(Table::UI::VSLine));
 		c.command_list->write<Table::UI::VSLine>(data, vertexes);
 
-		auto view = data.resource->create_view<HAL::StructuredBufferView<Table::UI::VSLine>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,counterType::NONE });
+		auto view = data.resource->create_view<HAL::StructuredBufferView<Table::UI::VSLine>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,CounterType::None });
 		{
 			Slots::UI::LineRender linedata;
 			linedata.GetVb() = view;
@@ -251,7 +251,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 	//  this->context.renderer->draw(this, c);
 }
 
-void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::window* w)
+void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::Window* w)
 {
 	::FlowGraph::Node* node = dynamic_cast<::FlowGraph::Node*>(w);
 
@@ -289,7 +289,7 @@ void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::window* w)
 	}
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove(::FlowGraph::window* w)
+void GUI::Elements::FlowGraph::canvas::on_remove(::FlowGraph::Window* w)
 {
 	::FlowGraph::Node* node = dynamic_cast<::FlowGraph::Node*>(w);
 
@@ -329,7 +329,7 @@ void GUI::Elements::FlowGraph::canvas::on_remove(::FlowGraph::window* w)
 	//nodes[node] = nullptr;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_add_input(::FlowGraph::parameter* p)
+void GUI::Elements::FlowGraph::canvas::on_add_input(::FlowGraph::Parameter* p)
 {
 
 	run_on_ui([this, p]()
@@ -354,7 +354,7 @@ void GUI::Elements::FlowGraph::canvas::on_add_input(::FlowGraph::parameter* p)
 
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove_input(::FlowGraph::parameter* p)
+void GUI::Elements::FlowGraph::canvas::on_remove_input(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{
@@ -370,7 +370,7 @@ void GUI::Elements::FlowGraph::canvas::on_remove_input(::FlowGraph::parameter* p
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_add_output(::FlowGraph::parameter* p)
+void GUI::Elements::FlowGraph::canvas::on_add_output(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{  auto node = p->owner;
@@ -392,7 +392,7 @@ void GUI::Elements::FlowGraph::canvas::on_add_output(::FlowGraph::parameter* p)
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove_output(::FlowGraph::parameter* p)
+void GUI::Elements::FlowGraph::canvas::on_remove_output(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{
@@ -409,7 +409,7 @@ void GUI::Elements::FlowGraph::canvas::on_remove_output(::FlowGraph::parameter* 
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::parameter* p1, ::FlowGraph::parameter* p2)
+void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
 {
 	run_on_ui([this, p1, p2]()
 		{
@@ -430,7 +430,7 @@ void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::parameter* p1, ::Flo
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_unlink(::FlowGraph::parameter* p1, ::FlowGraph::parameter* p2)
+void GUI::Elements::FlowGraph::canvas::on_unlink(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
 {
 	run_on_ui([this, p1, p2]()
 		{
@@ -564,7 +564,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 
 			parent->add_item(parts.back())->on_click = [nptr, t, this](menu_list_element::ptr e)
 			{
-				::FlowGraph::window::ptr node = nptr->create();
+				::FlowGraph::Window::ptr node = nptr->create();
 
 				if (node)
 				{
@@ -580,7 +580,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 			auto nptr = n.second;
 			menu->add_item(n.first->name)->on_click = [nptr, t, this](menu_list_element::ptr e)
 			{
-				::FlowGraph::window::ptr node = Serializer::clone(*nptr->page->get_ptr<GUI::Elements::FlowGraph::canvas>()->g);// .get_ptr();
+				::FlowGraph::Window::ptr node = serializer::clone(*nptr->page->get_ptr<GUI::Elements::FlowGraph::canvas>()->g);// .get_ptr();
 				node->pos = t;
 				g->register_node(node);
 			};
@@ -635,7 +635,7 @@ bool GUI::Elements::FlowGraph::canvas::on_wheel(mouse_wheel type, float value, v
 	wheel_pos = pos;
 	return true;
 	//	contents->scale += pos.y / 10;
-	//	contents->scale = Math::clamp(float(int(contents->scale * 100)) / 100.0f ,0.5f,2.0f);
+	//	contents->scale = math::clamp(float(int(contents->scale * 100)) / 100.0f ,0.5f,2.0f);
 }
 
 void GUI::Elements::FlowGraph::canvas::think(float dt)
@@ -647,7 +647,7 @@ void GUI::Elements::FlowGraph::canvas::think(float dt)
 		scale_speed *= std::exp(-20 * dt);
 		//	contents->scale += pos.y / 10;
 		contents->scale *= 1 + scale_speed / 10.0f;
-		contents->scale = Math::clamp(contents->scale, 0.1f, 1.0f);
+		contents->scale = math::clamp(contents->scale, 0.1f, 1.0f);
 		pscale = contents->scale / pscale;
 		vec2 mp = wheel_pos - get_render_bounds().pos;
 		contents->pos = pscale * (contents->pos.get() - mp) + mp;
@@ -764,7 +764,7 @@ bool GUI::Elements::FlowGraph::canvas::can_accept(drag_n_drop_package::ptr p)
 bool GUI::Elements::FlowGraph::canvas::on_drop(drag_n_drop_package::ptr p, vec2 pos)
 {
 	auto item = p->element.lock()->get_ptr<GUI::Elements::asset_item>();
-	MyVariant v;
+	my_variant v;
 	v = item;
 
 	if (item)
@@ -843,7 +843,7 @@ void GUI::Elements::FlowGraph::canvas::on_start_drag(comment* w)
 	w->inner_components = res;
 }
 
-void GUI::Elements::FlowGraph::canvas::init(::FlowGraph::graph* g)
+void GUI::Elements::FlowGraph::canvas::init(::FlowGraph::Graph* g)
 {
 	this->g = g;
 	g->add_listener(this, true);
@@ -867,17 +867,17 @@ GUI::Elements::FlowGraph::canvas::renderer::renderer(GUI::Renderer* renderer)
 {
 	HAL::PipelineStateDesc state_desc;
 	state_desc.root_signature = context.renderer->root_signature;
-	state_desc.pixel = HAL::pixel_shader::get_resource({ "shaders\\gui\\canvas.hlsl", "PS", 0, {} });
-	state_desc.vertex = HAL::vertex_shader::get_resource({ "shaders\\gui\\canvas.hlsl", "VS", 0, {} });
+	state_desc.pixel = HAL::PixelShader::get_resource({ "shaders\\gui\\canvas.hlsl", "PS", 0, {} });
+	state_desc.vertex = HAL::VertexShader::get_resource({ "shaders\\gui\\canvas.hlsl", "VS", 0, {} });
 	state.reset(new HAL::PipelineState(state_desc));
 	{
 		HAL::PipelineStateDesc state_desc;
 		state_desc.root_signature = context.renderer->root_signature;
-		state_desc.pixel = HAL::pixel_shader::get_resource({ "shaders\\gui\\flow_line.hlsl", "PS", 0, {} });
-		state_desc.vertex = HAL::vertex_shader::get_resource({ "shaders\\gui\\flow_line.hlsl", "VS", 0, {} });
-		state_desc.geometry = HAL::geometry_shader::get_resource({ "shaders\\gui\\flow_line.hlsl", "GS", 0, {} });
-		state_desc.domain = HAL::domain_shader::get_resource({ "shaders\\gui\\flow_line.hlsl", "DS", 0, {} });
-		state_desc.hull = HAL::hull_shader::get_resource({ "shaders\\gui\\flow_line.hlsl", "HS", 0, {} });
+		state_desc.pixel = HAL::PixelShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "PS", 0, {} });
+		state_desc.vertex = HAL::VertexShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "VS", 0, {} });
+		state_desc.geometry = HAL::GeometryShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "GS", 0, {} });
+		state_desc.domain = HAL::DomainShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "DS", 0, {} });
+		state_desc.hull = HAL::HullShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "HS", 0, {} });
 		state_desc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
 		state_desc.layout.inputs.push_back({ "SV_POSITION", 0, HAL::Format::R32G32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 });
 		state_desc.layout.inputs.push_back({ "COLOR", 0, HAL::Format::R32G32B32A32_FLOAT, 0, sizeof(vec2), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 });
@@ -950,7 +950,7 @@ void GUI::Elements::FlowGraph::link_item::draw(Context& c)
 
 bool GUI::Elements::FlowGraph::link_item::need_drag_drop()
 {
-	return dynamic_cast<::FlowGraph::output*>(p) || dynamic_cast<::FlowGraph::graph_input*>(p);
+	return dynamic_cast<::FlowGraph::Output*>(p) || dynamic_cast<::FlowGraph::GraphInput*>(p);
 }
 
 bool GUI::Elements::FlowGraph::link_item::can_accept(drag_n_drop_package::ptr e)

@@ -38,11 +38,11 @@ export
 	{
 	public:
 
-		uint IndexCountPerInstance;
-		uint InstanceCount;
-		uint StartIndexLocation;
-		int  BaseVertexLocation;
-		uint StartInstanceLocation;
+		uint index_count_per_instance;
+		uint instance_count;
+		uint start_index_location;
+		int  base_vertex_location;
+		uint start_instance_location;
 
 		using Compiled = DrawIndexedArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DrawIndexedArguments;
@@ -54,11 +54,11 @@ export
 		SERIALIZE()
 		{
 
-			ar& NVP(IndexCountPerInstance);
-			ar& NVP(InstanceCount);
-			ar& NVP(StartIndexLocation);
-			ar& NVP(BaseVertexLocation);
-			ar& NVP(StartInstanceLocation);
+			ar& NVP(index_count_per_instance);
+			ar& NVP(instance_count);
+			ar& NVP(start_index_location);
+			ar& NVP(base_vertex_location);
+			ar& NVP(start_instance_location);
 
 		}
 
@@ -67,9 +67,9 @@ export
 	class DispatchMeshArguments
 	{
 	public:
-		uint ThreadGroupCountX;
-		uint ThreadGroupCountY;
-		uint ThreadGroupCountZ;
+		uint thread_group_count_x;
+		uint thread_group_count_y;
+		uint thread_group_count_z;
 
 		using Compiled = DispatchMeshArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchMeshArguments;
@@ -83,9 +83,9 @@ export
 	private:
 		SERIALIZE()
 		{
-			ar& NVP(ThreadGroupCountX);
-			ar& NVP(ThreadGroupCountY);
-			ar& NVP(ThreadGroupCountZ);
+			ar& NVP(thread_group_count_x);
+			ar& NVP(thread_group_count_y);
+			ar& NVP(thread_group_count_z);
 		}
 
 	};
@@ -94,9 +94,9 @@ export
 	class DispatchArguments
 	{
 	public:
-		uint ThreadGroupCountX;
-		uint ThreadGroupCountY;
-		uint ThreadGroupCountZ;
+		uint thread_group_count_x;
+		uint thread_group_count_y;
+		uint thread_group_count_z;
 
 		using Compiled = DispatchArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchArguments;
@@ -108,9 +108,9 @@ export
 	private:
 		SERIALIZE()
 		{
-			ar& NVP(ThreadGroupCountX);
-			ar& NVP(ThreadGroupCountY);
-			ar& NVP(ThreadGroupCountZ);
+			ar& NVP(thread_group_count_x);
+			ar& NVP(thread_group_count_y);
+			ar& NVP(thread_group_count_z);
 		}
 	};
 
@@ -143,20 +143,20 @@ export
 	class DispatchRaysArguments
 	{
 	public:
-		GPUAddress RayGenStartAddress;
-		GPUAddress RayGenSizeInBytes;
-		GPUAddress MissStartAddress;
-		GPUAddress MissSizeInBytes;
-		GPUAddress MissStrideInBytes;
-		GPUAddress HitGroupStartAddress;
-		GPUAddress HitGroupSizeInBytes;
-		GPUAddress HitGroupStrideInBytes;
-		GPUAddress CallableStartAddress;
-		GPUAddress CallableSizeInBytes;
-		GPUAddress CallableStrideInBytes;
-		uint Width;
-		uint Height;
-		uint Depth;
+		GPUAddress ray_gen_start_address;
+		GPUAddress ray_gen_size_in_bytes;
+		GPUAddress miss_start_address;
+		GPUAddress miss_size_in_bytes;
+		GPUAddress miss_stride_in_bytes;
+		GPUAddress hit_group_start_address;
+		GPUAddress hit_group_size_in_bytes;
+		GPUAddress hit_group_stride_in_bytes;
+		GPUAddress callable_start_address;
+		GPUAddress callable_size_in_bytes;
+		GPUAddress callable_stride_in_bytes;
+		uint width;
+		uint height;
+		uint depth;
 
 		using Compiled = DispatchRaysArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchRaysArguments;
@@ -168,20 +168,20 @@ export
 	private:
 		SERIALIZE()
 		{
-			ar& NVP(RayGenStartAddress);
-			ar& NVP(RayGenSizeInBytes);
-			ar& NVP(MissStartAddress);
-			ar& NVP(MissSizeInBytes);
-			ar& NVP(MissStrideInBytes);
-			ar& NVP(HitGroupStartAddress);
-			ar& NVP(HitGroupSizeInBytes);
-			ar& NVP(HitGroupStrideInBytes);
-			ar& NVP(CallableStartAddress);
-			ar& NVP(CallableSizeInBytes);
-			ar& NVP(CallableStrideInBytes);
-			ar& NVP(Width);
-			ar& NVP(Height);
-			ar& NVP(Depth);
+			ar& NVP(ray_gen_start_address);
+			ar& NVP(ray_gen_size_in_bytes);
+			ar& NVP(miss_start_address);
+			ar& NVP(miss_size_in_bytes);
+			ar& NVP(miss_stride_in_bytes);
+			ar& NVP(hit_group_start_address);
+			ar& NVP(hit_group_size_in_bytes);
+			ar& NVP(hit_group_stride_in_bytes);
+			ar& NVP(callable_start_address);
+			ar& NVP(callable_size_in_bytes);
+			ar& NVP(callable_stride_in_bytes);
+			ar& NVP(width);
+			ar& NVP(height);
+			ar& NVP(depth);
 		}
 	};
 
@@ -209,7 +209,7 @@ export
 
 	// IndirectDraw slot value for a direct draw: the shader reads its per-draw
 	// slots instead. Must match draw_data.hlsl.
-	constexpr uint DRAW_ID_NONE = 0xFFFFFFFF;
+	constexpr uint draw_id_none = 0xFFFFFFFF;
 
 	using DefaultCB = HAL::Buffer*;// std::vector<std::byte>;
 	using DynamicData = std::vector<std::byte>;// std::vector<std::byte>;

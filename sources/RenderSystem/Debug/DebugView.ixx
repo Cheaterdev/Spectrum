@@ -112,8 +112,8 @@ private:
 
 	// One indirect list per DebugViewGather bucket (debug_view.prism); the second set is the meshes drawn from Quanta.
 	static constexpr int bucket_count = 4;
-	HAL::virtual_gpu_buffer<DrawMeshCommand>::ptr commands[bucket_count * 2];
-	HAL::virtual_gpu_buffer<Table::Dev::DebugLineSegment>::ptr lines;
+	HAL::VirtualGPUBuffer<DrawMeshCommand>::ptr commands[bucket_count * 2];
+	HAL::VirtualGPUBuffer<Table::Dev::DebugLineSegment>::ptr lines;
 
 	// Captured by update_frame() for this frame's render().
 	std::vector<Table::Dev::DebugLineSegment> frame_lines;

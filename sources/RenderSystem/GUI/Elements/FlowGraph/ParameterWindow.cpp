@@ -128,7 +128,7 @@ namespace GUI
 				// slider->value=7.0f back unconditionally is a genuine change from
 				// 6.7 -- property<float>::operator='s own "skip if unchanged" guard
 				// doesn't catch it, so it fires the slider's on_change AGAIN
-				// synchronously, which re-enters Events::Event<float>::operator()'s
+				// synchronously, which re-enters events::event<float>::operator()'s
 				// mutex from the same thread and deadlocks (confirmed live: hung
 				// exactly in that lock_guard, dragging this exact slider). Guarding
 				// the write ourselves -- skip it when the slider's current value

@@ -7,7 +7,7 @@ namespace
 	member_item::ptr describe_one_of(const std::type_info& type, void* data, uint64 count)
 	{
 		member_item::ptr result;
-		((type == typeid(T) && (result = ObjectTreeSerializer::describe(std::span(static_cast<T*>(data), count)))) || ...);
+		((type == typeid(T) && (result = object_tree_serializer::describe(std::span(static_cast<T*>(data), count)))) || ...);
 		return result;
 	}
 }
@@ -21,7 +21,7 @@ member_item::ptr HAL::describe_elements(const std::type_info& type, void* data, 
 		uint, uint2, uint3, uint4,
 		int, ivec2, ivec3, ivec4,
 		float, float2, float3, float4,
-		uint64, std::byte, shader_identifier, InstanceDesc,
+		uint64, std::byte, ShaderIdentifier, InstanceDesc,
 		DispatchArguments, DispatchMeshArguments, DispatchRaysArguments, DrawIndexedArguments, DrawMeshCommand
 	>(type, data, count))
 		return result;

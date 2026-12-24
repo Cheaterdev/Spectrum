@@ -26,7 +26,7 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	Passes::Post::Upscale::UpscalingDLSSRR::Context& data, FrameContext& context)
 {
 	auto& frame = context.graph->get_context<ViewportInfo>();
-	auto& sl    = nvidia::Streamline::get();
+	auto& sl    = Nvidia::Streamline::get();
 
 	auto frame_token = sl.current_frame();
 	if (!frame_token.valid()) return;
@@ -35,7 +35,7 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 
 	// Same construction as UpscalingDLSS.cpp's render() — see its comments
 	// for why these specific matrices/signs.
-	nvidia::FrameConstants constants{};
+	Nvidia::FrameConstants constants{};
 	constants.view_to_clip = cam.get_proj();
 	constants.clip_to_view = cam.get_proj();
 	constants.clip_to_view.inverse();
@@ -58,13 +58,13 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	HAL::Resource* specular_hit_dist   = data.RTXReflectionNoise->get_resource();
 	HAL::Resource* result_texture_new  = data.ResultTextureNew->get_resource();
 
-	const nvidia::DLSSMode mode = g_upscaling_dlss_mode;
+	const Nvidia::DLSSMode mode = g_upscaling_dlss_mode;
 
-	static nvidia::DLSSMode last_mode = mode;
+	static Nvidia::DLSSMode last_mode = mode;
 	constants.reset = (mode != last_mode);
 	last_mode = mode;
 
-	nvidia::DLSSRR::get().denoise(*context.get_list(), frame_token, constants,
+	Nvidia::DLSSRR::get().denoise(*context.get_list(), frame_token, constants,
 	                               cam.get_view(), mode, kHDR, context.graph->get_upscaler_viewport(),
 	                               result_texture, gbuffer_depth, gbuffer_speed, result_texture_new,
 	                               gbuffer_albedo, normal_roughness, specular_hit_dist, specular_albedo);

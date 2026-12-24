@@ -49,7 +49,7 @@ export namespace PSOS
 			
 					mpso.compute.flags |=HAL::ShaderOptions::FP16;
 			
-					Pass.Apply(mpso, key);
+					Pass.apply(mpso, key);
 					return mpso;
 				}
 

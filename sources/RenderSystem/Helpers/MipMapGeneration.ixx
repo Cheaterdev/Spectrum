@@ -5,7 +5,7 @@ import :Texture;
 import :Camera;
 
 import :Context;
-export class MipMapGenerator : public Singleton<MipMapGenerator>
+export class MipMapGenerator : public singleton<MipMapGenerator>
 {
 
 public:

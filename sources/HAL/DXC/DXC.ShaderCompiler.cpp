@@ -16,7 +16,7 @@ import crc32c;
 // declaration has module linkage and is visible to whichever one is compiled.
 namespace HAL
 {
-    void reflect_shader(IDxcUtils* library, const DxcBuffer& reflectionBuffer,
+    void reflect_shader(IDxcUtils* library, const DxcBuffer& reflection_buffer,
                         const std::string& entry_point, const std::set<std::string>& included_names,
                         CompiledShader& out);
 
@@ -26,16 +26,16 @@ namespace HAL
     std::vector<std::wstring> get_extra_compile_args(const std::string& target);
 }
 
-#define DXC_MICROCOM_REF_FIELD(m_dwRef)                                        \
-  volatile std::atomic_int m_dwRef = {0};
-#define DXC_MICROCOM_ADDREF_IMPL(m_dwRef)                                      \
+#define DXC_MICROCOM_REF_FIELD(ref_count)                                        \
+  volatile std::atomic_int ref_count = {0};
+#define DXC_MICROCOM_ADDREF_IMPL(ref_count)                                      \
   ULONG AddRef() override {                                  \
-    return (ULONG)++m_dwRef;                                                   \
+    return (ULONG)++ref_count;                                                   \
   }
-#define DXC_MICROCOM_ADDREF_RELEASE_IMPL(m_dwRef)                              \
-  DXC_MICROCOM_ADDREF_IMPL(m_dwRef)                                            \
+#define DXC_MICROCOM_ADDREF_RELEASE_IMPL(ref_count)                              \
+  DXC_MICROCOM_ADDREF_IMPL(ref_count)                                            \
   ULONG Release() override {                                 \
-    ULONG result = (ULONG)--m_dwRef;                                           \
+    ULONG result = (ULONG)--ref_count;                                           \
     if (result == 0)                                                           \
       delete this;                                                             \
     return result;                                                             \
@@ -44,32 +44,32 @@ namespace HAL
 
 
 	template<typename TObject>
-	HRESULT DoBasicQueryInterface_recurse(TObject* self, const IID& iid, void** ppvObject) {
+	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object) {
 		return to_native(WinResult::NoInterface);
 	}
 	template<typename TObject, typename TInterface, typename... Ts>
-	HRESULT DoBasicQueryInterface_recurse(TObject* self, const IID& iid, void** ppvObject) {
-		if (ppvObject == nullptr) return to_native(WinResult::BadPointer);
+	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object) {
+		if (object == nullptr) return to_native(WinResult::BadPointer);
 		if (IsEqualGUID(iid, __uuidof(TInterface))) {
-			*(TInterface**)ppvObject = self;
+			*(TInterface**)object = self;
 			self->AddRef();
 			return to_native(WinResult::None);
 		}
-		return DoBasicQueryInterface_recurse<TObject, Ts...>(self, iid, ppvObject);
+		return basic_query_interface_recurse<TObject, Ts...>(self, iid, object);
 	}
 	template<typename... Ts, typename TObject>
-	HRESULT DoBasicQueryInterface(TObject* self, const IID& iid, void** ppvObject) {
-		if (ppvObject == nullptr) return to_native(WinResult::BadPointer);
+	HRESULT basic_query_interface(TObject* self, const IID& iid, void** object) {
+		if (object == nullptr) return to_native(WinResult::BadPointer);
 
 		// Support INoMarshal to void GIT shenanigans.
 		if (IsEqualGUID(iid, __uuidof(IUnknown)) ||
 			IsEqualGUID(iid, __uuidof(INoMarshal))) {
-			*ppvObject = reinterpret_cast<IUnknown*>(self);
+			*object = reinterpret_cast<IUnknown*>(self);
 			reinterpret_cast<IUnknown*>(self)->AddRef();
 			return to_native(WinResult::None);
 		}
 
-		return DoBasicQueryInterface_recurse<TObject, Ts...>(self, iid, ppvObject);
+		return basic_query_interface_recurse<TObject, Ts...>(self, iid, object);
 	}
 
 
@@ -81,9 +81,9 @@ namespace HAL
 	{
 
 
-		class shader_include_dxil : public IDxcIncludeHandler
+		class DxilShaderInclude : public IDxcIncludeHandler
 		{
-			HAL::shader_include* includer;
+			HAL::ShaderInclude* includer;
 			std::set<std::unique_ptr<std::string>> includes;
 		public:
 			// File stems of everything included; a table's generated header is
@@ -91,23 +91,23 @@ namespace HAL
 			// constant indices it finds back to SlotIDs.
 			std::set<std::string> included_names;
 		private:
-			DXC_MICROCOM_REF_FIELD(m_dwRef)
+			DXC_MICROCOM_REF_FIELD(ref_count)
 		public:
-			explicit shader_include_dxil(HAL::shader_include* includer) : includer(includer)
+			explicit DxilShaderInclude(HAL::ShaderInclude* includer) : includer(includer)
 			{
 
 			}
 
-			DXC_MICROCOM_ADDREF_RELEASE_IMPL(m_dwRef)
-				virtual ~shader_include_dxil() {}
-			HRESULT QueryInterface(const IID& riid, void** ppvObject) {
-				return DoBasicQueryInterface<::IDxcIncludeHandler>(this, riid, ppvObject);
+			DXC_MICROCOM_ADDREF_RELEASE_IMPL(ref_count)
+				virtual ~DxilShaderInclude() {}
+			HRESULT QueryInterface(const IID& riid, void** object) {
+				return basic_query_interface<::IDxcIncludeHandler>(this, riid, object);
 			}
 
 
 			virtual HRESULT LoadSource(
-				LPCWSTR pFilename,          // Candidate filename.
-				IDxcBlob** ppIncludeSource  // Resultant source object for included file, nullptr if not found.
+				LPCWSTR include_name,          // Candidate filename.
+				IDxcBlob** include_source  // Resultant source object for included file, nullptr if not found.
 			) override
 			{
 				if (!includer)
@@ -115,20 +115,20 @@ namespace HAL
 					return to_native(WinResult::Fail);
 				}
 
-				auto data = includer->load_file(convert(pFilename));
+				auto data = includer->load_file(convert(include_name));
 
 				if (!data)
 				{
 					return to_native(WinResult::Fail);
 				}
 
-				auto ppData = reinterpret_cast<const void*>(data->data());
-				auto pBytes = static_cast<unsigned int>(data->size());
+				auto data_ptr = reinterpret_cast<const void*>(data->data());
+				auto bytes = static_cast<unsigned int>(data->size());
 				includes.insert(std::move(data));
-				included_names.insert(std::filesystem::path(pFilename).stem().string());
-				ComPtr<IDxcBlobEncoding> pEncodingIncludeSource;
-				HAL::ShaderCompiler::get().library->CreateBlobFromPinned((LPBYTE)ppData, pBytes, std::to_underlying(CodePage::Ansi), &pEncodingIncludeSource);
-				*ppIncludeSource = pEncodingIncludeSource.Detach();
+				included_names.insert(std::filesystem::path(include_name).stem().string());
+				ComPtr<IDxcBlobEncoding> include_source_blob;
+				HAL::ShaderCompiler::get().library->CreateBlobFromPinned((LPBYTE)data_ptr, bytes, std::to_underlying(CodePage::Ansi), &include_source_blob);
+				*include_source = include_source_blob.Detach();
 				return to_native(WinResult::None);
 			}
 
@@ -138,7 +138,7 @@ namespace HAL
 
 	// Rewrites every Log("format string", ...) call in already-preprocessed
 	// HLSL text (macros expanded, includes flattened -- see the preprocess
-	// pass in Compile_Shader) into Log(<id>u, ...), where id is a hash of
+	// pass in compile_shader) into Log(<id>u, ...), where id is a hash of
 	// the format string, and registers {id, format string} with
 	// DebugLogStrings for CommandList::print_debug() to format on readback.
 	//
@@ -156,7 +156,7 @@ namespace HAL
 	// immediately) so the caller can attach them to the CompiledShader it
 	// returns -- the shader cache (Shader<T>::SERIALIZE, HAL.Shader.ixx) can
 	// load a cached blob straight from disk without ever calling
-	// Compile_Shader again, and DebugLogStrings is in-memory only, so
+	// compile_shader again, and DebugLogStrings is in-memory only, so
 	// without persisting them here too a cache hit would leave every Log()
 	// readback showing "unregistered log id" instead of the real message.
 	static std::string rewrite_debug_log_strings(std::string text, std::unordered_map<uint32_t, std::string>& found_formats)
@@ -237,7 +237,7 @@ namespace HAL
 	// GetDebugInfo() prefix, no manual #include, no manual asuint() -- by
 	// forwarding to DebugInfo's own member Log() overloads
 	// (sources/Prism/defs/defaultlayout.prism). Called on text that
-	// Compile_Shader has already made sure contains "GetDebugInfo()" (see
+	// compile_shader has already made sure contains "GetDebugInfo()" (see
 	// has_debug_info and the retry-with-#include-then-reflatten path
 	// around the preprocess pass below) -- inserting the wrapper is the
 	// easy, purely-textual part; getting DebugInfo.h into the flattened
@@ -246,7 +246,7 @@ namespace HAL
 	static std::string insert_debug_log_wrapper(std::string text)
 	{
 		// LogArg + templated Log(id, T0, T1, ...) (HLSL 2021 -- see -HV 2021
-		// in compilationArguments below): lets a call site pass a typed
+		// in compilation_arguments below): lets a call site pass a typed
 		// value directly, Log("dist=%f", dist), instead of requiring
 		// asuint(dist) at every call. LogArg is what actually picks the
 		// bit-reinterpretation per argument type; the %f/%u/%d/%x in the
@@ -297,7 +297,7 @@ namespace HAL
 	// would reject -- no Log() overload takes a string) causes no error at
 	// this stage. See DXC_OUT_HLSL in dxcapi.h ("Compile() with -P").
 	// Returns nullopt (having already logged/shown the error, matching
-	// Compile_Shader's existing error path) on failure.
+	// compile_shader's existing error path) on failure.
 	static std::optional<std::string> run_preprocess_pass(IDxcCompiler3* compiler, const std::string& text,
 		const std::vector<LPCWSTR>& base_args, IDxcIncludeHandler* include_handler, const std::string& file_name,
 		std::string* errors)
@@ -316,22 +316,22 @@ namespace HAL
 			IDxcBlobEncoding* error;
 			result->GetErrorBuffer(&error);
 
-			std::string infoLog;
-			infoLog.assign(static_cast<const char*>(error->GetBufferPointer()), static_cast<const char*>(error->GetBufferPointer()) + error->GetBufferSize());
+			std::string info_log;
+			info_log.assign(static_cast<const char*>(error->GetBufferPointer()), static_cast<const char*>(error->GetBufferPointer()) + error->GetBufferSize());
 
 			if (errors)
 			{
-				*errors = std::move(infoLog);
+				*errors = std::move(info_log);
 				return std::nullopt;
 			}
 
-			std::string errorMsg = "Shader Preprocess Error:\n";
-			errorMsg += file_name + "\n";
-			errorMsg.append(infoLog);
-			Log::get() << Log::LEVEL_ERROR << errorMsg << Log::endl;
+			std::string error_msg = "Shader Preprocess Error:\n";
+			error_msg += file_name + "\n";
+			error_msg.append(info_log);
+			Log::get() << Log::level_error << error_msg << Log::endl;
 
 			if (!Application::test_mode)
-				show_error(errorMsg.c_str());
+				show_error(error_msg.c_str());
 			return std::nullopt;
 		}
 
@@ -340,14 +340,14 @@ namespace HAL
 		return std::string(static_cast<const char*>(blob->GetBufferPointer()), blob->GetBufferSize());
 	}
 
-	std::optional<CompiledShader>  ShaderCompiler::Compile_Shader_File(std::string filename, std::vector < HAL::shader_macro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::shader_include* includer)
+	std::optional<CompiledShader>  ShaderCompiler::compile_shader_file(std::string filename, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer)
 	{
 		auto data = includer->load_file(filename);
-		return Compile_Shader(*data, macros, target, entry_point, options, includer, filename);
+		return compile_shader(*data, macros, target, entry_point, options, includer, filename);
 	}
 	//
 
-	std::optional<CompiledShader>  ShaderCompiler::Compile_Shader(std::string shaderText, std::vector < HAL::shader_macro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::shader_include* includer, std::string file_name, std::string* errors)
+	std::optional<CompiledShader>  ShaderCompiler::compile_shader(std::string shader_text, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer, std::string file_name, std::string* errors)
 	{
 
 		if (file_name.empty())
@@ -355,12 +355,12 @@ namespace HAL
 
 		// Kept around for the debug-log #include retry below: needs to
 		// re-preprocess the *original* source with an #include added, not
-		// the already-flattened text shaderText gets reassigned to further
+		// the already-flattened text shader_text gets reassigned to further
 		// down (see the comment there for why).
-		const std::string original_shader_text = shaderText;
+		const std::string original_shader_text = shader_text;
 
-		resource_file_depender dep;
-		HAL::shader_include in(file_name, dep);
+		ResourceFileDepender dep;
+		HAL::ShaderInclude in(file_name, dep);
 
 		if (!includer)includer = &in;
 
@@ -396,36 +396,36 @@ namespace HAL
 		}
 
 
-		DxcBuffer sourceBuffer
+		DxcBuffer source_buffer
 		{
-			.Ptr = shaderText.data(),
-			.Size = shaderText.size(),
+			.Ptr = shader_text.data(),
+			.Size = shader_text.size(),
 			.Encoding = std::to_underlying(CodePage::Utf8),
 		};
-		std::vector<std::wstring> compilationArguments;
+		std::vector<std::wstring> compilation_arguments;
 
 
 
 		if (entry_point.size())
 		{
-			compilationArguments.emplace_back(L"-E");
-			compilationArguments.emplace_back(convert(entry_point));
+			compilation_arguments.emplace_back(L"-E");
+			compilation_arguments.emplace_back(convert(entry_point));
 
 		}
-		compilationArguments.emplace_back(L"-T");
-		compilationArguments.emplace_back(convert(target));
+		compilation_arguments.emplace_back(L"-T");
+		compilation_arguments.emplace_back(convert(target));
 
-		compilationArguments.emplace_back(L"-HV");
-		compilationArguments.emplace_back(L"2021");
+		compilation_arguments.emplace_back(L"-HV");
+		compilation_arguments.emplace_back(L"2021");
 
-		compilationArguments.emplace_back(L"-no-warnings");
-		compilationArguments.emplace_back(L"-O3");
+		compilation_arguments.emplace_back(L"-no-warnings");
+		compilation_arguments.emplace_back(L"-O3");
 
 		// Backend-specific extra flags (e.g. "-spirv" for Vulkan).
 		// Defined in D3D12/HAL.D3D12.ShaderReflection.cpp (returns {})
 		// and Vulkan/HAL.Vulkan.ShaderReflection.cpp (returns SPIR-V flags).
 		for (auto& extra : get_extra_compile_args(target))
-			compilationArguments.push_back(extra);
+			compilation_arguments.push_back(extra);
 
 		{
 			// -enable-16bit-types makes `half` a native 16-bit type in DXIL instead of a
@@ -435,26 +435,26 @@ namespace HAL
 			// OpTypeImage %half which violates VUID-StandaloneSpirv-OpTypeImage-04656
 			// (sampled-image component type must be 32-bit).  The Vulkan shaders instead
 			// handle float16 via explicit #ifdef __spirv__ + float16_t aliases.
-			bool is_spirv = std::any_of(compilationArguments.begin(), compilationArguments.end(),
+			bool is_spirv = std::any_of(compilation_arguments.begin(), compilation_arguments.end(),
 				[](const std::wstring& a) { return a == L"-spirv"; });
 			if (!is_spirv)
-				compilationArguments.push_back(L"-enable-16bit-types");
+				compilation_arguments.push_back(L"-enable-16bit-types");
 		}
 
 		for (auto& m : defines)
 		{
-			compilationArguments.push_back(std::wstring(L"-D") + std::wstring(m.Name) + L"=" + m.Value);
+			compilation_arguments.push_back(std::wstring(L"-D") + std::wstring(m.Name) + L"=" + m.Value);
 		}
-		std::vector<LPCWSTR> nativeCompilationArguments;
+		std::vector<LPCWSTR> native_compilation_arguments;
 
 
-		for (auto& e : compilationArguments)
+		for (auto& e : compilation_arguments)
 		{
-			nativeCompilationArguments.emplace_back(e.c_str());
+			native_compilation_arguments.emplace_back(e.c_str());
 		}
 
 
-		API::shader_include_dxil dxil_include(includer);
+		API::DxilShaderInclude dxil_include(includer);
 		dxil_include.AddRef();
 
 		std::unordered_map<uint32_t, std::string> debug_log_formats;
@@ -474,13 +474,13 @@ namespace HAL
 		// shows up as an error.
 		if (!errors)
 		{
-			auto preprocessed = run_preprocess_pass(compiler, shaderText, nativeCompilationArguments, &dxil_include, file_name, errors);
+			auto preprocessed = run_preprocess_pass(compiler, shader_text, native_compilation_arguments, &dxil_include, file_name, errors);
 			if (!preprocessed)
 				return {};
 
-			shaderText = rewrite_debug_log_strings(std::move(*preprocessed), debug_log_formats);
+			shader_text = rewrite_debug_log_strings(std::move(*preprocessed), debug_log_formats);
 
-			if (!debug_log_formats.empty() && !has_debug_info(shaderText))
+			if (!debug_log_formats.empty() && !has_debug_info(shader_text))
 			{
 				// Don't splice #include "autogen/DebugInfo.h" straight into
 				// this already-flattened text and call it done: that starts
@@ -497,84 +497,84 @@ namespace HAL
 				// normal way (the same way a shader manually writing that
 				// #include itself already works).
 				std::string augmented = "#include \"autogen/DebugInfo.h\"\n" + original_shader_text;
-				auto reflattened = run_preprocess_pass(compiler, augmented, nativeCompilationArguments, &dxil_include, file_name, errors);
+				auto reflattened = run_preprocess_pass(compiler, augmented, native_compilation_arguments, &dxil_include, file_name, errors);
 				if (!reflattened)
 					return {};
 
-				shaderText = rewrite_debug_log_strings(std::move(*reflattened), debug_log_formats);
+				shader_text = rewrite_debug_log_strings(std::move(*reflattened), debug_log_formats);
 			}
 
 			if (!debug_log_formats.empty())
-				shaderText = insert_debug_log_wrapper(std::move(shaderText));
+				shader_text = insert_debug_log_wrapper(std::move(shader_text));
 
-			sourceBuffer.Ptr = shaderText.data();
-			sourceBuffer.Size = shaderText.size();
+			source_buffer.Ptr = shader_text.data();
+			source_buffer.Size = shader_text.size();
 		}
 
 		// Compile the shader.
-		Microsoft::WRL::ComPtr<IDxcResult> compiledShaderBuffer{};
-		HRESULT hr = compiler->Compile(&sourceBuffer,
-			nativeCompilationArguments.data(),
-			static_cast<uint32_t>(nativeCompilationArguments.size()),
+		Microsoft::WRL::ComPtr<IDxcResult> compiled_shader_buffer{};
+		HRESULT hr = compiler->Compile(&source_buffer,
+			native_compilation_arguments.data(),
+			static_cast<uint32_t>(native_compilation_arguments.size()),
 			&dxil_include,
-			IID_PPV_ARGS(&compiledShaderBuffer));
+			IID_PPV_ARGS(&compiled_shader_buffer));
 
 
 		// Verify the result
-		compiledShaderBuffer->GetStatus(&hr);
+		compiled_shader_buffer->GetStatus(&hr);
 		if (failed(hr))
 		{
 			IDxcBlobEncoding* error;
-			hr = compiledShaderBuffer->GetErrorBuffer(&error);
+			hr = compiled_shader_buffer->GetErrorBuffer(&error);
 
-			std::string infoLog;
-			infoLog.assign(static_cast<const char*>(error->GetBufferPointer()), static_cast<const char*>(error->GetBufferPointer()) + error->GetBufferSize());
+			std::string info_log;
+			info_log.assign(static_cast<const char*>(error->GetBufferPointer()), static_cast<const char*>(error->GetBufferPointer()) + error->GetBufferSize());
 
 			if (errors)
 			{
 				// DXC names the unnamed source buffer "hlsl.hlsl"; report it
 				// under the caller's file name so locations can be matched.
 				static constexpr std::string_view buffer_name = "hlsl.hlsl:";
-				for (size_t at = infoLog.find(buffer_name); at != std::string::npos; at = infoLog.find(buffer_name, at))
+				for (size_t at = info_log.find(buffer_name); at != std::string::npos; at = info_log.find(buffer_name, at))
 				{
-					infoLog.replace(at, buffer_name.size() - 1, file_name);
+					info_log.replace(at, buffer_name.size() - 1, file_name);
 					at += file_name.size() + 1;
 				}
 
-				*errors = std::move(infoLog);
+				*errors = std::move(info_log);
 				return {};
 			}
 
-			std::string errorMsg = "Shader Compiler Error:\n";
-			errorMsg += file_name + "\n";
-			errorMsg.append((infoLog));
-			Log::get() << Log::LEVEL_ERROR << errorMsg << Log::endl;
+			std::string error_msg = "Shader Compiler Error:\n";
+			error_msg += file_name + "\n";
+			error_msg.append((info_log));
+			Log::get() << Log::level_error << error_msg << Log::endl;
 
 			if (!Application::test_mode)
-				show_error(errorMsg.c_str());
+				show_error(error_msg.c_str());
 			return {};
 		}
-		ComPtr<IDxcBlob> resultBlob;
-		compiledShaderBuffer->GetResult(&resultBlob);
+		ComPtr<IDxcBlob> result_blob;
+		compiled_shader_buffer->GetResult(&result_blob);
 
 		CompiledShader blob_str;
-		blob_str.blob.assign(static_cast<std::byte*>(resultBlob->GetBufferPointer()), static_cast<std::byte*>(resultBlob->GetBufferPointer()) + resultBlob->GetBufferSize());
+		blob_str.blob.assign(static_cast<std::byte*>(result_blob->GetBufferPointer()), static_cast<std::byte*>(result_blob->GetBufferPointer()) + result_blob->GetBufferSize());
 
 
-		ComPtr<IDxcBlob> reflectionBlob{};
-		compiledShaderBuffer->GetOutput(DXC_OUT_REFLECTION, IID_PPV_ARGS(&reflectionBlob), nullptr);
+		ComPtr<IDxcBlob> reflection_blob{};
+		compiled_shader_buffer->GetOutput(DXC_OUT_REFLECTION, IID_PPV_ARGS(&reflection_blob), nullptr);
 
 		// SPIR-V compiles (-spirv) produce no DXC_OUT_REFLECTION blob.
-		const DxcBuffer reflectionBuffer
+		const DxcBuffer reflection_buffer
 		{
-			.Ptr = reflectionBlob ? reflectionBlob->GetBufferPointer() : nullptr,
-			.Size = reflectionBlob ? reflectionBlob->GetBufferSize() : 0
+			.Ptr = reflection_blob ? reflection_blob->GetBufferPointer() : nullptr,
+			.Size = reflection_blob ? reflection_blob->GetBufferSize() : 0
 		};
 
 		// Backend-specific: D3D12 uses ID3D12ShaderReflection to extract per-pass
 		// constant-buffer slot usage; Vulkan stubs this for now (Phase 4 will use
 		// SPIR-V reflection).  See reflect_shader() seam at top of this TU.
-		reflect_shader(library, reflectionBuffer, entry_point, dxil_include.included_names, blob_str);
+		reflect_shader(library, reflection_buffer, entry_point, dxil_include.included_names, blob_str);
 		blob_str.entry_point = entry_point; // store so pipeline creation can use it
 		blob_str.debug_log_formats = std::move(debug_log_formats);
 		return std::move(blob_str);

@@ -8,12 +8,12 @@ export class occluder
 	vec3 max;
     public:
      
-		Primitive::ptr primitive_global;
-		Primitive::ptr primitive_childs;
+		primitive::ptr primitive_global;
+		primitive::ptr primitive_childs;
 
-        virtual bool is_inside(const Frustum& f);
+        virtual bool is_inside(const frustum& f);
 
-		void set_primitive(Primitive::ptr primitive);
+		void set_primitive(primitive::ptr primitive);
 		template<class T>
 		void calculate_childs(const T &container)
 		{
@@ -63,19 +63,19 @@ export class occluder
 		/*
 
 
-		bool is_inside(const Frustum& f)
+		bool is_inside(const frustum& f)
 		{
 			 if (!primitive)
 				 return true;
 
-			return intersect(f, primitive.get(), global_transform);
+			return intersect(f, primitive.get(), global_transform) != intersect_type::FullOut;
 
 		}*/
-		bool is_childs_inside(const Frustum& f);
+		bool is_childs_inside(const frustum& f);
 
 
     private:
-		Primitive::ptr primitive;
+		primitive::ptr primitive;
 
 		SERIALIZE_DECL();
 };

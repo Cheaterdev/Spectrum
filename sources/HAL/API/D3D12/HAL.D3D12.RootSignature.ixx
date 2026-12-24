@@ -10,7 +10,7 @@ export namespace HAL
         class RootSignature
         {
         protected:
-            D3D::RootSignature m_rootSignature;
+            D3D::RootSignature root_signature;
         public:
             virtual ~RootSignature() = default;
             D3D::RootSignature get_native();

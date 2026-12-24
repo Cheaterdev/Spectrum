@@ -8,7 +8,7 @@ void GPUTilesBuffer::set_size(ivec3 size, ivec3 shape)
 
 	tile_positions.resize(size, -1);
 	buffer = HAL::StructuredBufferView<ivec3>(RenderSystem::get().device(), size.x * size.y * size.z);
-	dispatch_buffer = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, HAL::counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	dispatch_buffer = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	// The indirect dispatch runs every frame, also before any tile has loaded: its arguments must start as an empty
 	// dispatch, not whatever the allocation held (a reused one held a huge count, and the GPU never finished).
@@ -67,9 +67,9 @@ void GPUTilesBuffer::update(HAL::CommandList::ptr list)
 			list->get_copy().update(buffer, 0, used_tiles);
 		DispatchArguments args;
 
-		args.ThreadGroupCountX = static_cast<uint>(used_tiles.size() * shape.x / 4);
-		args.ThreadGroupCountY = shape.y / 4;
-		args.ThreadGroupCountZ = shape.z / 4;
+		args.thread_group_count_x = static_cast<uint>(used_tiles.size() * shape.x / 4);
+		args.thread_group_count_y = shape.y / 4;
+		args.thread_group_count_z = shape.z / 4;
 
 		list->get_copy().update(dispatch_buffer, 0, std::span{&args, 1});
 	}

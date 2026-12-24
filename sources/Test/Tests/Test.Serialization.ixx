@@ -222,28 +222,28 @@ export namespace Test
 	TEST(Core.Serialization, SerializeInt)
 	{
 		int original = 42;
-		std::string serialized = Serializer::serialize_simple(original);
+		std::string serialized = serializer::serialize_simple(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
 	TEST(Core.Serialization, SerializeFloat)
 	{
 		float original = 3.14159f;
-		std::string serialized = Serializer::serialize_simple(original);
+		std::string serialized = serializer::serialize_simple(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
 	TEST(Core.Serialization, SerializeString)
 	{
 		std::string original = "Hello, Serialization!";
-		std::string serialized = Serializer::serialize_simple(original);
+		std::string serialized = serializer::serialize_simple(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
 	TEST(Core.Serialization, SerializeVec3)
 	{
 		vec3 original(1.5f, 2.5f, 3.5f);
-		std::string serialized = Serializer::serialize_simple(original);
+		std::string serialized = serializer::serialize_simple(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
@@ -251,8 +251,8 @@ export namespace Test
 	TEST(Core.Serialization, RoundTripInt)
 	{
 		int original = 12345;
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<int>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<int>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(*deserialized, original);
 	}
@@ -260,8 +260,8 @@ export namespace Test
 	TEST(Core.Serialization, RoundTripFloat)
 	{
 		float original = 2.71828f;
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<float>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<float>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_TRUE(std::abs(*deserialized - original) < 0.0001f);
 	}
@@ -269,8 +269,8 @@ export namespace Test
 	TEST(Core.Serialization, RoundTripString)
 	{
 		std::string original = "Test String with Spaces";
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<std::string>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<std::string>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(*deserialized, original);
 	}
@@ -278,8 +278,8 @@ export namespace Test
 	TEST(Core.Serialization, RoundTripVec3)
 	{
 		vec3 original(1.0f, 2.0f, 3.0f);
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<vec3>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<vec3>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(deserialized->x, original.x);
 		ASSERT_EQ(deserialized->y, original.y);
@@ -290,8 +290,8 @@ export namespace Test
 	{
 		mat4x4 original;
 		original.identity();
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<mat4x4>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<mat4x4>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		for (int i = 0; i < 16; ++i)
 		{
@@ -302,8 +302,8 @@ export namespace Test
 	TEST(Core.Serialization, RoundTripQuat)
 	{
 		quat original(0.0f, 0.0f, 0.0f, 1.0f);
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<quat>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<quat>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(deserialized->x, original.x);
 		ASSERT_EQ(deserialized->y, original.y);
@@ -317,8 +317,8 @@ export namespace Test
 		int values[] = { -1, 0, 1, 100, -100 };
 		for (int val : values)
 		{
-			std::string serialized = Serializer::serialize(val);
-			auto deserialized = Serializer::deserialize<int>(serialized);
+			std::string serialized = serializer::serialize(val);
+			auto deserialized = serializer::deserialize<int>(serialized);
 			ASSERT_TRUE(deserialized != nullptr);
 			ASSERT_EQ(*deserialized, val);
 		}
@@ -329,8 +329,8 @@ export namespace Test
 		int values[] = { 2147483647, -2147483647 };
 		for (int val : values)
 		{
-			std::string serialized = Serializer::serialize(val);
-			auto deserialized = Serializer::deserialize<int>(serialized);
+			std::string serialized = serializer::serialize(val);
+			auto deserialized = serializer::deserialize<int>(serialized);
 			ASSERT_TRUE(deserialized != nullptr);
 			ASSERT_EQ(*deserialized, val);
 		}
@@ -346,8 +346,8 @@ export namespace Test
 		};
 		for (const auto& original : values)
 		{
-			std::string serialized = Serializer::serialize(original);
-			auto deserialized = Serializer::deserialize<vec3>(serialized);
+			std::string serialized = serializer::serialize(original);
+			auto deserialized = serializer::deserialize<vec3>(serialized);
 			ASSERT_TRUE(deserialized != nullptr);
 			ASSERT_TRUE(std::abs(deserialized->x - original.x) < 0.0001f);
 			ASSERT_TRUE(std::abs(deserialized->y - original.y) < 0.0001f);
@@ -358,8 +358,8 @@ export namespace Test
 	TEST(Core.Serialization, IntegrityEmptyString)
 	{
 		std::string original = "";
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<std::string>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<std::string>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(*deserialized, original);
 	}
@@ -367,8 +367,8 @@ export namespace Test
 	TEST(Core.Serialization, IntegrityLongString)
 	{
 		std::string original = "This is a much longer string with more characters to test serialization with longer data";
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<std::string>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<std::string>(serialized);
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(*deserialized, original);
 	}
@@ -382,7 +382,7 @@ export namespace Test
 		original.name = "TestObject";
 		original.position = vec3(1.0f, 2.0f, 3.0f);
 
-		std::string serialized = Serializer::serialize(original);
+		std::string serialized = serializer::serialize(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
@@ -394,8 +394,8 @@ export namespace Test
 		original.name = "TestObject";
 		original.position = vec3(1.0f, 2.0f, 3.0f);
 
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<SimpleData>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<SimpleData>(serialized);
 
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(deserialized->intValue, original.intValue);
@@ -417,7 +417,7 @@ export namespace Test
 		original.rotation = quat(0.0f, 0.0f, 0.0f, 1.0f);
 		original.transform.identity();
 
-		std::string serialized = Serializer::serialize(original);
+		std::string serialized = serializer::serialize(original);
 		ASSERT_TRUE(serialized.length() > 0);
 	}
 
@@ -432,8 +432,8 @@ export namespace Test
 		original.rotation = quat(0.0f, 0.0f, 0.0f, 1.0f);
 		original.transform.identity();
 
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<NestedData>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<NestedData>(serialized);
 
 		ASSERT_TRUE(deserialized != nullptr);
 
@@ -471,8 +471,8 @@ export namespace Test
 
 		for (const auto& original : values)
 		{
-			std::string serialized = Serializer::serialize(original);
-			auto deserialized = Serializer::deserialize<SimpleData>(serialized);
+			std::string serialized = serializer::serialize(original);
+			auto deserialized = serializer::deserialize<SimpleData>(serialized);
 			ASSERT_TRUE(deserialized != nullptr);
 			ASSERT_EQ(*deserialized, original);
 		}
@@ -486,7 +486,7 @@ export namespace Test
 		entity.entityType = "Enemy";
 		entity.position = vec3(10.0f, 5.0f, 0.0f);
 
-		std::string serialized = Serializer::serialize(entity);
+		std::string serialized = serializer::serialize(entity);
 		ASSERT_TRUE(serialized.length() > 0);
 		ASSERT_EQ(entity.GetTypeName(), std::string("BaseEntity"));
 	}
@@ -498,8 +498,8 @@ export namespace Test
 		original.entityType = "NPC";
 		original.position = vec3(15.0f, 20.0f, 25.0f);
 
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<BaseEntity>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<BaseEntity>(serialized);
 
 		ASSERT_TRUE(deserialized != nullptr);
 		ASSERT_EQ(deserialized->id, original.id);
@@ -519,7 +519,7 @@ export namespace Test
 		entity.name = "Hero";
 		entity.orientation = quat(0.0f, 0.0f, 0.7071f, 0.7071f);
 
-		std::string serialized = Serializer::serialize(entity);
+		std::string serialized = serializer::serialize(entity);
 		ASSERT_TRUE(serialized.length() > 0);
 		ASSERT_EQ(entity.GetTypeName(), std::string("DerivedEntity"));
 	}
@@ -534,8 +534,8 @@ export namespace Test
 		original.name = "GreatDragon";
 		original.orientation = quat(0.0f, 0.0f, 0.0f, 1.0f);
 
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<DerivedEntity>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<DerivedEntity>(serialized);
 
 		ASSERT_TRUE(deserialized != nullptr);
 		// Check base class members
@@ -560,7 +560,7 @@ export namespace Test
 		gameObj.tags.push_back("Collectible");
 		gameObj.tags.push_back("Item");
 
-		std::string serialized = Serializer::serialize(gameObj);
+		std::string serialized = serializer::serialize(gameObj);
 		ASSERT_TRUE(serialized.length() > 0);
 		ASSERT_EQ(gameObj.GetTypeName(), std::string("GameObject"));
 	}
@@ -577,8 +577,8 @@ export namespace Test
 		original.tags.push_back("Loot");
 		original.tags.push_back("Trap");
 
-		std::string serialized = Serializer::serialize(original);
-		auto deserialized = Serializer::deserialize<GameObject>(serialized);
+		std::string serialized = serializer::serialize(original);
+		auto deserialized = serializer::deserialize<GameObject>(serialized);
 
 		ASSERT_TRUE(deserialized != nullptr);
 		// Check base entity members
@@ -626,8 +626,8 @@ export namespace Test
 
 		for (const auto& original : entities)
 		{
-			std::string serialized = Serializer::serialize(original);
-			auto deserialized = Serializer::deserialize<DerivedEntity>(serialized);
+			std::string serialized = serializer::serialize(original);
+			auto deserialized = serializer::deserialize<DerivedEntity>(serialized);
 			ASSERT_TRUE(deserialized != nullptr);
 			ASSERT_EQ(*deserialized, original);
 		}

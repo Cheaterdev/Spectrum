@@ -44,10 +44,10 @@ SMAA::SMAA()
 		compute.set_pipeline<PSOS::Post::AA::EdgeDetectCompute>();
 		{
 			Slots::Post::AA::SMAA_Global slot_global;
-			slot_global.GetColorTex()         = data.ResultTexture->texture2D;
+			slot_global.GetColorTex()         = data.ResultTexture->texture_2d;
 			slot_global.GetSubsampleIndices() = float4(0, 0, 0, 0);
 			slot_global.GetSMAA_RT_METRICS()  = float4(1.0f / size.x, 1.0f / size.y, size);
-			slot_global.GetEdgesOut()         = data.SMAA_edges->rwTexture2D;
+			slot_global.GetEdgesOut()         = data.SMAA_edges->rw_texture_2d;
 			compute.set(slot_global);
 		}
 		compute.dispatch(size, ivec2{ 16, 16 });
@@ -57,10 +57,10 @@ SMAA::SMAA()
 		compute.set_pipeline<PSOS::Post::AA::BlendWeightCompute>();
 		{
 			Slots::Post::AA::SMAA_Weights slot_edges;
-			slot_edges.GetSearchTex() = search_tex->texture_2d().texture2D;
-			slot_edges.GetAreaTex()   = area_tex->texture_2d().texture2D;
-			slot_edges.GetEdgesTex()  = data.SMAA_edges->texture2D;
-			slot_edges.GetBlendOut()  = data.SMAA_blend->rwTexture2D;
+			slot_edges.GetSearchTex() = search_tex->texture_2d().texture_2d;
+			slot_edges.GetAreaTex()   = area_tex->texture_2d().texture_2d;
+			slot_edges.GetEdgesTex()  = data.SMAA_edges->texture_2d;
+			slot_edges.GetBlendOut()  = data.SMAA_blend->rw_texture_2d;
 			compute.set(slot_edges);
 		}
 		compute.dispatch(size, ivec2{ 16, 16 });
@@ -68,8 +68,8 @@ SMAA::SMAA()
 		compute.set_pipeline<PSOS::Post::AA::BlendingCompute>();
 		{
 			Slots::Post::AA::SMAA_Blend slot_blend;
-			slot_blend.GetBlendTex()  = data.SMAA_blend->texture2D;
-			slot_blend.GetResultOut() = data.ResultTextureNew->rwTexture2D;
+			slot_blend.GetBlendTex()  = data.SMAA_blend->texture_2d;
+			slot_blend.GetResultOut() = data.ResultTextureNew->rw_texture_2d;
 			compute.set(slot_blend);
 		}
 		compute.dispatch(size, ivec2{ 16, 16 });

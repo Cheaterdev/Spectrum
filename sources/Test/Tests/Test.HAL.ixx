@@ -112,7 +112,7 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 		ASSERT_TRUE(buffer != nullptr);
 	}
@@ -121,7 +121,7 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256),
+			HAL::ResourceDesc::buffer(256),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(buffer != nullptr);
 	}
@@ -130,7 +130,7 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
 		ASSERT_TRUE(buffer != nullptr);
 	}
@@ -140,7 +140,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr size_t SIZE = 1024 * 1024; // 1 MB
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE),
+			HAL::ResourceDesc::buffer(SIZE),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(buffer != nullptr);
 		ASSERT_TRUE(buffer->get_size() >= SIZE);
@@ -151,7 +151,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr size_t SIZE = 256;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 		auto data = buffer->cpu_data();
 		ASSERT_TRUE(data.data() != nullptr);
@@ -163,7 +163,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr size_t SIZE = 256;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
 		auto data = buffer->cpu_data();
 		ASSERT_TRUE(data.data() != nullptr);
@@ -173,13 +173,13 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto upload = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 		auto def = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256),
+			HAL::ResourceDesc::buffer(256),
 			HAL::HeapType::DEFAULT);
 		auto readback = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(256, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
 
 		ASSERT_TRUE(upload->get_heap_type() == HAL::HeapType::UPLOAD);
@@ -192,10 +192,10 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr size_t SIZE = 512;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE),
+			HAL::ResourceDesc::buffer(SIZE),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(buffer->get_desc().is_buffer());
-		ASSERT_TRUE(buffer->get_desc().as_buffer().SizeInBytes == SIZE);
+		ASSERT_TRUE(buffer->get_desc().as_buffer().size_in_bytes == SIZE);
 	}
 
 	// Texture creation tests
@@ -203,7 +203,7 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(tex != nullptr);
 	}
@@ -212,7 +212,7 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1,
 				HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(tex != nullptr);
@@ -222,13 +222,13 @@ export namespace Test
 	{
 		auto& device = RenderSystem::get().device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, {128, 128}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, {128, 128}, 1, 1),
 			HAL::HeapType::DEFAULT);
 		ASSERT_TRUE(tex->get_desc().is_texture());
 		const auto& tdesc = tex->get_desc().as_texture();
-		ASSERT_TRUE(tdesc.Dimensions.x == 128);
-		ASSERT_TRUE(tdesc.Dimensions.y == 128);
-		ASSERT_TRUE(tdesc.Format == HAL::Format::R16G16B16A16_FLOAT);
+		ASSERT_TRUE(tdesc.dimensions.x == 128);
+		ASSERT_TRUE(tdesc.dimensions.y == 128);
+		ASSERT_TRUE(tdesc.format == HAL::Format::R16G16B16A16_FLOAT);
 	}
 
 	// Command list tests
@@ -272,7 +272,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr size_t SIZE = 64;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 
 		auto data = buffer->cpu_data();
@@ -297,10 +297,10 @@ export namespace Test
 		constexpr size_t SIZE = 256;
 
 		auto upload = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 		auto readback = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
 
 		auto src = upload->cpu_data();
@@ -330,10 +330,10 @@ export namespace Test
 		constexpr size_t SIZE = 128;
 
 		auto upload = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
 		auto readback = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(SIZE, HAL::ResFlags::None),
+			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
 
 		auto src = upload->cpu_data();
@@ -356,7 +356,7 @@ export namespace Test
 		constexpr uint HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		// Generate rainbow pixels (hue varies with X)
@@ -405,7 +405,7 @@ export namespace Test
 		constexpr uint HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		// Generate rainbow pixels (hue varies with Y)
@@ -461,7 +461,7 @@ export namespace Test
 		auto file = FileSystem::get().get_file("resources/icon.jpg");
 		ASSERT_TRUE(file != nullptr);
 
-		auto td = HAL::texture_data::load_texture(file, 0);
+		auto td = HAL::TextureData::load_texture(file, 0);
 		ASSERT_TRUE(td != nullptr);
 		ASSERT_TRUE(!td->array.empty() && !td->array[0]->mips.empty());
 
@@ -469,7 +469,7 @@ export namespace Test
 		ASSERT_TRUE(mip0->width > 0 && mip0->height > 0);
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(td->format, {mip0->width, mip0->height}, 1, 1),
+			HAL::ResourceDesc::tex2d(td->format, {mip0->width, mip0->height}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		auto list = device.get_upload_list();
@@ -489,7 +489,7 @@ export namespace Test
 		constexpr uint HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -500,7 +500,7 @@ export namespace Test
 		HAL::Texture2DView view(tex, *list);
 
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::SetHandles | HAL::RTOptions::ClearColor,
@@ -518,7 +518,7 @@ export namespace Test
 		constexpr uint HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -528,7 +528,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		// Fill entire texture with orange as baseline
 		list->get_graphics().set_rtv(compiled,
@@ -555,7 +555,7 @@ export namespace Test
 		constexpr uint HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::UnorderedAccess),
 			HAL::HeapType::DEFAULT);
 
@@ -564,7 +564,7 @@ export namespace Test
 		list->begin(L"ClearTextureUAV");
 
 		HAL::Texture2DView view(tex, *list);
-		list->clear_uav(view.rwTexture2D, vec4(0.1f, 0.8f, 0.3f, 1.0f));
+		list->clear_uav(view.rw_texture_2d, vec4(0.1f, 0.8f, 0.3f, 1.0f));
 
 		list->execute_and_wait();
 
@@ -572,31 +572,31 @@ export namespace Test
 	}
 
 	// neon.png as material textures load it (Texture::load_native): generated mips.
-	HAL::texture_data::ptr load_mipped_test_texture()
+	HAL::TextureData::ptr load_mipped_test_texture()
 	{
 		auto file = FileSystem::get().get_file(L"resources/neon.png");
 		if (!file)
 			throw Test::TestFailure("resources/neon.png missing");
-		auto data = HAL::texture_data::load_texture(file, HAL::texture_data::LoadFlags::GENERATE_MIPS);
+		auto data = HAL::TextureData::load_texture(file, HAL::TextureData::LoadFlags::GenerateMips);
 		if (!data || data->mip_maps <= 3)
 			throw Test::TestFailure("neon.png did not load with a mip chain");
 		return data;
 	}
 
 	// Reads every mip of `texture` back and compares it byte for byte with `expected`.
-	void expect_mips_match(HAL::TextureResource* texture, const HAL::texture_data& expected, HAL::Format format)
+	void expect_mips_match(HAL::TextureResource* texture, const HAL::TextureData& expected, HAL::Format format)
 	{
 		auto& device = RenderSystem::get().device();
 		const uint mips = expected.mip_maps;
 		const auto& want_mips = expected.array[0]->mips;
 
-		std::vector<HAL::texture_data::ptr> actual(mips);
+		std::vector<HAL::TextureData::ptr> actual(mips);
 		std::vector<std::future<bool>> pending;
 		auto list = device.get_upload_list();
 		for (uint m = 0; m < mips; ++m)
 			pending.push_back(list->get_copy().read_texture(texture, m,
-				[&actual, m, w = want_mips[m]->width, h = want_mips[m]->height, format](std::span<std::byte> bytes, HAL::texture_layout layout) {
-					actual[m] = HAL::texture_data::from_readback(w, h, format, bytes, layout);
+				[&actual, m, w = want_mips[m]->width, h = want_mips[m]->height, format](std::span<std::byte> bytes, HAL::TextureFootprint layout) {
+					actual[m] = HAL::TextureData::from_readback(w, h, format, bytes, layout);
 				}));
 		list->execute_and_wait();
 		for (auto& p : pending)
@@ -631,23 +631,23 @@ export namespace Test
 			std::vector<Sub> subs;
 		};
 		const std::vector<Case> cases = {
-			{ "RGBA8 100x60, non-power-of-two", HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 100, 60 }, 1, 1), 0, 1, 30608,
+			{ "RGBA8 100x60, non-power-of-two", HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 100, 60 }, 1, 1), 0, 1, 30608,
 				{ { 0, 512, 400, 60, 1 } } },
-			{ "RGBA8 64x64, full chain to 1x1", HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 64, 64 }, 1, 7), 0, 7, 32260,
+			{ "RGBA8 64x64, full chain to 1x1", HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 64, 64 }, 1, 7), 0, 7, 32260,
 				{ { 0, 256, 256, 64, 1 }, { 16384, 256, 128, 32, 1 }, { 24576, 256, 64, 16, 1 }, { 28672, 256, 32, 8, 1 },
 				  { 30720, 256, 16, 4, 1 }, { 31744, 256, 8, 2, 1 }, { 32256, 256, 4, 1, 1 } } },
-			{ "BC1 20x12, mips below one block", HAL::ResourceDesc::Tex2D(HAL::Format::BC1_UNORM, { 20, 12 }, 1, 5), 0, 5, 2568,
+			{ "BC1 20x12, mips below one block", HAL::ResourceDesc::tex2d(HAL::Format::BC1_UNORM, { 20, 12 }, 1, 5), 0, 5, 2568,
 				{ { 0, 256, 40, 3, 1 }, { 1024, 256, 24, 2, 1 }, { 1536, 256, 16, 1, 1 }, { 2048, 256, 8, 1, 1 }, { 2560, 256, 8, 1, 1 } } },
-			{ "BC7 256x256", HAL::ResourceDesc::Tex2D(HAL::Format::BC7_UNORM, { 256, 256 }, 1, 1), 0, 1, 65536,
+			{ "BC7 256x256", HAL::ResourceDesc::tex2d(HAL::Format::BC7_UNORM, { 256, 256 }, 1, 1), 0, 1, 65536,
 				{ { 0, 1024, 1024, 64, 1 } } },
-			{ "RGBA16F 3D 24x10x5, two mips", HAL::ResourceDesc::Tex3D(HAL::Format::R16G16B16A16_FLOAT, { 24, 10, 5 }, 2), 0, 2, 15200,
+			{ "RGBA16F 3D 24x10x5, two mips", HAL::ResourceDesc::tex3d(HAL::Format::R16G16B16A16_FLOAT, { 24, 10, 5 }, 2), 0, 2, 15200,
 				{ { 0, 256, 192, 10, 5 }, { 12800, 256, 96, 5, 2 } } },
-			{ "R8 3x3, second array slice alone", HAL::ResourceDesc::Tex2D(HAL::Format::R8_UNORM, { 3, 3 }, 2, 1), 1, 1, 515,
+			{ "R8 3x3, second array slice alone", HAL::ResourceDesc::tex2d(HAL::Format::R8_UNORM, { 3, 3 }, 2, 1), 1, 1, 515,
 				{ { 0, 256, 3, 3, 1 } } },
 		};
 
 		auto& device = RenderSystem::get().device();
-		auto check = [](const Case& c, const HAL::texture_range_layout& got, const char* source) {
+		auto check = [](const Case& c, const HAL::TextureRangeLayout& got, const char* source) {
 			auto fail = [&](const std::string& what) {
 				throw Test::TestFailure(std::string(c.name) + " (" + source + "): " + what);
 			};
@@ -697,7 +697,7 @@ export namespace Test
 		HAL::Texture::reset_manager();
 		auto cached = HAL::Texture::get_resource(header);
 		ASSERT_TRUE(cached != nullptr);
-		ASSERT_TRUE(cached->get_desc().as_texture().MipLevels == data->mip_maps);
+		ASSERT_TRUE(cached->get_desc().as_texture().mip_levels == data->mip_maps);
 		expect_mips_match(cached->resource.get(), *data, format);
 	}
 
@@ -715,7 +715,7 @@ export namespace Test
 
 		constexpr uint W = 9 * 128, H = 512;
 		auto output = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { W, H }, 1, 1, HAL::ResFlags::UnorderedAccess),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { W, H }, 1, 1, HAL::ResFlags::UnorderedAccess),
 			HAL::HeapType::DEFAULT);
 
 		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
@@ -726,9 +726,9 @@ export namespace Test
 		{
 			Slots::FrameGraphTests::FGTSamplerProbe probe;
 			probe.GetSize()     = uint2(W, H);
-			probe.GetTex()      = texture->texture_2d().texture2D;
-			probe.GetTex_srgb() = texture->texture_2d_srgb().texture2D;
-			probe.GetOutput()   = output_view.rwTexture2D;
+			probe.GetTex()      = texture->texture_2d().texture_2d;
+			probe.GetTex_srgb() = texture->texture_2d_srgb().texture_2d;
+			probe.GetOutput()   = output_view.rw_texture_2d;
 			compute.set(probe);
 		}
 		compute.set_pipeline<PSOS::FrameGraphTests::FGTSamplerProbe>();
@@ -752,8 +752,8 @@ export namespace Test
 			throw TestSkipped("D3D12 UAV descriptors embed their counter");
 
 		auto& device = RenderSystem::get().device();
-		auto data    = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::Buffer(1024, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
-		auto counter = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::Buffer(256, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
+		auto data    = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::buffer(1024, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
+		auto counter = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::buffer(256, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
 		auto heap    = std::make_shared<HAL::DescriptorHeap>(device, 4, HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible);
 
 		auto uav = [&](std::shared_ptr<HAL::Resource> counter_res) {

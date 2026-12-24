@@ -6,7 +6,7 @@ import HAL;
 
 import <windows/windows_includes.h>;
 import windows;
-class Window : public HAL::window_provider
+class Window : public HAL::WindowProvider
 {
 	HWND hwnd;
 	wchar_t high_surrogate = 0;

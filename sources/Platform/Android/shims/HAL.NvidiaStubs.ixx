@@ -8,7 +8,7 @@ import :ResourceViews;
 import :Device;
 import :CommandList;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	enum class DLSSMode
 	{
@@ -30,27 +30,27 @@ export namespace nvidia
 
 	struct FrameConstants {};
 
-	class Streamline : public Singleton<Streamline>
+	class Streamline : public singleton<Streamline>
 	{
-		friend class Singleton<Streamline>;
+		friend class singleton<Streamline>;
 		Streamline() = default;
 	public:
 		bool available() const { return false; }
 		void begin_frame() const {}
 	};
 
-	class DLSS : public Singleton<DLSS>
+	class DLSS : public singleton<DLSS>
 	{
-		friend class Singleton<DLSS>;
+		friend class singleton<DLSS>;
 		DLSS() = default;
 	public:
 		bool available() const { return false; }
 		bool get_optimal_settings(DLSSMode, ivec2, bool, DLSSOptimalSettings&) const { return false; }
 	};
 
-	class DLSSRR : public Singleton<DLSSRR>
+	class DLSSRR : public singleton<DLSSRR>
 	{
-		friend class Singleton<DLSSRR>;
+		friend class singleton<DLSSRR>;
 		DLSSRR() = default;
 	public:
 		bool available() const { return false; }
@@ -81,9 +81,9 @@ export namespace nvidia
 		uint64 frame = 0;
 	};
 
-	class NRD : public Singleton<NRD>
+	class NRD : public singleton<NRD>
 	{
-		friend class Singleton<NRD>;
+		friend class singleton<NRD>;
 		NRD() = default;
 	public:
 		template<class Size>

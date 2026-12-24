@@ -24,7 +24,7 @@ bool hal_dxtex_load(const void* data, size_t size, std::string ext, bool generat
 namespace HAL
 {
 
-    std::unique_ptr<DirectXTex::TexMetadata> get_metadata(std::shared_ptr<file> file)
+    std::unique_ptr<DirectXTex::TexMetadata> get_metadata(std::shared_ptr<File> file)
     {
         auto name = file->file_name.generic_wstring();
         auto ext = file->file_name.extension().generic_wstring();
@@ -43,25 +43,25 @@ namespace HAL
         return nullptr;
     }
 
-    texture_mip_data::texture_mip_data(uint w, uint h, uint d, Format format)
+    TextureMipData::TextureMipData(uint w, uint h, uint d, Format format)
     {
         width = w;
         height = h;
         depth = d;
         auto info = format.surface_info({w,h});
-        width_stride = info.rowBytes;
-        slice_stride = static_cast<uint>(info.numBytes);
-        num_rows = info.numRows;
+        width_stride = info.row_bytes;
+        slice_stride = static_cast<uint>(info.num_bytes);
+        num_rows = info.num_rows;
         data.resize(slice_stride * d);
     }
 
-        mip::mip(uint32_t count, uint32_t width, uint32_t height, uint32_t depth, Format format)
+        Mip::Mip(uint32_t count, uint32_t width, uint32_t height, uint32_t depth, Format format)
     {
         mips.reserve(count);
 
         for (uint32_t i = 0; i < count; i++)
         {
-            mips.emplace_back(std::make_shared<texture_mip_data>(width, height, depth, format));
+            mips.emplace_back(std::make_shared<TextureMipData>(width, height, depth, format));
             width /= 2;
             height /= 2;
             depth /= 2;
@@ -74,7 +74,7 @@ namespace HAL
         }
     }
 
-    texture_data::texture_data(uint32_t array_count, uint32_t num_mips, uint32_t width, uint32_t height, uint32_t depth, Format format)
+    TextureData::TextureData(uint32_t array_count, uint32_t num_mips, uint32_t width, uint32_t height, uint32_t depth, Format format)
     {
         array_size = array_count;
         this->depth = depth;
@@ -85,7 +85,7 @@ namespace HAL
         array.reserve(array_count);
 
         for (uint32_t i = 0; i < array_count; i++)
-            array.emplace_back(std::make_shared<mip>(num_mips, width, height, depth, format));
+            array.emplace_back(std::make_shared<Mip>(num_mips, width, height, depth, format));
     }
 
 }
@@ -93,7 +93,7 @@ namespace HAL
 namespace HAL
 {
 
-    texture_data::ptr generate_tex_data(DirectXTex::ScratchImage& image)
+    TextureData::ptr generate_tex_data(DirectXTex::ScratchImage& image)
     {
         DirectXTex::TexMetadata metadata = image.GetMetadata();
 
@@ -104,7 +104,7 @@ namespace HAL
         // #858 ("effective SrcBox width is 4 ... but the destination
         // subresource only has 1 width") on its own mip 0 -- there's no
         // smaller mip to drop. Round the base dimensions up to the block
-        // size so every subresource this function goes on to build (mip::mip
+        // size so every subresource this function goes on to build (Mip::Mip
         // halves down from here) is representable; the extra padding is
         // never visibly sampled since normalized UVs cover the block
         // regardless of the texture's true logical size.
@@ -121,14 +121,14 @@ namespace HAL
                 metadata.mipLevels = max_mips;
         }
 
-        texture_data::ptr tex_data;
+        TextureData::ptr tex_data;
 
         // Fill out subresource array
         if (metadata.IsVolumemap())
         {
             size_t depth = metadata.depth;
             size_t idx = 0;
-            tex_data.reset(new texture_data(1u, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
+            tex_data.reset(new TextureData(1u, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
 
             for (size_t level = 0; level < metadata.mipLevels; ++level)
             {
@@ -156,7 +156,7 @@ namespace HAL
         {
             //--- 1D or 2D texture case ---------------------------------------------------
             size_t idx = 0;
-            tex_data.reset(new texture_data((uint)metadata.arraySize, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
+            tex_data.reset(new TextureData((uint)metadata.arraySize, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
 
             for (size_t item = 0; item < metadata.arraySize; ++item)
             {
@@ -194,7 +194,7 @@ namespace HAL
         //  DirectXTex::CreateTextureEx(Device::get().get_native_device(), mipChain.GetImages(), mipChain.GetImageCount(), mipChain.GetMetadata(), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, header.force_srgb, (ID3D11Resource**)&native_texture);
     }
 
-    texture_data::ptr texture_data::compress(texture_data::ptr orig)
+    TextureData::ptr TextureData::compress(TextureData::ptr orig)
     {
         DirectXTex::ScratchImage compressed;
         DirectXTex::TexMetadata metadata;
@@ -227,11 +227,11 @@ namespace HAL
         return generate_tex_data(compressed);
     }
 
-    texture_data::ptr texture_data::from_readback(uint width, uint height, Format fmt,
+    TextureData::ptr TextureData::from_readback(uint width, uint height, Format fmt,
                                                     std::span<const std::byte> gpu_data,
-                                                    const texture_layout& layout)
+                                                    const TextureFootprint& layout)
     {
-        auto result = std::make_shared<texture_data>(1, 1, width, height, 1, fmt);
+        auto result = std::make_shared<TextureData>(1, 1, width, height, 1, fmt);
         auto& mip = result->array[0]->mips[0];
 
         uint row_bytes = mip->width_stride;
@@ -244,7 +244,7 @@ namespace HAL
         return result;
     }
 
-    std::vector<uint8_t> texture_data::to_png() const
+    std::vector<uint8_t> TextureData::to_png() const
     {
         if (array.empty() || array[0]->mips.empty())
             return {};
@@ -276,7 +276,7 @@ namespace HAL
         return std::vector<uint8_t>(bytes, bytes + blob.GetBufferSize());
     }
 
-    texture_data::ptr texture_data::from_png(const void* data, size_t size)
+    TextureData::ptr TextureData::from_png(const void* data, size_t size)
     {
         CoInitialize(nullptr);
 
@@ -290,17 +290,17 @@ namespace HAL
         return generate_tex_data(image);
     }
 
-    texture_data::ptr texture_data::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
+    TextureData::ptr TextureData::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
     {
         std::vector<uint32_t> desc, row_pitches, slice_pitches;
         std::vector<std::vector<uint8_t>> subresources;
-        if (!hal_dxtex_load(data, size, std::move(format_hint), (flags & LoadFlags::GENERATE_MIPS) != 0,
+        if (!hal_dxtex_load(data, size, std::move(format_hint), (flags & LoadFlags::GenerateMips) != 0,
                             desc, subresources, row_pitches, slice_pitches))
             return nullptr;
 
         const Format format(static_cast<Format::Formats>(desc[0]));
         const uint32_t array_size = desc[4], mips = desc[5];
-        auto result = std::make_shared<texture_data>(array_size, mips, desc[1], desc[2], desc[3], format);
+        auto result = std::make_shared<TextureData>(array_size, mips, desc[1], desc[2], desc[3], format);
 
         size_t i = 0;
         for (uint32_t a = 0; a < array_size; ++a)
@@ -314,7 +314,7 @@ namespace HAL
         return result;
     }
 
-    texture_data::ptr texture_data::load_texture(std::shared_ptr<file> file, int flags)
+    TextureData::ptr TextureData::load_texture(std::shared_ptr<File> file, int flags)
     {
         if (!file)
             return nullptr;

@@ -24,20 +24,20 @@ export namespace HAL
 
     struct SamplerDesc
     {
-        Filter             MinFilter;
-        Filter             MagFilter;
-        Filter             MipFilter;
+        Filter             min_filter;
+        Filter             mag_filter;
+        Filter             mip_filter;
 
-        TextureAddressMode AddressU;
-        TextureAddressMode AddressV;
-        TextureAddressMode AddressW;
+        TextureAddressMode address_u;
+        TextureAddressMode address_v;
+        TextureAddressMode address_w;
 
-        float              MipLODBias;
-        uint               MaxAnisotropy;
-        ComparisonFunc     ComparisonFunc;
-        float4 BorderColor;
-        float              MinLOD;
-        float              MaxLOD;
+        float              mip_lod_bias;
+        uint               max_anisotropy;
+        ComparisonFunc     comparison_func;
+        float4 border_color;
+        float              min_lod;
+        float              max_lod;
     };
 }
 
@@ -115,7 +115,7 @@ namespace HAL
 		void make_anisotropic_trilinear()
 		{
 			for (auto* desc : { &SamplerAnisoWrapDesc, &SamplerAnisoBorderDesc })
-				desc->MinFilter = desc->MagFilter = desc->MipFilter = Filter::LINEAR;
+				desc->min_filter = desc->mag_filter = desc->mip_filter = Filter::LINEAR;
 		}
 
 	};

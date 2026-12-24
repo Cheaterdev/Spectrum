@@ -114,14 +114,14 @@ GUI::Elements::FlowGraph::component_window::component_window(canvas* canva, ::Fl
 
 	if (type == window_type::GRAPH_IN)
 	{
-		pos = dynamic_cast<::FlowGraph::graph*>(node)->pos_in;
+		pos = dynamic_cast<::FlowGraph::Graph*>(node)->pos_in;
 		label_text->text = "graph input";
 		title_bar->padding = { 5, 0, 5, 0 };
 	}
 
 	if (type == window_type::GRAPH_OUT)
 	{
-		pos = dynamic_cast<::FlowGraph::graph*>(node)->pos_out;
+		pos = dynamic_cast<::FlowGraph::Graph*>(node)->pos_out;
 		label_text->text = "graph output";
 		title_bar->padding = { 5, 0, 5, 0 };
 	}
@@ -195,7 +195,7 @@ GUI::Elements::FlowGraph::component_window::component_window(canvas* canva, ::Fl
 	//contents_right->draw_helper = true;
 }
 
-GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_window::add_input(::FlowGraph::parameter* p)
+GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_window::add_input(::FlowGraph::Parameter* p)
 {
 	label::ptr info(new label());
 	info->text = p->name;
@@ -224,7 +224,7 @@ GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_win
 	return link;
 }
 
-GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_window::add_output(::FlowGraph::parameter* p)
+GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_window::add_output(::FlowGraph::Parameter* p)
 {
 	base::ptr l(new base());
 	l->docking = dock::TOP;
@@ -257,13 +257,13 @@ GUI::Elements::FlowGraph::link_item::ptr GUI::Elements::FlowGraph::component_win
 	return link;
 }
 /*
-link_item::ptr GUI::Elements::FlowGraph::component_window::remove_input(::FlowGraph::parameter*p)
+link_item::ptr GUI::Elements::FlowGraph::component_window::remove_input(::FlowGraph::Parameter*p)
 {
 	canva->links[p]->remove_from_parent();
 	canva->links[p] = nullptr;
 }
 
-link_item::ptr GUI::Elements::FlowGraph::component_window::remove_output(::FlowGraph::parameter*p)
+link_item::ptr GUI::Elements::FlowGraph::component_window::remove_output(::FlowGraph::Parameter*p)
 {
 	canva->links[p]->remove_from_parent();
 	canva->links[p] = nullptr;
@@ -287,10 +287,10 @@ void GUI::Elements::FlowGraph::component_window::on_pos_changed(const vec2& r)
 		node->pos = pos.get();
 
 	if (type == window_type::GRAPH_IN)
-		dynamic_cast<::FlowGraph::graph*>(node)->pos_in = pos.get();
+		dynamic_cast<::FlowGraph::Graph*>(node)->pos_in = pos.get();
 
 	if (type == window_type::GRAPH_OUT)
-		dynamic_cast<::FlowGraph::graph*>(node)->pos_out = pos.get();
+		dynamic_cast<::FlowGraph::Graph*>(node)->pos_out = pos.get();
 }
 
 bool GUI::Elements::FlowGraph::component_window::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
@@ -313,11 +313,11 @@ bool GUI::Elements::FlowGraph::component_window::on_mouse_action(mouse_action ac
 				node->register_output(/*::FlowGraph::data_types::INT, */"ololo");
 			};
 
-			if (type == window_type::NODE && dynamic_cast<::FlowGraph::graph*>(node))
+			if (type == window_type::NODE && dynamic_cast<::FlowGraph::Graph*>(node))
 				menu->add_item("edit in new tab")->on_click = [this](menu_list_element::ptr e)
 			{
 				//node->register_output(::FlowGraph::data_types::INT, "ololo");
-				canva->main_manager->add_graph(canva->g->get_ptr<::FlowGraph::graph>(), node->get_ptr<::FlowGraph::graph>());
+				canva->main_manager->add_graph(canva->g->get_ptr<::FlowGraph::Graph>(), node->get_ptr<::FlowGraph::Graph>());
 			};
 
 			/*
@@ -340,8 +340,8 @@ void GUI::Elements::FlowGraph::component_window::think(float dt)
 		pos = node->pos;
 
 	if (type == window_type::GRAPH_IN)
-		pos = dynamic_cast<::FlowGraph::graph*>(node)->pos_in;
+		pos = dynamic_cast<::FlowGraph::Graph*>(node)->pos_in;
 
 	if (type == window_type::GRAPH_OUT)
-		pos = dynamic_cast<::FlowGraph::graph*>(node)->pos_out;
+		pos = dynamic_cast<::FlowGraph::Graph*>(node)->pos_out;
 }

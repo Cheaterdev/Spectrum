@@ -18,7 +18,7 @@ export namespace HAL
 
 		struct Frame
 		{
-			std::shared_ptr<TextureResource> m_renderTarget;
+			std::shared_ptr<TextureResource> render_target;
 			FenceWaiter fence_event;
 		};
 
@@ -38,9 +38,9 @@ export namespace HAL
 	public:
 		using ptr = std::shared_ptr<SwapChain>;
 
-		SwapChain(Device& device, swap_chain_desc c_desc);
+		SwapChain(Device& device, SwapChainDesc c_desc);
 		void present();
-		uint m_frameIndex;
+		uint frame_index;
 		FenceWaiter get_fence();
 				 
 		const std::shared_ptr<TextureResource>& get_current_frame();

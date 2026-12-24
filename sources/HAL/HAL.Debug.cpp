@@ -25,36 +25,36 @@ namespace HAL::Debug
 			}
 		};
 
-		std::mutex                                     s_mutex;
-		std::unordered_set<BreakKey, BreakKeyHash>     s_breaks;
-		std::atomic<int>                               s_break_count{ 0 };
+		std::mutex                                     mutex;
+		std::unordered_set<BreakKey, BreakKeyHash>     breaks;
+		std::atomic<int>                               break_count{ 0 };
 	}
 
 	bool BarrierBreakpoints::toggle(const BreakKey& key)
 	{
-		std::lock_guard lock(s_mutex);
-		auto it = s_breaks.find(key);
-		if (it != s_breaks.end())
+		std::lock_guard lock(mutex);
+		auto it = breaks.find(key);
+		if (it != breaks.end())
 		{
-			s_breaks.erase(it);
-			s_break_count.fetch_sub(1, std::memory_order_relaxed);
+			breaks.erase(it);
+			break_count.fetch_sub(1, std::memory_order_relaxed);
 			return false;
 		}
-		s_breaks.insert(key);
-		s_break_count.fetch_add(1, std::memory_order_relaxed);
+		breaks.insert(key);
+		break_count.fetch_add(1, std::memory_order_relaxed);
 		return true;
 	}
 
 	bool BarrierBreakpoints::has(const BreakKey& key)
 	{
-		std::lock_guard lock(s_mutex);
-		return s_breaks.count(key) > 0;
+		std::lock_guard lock(mutex);
+		return breaks.count(key) > 0;
 	}
 
 	void BarrierBreakpoints::check_barrier(std::string_view resource, uint subres,
 	                                        const ResourceState& before, const ResourceState& after)
 	{
-		if (s_break_count.load(std::memory_order_relaxed) == 0) return;
+		if (break_count.load(std::memory_order_relaxed) == 0) return;
 		BreakKey key{ std::string(resource), subres, before, after };
 		if (has(key))
 			__debugbreak();
@@ -63,9 +63,9 @@ namespace HAL::Debug
 	void BarrierBreakpoints::check_usage(std::string_view resource, uint subres,
 	                                      const ResourceState& wanted)
 	{
-		if (s_break_count.load(std::memory_order_relaxed) == 0) return;
-		std::lock_guard lock(s_mutex);
-		for (const auto& k : s_breaks)
+		if (break_count.load(std::memory_order_relaxed) == 0) return;
+		std::lock_guard lock(mutex);
+		for (const auto& k : breaks)
 		{
 			if (k.subres == subres && k.after == wanted &&
 			    k.resource_name == resource)

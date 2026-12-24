@@ -160,11 +160,11 @@ namespace
 
 		void draw(Context& c) override
 		{
-			auto saved = texture.texture.texture2D;
+			auto saved = texture.texture.texture_2d;
 			if (c.result_texture_srv)
-				texture.texture.texture2D = c.result_texture_srv;
+				texture.texture.texture_2d = c.result_texture_srv;
 			image::draw(c);
-			texture.texture.texture2D = saved;
+			texture.texture.texture_2d = saved;
 
 			std::lock_guard<std::mutex> lock(m);
 			if (stick_active)
@@ -216,8 +216,8 @@ namespace
 		frameInfo.GetTime() = { time.time, time.totalTime, 0, 0 };
 		frameInfo.GetCamera() = cam.cam->camera_cb.current;
 		frameInfo.GetPrevCamera() = cam.cam->camera_cb.prev;
-		frameInfo.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-		frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+		frameInfo.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+		frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 		return frameInfo;
 	}
 
@@ -311,14 +311,14 @@ namespace
 			auto& compute = context.get_list()->get_compute();
 			// Not the generated slot: that one is built before the baked sky exists.
 			if (data.sky_cubemap_filtered)
-				compute.set(make_frame_info(*context.graph, &data.sky_cubemap_filtered->textureCube,
-					data.sky_cubemap_filtered_diffuse ? &data.sky_cubemap_filtered_diffuse->textureCube : nullptr));
+				compute.set(make_frame_info(*context.graph, &data.sky_cubemap_filtered->texture_cube,
+					data.sky_cubemap_filtered_diffuse ? &data.sky_cubemap_filtered_diffuse->texture_cube : nullptr));
 			else
 				compute.set(make_frame_info(*context.graph));
 
 			Slots::Shadows::VSM::VSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
-			lighting.GetResult() = data.ResultTexture->rwTexture2D;
+			lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 			compute.set(lighting);
 
 			compute.set_pipeline<PSOS::Shadows::VSM::VSMUnshadowed>();
@@ -525,7 +525,7 @@ namespace
 		auto& graph = *g_graph;
 
 		auto target = swap.get_current_frame();
-		const auto& dims = target->get_desc().as_texture().Dimensions;
+		const auto& dims = target->get_desc().as_texture().dimensions;
 		const float W = (float)dims.x, H = (float)dims.y;
 
 		static auto last = std::chrono::steady_clock::now();
@@ -582,7 +582,7 @@ namespace
 				cam.move_input = vec3(in.stick.x, 0.0f, -in.stick.y);   // stick up = forward
 				cam.move_speed = 4.0f * in.speed;                       // units per second at full deflection
 				cam.frame_move(std::min(dt, 0.1f));
-				cam.set_projection_params(Math::pi / 3, W / H, 0.1f, 1500.0f);
+				cam.set_projection_params(math::pi / 3, W / H, 0.1f, 1500.0f);
 				cam.update();
 			}
 
@@ -646,7 +646,7 @@ namespace
 		// FP16 UI target -> SDR swapchain through the engine's CopyTexture PSO (gamma-encodes for 8-bit).
 		{
 			HAL::Texture2DView sc_view(target, *list);
-			HAL::Format sc_format = target->get_desc().as_texture().Format;   // non-const: its conversion operator isn't
+			HAL::Format sc_format = target->get_desc().as_texture().format;   // non-const: its conversion operator isn't
 
 			gfx.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(sc_format));
 			gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
@@ -654,11 +654,11 @@ namespace
 			gfx.set_scissor(sc_view.get_scissor());
 
 			Slots::Utility::CopyTexture copy;
-			copy.GetSrcTex() = view.texture2D;
+			copy.GetSrcTex() = view.texture_2d;
 			gfx.set(copy);
 
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = sc_view.renderTarget;
+			rt.GetColor() = sc_view.render_target;
 			gfx.set_rtv(rt);
 			gfx.draw(4);
 		}
@@ -693,7 +693,7 @@ namespace demo
 	std::shared_ptr<HAL::TextureResource> make_target(HAL::Device& device, ivec2 size)
 	{
 		return std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, { (uint)size.x, (uint)size.y }, 1, 1, HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
+			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { (uint)size.x, (uint)size.y }, 1, 1, HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
 			HAL::HeapType::DEFAULT);
 	}
 

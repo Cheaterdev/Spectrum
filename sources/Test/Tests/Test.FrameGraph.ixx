@@ -31,7 +31,7 @@ export namespace Test
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto rt = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 

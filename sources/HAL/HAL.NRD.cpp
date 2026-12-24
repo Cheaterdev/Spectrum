@@ -14,7 +14,7 @@ import :Autogen.PSO.Denoise.NRD_1;
 import :Autogen.PSO.Denoise.NRD_2;
 import :Autogen.PSO.Denoise.NRD_3;
 
-namespace nvidia
+namespace Nvidia
 {
 	// nrd::Format's names abbreviate the RGBA components NRD-side
 	// (e.g. RGBA16_SFLOAT); HAL::Format spells every component out
@@ -180,7 +180,7 @@ namespace nvidia
 					(render_size.y + td.downsampleFactor - 1) / td.downsampleFactor);
 
 				out.push_back(std::make_shared<HAL::TextureResource>(device,
-					HAL::ResourceDesc::Tex2D(to_hal_format(td.format), size, 1, 1,
+					HAL::ResourceDesc::tex2d(to_hal_format(td.format), size, 1, 1,
 						HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource),
 					HAL::HeapType::DEFAULT));
 			}
@@ -207,11 +207,11 @@ namespace nvidia
 		if (!dummy_srv)
 		{
 			dummy_srv = std::make_shared<HAL::TextureResource>(device,
-				HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, uint2(1, 1), 1, 1,
+				HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, uint2(1, 1), 1, 1,
 					HAL::ResFlags::ShaderResource),
 				HAL::HeapType::DEFAULT);
 			dummy_uav = std::make_shared<HAL::TextureResource>(device,
-				HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, uint2(1, 1), 1, 1,
+				HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, uint2(1, 1), 1, 1,
 					HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource),
 				HAL::HeapType::DEFAULT);
 		}
@@ -261,7 +261,7 @@ namespace nvidia
 	// that's never part of NRD's own constant blob at all, since in NRD's
 	// model resources are always bound separately from constants, from the
 	// dispatch's own resource list.
-	static void dispatch_clear(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch)
+	static void dispatch_clear(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch)
 	{
 		ASSERT(dispatch.resourcesNum == 1);
 		HAL::TextureResource::ptr output = nrd_hal.resolve_pool_resource(dispatch.resources[0]);
@@ -289,7 +289,7 @@ namespace nvidia
 	// reason this needs a separate function is HLSL-side type matching
 	// (gOut[pixelPos] = 0 must compile against the shader's declared uint4
 	// vs float4 element type).
-	static void dispatch_clear_uint4(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch)
+	static void dispatch_clear_uint4(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch)
 	{
 		ASSERT(dispatch.resourcesNum == 1);
 		HAL::TextureResource::ptr output = nrd_hal.resolve_pool_resource(dispatch.resources[0]);
@@ -325,8 +325,8 @@ namespace nvidia
 	// Anything else (SIGMA's own named types, REBLUR's optional confidence/
 	// disocclusion inputs this integration leaves off in CommonSettings, so
 	// NRD never actually requests them) falls back to a 1x1 dummy.
-	static HLSL::Texture2D<> resolve_srv(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute,
-		const nrd::ResourceDesc& r, const nvidia::NRDFrameInputs& in)
+	static HLSL::Texture2D<> resolve_srv(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute,
+		const nrd::ResourceDesc& r, const Nvidia::NRDFrameInputs& in)
 	{
 		if (r.type == nrd::ResourceType::PERMANENT_POOL || r.type == nrd::ResourceType::TRANSIENT_POOL)
 		{
@@ -338,20 +338,20 @@ namespace nvidia
 
 		switch (r.type)
 		{
-		case nrd::ResourceType::IN_VIEWZ:               return in.view_z.texture2D;
-		case nrd::ResourceType::IN_NORMAL_ROUGHNESS:    return in.normal_roughness.texture2D;
-		case nrd::ResourceType::IN_MV:                  return in.mv.texture2D;
-		case nrd::ResourceType::IN_DIFF_RADIANCE_HITDIST: return in.diff_noisy.texture2D;
-		case nrd::ResourceType::OUT_DIFF_RADIANCE_HITDIST: return in.diff_denoised.texture2D;
-		case nrd::ResourceType::IN_SPEC_RADIANCE_HITDIST: return in.spec_noisy.texture2D;
-		case nrd::ResourceType::OUT_SPEC_RADIANCE_HITDIST: return in.spec_denoised.texture2D;
-		case nrd::ResourceType::IN_PENUMBRA:            return in.penumbra_noisy.texture2D;
+		case nrd::ResourceType::IN_VIEWZ:               return in.view_z.texture_2d;
+		case nrd::ResourceType::IN_NORMAL_ROUGHNESS:    return in.normal_roughness.texture_2d;
+		case nrd::ResourceType::IN_MV:                  return in.mv.texture_2d;
+		case nrd::ResourceType::IN_DIFF_RADIANCE_HITDIST: return in.diff_noisy.texture_2d;
+		case nrd::ResourceType::OUT_DIFF_RADIANCE_HITDIST: return in.diff_denoised.texture_2d;
+		case nrd::ResourceType::IN_SPEC_RADIANCE_HITDIST: return in.spec_noisy.texture_2d;
+		case nrd::ResourceType::OUT_SPEC_RADIANCE_HITDIST: return in.spec_denoised.texture_2d;
+		case nrd::ResourceType::IN_PENUMBRA:            return in.penumbra_noisy.texture_2d;
 		// SIGMA reads its own external output back as history (BlurFirstPass0's
 		// gIn_Shadow_Translucency, TemporalStabilization's gIn_Shadow_Translucency)
 		// whenever stabilizationStrength != 0 -- see NRDDescs.h's own
 		// OUT_SHADOW_TRANSLUCENCY comment -- so this SRV case and OUT_
 		// SHADOW_TRANSLUCENCY's UAV case below both resolve to shadow_denoised.
-		case nrd::ResourceType::OUT_SHADOW_TRANSLUCENCY: return in.shadow_denoised.texture2D;
+		case nrd::ResourceType::OUT_SHADOW_TRANSLUCENCY: return in.shadow_denoised.texture_2d;
 		default:
 			ASSERT(!"unhandled named SRV resource type -- see HAL.NRD.cpp's resolve_srv comment");
 			auto h = compute.alloc_descriptor(1, HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible });
@@ -361,8 +361,8 @@ namespace nvidia
 		}
 	}
 
-	static HLSL::RWTexture2D<> resolve_uav(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute,
-		const nrd::ResourceDesc& r, const nvidia::NRDFrameInputs& in)
+	static HLSL::RWTexture2D<> resolve_uav(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute,
+		const nrd::ResourceDesc& r, const Nvidia::NRDFrameInputs& in)
 	{
 		if (r.type == nrd::ResourceType::PERMANENT_POOL || r.type == nrd::ResourceType::TRANSIENT_POOL)
 		{
@@ -374,11 +374,11 @@ namespace nvidia
 
 		switch (r.type)
 		{
-		case nrd::ResourceType::IN_MV:                  return in.mv.rwTexture2D; // temporal-stabilization writes it back as scratch
-		case nrd::ResourceType::IN_NORMAL_ROUGHNESS:    return in.normal_roughness.rwTexture2D; // post-blur's gOut_Normal_Roughness copy
-		case nrd::ResourceType::OUT_DIFF_RADIANCE_HITDIST: return in.diff_denoised.rwTexture2D;
-		case nrd::ResourceType::OUT_SPEC_RADIANCE_HITDIST: return in.spec_denoised.rwTexture2D;
-		case nrd::ResourceType::OUT_SHADOW_TRANSLUCENCY: return in.shadow_denoised.rwTexture2D;
+		case nrd::ResourceType::IN_MV:                  return in.mv.rw_texture_2d; // temporal-stabilization writes it back as scratch
+		case nrd::ResourceType::IN_NORMAL_ROUGHNESS:    return in.normal_roughness.rw_texture_2d; // post-blur's gOut_Normal_Roughness copy
+		case nrd::ResourceType::OUT_DIFF_RADIANCE_HITDIST: return in.diff_denoised.rw_texture_2d;
+		case nrd::ResourceType::OUT_SPEC_RADIANCE_HITDIST: return in.spec_denoised.rw_texture_2d;
+		case nrd::ResourceType::OUT_SHADOW_TRANSLUCENCY: return in.shadow_denoised.rw_texture_2d;
 		default:
 			ASSERT(!"unhandled named UAV resource type -- see HAL.NRD.cpp's resolve_uav comment");
 			auto h = compute.alloc_descriptor(1, HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible });
@@ -412,7 +412,7 @@ namespace nvidia
 	// .resources.hlsli includes the same SIGMA_SHARED_CONSTANTS block
 	// unconditionally, confirmed against NRD's vendored source, so every
 	// dispatch function below fills it the same way).
-	static void dispatch_sigma_classifytiles(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_classifytiles(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 3);
 		Slots::Denoise::NRD::SIGMA_ClassifyTilesResources slots;
@@ -425,7 +425,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_sigma_smoothtiles(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_smoothtiles(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 2);
 		Slots::Denoise::NRD::SIGMA_SmoothTilesResources slots;
@@ -437,7 +437,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_sigma_copy(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_copy(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 5);
 		Slots::Denoise::NRD::SIGMA_CopyResources slots;
@@ -455,7 +455,7 @@ namespace nvidia
 	// FIRST_PASS=0 permutation of SIGMA_Blur.cs.hlsl -- gIn_Shadow_Translucency
 	// (the previous frame's OUT_SHADOW_TRANSLUCENCY, read back as history) IS
 	// compiled in, see nrd_sig_test.prism's SIGMA_BlurFirstPass0Resources comment.
-	static void dispatch_sigma_blur_firstpass0(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_blur_firstpass0(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 7);
 		Slots::Denoise::NRD::SIGMA_BlurFirstPass0Resources slots;
@@ -475,7 +475,7 @@ namespace nvidia
 	// FIRST_PASS=1 permutation -- no gIn_Shadow_Translucency (one fewer input
 	// than FIRST_PASS=0), see nrd_sig_test.prism's SIGMA_BlurFirstPass1Resources
 	// comment.
-	static void dispatch_sigma_blur_firstpass1(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_blur_firstpass1(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 6);
 		Slots::Denoise::NRD::SIGMA_BlurFirstPass1Resources slots;
@@ -491,7 +491,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_sigma_temporalstabilization(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_sigma_temporalstabilization(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 9);
 		Slots::Denoise::NRD::SIGMA_TemporalStabilizationResources slots;
@@ -535,7 +535,7 @@ namespace nvidia
 		memcpy(&dst, dispatch.constantBufferData, sizeof(Table::Denoise::NRD::REBLURSharedConstants));
 	}
 
-	static void dispatch_reblur_classifytiles(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_classifytiles(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 2);
 		Slots::Denoise::NRD::REBLUR_ClassifyTilesResources slots;
@@ -550,7 +550,7 @@ namespace nvidia
 	// Shared by both HitDistReconstruction PSOs (MODE_5X5=0/1 -- identical
 	// resource layout, see nrd_sig_test.prism's comment on the 5x5 PSO).
 	template<typename PSO>
-	static void dispatch_reblur_hitdistreconstruction(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_hitdistreconstruction(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 5);
 		Slots::Denoise::NRD::REBLUR_HitDistReconstructionResources slots;
@@ -570,7 +570,7 @@ namespace nvidia
 	// nrd_sig_test.prism's REBLUR_HitDistReconstructionSpecularResources
 	// comment.
 	template<typename PSO>
-	static void dispatch_reblur_hitdistreconstruction_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_hitdistreconstruction_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 5);
 		Slots::Denoise::NRD::REBLUR_HitDistReconstructionSpecularResources slots;
@@ -585,7 +585,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_prepass(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_prepass(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 5);
 		Slots::Denoise::NRD::REBLUR_PrePassResources slots;
@@ -603,7 +603,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_prepass -- one extra output
 	// (gOut_SpecHitDistForTracking, no diffuse equivalent), see
 	// nrd_sig_test.prism's REBLUR_PrePassSpecularResources comment.
-	static void dispatch_reblur_prepass_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_prepass_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 6);
 		Slots::Denoise::NRD::REBLUR_PrePassSpecularResources slots;
@@ -619,7 +619,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_temporalaccumulation(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_temporalaccumulation(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 16);
 		Slots::Denoise::NRD::REBLUR_TemporalAccumulationResources slots;
@@ -649,7 +649,7 @@ namespace nvidia
 	// nrd_sig_test.prism's REBLUR_TemporalAccumulationSpecularResources comment
 	// for the field-list differences vs diffuse (14 in + 5 out here, vs
 	// diffuse's 12 in + 4 out).
-	static void dispatch_reblur_temporalaccumulation_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_temporalaccumulation_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 19);
 		Slots::Denoise::NRD::REBLUR_TemporalAccumulationSpecularResources slots;
@@ -678,7 +678,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_historyfix(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_historyfix(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 8);
 		Slots::Denoise::NRD::REBLUR_HistoryFixResources slots;
@@ -699,7 +699,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_historyfix -- one extra input
 	// (gIn_SpecHitDistForTracking, no diffuse equivalent), see
 	// nrd_sig_test.prism's REBLUR_HistoryFixSpecularResources comment.
-	static void dispatch_reblur_historyfix_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_historyfix_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 9);
 		Slots::Denoise::NRD::REBLUR_HistoryFixSpecularResources slots;
@@ -718,7 +718,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_blur(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_blur(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 7);
 		Slots::Denoise::NRD::REBLUR_BlurResources slots;
@@ -738,7 +738,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_blur -- same resource count
 	// (5 in + 2 out, Diff->Spec renamed), see nrd_sig_test.prism's
 	// REBLUR_BlurSpecularResources comment.
-	static void dispatch_reblur_blur_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_blur_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 7);
 		Slots::Denoise::NRD::REBLUR_BlurSpecularResources slots;
@@ -755,7 +755,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_postblur_ts0(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_postblur_ts0(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 9);
 		Slots::Denoise::NRD::REBLUR_PostBlurTS0Resources slots;
@@ -777,7 +777,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_postblur_ts0 -- same
 	// resource count (5 in + 4 out, Diff->Spec renamed), see
 	// nrd_sig_test.prism's REBLUR_PostBlurTS0SpecularResources comment.
-	static void dispatch_reblur_postblur_ts0_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_postblur_ts0_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 9);
 		Slots::Denoise::NRD::REBLUR_PostBlurTS0SpecularResources slots;
@@ -796,7 +796,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_postblur_ts1(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_postblur_ts1(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 7);
 		Slots::Denoise::NRD::REBLUR_PostBlurTS1Resources slots;
@@ -816,7 +816,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_postblur_ts1 -- same
 	// resource count (5 in + 2 out, Diff->Spec renamed), see
 	// nrd_sig_test.prism's REBLUR_PostBlurTS1SpecularResources comment.
-	static void dispatch_reblur_postblur_ts1_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_postblur_ts1_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 7);
 		Slots::Denoise::NRD::REBLUR_PostBlurTS1SpecularResources slots;
@@ -833,7 +833,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	static void dispatch_reblur_temporalstabilization(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_temporalstabilization(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 11);
 		Slots::Denoise::NRD::REBLUR_TemporalStabilizationResources slots;
@@ -857,7 +857,7 @@ namespace nvidia
 	// REBLUR_SPECULAR sibling of dispatch_reblur_temporalstabilization -- one
 	// extra input (gIn_SpecHitDistForTracking, no diffuse equivalent), see
 	// nrd_sig_test.prism's REBLUR_TemporalStabilizationSpecularResources comment.
-	static void dispatch_reblur_temporalstabilization_specular(nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs& in)
+	static void dispatch_reblur_temporalstabilization_specular(Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs& in)
 	{
 		ASSERT(dispatch.resourcesNum == 12);
 		Slots::Denoise::NRD::REBLUR_TemporalStabilizationSpecularResources slots;
@@ -879,7 +879,7 @@ namespace nvidia
 		compute.dispatch((int)dispatch.gridWidth, (int)dispatch.gridHeight, 1);
 	}
 
-	using DispatchFn = void(*)(nvidia::NRD&, HAL::ComputeContext&, const nrd::DispatchDesc&, const nvidia::NRDFrameInputs&);
+	using DispatchFn = void(*)(Nvidia::NRD&, HAL::ComputeContext&, const nrd::DispatchDesc&, const Nvidia::NRDFrameInputs&);
 	struct DispatchFnPair { DispatchFn diffuse = nullptr; DispatchFn specular = nullptr; };
 
 	// Resolves dispatch.pipelineIndex -> the dispatch_reblur_* function to
@@ -903,14 +903,14 @@ namespace nvidia
 
 			if (identifier == "Clear.cs.hlsl|FLOAT=1")
 			{
-				entry.diffuse = entry.specular = [](nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs&)
+				entry.diffuse = entry.specular = [](Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs&)
 				{
 					dispatch_clear(nrd_hal, compute, dispatch);
 				};
 			}
 			else if (identifier == "Clear.cs.hlsl|FLOAT=0")
 			{
-				entry.diffuse = entry.specular = [](nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const nvidia::NRDFrameInputs&)
+				entry.diffuse = entry.specular = [](Nvidia::NRD& nrd_hal, HAL::ComputeContext& compute, const nrd::DispatchDesc& dispatch, const Nvidia::NRDFrameInputs&)
 				{
 					dispatch_clear_uint4(nrd_hal, compute, dispatch);
 				};
@@ -1001,7 +1001,7 @@ namespace nvidia
 		return table;
 	}
 
-	static void fill_common_settings(nrd::CommonSettings& common, const nvidia::NRDFrameInputs& inputs, uint2 pools_render_size, uint32_t frame_index, bool history_reset)
+	static void fill_common_settings(nrd::CommonSettings& common, const Nvidia::NRDFrameInputs& inputs, uint2 pools_render_size, uint32_t frame_index, bool history_reset)
 	{
 		common.resourceSize[0] = common.resourceSizePrev[0] = common.rectSize[0] = common.rectSizePrev[0] = (uint16_t)pools_render_size.x;
 		common.resourceSize[1] = common.resourceSizePrev[1] = common.rectSize[1] = common.rectSizePrev[1] = (uint16_t)pools_render_size.y;

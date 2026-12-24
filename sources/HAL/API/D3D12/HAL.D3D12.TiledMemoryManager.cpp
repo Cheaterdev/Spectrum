@@ -93,7 +93,7 @@ namespace HAL
             else
             {
                 auto& tex_desc  = desc.as_texture();
-                uint array_size = std::max<uint>(1, tex_desc.ArraySize);
+                uint array_size = std::max<uint>(1, tex_desc.array_size);
                 uint mip_count  = mip_info.NumStandardMips;
 
                 tiles.resize((size_t)mip_count * array_size);
@@ -111,9 +111,9 @@ namespace HAL
                         // Real D3D12 subresource -- differs from `flat`
                         // once packed mips exist (MipLevels > mip_count) or
                         // there's more than one array slice; reuses the
-                        // canonical CalcSubresource this codebase already
+                        // canonical calc_subresource this codebase already
                         // has rather than re-deriving the stride here.
-                        uint d3d_subres = tex_desc.CalcSubresource(mip, slice, 0);
+                        uint d3d_subres = tex_desc.calc_subresource(mip, slice, 0);
 
                         tiles[flat].resize(uint3(tilings[mip].WidthInTiles,
                                               tilings[mip].HeightInTiles,

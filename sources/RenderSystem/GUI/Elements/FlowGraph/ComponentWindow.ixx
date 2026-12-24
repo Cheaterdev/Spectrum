@@ -72,11 +72,11 @@ export namespace GUI
                     virtual void on_pre_render(Context& c) override;
                     component_window(canvas* canva, ::FlowGraph::Node* node, window_type type);
 
-                    s_ptr<link_item> add_input(::FlowGraph::parameter* p);
-                    s_ptr<link_item> add_output(::FlowGraph::parameter* p);
+                    s_ptr<link_item> add_input(::FlowGraph::Parameter* p);
+                    s_ptr<link_item> add_output(::FlowGraph::Parameter* p);
 
-                    //	link_item::ptr remove_input(::FlowGraph::parameter*p);
-                    //	link_item::ptr remove_output(::FlowGraph::parameter*p);
+                    //	link_item::ptr remove_input(::FlowGraph::Parameter*p);
+                    //	link_item::ptr remove_output(::FlowGraph::Parameter*p);
 
                     virtual void on_touch() override;
                     virtual void on_child_touched(base::ptr child) override;

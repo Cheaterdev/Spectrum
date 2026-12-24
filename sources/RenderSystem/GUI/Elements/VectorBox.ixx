@@ -19,7 +19,7 @@ export namespace GUI
                 using wptr = w_ptr<vector_box>;
 
                 // Fires with the whole vector when any component commits. UI thread.
-                Events::Event<float4> on_value_change;
+                events::event<float4> on_value_change;
 
                 explicit vector_box(int components = 3);
 

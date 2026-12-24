@@ -21,11 +21,11 @@ SERIALIZE_IMPL(HAL::Buffer)
 
 	IF_LOAD()
 	{
-		Device& device = *cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>();
+		Device& device = *cereal::get_user_data<universal_context>(ar).template get_context<Device*>();
 		_init(device, desc, HeapType::DEFAULT, TextureLayout::UNDEFINED);
 		// Blobs follow until they cover the buffer; a file from before chunking holds one blob that already does.
 		uint64 covered = 0;
-		const uint64 total = desc.as_buffer().SizeInBytes;
+		const uint64 total = desc.as_buffer().size_in_bytes;
 		std::vector<StoredChunk> loaded;
 		do
 		{
@@ -46,8 +46,8 @@ SERIALIZE_IMPL(HAL::Buffer)
 	{
 		// One blob per chunk: a single GDeflate request for a whole big buffer (a 2000-part mesh asset is hundreds of MB)
 		// decodes to all-zero on DirectStorage with no error, see DS_STAGING_BUFFER_SIZE in HAL.D3D12.Queue.cpp.
-		constexpr uint64 CHUNK = 16 * 1024 * 1024;
-		const uint64 total = desc.as_buffer().SizeInBytes;
+		constexpr uint64 chunk_size = 16 * 1024 * 1024;
+		const uint64 total = desc.as_buffer().size_in_bytes;
 
 		// Taken before the bytes are: a write recorded while this runs leaves the chunks noted below stale.
 		const uint64 version = contents_version.load();
@@ -76,7 +76,7 @@ SERIALIZE_IMPL(HAL::Buffer)
 			uint64 offset = 0;
 			do
 			{
-				const uint64 size = std::min(CHUNK, total - offset);
+				const uint64 size = std::min(chunk_size, total - offset);
 				auto data = read(offset, size);
 				GPUBinaryData<false> binary(GPUBinaryData<false>::Buffer{ offset, size }, std::span<std::byte>(data.data(), data.size()), get_device());
 				ar& NVP(binary);
@@ -185,7 +185,7 @@ namespace HAL
 		init();
 	}
 
-	uint64 Buffer::get_size() const { return get_desc().as_buffer().SizeInBytes; }
+	uint64 Buffer::get_size() const { return get_desc().as_buffer().size_in_bytes; }
 	ResourceAddress Buffer::get_resource_address() const { return gpu_address; }
 
 }

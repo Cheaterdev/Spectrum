@@ -11,47 +11,46 @@ import dstorage;
 import windows;
 import Core;
 
-#undef THIS
 namespace HAL
 {
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
+    TextureFootprint Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
     {
         auto& desc = rdesc.as_texture();
 
-        uint64 RequiredSize = 0;
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT Layouts;
-        uint NumRows;
-        uint64 RowSizesInBytes;
-        D3D::ResourceDesc Desc = ::to_native(rdesc);
-        get_native_device()->GetCopyableFootprints1(&Desc, sub_resource, 1, 0, &Layouts, &NumRows,
-                                                    &RowSizesInBytes, &RequiredSize);
+        uint64 required_size = 0;
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint;
+        uint num_rows;
+        uint64 row_sizes_in_bytes;
+        D3D::ResourceDesc native_desc = ::to_native(rdesc);
+        get_native_device()->GetCopyableFootprints1(&native_desc, sub_resource, 1, 0, &footprint, &num_rows,
+                                                    &row_sizes_in_bytes, &required_size);
 
         return {
-            RequiredSize, NumRows, Layouts.Footprint.RowPitch, static_cast<uint>(NumRows * Layouts.Footprint.RowPitch),
-            D3D12::TEXTURE_DATA_PLACEMENT_ALIGNMENT, from_native(Layouts.Footprint.Format)
+            required_size, num_rows, footprint.Footprint.RowPitch, static_cast<uint>(num_rows * footprint.Footprint.RowPitch),
+            D3D12::TEXTURE_DATA_PLACEMENT_ALIGNMENT, from_native(footprint.Footprint.Format)
         };
     }
 
-    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
+    TextureRangeLayout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
     {
         std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(count);
-        std::vector<uint> numRows(count);
-        std::vector<uint64> rowSizes(count);
-        uint64 totalSize = 0;
-        D3D::ResourceDesc Desc = ::to_native(rdesc);
-        get_native_device()->GetCopyableFootprints1(&Desc, first_subresource, count, 0, footprints.data(), numRows.data(),
-                                                    rowSizes.data(), &totalSize);
+        std::vector<uint> num_rows(count);
+        std::vector<uint64> row_sizes(count);
+        uint64 total_size = 0;
+        D3D::ResourceDesc native_desc = ::to_native(rdesc);
+        get_native_device()->GetCopyableFootprints1(&native_desc, first_subresource, count, 0, footprints.data(), num_rows.data(),
+                                                    row_sizes.data(), &total_size);
 
-        texture_range_layout result;
-        result.total_size = totalSize;
+        TextureRangeLayout result;
+        result.total_size = total_size;
         result.subresources.resize(count);
         for (uint i = 0; i < count; i++)
         {
             auto& s = result.subresources[i];
             s.offset = footprints[i].Offset;
             s.row_pitch = footprints[i].Footprint.RowPitch;
-            s.row_size = static_cast<uint>(rowSizes[i]);
-            s.rows = numRows[i];
+            s.row_size = static_cast<uint>(row_sizes[i]);
+            s.rows = num_rows[i];
             s.depth = footprints[i].Footprint.Depth;
             s.slice_pitch = uint64(s.row_pitch) * s.rows;
         }
@@ -59,7 +58,7 @@ namespace HAL
         return result;
     }
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
+    TextureFootprint Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
     {
         auto& desc = rdesc.as_texture();
 
@@ -67,21 +66,21 @@ namespace HAL
 
         // box.y is in texels; every block-compressed format packs rows in
         // groups of 4 texels per block row, not just BC7.
-        if (desc.Format.is_compressed())
+        if (desc.format.is_compressed())
             rows_count = (rows_count + 3) / 4;
-        uint64 RequiredSize = 0;
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT Layouts;
-        uint NumRows;
-        uint64 RowSizesInBytes;
-        D3D::ResourceDesc Desc = ::to_native(rdesc);
-        get_native_device()->GetCopyableFootprints1(&Desc, sub_resource, 1, 0, &Layouts, &NumRows,
-                                                    &RowSizesInBytes, &RequiredSize);
-        uint64 res_stride = Math::AlignUp(RowSizesInBytes, D3D12::TEXTURE_DATA_PITCH_ALIGNMENT);
+        uint64 required_size = 0;
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint;
+        uint num_rows;
+        uint64 row_sizes_in_bytes;
+        D3D::ResourceDesc native_desc = ::to_native(rdesc);
+        get_native_device()->GetCopyableFootprints1(&native_desc, sub_resource, 1, 0, &footprint, &num_rows,
+                                                    &row_sizes_in_bytes, &required_size);
+        uint64 res_stride = math::align_up(row_sizes_in_bytes, D3D12::TEXTURE_DATA_PITCH_ALIGNMENT);
         uint64 size = res_stride * rows_count * box.z;
 
         return {
             size, rows_count, static_cast<uint>(res_stride), static_cast<uint>(res_stride * rows_count),
-            D3D12::TEXTURE_DATA_PLACEMENT_ALIGNMENT, from_native(Layouts.Footprint.Format)
+            D3D12::TEXTURE_DATA_PLACEMENT_ALIGNMENT, from_native(footprint.Footprint.Format)
         };
     }
 
@@ -94,22 +93,22 @@ namespace HAL
 
         std::vector<std::byte> dest;
 
-        size_t maxSize = g_bufferCompression->CompressBufferBound(static_cast<uint32_t>(source.size()));
+        size_t max_size = buffer_compression->CompressBufferBound(static_cast<uint32_t>(source.size()));
 
-        dest.resize(maxSize);
+        dest.resize(max_size);
 
-        size_t actualCompressedSize = 0;
+        size_t actual_compressed_size = 0;
 
-        HRESULT compressionResult = g_bufferCompression->CompressBuffer(
+        HRESULT compression_result = buffer_compression->CompressBuffer(
             reinterpret_cast<const void*>(source.data()),
             static_cast<uint32_t>(source.size()),
             DSTORAGE_COMPRESSION_BEST_RATIO,
             reinterpret_cast<void*>(dest.data()),
             static_cast<uint32_t>(dest.size()),
-            &actualCompressedSize);
+            &actual_compressed_size);
 
-        TEST(*this, compressionResult);
-        dest.resize(actualCompressedSize);
+        TEST(*this, compression_result);
+        dest.resize(actual_compressed_size);
         return dest;
     }
 
@@ -125,32 +124,32 @@ namespace HAL
             return native_device->GetDeviceRemovedReason();
         }
 
-        uint Device::Subresources(const ResourceDesc& desc) const
+        uint Device::subresources(const ResourceDesc& desc) const
         {
             if (desc.is_buffer())
                 return 1;
 
             auto texture_desc = desc.as_texture();
-            uint count = D3D12GetFormatPlaneCount(native_device.Get(), ::to_native(texture_desc.Format));
-            return texture_desc.MipLevels * texture_desc.ArraySize * count;
+            uint count = D3D12GetFormatPlaneCount(native_device.Get(), ::to_native(texture_desc.format));
+            return texture_desc.mip_levels * texture_desc.array_size * count;
         }
 
         void Device::dump_dred()
         {
-            ComPtr<ID3D12DeviceRemovedExtendedData> pDred;
-            TEST(*this, native_device->QueryInterface(IID_PPV_ARGS(&pDred)));
+            ComPtr<ID3D12DeviceRemovedExtendedData> dred;
+            TEST(*this, native_device->QueryInterface(IID_PPV_ARGS(&dred)));
 
-            D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT DredAutoBreadcrumbsOutput = {};
-            D3D12_DRED_PAGE_FAULT_OUTPUT DredPageFaultOutput = {};
-            TEST(*this, pDred->GetAutoBreadcrumbsOutput(&DredAutoBreadcrumbsOutput));
-            TEST(*this, pDred->GetPageFaultAllocationOutput(&DredPageFaultOutput));
+            D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT dred_auto_breadcrumbs_output = {};
+            D3D12_DRED_PAGE_FAULT_OUTPUT dred_page_fault_output = {};
+            TEST(*this, dred->GetAutoBreadcrumbsOutput(&dred_auto_breadcrumbs_output));
+            TEST(*this, dred->GetPageFaultAllocationOutput(&dred_page_fault_output));
 
             auto parse_node = [](const D3D12_AUTO_BREADCRUMB_NODE& node)
             {
                 Log::get() << node << Log::endl;
             };
 
-            auto node = DredAutoBreadcrumbsOutput.pHeadAutoBreadcrumbNode;
+            auto node = dred_auto_breadcrumbs_output.pHeadAutoBreadcrumbNode;
 
             while (node)
             {
@@ -161,7 +160,7 @@ namespace HAL
             // PageFaultVA == 0 with no allocation nodes means the removal was
             // a hang/TDR rather than a fault -- that distinction is itself the
             // first thing to know when reading a DRED dump.
-            Log::get() << "DRED page fault VA = 0x" << std::format("{:016X}", DredPageFaultOutput.PageFaultVA) << Log::endl;
+            Log::get() << "DRED page fault VA = 0x" << std::format("{:016X}", dred_page_fault_output.PageFaultVA) << Log::endl;
 
             auto log_allocations = [](const char* title, auto* alloc)
             {
@@ -174,8 +173,8 @@ namespace HAL
                 }
             };
 
-            log_allocations("DRED existing allocation at fault VA:", DredPageFaultOutput.pHeadExistingAllocationNode);
-            log_allocations("DRED recently freed allocation at fault VA:", DredPageFaultOutput.pHeadRecentFreedAllocationNode);
+            log_allocations("DRED existing allocation at fault VA:", dred_page_fault_output.pHeadExistingAllocationNode);
+            log_allocations("DRED recently freed allocation at fault VA:", dred_page_fault_output.pHeadRecentFreedAllocationNode);
         }
 
         void Device::process_result(HRESULT hr, std::string_view line) const
@@ -207,7 +206,7 @@ namespace HAL
             }
         }
 
-        RaytracingPrebuildInfo Device::calculateBuffers(const RaytracingBuildDescBottomInputs& desc)
+        RaytracingPrebuildInfo Device::calculate_buffers(const RaytracingBuildDescBottomInputs& desc)
         {
             auto inputs = to_native(desc);
 
@@ -219,7 +218,7 @@ namespace HAL
             return { info.ResultDataMaxSizeInBytes, info.ScratchDataSizeInBytes, info.UpdateScratchDataSizeInBytes };
         }
 
-        RaytracingPrebuildInfo Device::calculateBuffers(const RaytracingBuildDescTopInputs& desc)
+        RaytracingPrebuildInfo Device::calculate_buffers(const RaytracingBuildDescTopInputs& desc)
         {
             auto inputs = to_native(desc);
             D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO info;
@@ -229,14 +228,14 @@ namespace HAL
 
         Device::~Device()
         {
-            g_bufferCompression.Reset();
+            buffer_compression.Reset();
 
             native_device.Reset();
 
-            IDXGIDebug* debugDev = nullptr;
-            HRESULT hr = DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debugDev));
-            if (succeeded(hr) && debugDev)
-                debugDev->ReportLiveObjects(DXGI::DEBUG_ALL, DXGI::DEBUG_RLO_ALL);
+            IDXGIDebug* debug_device = nullptr;
+            HRESULT hr = DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debug_device));
+            if (succeeded(hr) && debug_device)
+                debug_device->ReportLiveObjects(DXGI::DEBUG_ALL, DXGI::DEBUG_RLO_ALL);
         }
 
     } // namespace API
@@ -245,9 +244,9 @@ namespace HAL
     {
         HAL::DeviceProperties props;
 
-        ComPtr<ID3D12Device> tempDevice;
-        D3D12CreateDevice(adapter->native_adapter.Get(), D3D_FEATURE_LEVEL_12_2, IID_PPV_ARGS(&tempDevice));
-        if (!tempDevice)
+        ComPtr<ID3D12Device> temp_device;
+        D3D12CreateDevice(adapter->native_adapter.Get(), D3D_FEATURE_LEVEL_12_2, IID_PPV_ARGS(&temp_device));
+        if (!temp_device)
             return props;
 
         props.name = convert(std::wstring_view(adapter->get_desc().Description));
@@ -255,24 +254,24 @@ namespace HAL
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 options5 = {};
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 options7 = {};
         D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = {};
-        D3D12_FEATURE_DATA_SHADER_MODEL supportedShaderModel = { D3D_SHADER_MODEL_6_8 };
+        D3D12_FEATURE_DATA_SHADER_MODEL supported_shader_model = { D3D_SHADER_MODEL_6_8 };
 
-        tempDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &options5, sizeof(options5));
-        tempDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &options7, sizeof(options7));
-        tempDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &options16, sizeof(options16));
-        tempDevice->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &supportedShaderModel, sizeof(supportedShaderModel));
+        temp_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &options5, sizeof(options5));
+        temp_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &options7, sizeof(options7));
+        temp_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &options16, sizeof(options16));
+        temp_device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &supported_shader_model, sizeof(supported_shader_model));
 
         props.rtx                    = options5.RaytracingTier != D3D12_RAYTRACING_TIER_NOT_SUPPORTED;
         props.ray_query              = options5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_1;
         props.mesh_shader            = options7.MeshShaderTier >= D3D12_MESH_SHADER_TIER_1;
-        props.full_bindless          = supportedShaderModel.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
+        props.full_bindless          = supported_shader_model.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
         props.direct_gpu_upload_heap = options16.GPUUploadHeapSupported;
 
         {   // NVIDIA Streamline capability, per adapter.
-            auto& sl = nvidia::Streamline::get();
+            auto& sl = Nvidia::Streamline::get();
             const auto luid = adapter->get_desc().AdapterLuid;
-            props.dlss    = sl.supports(nvidia::Feature::DLSS,              &luid, sizeof(luid));
-            props.dlss_rr = sl.supports(nvidia::Feature::RayReconstruction, &luid, sizeof(luid));
+            props.dlss    = sl.supports(Nvidia::Feature::DLSS,              &luid, sizeof(luid));
+            props.dlss_rr = sl.supports(Nvidia::Feature::RayReconstruction, &luid, sizeof(luid));
         }
 
         return props;
@@ -283,29 +282,29 @@ namespace HAL
 
         size_t Device::get_vram()
         {
-            auto THIS = static_cast<HAL::Device*>(this);
+            auto self = static_cast<HAL::Device*>(this);
 
-            DXGI_QUERY_VIDEO_MEMORY_INFO videoMemoryInfo;
-            THIS->adapter->native_adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &videoMemoryInfo);
-            size_t usedVRAM = videoMemoryInfo.CurrentUsage / 1024 / 1024;
-            return usedVRAM;
+            DXGI_QUERY_VIDEO_MEMORY_INFO video_memory_info;
+            self->adapter->native_adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &video_memory_info);
+            size_t used_vram = video_memory_info.CurrentUsage / 1024 / 1024;
+            return used_vram;
         }
 
         size_t Device::get_upload_heap()
         {
-            auto THIS = static_cast<HAL::Device*>(this);
-            return THIS->get_heap_factory().get_upload_bytes() / 1024 / 1024;
+            auto self = static_cast<HAL::Device*>(this);
+            return self->get_heap_factory().get_upload_bytes() / 1024 / 1024;
         }
 
         size_t Device::get_readback_heap()
         {
-            auto THIS = static_cast<HAL::Device*>(this);
-            return THIS->get_heap_factory().get_readback_bytes() / 1024 / 1024;
+            auto self = static_cast<HAL::Device*>(this);
+            return self->get_heap_factory().get_readback_bytes() / 1024 / 1024;
         }
 
         void Device::init(DeviceDesc& desc)
         {
-            auto THIS = static_cast<HAL::Device*>(this);
+            auto self = static_cast<HAL::Device*>(this);
 
             D3D12CreateDevice(
                 desc.adapter->native_adapter.Get(),
@@ -316,18 +315,18 @@ namespace HAL
             if (!native_device) return;
 
             // Manual hooking: hand the device to Streamline ourselves.
-            nvidia::Streamline::get().bind_device(native_device);
+            Nvidia::Streamline::get().bind_device(native_device);
 
             // Resolve DLSS's entry points now (must happen after bind_device,
-            // and DLSS::get() only resolves once as a Singleton).
-            if (nvidia::Streamline::get().available())
+            // and DLSS::get() only resolves once as a singleton).
+            if (Nvidia::Streamline::get().available())
             {
-                auto& dlss = nvidia::DLSS::get();
+                auto& dlss = Nvidia::DLSS::get();
 
                 // One-shot end-to-end check that resolution + a real query work.
-                nvidia::DLSSOptimalSettings settings{};
+                Nvidia::DLSSOptimalSettings settings{};
                 const bool queried = dlss.available()
-                    && dlss.get_optimal_settings(nvidia::DLSSMode::Balanced, { 1920, 1080 }, /*hdr=*/true, settings);
+                    && dlss.get_optimal_settings(Nvidia::DLSSMode::Balanced, { 1920, 1080 }, /*hdr=*/true, settings);
 
                 Log::get() << (std::string("[Streamline] DLSS available=") + (dlss.available() ? "yes" : "no")
                               + (queried ? (", Balanced@1920x1080 -> render "
@@ -336,8 +335,8 @@ namespace HAL
                                          : "")) << Log::endl;
             }
 
-            THIS->adapter = desc.adapter;
-            THIS->properties.name = convert(std::wstring_view(desc.adapter->get_desc().Description));
+            self->adapter = desc.adapter;
+            self->properties.name = convert(std::wstring_view(desc.adapter->get_desc().Description));
 
             for (auto type : magic_enum::enum_values<DescriptorHeapType>())
             {
@@ -349,7 +348,7 @@ namespace HAL
             D3D12_FEATURE_DATA_D3D12_OPTIONS7 options7 = {};
             D3D12_FEATURE_DATA_D3D12_OPTIONS12 options12 = {};
             D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = {};
-            D3D12_FEATURE_DATA_SHADER_MODEL supportedShaderModel = { D3D_SHADER_MODEL_6_8 };
+            D3D12_FEATURE_DATA_SHADER_MODEL supported_shader_model = { D3D_SHADER_MODEL_6_8 };
 
             TEST(*this,
                  native_device->CheckFeatureSupport(D3D12_FEATURE::D3D12_FEATURE_D3D12_OPTIONS16, &options16, sizeof(
@@ -365,23 +364,23 @@ namespace HAL
                  native_device->CheckFeatureSupport(D3D12_FEATURE::D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof(options
                  )));
             TEST(*this,
-                 native_device->CheckFeatureSupport(D3D12_FEATURE::D3D12_FEATURE_SHADER_MODEL, &supportedShaderModel,
-                     sizeof(supportedShaderModel)));
+                 native_device->CheckFeatureSupport(D3D12_FEATURE::D3D12_FEATURE_SHADER_MODEL, &supported_shader_model,
+                     sizeof(supported_shader_model)));
 
-            auto& properties = THIS->properties;
+            auto& properties = self->properties;
             properties.rtx                    = options5.RaytracingTier != D3D12_RAYTRACING_TIER_NOT_SUPPORTED;
             properties.ray_query              = options5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_1;
-            properties.full_bindless          = supportedShaderModel.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
+            properties.full_bindless          = supported_shader_model.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
             properties.mesh_shader            = options7.MeshShaderTier >= D3D12_MESH_SHADER_TIER_1;
             properties.tiled_3d               = options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_3;
             properties.tiled_depth            = options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_2;
             properties.streamed_textures      = options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_1;
             properties.direct_gpu_upload_heap = options16.GPUUploadHeapSupported;
 
-            if constexpr (HAL::Debug::ValidationErrors)
+            if constexpr (HAL::Debug::validation_errors)
             {
-                ComPtr<ID3D12InfoQueue> d3dInfoQueue;
-                if (succeeded(native_device.As(&d3dInfoQueue)))
+                ComPtr<ID3D12InfoQueue> info_queue;
+                if (succeeded(native_device.As(&info_queue)))
                 {
                     D3D12_MESSAGE_ID hide[] =
                     {
@@ -400,18 +399,18 @@ namespace HAL
                     D3D12_INFO_QUEUE_FILTER filter = {};
                     filter.DenyList.NumIDs = static_cast<uint>(std::size(hide));
                     filter.DenyList.pIDList = hide;
-                    d3dInfoQueue->AddStorageFilterEntries(&filter);
+                    info_queue->AddStorageFilterEntries(&filter);
                 }
 
                 // Mirror debug-layer output into workdir/log.txt. Without this the
                 // messages only reach the attached debugger's output window, which
                 // makes barrier work (where the validation layer IS the test) hard
                 // to iterate on from a plain console run.
-                ComPtr<ID3D12InfoQueue1> d3dInfoQueue1;
-                if (succeeded(native_device.As(&d3dInfoQueue1)))
+                ComPtr<ID3D12InfoQueue1> info_queue1;
+                if (succeeded(native_device.As(&info_queue1)))
                 {
                     DWORD cookie = 0;
-                    d3dInfoQueue1->RegisterMessageCallback(
+                    info_queue1->RegisterMessageCallback(
                         [](D3D12_MESSAGE_CATEGORY, D3D12_MESSAGE_SEVERITY severity,
                            D3D12_MESSAGE_ID id, LPCSTR description, void*)
                         {
@@ -444,7 +443,7 @@ namespace HAL
             DStorageCreateCompressionCodec(
                 DSTORAGE_COMPRESSION_FORMAT_GDEFLATE,
                 0,
-                IID_PPV_ARGS(&g_bufferCompression));
+                IID_PPV_ARGS(&buffer_compression));
         }
 
         D3D::Device Device::get_native_device()
@@ -505,7 +504,7 @@ namespace HAL
             {
                 result.flags |= HeapFlags::TEXTURES_ONLY;
             }
-            if constexpr (Debug::CheckErrors)
+            if constexpr (Debug::check_errors)
                 TEST(*this, native_device->GetDeviceRemovedReason());
 
             alloc_info[desc] = result;

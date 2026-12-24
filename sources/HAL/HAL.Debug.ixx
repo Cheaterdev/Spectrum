@@ -8,24 +8,24 @@ export namespace HAL
 
 	namespace Debug
 	{
-		constexpr bool RunForPix = false;
+		constexpr bool run_for_pix = false;
 
 		// Operation batching. Flip false to fall back to one usage point per op
 		// (near the pre-batching behavior) — batched vs unbatched output must be
 		// identical; any difference is a hazard-detection bug.
-		inline bool EnableOpBatching = true;
+		inline bool enable_op_batching = true;
 
 
 #ifdef DEV
-		constexpr bool GfxDebug = !RunForPix&&false;
-		constexpr bool ValidationErrors = !RunForPix&&true;
-		constexpr bool CheckErrors =  !RunForPix&&true;
-		constexpr bool DebugViews =  !RunForPix&&false;
+		constexpr bool gfx_debug = !run_for_pix&&false;
+		constexpr bool validation_errors = !run_for_pix&&true;
+		constexpr bool check_errors =  !run_for_pix&&true;
+		constexpr bool debug_views =  !run_for_pix&&false;
 #else
-		constexpr bool GfxDebug = false;
-		constexpr bool ValidationErrors = false;
-		constexpr bool CheckErrors = false;
-		constexpr bool DebugViews = false;
+		constexpr bool gfx_debug = false;
+		constexpr bool validation_errors = false;
+		constexpr bool check_errors = false;
+		constexpr bool debug_views = false;
 #endif
 
 		// Graphics-API validation errors (D3D12 debug-layer ERROR/CORRUPTION)

@@ -92,7 +92,7 @@ export namespace PSOS
 				mpso.pixel.entry_point = "PS";
 				mpso.pixel.flags = HAL::ShaderOptions::None;
 			
-				Format.Apply(mpso, key);
+				Format.apply(mpso, key);
 
 				mpso.rtv_formats = { Format.get_value(mpso, key) };	
 				mpso.blend = {  };
@@ -233,9 +233,9 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				NonPowerOfTwo.Apply(mpso, key);
-				Gamma.Apply(mpso, key);
-				Slices.Apply(mpso, key);
+				NonPowerOfTwo.apply(mpso, key);
+				Gamma.apply(mpso, key);
+				Slices.apply(mpso, key);
 				return mpso;
 			}
 

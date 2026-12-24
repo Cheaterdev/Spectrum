@@ -13,14 +13,14 @@ import :FileDataStorage;
 
 export
 {
-	class resource_system
+	class ResourceSystem
 	{
 	};
 
 	template<class _resource, class _header, class _concrete>
-	class resource_manager_base : public Singleton<resource_manager_base<_resource, _header, _concrete>>
+	class ResourceManagerBase : public singleton<ResourceManagerBase<_resource, _header, _concrete>>
 	{
-		typedef ClassLogger<resource_system> Logger;
+		typedef ClassLogger<ResourceSystem> Logger;
 		friend _concrete;
 
 		std::map<_header, std::shared_future<std::shared_ptr<_resource>>> resources;
@@ -45,7 +45,7 @@ export
 
 			if (create)
 			{
-				Logger::get() << Log::LEVEL_DEBUG << " creating new resource " << typeid(_resource).name() << " with header " << NP(typeid(_header).name(), h) << Log::endl;
+				Logger::get() << Log::level_debug << " creating new resource " << typeid(_resource).name() << " with header " << NP(typeid(_header).name(), h) << Log::endl;
 
 				try
 				{
@@ -60,7 +60,7 @@ export
 					}
 					p.set_exception(std::current_exception());
 				}
-				Logger::get() << Log::LEVEL_DEBUG << typeid(_resource).name() << " created" << Log::endl;
+				Logger::get() << Log::level_debug << typeid(_resource).name() << " created" << Log::endl;
 			}
 
 			return resource.get();
@@ -95,25 +95,25 @@ export
 	concept HasCacheSubfolder = requires { T::cache_subfolder(); };
 
 	template<class _resource, class _header>
-	class resource_manager
+	class ResourceManager
 	{
-		typedef ClassLogger<resource_system> Logger;
+		typedef ClassLogger<ResourceSystem> Logger;
 
-		resource_file_depender file_depends;
-		friend class resource_manager_base<_resource, _header, resource_manager<_resource, _header>>;
+		ResourceFileDepender file_depends;
+		friend class ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>;
 	public:
-		virtual ~resource_manager()
+		virtual ~ResourceManager()
 		{
 		}
 
 		static std::shared_ptr<_resource> get_resource(const _header& h)
 		{
-			return resource_manager_base<_resource, _header, resource_manager<_resource, _header>>::get().get_resource(h);
+			return ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::get().get_resource(h);
 		}
 
 		static void reload_all()
 		{
-			resource_manager_base<_resource, _header, resource_manager<_resource, _header>>::get().reload_all();
+			ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::get().reload_all();
 		}
 
 		void reload_resource()
@@ -131,15 +131,15 @@ export
 				if constexpr (CanReload<_resource>)
 					*((_resource*)this) = *result;
 
-				Logger::get() << Log::LEVEL_DEBUG << "reload is good with header " << NP(typeid(_header).name(), header) << Log::endl;
+				Logger::get() << Log::level_debug << "reload is good with header " << NP(typeid(_header).name(), header) << Log::endl;
 			}
 			else
-				Logger::get() << Log::LEVEL_DEBUG << "reload is invalid" << Log::endl;
+				Logger::get() << Log::level_debug << "reload is invalid" << Log::endl;
 		}
 
 		static void reset_manager()
 		{
-			resource_manager_base<_resource, _header, resource_manager<_resource, _header>>::reset();
+			ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::reset();
 		}
 
 	protected:
@@ -163,7 +163,7 @@ export
 
 		static std::filesystem::path cache_path(const _header& header)
 		{
-			return cache_directory() / (Hasher::file_name(header) + ".bin");
+			return cache_directory() / (hasher::file_name(header) + ".bin");
 		}
 
 		static std::shared_ptr<_resource> create_new(const _header& header)
@@ -187,12 +187,12 @@ export
 				FileDataStorage storage(path);
 
 				_header h;
-				resource_file_depender file_depends;
+				ResourceFileDepender file_depends;
 				if (!storage.get("header", h) || !storage.get("file_depends", file_depends) || !storage.has("resource"))
 					return nullptr;
 
 				// Compared as they are stored: a header may have members that are not serialized.
-				if (Serializer::serialize(h) != Serializer::serialize(header) || file_depends.need_update())
+				if (serializer::serialize(h) != serializer::serialize(header) || file_depends.need_update())
 					return nullptr;
 
 				std::shared_ptr<_resource> result(new _resource());
@@ -213,7 +213,7 @@ export
 			}
 			catch (const std::exception& e)
 			{
-				Logger::get() << Log::LEVEL_WARNING << "damaged cache file " << path.string() << ": " << e.what() << Log::endl;
+				Logger::get() << Log::level_warning << "damaged cache file " << path.string() << ": " << e.what() << Log::endl;
 				return nullptr;
 			}
 		}
@@ -221,18 +221,18 @@ export
 		static std::shared_ptr<_resource> load_from_native(const _header& header)
 		{
 			std::shared_ptr<_resource> result;
-			resource_file_depender file_depends;
+			ResourceFileDepender file_depends;
 			result = _resource::load_native(header, file_depends);
 
 			if (result)
 				load_succeeded(result, header, file_depends);
 			else
-				Logger::get() << Log::LEVEL_ERROR << "Can't load " << typeid(_resource).name() << " with header " << NP(typeid(_header).name(), header) << Log::endl;
+				Logger::get() << Log::level_error << "Can't load " << typeid(_resource).name() << " with header " << NP(typeid(_header).name(), header) << Log::endl;
 
 			return result;
 		}
 
-		static void load_succeeded(std::shared_ptr<_resource> result, const _header& header, const resource_file_depender& file_depends)
+		static void load_succeeded(std::shared_ptr<_resource> result, const _header& header, const ResourceFileDepender& file_depends)
 		{
 			result->file_depends = file_depends;
 			result->header = header;
@@ -248,23 +248,23 @@ export
 	};
 
 	template<class _resource, class _header, class _context>
-	class loader
+	class Loader
 	{
 	protected:
-		typedef std::function<std::shared_ptr<_resource>(const _header&, resource_file_depender&, _context&)> loader_func;
+		typedef std::function<std::shared_ptr<_resource>(const _header&, ResourceFileDepender&, _context&)> LoaderFunc;
 	private:
 		// inline + in-class: an out-of-line definition here can't be instantiated by other modules under Clang
-		inline static std::vector<loader_func> loaders;
+		inline static std::vector<LoaderFunc> loaders;
 		inline static std::once_flag inited;   // the first load calls _resource::init_default_loaders() (_resource is still incomplete here)
 	public:
 		static std::shared_ptr<_resource> get_resource(const _header& header, _context& context)
 		{
-			resource_file_depender depends;
+			ResourceFileDepender depends;
 
 			return load_native(header, depends, context);
 		}
 
-		static std::shared_ptr<_resource> load_native(const _header& header, resource_file_depender& used_files, _context& context)
+		static std::shared_ptr<_resource> load_native(const _header& header, ResourceFileDepender& used_files, _context& context)
 		{
 			std::call_once(inited, [] { _resource::init_default_loaders(); });
 
@@ -281,7 +281,7 @@ export
 			return result;
 		}
 
-		static void add_loader(loader_func l)
+		static void add_loader(LoaderFunc l)
 		{
 			loaders.push_back(l);
 		}

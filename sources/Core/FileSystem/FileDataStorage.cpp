@@ -80,7 +80,7 @@ bool FileDataStorage::stage_append(const std::string& partition, const std::stri
 	if (ec || h.offsets.empty())
 		return false;   // no file, or none whose table was read
 
-	header updated = h;
+	Header updated = h;
 	updated.offsets[partition] = old_size;
 	const uint64 header_at = old_size + bytes.size();
 
@@ -115,11 +115,11 @@ bool FileDataStorage::stage_append(const std::string& partition, const std::stri
 	if (!written)
 	{
 		std::filesystem::remove(temp, ec);
-		Log::get() << Log::LEVEL_ERROR << "cannot add " << partition << " to " << path.string() << Log::endl;
+		Log::get() << Log::level_error << "cannot add " << partition << " to " << path.string() << Log::endl;
 		return false;
 	}
 
-	staged = std::make_shared<header>(std::move(updated));
+	staged = std::make_shared<Header>(std::move(updated));
 	return true;
 }
 
@@ -146,7 +146,7 @@ bool FileDataStorage::commit()
 		std::this_thread::sleep_for(std::chrono::milliseconds(20));
 	}
 
-	Log::get() << Log::LEVEL_ERROR << "cannot replace " << path.string() << ": " << ec.message() << Log::endl;
+	Log::get() << Log::level_error << "cannot replace " << path.string() << ": " << ec.message() << Log::endl;
 
 	staged.reset();
 	commit_actions.clear();
@@ -175,7 +175,7 @@ bool FileDataStorage::save()
 	if (written)
 		return commit();
 
-	Log::get() << Log::LEVEL_ERROR << "writing failed, left as it was: " << path.string() << Log::endl;
+	Log::get() << Log::level_error << "writing failed, left as it was: " << path.string() << Log::endl;
 	commit_actions.clear();
 
 	std::error_code ignored;

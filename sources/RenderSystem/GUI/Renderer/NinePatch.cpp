@@ -43,19 +43,19 @@ namespace GUI
 		}
 
 		bool added = false;
-		if (item.texture.texture2D)
+		if (item.texture.texture_2d)
 		{
 			added = true;
-			textures_handles.emplace_back(item.texture.texture2D);
+			textures_handles.emplace_back(item.texture.texture_2d);
 		}
-		if (!added && !solid && current_state == RenderSystem::get().device().get_engine_pso_holder().GetPSO<PSOS::UI::NinePatch>())
+		if (!added && !solid && current_state == RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>())
 		{
 			return;
 		}
 		if(!added)
 		{
 //			ASSERT(false && "NinePatch::draw: null texture2D handle — item.texture was never set (cache_resource not created?)");
-			textures_handles.emplace_back(HAL::Texture2DView{}.texture2D);
+			textures_handles.emplace_back(HAL::Texture2DView{}.texture_2d);
 
 		}
 		current_state = pipeline_state;
@@ -83,10 +83,10 @@ namespace GUI
 
 		if (item.texture.resource)
 		{
-			tl = static_cast<float>(item.padding.left) / item.texture.get_desc().as_texture().Dimensions.x;
-			tt = static_cast<float>(item.padding.top) / item.texture.get_desc().as_texture().Dimensions.y;
-			tr = static_cast<float>(item.padding.right) / item.texture.get_desc().as_texture().Dimensions.x;
-			tb = static_cast<float>(item.padding.bottom) / item.texture.get_desc().as_texture().Dimensions.y;
+			tl = static_cast<float>(item.padding.left) / item.texture.get_desc().as_texture().dimensions.x;
+			tt = static_cast<float>(item.padding.top) / item.texture.get_desc().as_texture().dimensions.y;
+			tr = static_cast<float>(item.padding.right) / item.texture.get_desc().as_texture().dimensions.x;
+			tb = static_cast<float>(item.padding.bottom) / item.texture.get_desc().as_texture().dimensions.y;
 		}
 
 		sizer new_tc = item.tc;
@@ -298,7 +298,7 @@ namespace GUI
 		c.command_list->write<Vertex>(data, vertexes);
 
 
-		auto view = data.resource->create_view<HAL::StructuredBufferView<::Table::UI::vertex_input>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,counterType::NONE });
+		auto view = data.resource->create_view<HAL::StructuredBufferView<::Table::UI::vertex_input>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,CounterType::None });
 
 		{
 			Slots::UI::NinePatch patch_data;
@@ -331,7 +331,7 @@ namespace GUI
 		GUI::Texture item;
 		item.mul_color = float4(0, 0, 0, 0);
 		item.add_color = left;
-		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().GetPSO<PSOS::UI::NinePatch>(), true);
+		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>(), true);
 
 		// Gradient: color by each vertex's (clipped) x across the unclipped rect.
 		auto* patch = vertexes.data() + vertexes.size() - 16;
@@ -345,7 +345,7 @@ namespace GUI
 
 	void NinePatch::draw(base::Context& c, GUI::Texture& item, rect r)
 	{
-		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().GetPSO<PSOS::UI::NinePatch>());
+		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>());
 	}
 
 	void NinePatch::draw(base::Context& c, HAL::PipelineState::ptr pipeline_state, rect r)

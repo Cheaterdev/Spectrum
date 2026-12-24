@@ -100,7 +100,7 @@ namespace FrameGraph
 			// prev's compute-queue readers have no fence edge against next
 			// frame's direct-queue transients, so the just-consumed range must
 			// not return to the allocator yet).
-			l.pending_release.alloc_ptr.handle.Free();
+			l.pending_release.alloc_ptr.handle.free();
 
 			// The slot consumed this frame as prev: keep the resource + range
 			// alive one more frame, release on the next roll.
@@ -230,7 +230,7 @@ namespace FrameGraph
 		tex->frame_graph_managed = true;
 
 		auto tex_desc = tex->get_desc().as_texture();
-		if (tex_desc.is2D())
+		if (tex_desc.is_2d())
 		{
 			Handlers::Texture h(id);
 			create(h, { ivec3(0,0,0), HAL::Format::UNKNOWN, 0 }, flags);
@@ -252,10 +252,10 @@ namespace FrameGraph
 			passed_resources.insert(&info);
 
 
-			h.desc.array_count = tex->get_desc().as_texture().ArraySize;
-			h.desc.format = tex->get_desc().as_texture().Format;
-			h.desc.mip_count = tex->get_desc().as_texture().MipLevels;
-			h.desc.size = tex->get_desc().as_texture().Dimensions;
+			h.desc.array_count = tex->get_desc().as_texture().array_size;
+			h.desc.format = tex->get_desc().as_texture().format;
+			h.desc.mip_count = tex->get_desc().as_texture().mip_levels;
+			h.desc.size = tex->get_desc().as_texture().dimensions;
 
 			tex->set_name(FrameGraph::resource_id_name(id));
 
@@ -263,7 +263,7 @@ namespace FrameGraph
 
 
 		}
-		else if (tex_desc.is3D())
+		else if (tex_desc.is_3d())
 		{
 			Handlers::Texture3D h(id);
 			create(h, { ivec3(0,0,0), HAL::Format::UNKNOWN, }, flags);
@@ -280,9 +280,9 @@ namespace FrameGraph
 			info.heap_type = tex->get_heap_type();   // see the 2D branch above
 			passed_resources.insert(&info);
 
-			h.desc.format = tex->get_desc().as_texture().Format;
-			h.desc.mip_count = tex->get_desc().as_texture().MipLevels;
-			h.desc.size = tex->get_desc().as_texture().Dimensions;
+			h.desc.format = tex->get_desc().as_texture().format;
+			h.desc.mip_count = tex->get_desc().as_texture().mip_levels;
+			h.desc.size = tex->get_desc().as_texture().dimensions;
 
 			h.init_view(info, *current_frame);
 		}
@@ -462,12 +462,12 @@ namespace FrameGraph
 		if (list.get_type() == HAL::CommandListType::COPY) return;
 
 		auto* uav = std::get_if<HAL::Views::UnorderedAccess>(&h.get_resource_info().view);
-		if (!uav || !uav->Resource) return;
+		if (!uav || !uav->resource) return;
 
-		const bool is_buffer = uav->Resource->get_desc().is_buffer();
-		if (is_buffer || diag_format_is_integer(uav->Format))
+		const bool is_buffer = uav->resource->get_desc().is_buffer();
+		if (is_buffer || diag_format_is_integer(uav->format))
 			list.clear_uav_uint(h, uint4(0xDEADBEEF, 0xDEADBEEF, 0xDEADBEEF, 0xDEADBEEF));
-		else if (magic_enum::enum_name(HAL::Format::Formats(uav->Format)).find("FLOAT") != std::string_view::npos)
+		else if (magic_enum::enum_name(HAL::Format::Formats(uav->format)).find("FLOAT") != std::string_view::npos)
 			list.clear_uav(h, vec4(std::numeric_limits<float>::quiet_NaN()));
 		else
 			list.clear_uav(h, vec4(1, 0, 1, 1));
@@ -1258,14 +1258,14 @@ namespace FrameGraph
 		// into the list's `operations`, which Transitions::on_execute clears as
 		// soon as the list finishes executing on the submit thread.
 		std::flat_map<HAL::CommandList*, Pass*> pass_of_list;
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			for (auto& pass : builder.enabled_passes)
 				if (pass->context.list)
 					pass_of_list[pass->context.list.get()] = pass;
 
 		auto snapshot_group = [&](HAL::CommandListGroup& group)
 		{
-			if constexpr (BuildOptions::Dev)
+			if constexpr (BuildOptions::dev)
 			{
 				PROFILE(L"debug_snapshot");
 				for (auto& list : group.get_lists())
@@ -1430,7 +1430,7 @@ namespace FrameGraph
 			tasks.reserve(submits.size());
 
 			for (auto& submit : submits)
-				tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [&submit]()
+				tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [&submit]()
 				{
 					submit.group.compile_transitions();
 					submit.group.compile();
@@ -1490,7 +1490,7 @@ namespace FrameGraph
 				if (!check(info.flags & ResourceFlags::Static) && !info.passed)
 					info.resource = nullptr;
 				if (info.heap_type != HAL::HeapType::DEFAULT)
-					info.alloc_ptr.Free();
+					info.alloc_ptr.free();
 			}
 		return result;
 	}
@@ -1675,7 +1675,7 @@ namespace FrameGraph
 		PROFILE(L"compile");
 
 
-		descriptor_commit_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this]()
+		descriptor_commit_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this]()
 			{
 				current_frame->commit_descriptors_to_gpu();
 			});
@@ -1785,7 +1785,7 @@ namespace FrameGraph
 				// this function hands over is checked first.
 				auto supported = [&](Pass* pass, const HAL::ResourceState& state)
 				{
-					return HAL::IsFullySupport(pass->context.list->get_type(), state);
+					return HAL::is_fully_supported(pass->context.list->get_type(), state);
 				};
 
 				// The pass in a phase that actually runs LAST. Not passes.back():
@@ -1852,7 +1852,7 @@ namespace FrameGraph
 					// Propagate it back so every reader asks for the same thing.
 					for (auto ref : state.passes)
 						if (Pass* pass = get_pass(ref))
-							pass->context.list->add_resource_usage(resource.get(), *merged, HAL::ALL_SUBRESOURCES);
+							pass->context.list->add_resource_usage(resource.get(), *merged, HAL::all_subresources);
 				}
 
 				// --- 2. link each state to the one before it ---------------------
@@ -1886,7 +1886,7 @@ namespace FrameGraph
 					// compute list cannot transition anything into a pixel-shader
 					// read. Resting works from and to any queue, so it is the
 					// fallback for every case the direct hand-off cannot express.
-					if (handoff && !HAL::IsFullySupport(producer_list->get_type(), *handoff))
+					if (handoff && !HAL::is_fully_supported(producer_list->get_type(), *handoff))
 						handoff.reset();
 
 					// Not a read phase, so there is no merged read state to aim
@@ -1918,7 +1918,7 @@ namespace FrameGraph
 							else if (!(*common == *first)) { agree = false; break; }
 						}
 
-						if (agree && common && HAL::IsFullySupport(producer_list->get_type(), *common))
+						if (agree && common && HAL::is_fully_supported(producer_list->get_type(), *common))
 							handoff = common;
 					}
 
@@ -2176,9 +2176,9 @@ namespace FrameGraph
 			{
 				auto v = sync_of(s);
 
-				AllocSyncTag tag;
+				alloc_sync_tag tag;
 				tag.epoch = alias_epoch;
-				for (size_t q = 0; q < QueueCount && q < AllocSyncTag::MaxLanes; q++)
+				for (size_t q = 0; q < QueueCount && q < alloc_sync_tag::max_lanes; q++)
 					tag.lane[q] = v[q];
 
 				return tag;
@@ -2207,7 +2207,7 @@ namespace FrameGraph
 
 			auto record_free = [&](ResourceAllocInfo* info)
 			{
-				if constexpr (!BuildOptions::Dev) return;   // verification-only bookkeeping
+				if constexpr (!BuildOptions::dev) return;   // verification-only bookkeeping
 
 				Range r = range_of(info);
 				if (!r.valid) return;
@@ -2231,7 +2231,7 @@ namespace FrameGraph
 			// keep whatever parts of the old ranges are still unclaimed.
 			auto claim = [&](const Range& r)
 			{
-				if constexpr (!BuildOptions::Dev) return;   // verification-only bookkeeping
+				if constexpr (!BuildOptions::dev) return;   // verification-only bookkeeping
 
 				if (!r.valid) return;
 
@@ -2264,9 +2264,9 @@ namespace FrameGraph
 				auto& handle = info->alloc_ptr.handle;
 
 				if (auto* owner = handle.get_owner())
-					owner->Free(handle, tag_of(info->used_end));
+					owner->free(handle, tag_of(info->used_end));
 				else
-					handle.Free();
+					handle.free();
 			};
 
 			for (auto [id, e] : events)
@@ -2279,7 +2279,7 @@ namespace FrameGraph
 				{
 
 					auto creation_info = RenderSystem::get().device().get_alloc_info(info->d3ddesc);
-					HeapIndex index = { HAL::MemoryType::COMMITED , info->heap_type };
+					HeapIndex index = { HAL::MemoryType::Committed , info->heap_type };
 
 					Pass* creator = nullptr;
 					if (auto it = creation_pass_of.find(info); it != creation_pass_of.end())
@@ -2289,7 +2289,7 @@ namespace FrameGraph
 					// pass is not ordered after, relocating rather than returning bytes
 					// that would need a cross-queue barrier. With no creator we pass a
 					// bare epoch tag, which accepts only unconstrained memory.
-					AllocSyncTag requester;
+					alloc_sync_tag requester;
 					requester.epoch = alias_epoch;
 					if (creator) requester = tag_of(creator->sync_state);
 
@@ -2298,7 +2298,7 @@ namespace FrameGraph
 					// Verification only — the allocator should make this unreachable.
 					Range r = range_of(info);
 
-					if constexpr (BuildOptions::Dev)
+					if constexpr (BuildOptions::dev)
 					{
 						if (const FreedRange* clash = unsafe_predecessor(r, creator))
 						{
@@ -2336,7 +2336,7 @@ namespace FrameGraph
 
 			// Transient heap footprint — the cost of relocating instead of fencing.
 			// Logged only when it moves, so a growth trend is visible without spam.
-			if constexpr (BuildOptions::Dev)
+			if constexpr (BuildOptions::dev)
 			{
 				uint64 heap_pages = 0;
 				uint64 heap_bytes = 0;
@@ -2360,7 +2360,7 @@ namespace FrameGraph
 
 			for (auto info : non_deleted)
 			{
-				info->alloc_ptr.handle.Free();
+				info->alloc_ptr.handle.free();
 			}
 		}
 
@@ -2634,7 +2634,7 @@ namespace FrameGraph
 		HAL::ResFlags flags = HAL::ResFlags::ShaderResource;
 		if (check(resflags & ResourceFlags::UnorderedAccess))
 			flags |= HAL::ResFlags::UnorderedAccess;
-		return HAL::ResourceDesc::Buffer(count, flags);
+		return HAL::ResourceDesc::buffer(count, flags);
 	}
 
 	ByteBufferViewDesc Handlers::ByteBufferDesc::as_view(uint64 offset, ResourceFlags resflags) const
@@ -2669,7 +2669,7 @@ namespace FrameGraph
 		if (format.is_shader_visible())
 			flags |= HAL::ResFlags::ShaderResource;
 
-		return HAL::ResourceDesc::Tex2D(format, size.xy, array_count, resolved_mips(), flags);
+		return HAL::ResourceDesc::tex2d(format, size.xy, array_count, resolved_mips(), flags);
 	}
 
 	HAL::TextureViewDesc Handlers::TextureDesc::as_view(uint64 offset, ResourceFlags resflags) const
@@ -2704,7 +2704,7 @@ namespace FrameGraph
 		if (format.is_shader_visible())
 			flags |= HAL::ResFlags::ShaderResource;
 
-		return HAL::ResourceDesc::Tex3D(format, size, resolved_mips(), flags);
+		return HAL::ResourceDesc::tex3d(format, size, resolved_mips(), flags);
 	}
 
 	HAL::Texture3DViewDesc Handlers::Texture3DDesc::as_view(uint64 offset, ResourceFlags resflags) const
@@ -2739,7 +2739,7 @@ namespace FrameGraph
 		if (format.is_shader_visible())
 			flags |= HAL::ResFlags::ShaderResource;
 
-		return HAL::ResourceDesc::Tex2D(format, size.xy, array_count * 6, resolved_mips(), flags);
+		return HAL::ResourceDesc::tex2d(format, size.xy, array_count * 6, resolved_mips(), flags);
 	}
 
 	HAL::CubeViewDesc Handlers::CubeDesc::as_view(uint64 offset, ResourceFlags resflags) const
@@ -2834,7 +2834,7 @@ namespace FrameGraph
 
 	void ExternalPass::render(Graph* graph, HAL::FrameResources::ptr& frame)
 	{
-		render_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, &frame, graph]()
+		render_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &frame, graph]()
 			{
 				context.begin(graph, this, frame);
 				// No GPU work — context.end() fires process_debug_resource for each

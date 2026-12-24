@@ -39,7 +39,7 @@ GraphRender::GraphRender()
 		};
 	window_maximized = [this] { return Window::is_maximized(); };
 
-	HAL::swap_chain_desc desc;
+	HAL::SwapChainDesc desc;
 	// scRGB; the UI PSOs (ui.prism) are compiled for this format.
 	desc.format = HAL::Format::R16G16B16A16_FLOAT;
 	desc.fullscreen = nullptr;
@@ -71,7 +71,7 @@ GraphRender::GraphRender()
 		add_child(back);
 	}
 
-	EVENT("Start UI");
+	log_event("Start UI");
 	// 		if (false)
 	{
 		area.reset(new GUI::base());
@@ -93,7 +93,7 @@ GraphRender::GraphRender()
 			return docker->get_tabs()->add_page(name, content);
 		};
 		{
-			EVENT("Start Drawer");
+			log_event("Start Drawer");
 			drawer.reset(new triangle_drawer());
 			drawer->docking = GUI::dock::FILL;
 
@@ -104,7 +104,7 @@ GraphRender::GraphRender()
 			}
 
 			d->get_tabs()->add_page("Game", drawer);
-			EVENT("End Drawer");
+			log_event("End Drawer");
 		}
 
 		{
@@ -352,7 +352,7 @@ GraphRender::GraphRender()
 
 
 			{
-				EVENT("Start Asset Explorer");
+				log_event("Start Asset Explorer");
 				auto dock = d->get_dock(GUI::dock::RIGHT);
 				GUI::Elements::asset_explorer::ptr cont(new GUI::Elements::asset_explorer());
 				// Before Asset Explorer: the last page added is the one shown,
@@ -363,7 +363,7 @@ GraphRender::GraphRender()
 				dock->size = { 400, 400 };
 
 				install_asset_hooks(this);
-				EVENT("End Asset Explorer");
+				log_event("End Asset Explorer");
 			}
 		}
 	}

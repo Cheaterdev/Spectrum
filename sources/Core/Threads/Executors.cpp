@@ -3,14 +3,14 @@ module Core:Executors;
 import :Profiling;
 import stl.core;
 
-SingleThreadExecutor::SingleThreadExecutor() : thread([this] { run(); }) {}
+single_thread_executor::single_thread_executor() : thread([this] { run(); }) {}
 
-SingleThreadExecutor::~SingleThreadExecutor()
+single_thread_executor::~single_thread_executor()
 {
 	stop_and_wait();
 }
 
-void SingleThreadExecutor::enqueue(std::function<void()> task)
+void single_thread_executor::enqueue(std::function<void()> task)
 {
 	{
 		std::lock_guard<std::mutex> lock(m);
@@ -19,7 +19,7 @@ void SingleThreadExecutor::enqueue(std::function<void()> task)
 	ready.notify_one();
 }
 
-void SingleThreadExecutor::stop_and_wait()
+void single_thread_executor::stop_and_wait()
 {
 	if (!thread.joinable())
 		return;
@@ -28,9 +28,9 @@ void SingleThreadExecutor::stop_and_wait()
 	thread.join();
 }
 
-void SingleThreadExecutor::run()
+void single_thread_executor::run()
 {
-	PROFILE(L"SingleThreadExecutor::run()");
+	PROFILE(L"single_thread_executor::run()");
 
 	for (;;)
 	{

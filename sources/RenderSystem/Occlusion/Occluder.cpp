@@ -8,16 +8,16 @@ SERIALIZE_IMPL(occluder)
 		set_primitive(primitive);
 }
 
-bool occluder::is_inside(const Frustum& f)
+bool occluder::is_inside(const frustum& f)
 {
  //   return true;
 
    if (!primitive) return true;
 
-    return intersect(f, primitive_global.get());
+    return intersect(f, primitive_global.get()) != intersect_type::FullOut;
 }
 
-void occluder::set_primitive(Primitive::ptr primitive)
+void occluder::set_primitive(primitive::ptr primitive)
 {
 	this->primitive = primitive;
 	if (primitive)
@@ -50,7 +50,7 @@ vec3 occluder::get_max()
 	return max;
 }
 
-bool occluder::is_childs_inside(const Frustum& f)
+bool occluder::is_childs_inside(const frustum& f)
 {
 	return false;
 }

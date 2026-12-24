@@ -14,11 +14,11 @@ export namespace HAL
 {
 	struct QueryHeapDesc
 	{
-		uint Count;
+		uint count;
 		QueryType type;
 	};
 
-	class QueryHeap:public SharedObject<QueryHeap>, public ObjectState<TrackedObjectState>, public TrackedObject, public API::QueryHeap
+	class QueryHeap:public shared_object<QueryHeap>, public object_state<tracked_object_state>, public tracked_object, public API::QueryHeap
 	{
 
 		friend class GPUTimer;
@@ -40,7 +40,7 @@ export namespace HAL
 		using HeapPageType = HAL::QueryHeap;
 		using HeapMemoryOptions = QueryType;
 
-		static constexpr size_t PageAlignment = 64;
+		static constexpr size_t page_alignment = 64;
 	};
 
 
@@ -50,7 +50,7 @@ export namespace HAL
 	class QueryHeapFactory :public Allocators::PageCache<QueryContext, GlobalAllocationPolicy>
 	{
 		Device& device;
-		virtual ptr_type make_heap(QueryType type, size_t size) override;
+		virtual PtrType make_heap(QueryType type, size_t size) override;
 
 	public:
 		QueryHeapFactory(Device& device);

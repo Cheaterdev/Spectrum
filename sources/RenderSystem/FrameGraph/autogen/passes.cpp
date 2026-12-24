@@ -2267,7 +2267,7 @@ void Passes::Subsurface::SSS_Classify::Context::need_always(Context& data, Frame
 
 void Passes::Subsurface::SSS_Classify::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
-			builder.create(data.SSSTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.SSSTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::Subsurface::SSS_Classify::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -2289,7 +2289,7 @@ void Passes::Subsurface::SSS_Classify::Context::load_from_cache([[maybe_unused]]
 			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
 			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
 			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.create_versioned(data.SSSTiles, cache.SSSTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.SSSTiles, cache.SSSTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
 		}
 
 void Passes::Subsurface::SSS_BlurH::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -2730,15 +2730,15 @@ void Passes::Meshes::GBufferDownsampler::Context::need_always(Context& data, Fra
 void Passes::Meshes::GBufferDownsampler::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.create(data.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::RenderTarget);
-			builder.create(data.GBuffer_HalfDepth, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.GBuffer_HalfNormals, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyHi, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyLow, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
 			builder.create(data.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyTiles, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessHi, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessLow, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessTiles, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::Meshes::GBufferDownsampler::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -2770,15 +2770,15 @@ void Passes::Meshes::GBufferDownsampler::Context::load_from_cache([[maybe_unused
 			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
 			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
 			builder.create_versioned(data.GBuffer_TempColor, cache.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 });
-			builder.create_versioned(data.GBuffer_HalfDepth, cache.GBuffer_HalfDepth, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 });
-			builder.create_versioned(data.GBuffer_HalfNormals, cache.GBuffer_HalfNormals, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 });
-			builder.create_versioned(data.TileClassifyHi, cache.TileClassifyHi, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileClassifyLow, cache.TileClassifyLow, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.GBuffer_HalfDepth, cache.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 });
+			builder.create_versioned(data.GBuffer_HalfNormals, cache.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 });
+			builder.create_versioned(data.TileClassifyHi, cache.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileClassifyLow, cache.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
 			builder.create_versioned(data.TileClassifyMask, cache.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 });
-			builder.create_versioned(data.TileClassifyTiles, cache.TileClassifyTiles, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
-			builder.create_versioned(data.TileRoughnessHi, cache.TileRoughnessHi, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileRoughnessLow, cache.TileRoughnessLow, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileRoughnessTiles, cache.TileRoughnessTiles, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
+			builder.create_versioned(data.TileClassifyTiles, cache.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
+			builder.create_versioned(data.TileRoughnessHi, cache.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileRoughnessLow, cache.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileRoughnessTiles, cache.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
 		}
 
 void Passes::GI::Voxel::Dev::VoxelDebug::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -2837,8 +2837,8 @@ void Passes::Reflections::ReflectionRTXHalf::Context::need_always(Context& data,
 
 void Passes::Reflections::ReflectionRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
-			builder.create(data.RTXReflectionNoiseHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.RTXReflectionDirPdfHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::Reflections::ReflectionRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -2867,8 +2867,8 @@ void Passes::Reflections::ReflectionRTXHalf::Context::load_from_cache([[maybe_un
 			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
 			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
 			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
 void Passes::Reflections::ReflectionRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -3007,7 +3007,7 @@ void Passes::GI::IndirectRTXHalf::Context::need_always(Context& data, FrameGraph
 
 void Passes::GI::IndirectRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
-			builder.create(data.RTXIndirectNoiseHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::GI::IndirectRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -3035,7 +3035,7 @@ void Passes::GI::IndirectRTXHalf::Context::load_from_cache([[maybe_unused]] Cont
 			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
 			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
 			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
 void Passes::GI::IndirectRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -3471,9 +3471,9 @@ void Passes::Shadows::VSM::VSM_BlockerClassify::Context::need_always(Context& da
 
 void Passes::Shadows::VSM::VSM_BlockerClassify::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
-			builder.create(data.VSM_LitTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_DarkTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_SearchTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_LitTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_DarkTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_SearchTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::Shadows::VSM::VSM_BlockerClassify::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -3501,9 +3501,9 @@ void Passes::Shadows::VSM::VSM_BlockerClassify::Context::load_from_cache([[maybe
 			builder.load(data.VSM_PageTable, ResourceID::VSM_PageTable, cache.VSM_PageTable);
 			builder.load(data.VSM_PageCameras, ResourceID::VSM_PageCameras, cache.VSM_PageCameras);
 			builder.load(data.VSM_PageHiZ, ResourceID::VSM_PageHiZ, cache.VSM_PageHiZ);
-			builder.create_versioned(data.VSM_LitTiles, cache.VSM_LitTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
-			builder.create_versioned(data.VSM_DarkTiles, cache.VSM_DarkTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
-			builder.create_versioned(data.VSM_SearchTiles, cache.VSM_SearchTiles, { 2 * Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.VSM_LitTiles, cache.VSM_LitTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.VSM_DarkTiles, cache.VSM_DarkTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.VSM_SearchTiles, cache.VSM_SearchTiles, { 2 * math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
 		}
 
 void Passes::Shadows::VSM::VSM_BlockerSearch::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -3524,9 +3524,9 @@ void Passes::Shadows::VSM::VSM_BlockerSearch::Context::need_always(Context& data
 void Passes::Shadows::VSM::VSM_BlockerSearch::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.create(data.VSM_BlockerSearchResult, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R32G32B32A32_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_ConfirmedLitTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_BlurTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_AmbiguousMask, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16), 0), HAL::Format::R8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_ConfirmedLitTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_BlurTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_AmbiguousMask, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16), 0), HAL::Format::R8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
 		}
 
 void Passes::Shadows::VSM::VSM_BlockerSearch::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
@@ -3562,9 +3562,9 @@ void Passes::Shadows::VSM::VSM_BlockerSearch::Context::load_from_cache([[maybe_u
 			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
 			builder.load(data.VSM_SearchTiles, ResourceID::VSM_SearchTiles, cache.VSM_SearchTiles);
 			builder.create_versioned(data.VSM_BlockerSearchResult, cache.VSM_BlockerSearchResult, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R32G32B32A32_UINT, 1, 1 });
-			builder.create_versioned(data.VSM_ConfirmedLitTiles, cache.VSM_ConfirmedLitTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
-			builder.create_versioned(data.VSM_BlurTiles, cache.VSM_BlurTiles, { Math::Area(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
-			builder.create_versioned(data.VSM_AmbiguousMask, cache.VSM_AmbiguousMask, { ivec3(Math::DivideByMultiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16), 0), HAL::Format::R8_UNORM, 1, 1 });
+			builder.create_versioned(data.VSM_ConfirmedLitTiles, cache.VSM_ConfirmedLitTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.VSM_BlurTiles, cache.VSM_BlurTiles, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16)), true });
+			builder.create_versioned(data.VSM_AmbiguousMask, cache.VSM_AmbiguousMask, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 16), 0), HAL::Format::R8_UNORM, 1, 1 });
 		}
 
 void Passes::Shadows::VSM::VSM_ScreenSpaceShadow::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)

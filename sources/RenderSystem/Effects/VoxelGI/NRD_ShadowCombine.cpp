@@ -34,8 +34,8 @@ void PassDefault<Passes::Denoise::NRD::NRD_ShadowCombine>::render(
 	{
 		Slots::Denoise::NRD::NRD_ShadowCombineParams params;
 		gbuffer.SetTable(params.GetGbuffer());
-		params.GetShadow_denoised() = data.VSM_ShadowDenoised->texture2D;
-		params.GetTarget()          = data.ResultTexture->rwTexture2D;
+		params.GetShadow_denoised() = data.VSM_ShadowDenoised->texture_2d;
+		params.GetTarget()          = data.ResultTexture->rw_texture_2d;
 		compute.set(params);
 	}
 

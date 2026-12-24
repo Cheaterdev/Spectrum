@@ -3,15 +3,15 @@ module Core:Threading;
 import stl.core;
 import windows;
 
-void SetThreadName(const std::string& threadName)
+void set_thread_name(const std::string& name)
 {
-	set_thread_name(GetCurrentThreadId(), threadName.c_str());
+	set_thread_name(GetCurrentThreadId(), name.c_str());
 }
 
-void SetThreadName(std::thread* thread, const char* threadName)
+void set_thread_name(std::thread* thread, const char* name)
 {
-	DWORD threadId = ::GetThreadId(static_cast<HANDLE>(thread->native_handle()));
-	set_thread_name(threadId, threadName);
+	DWORD id = ::GetThreadId(static_cast<HANDLE>(thread->native_handle()));
+	set_thread_name(id, name);
 }
 
-thread_local ThreadType ThreadScope::thread_type = ThreadType::NONE;
+thread_local thread_type thread_scope::current_type = thread_type::None;

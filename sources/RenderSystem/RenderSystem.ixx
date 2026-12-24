@@ -3,9 +3,9 @@ export module RenderSystem;
 import HAL;
 import Core;
 
-export class RenderSystem : public Singleton<RenderSystem>
+export class RenderSystem : public singleton<RenderSystem>
 {
-    friend class Singleton<RenderSystem>;
+    friend class singleton<RenderSystem>;
 
     std::shared_ptr<HAL::Device> m_device;
 

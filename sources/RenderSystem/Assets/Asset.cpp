@@ -52,7 +52,7 @@ AssetManager::AssetManager()
 		auto  folder_name = name.filename();
 		folder_item::ptr f_item(new folder_item(folder_name));
 		w->add_child(f_item);
-		FileSystem::get().iterate(name, [this, f_item](file::ptr f)
+		FileSystem::get().iterate(name, [this, f_item](File::ptr f)
 			{
 				AssetStorage::ptr asset = AssetStorage::try_load(f);
 
@@ -61,7 +61,7 @@ AssetManager::AssetManager()
 					asset->set_folder(f_item.get());
 					assets[asset->header->id] = asset;
 					f_item->add_asset(asset);
-					EditContainer::add(asset.get());
+					edit_container::add(asset.get());
 				}
 			}, false);
 		FileSystem::get().iterate_dirs(new_path, std::bind(iter, std::placeholders::_1, f_item), false);
@@ -125,7 +125,7 @@ void AssetManager::add_preview(Asset::ptr asset)
 		try
 		{
 			if (!*target)
-				target->reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, { 256, 256 }, 1, 0, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+				target->reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { 256, 256 }, 1, 0, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 			AssetRenderer::take_deferred();
 			asset->update_preview(*target);
@@ -136,13 +136,13 @@ void AssetManager::add_preview(Asset::ptr asset)
 				if (++*attempts < PREVIEW_MAX_ATTEMPTS)
 					return false;
 
-				Log::get() << Log::LEVEL_WARNING << "Preview of " << convert(asset->get_name()) << " gave up: what it draws never became ready" << Log::endl;
+				Log::get() << Log::level_warning << "Preview of " << convert(asset->get_name()) << " gave up: what it draws never became ready" << Log::endl;
 				return true;
 			}
 		}
 		catch (const std::exception& e)
 		{
-			Log::get() << Log::LEVEL_ERROR << e.what() << Log::endl;
+			Log::get() << Log::level_error << e.what() << Log::endl;
 			return true;
 		}
 
@@ -186,7 +186,7 @@ folder_item::ptr AssetManager::get_folders()
 	return tree_folders;
 }
 
-bool AssetManager::prompt(EditObject* obj)
+bool AssetManager::prompt(edit_object* obj)
 {
 	AssetStorage* asset = static_cast<AssetStorage*>(obj);
 	return msg_box_func(convert(asset->get_name()));
@@ -239,7 +239,7 @@ void AssetManager::tact()
 		f();
 }
 
-void AssetManager::save(EditObject* obj)
+void AssetManager::save(edit_object* obj)
 {
 	// std::lock_guard<std::mutex> g(m);
 	//  funcs.push_back([obj]()
@@ -251,7 +251,7 @@ void AssetManager::save(EditObject* obj)
 			asset->on_save();
 			asset->save();
 		});
-	//  FileSystem::get().save_data("assets\\" + asset->name + ".asset", Serializer::serialize(asset->get_ptr()));
+	//  FileSystem::get().save_data("assets\\" + asset->name + ".asset", serializer::serialize(asset->get_ptr()));
 	//  });
 }
 
@@ -474,7 +474,7 @@ bool  Asset::is_changed()
 	return false;
 }
 
-AssetStorage::AssetStorage(file::ptr f)
+AssetStorage::AssetStorage(File::ptr f)
 {
 	//my_file = f;
 
@@ -486,7 +486,7 @@ AssetStorage::AssetStorage(file::ptr f)
 		std::lock_guard<std::mutex> g(archive_mutex);
 		auto archive = get_archive();
 
-			UniversalContext load_ctx;
+			universal_context load_ctx;
 					if (RenderSystem::is_good())
 						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
 	
@@ -497,7 +497,7 @@ AssetStorage::AssetStorage(file::ptr f)
 	{
 		std::lock_guard<std::mutex> g(archive_mutex);
 		auto archive = get_archive();
-					UniversalContext load_ctx;
+					universal_context load_ctx;
 					if (RenderSystem::is_good())
 						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
 	
@@ -579,7 +579,7 @@ folder_item* AssetStorage::get_folder()
 	return folder;
 }
 
-AssetStorage::ptr AssetStorage::try_load(file::ptr f)
+AssetStorage::ptr AssetStorage::try_load(File::ptr f)
 {
 	bool is_asset = false;
 	try
@@ -589,7 +589,7 @@ AssetStorage::ptr AssetStorage::try_load(file::ptr f)
 	}
 	catch (const std::exception& e)
 	{
-		Log::get() << Log::LEVEL_ERROR << "Cant read asset file: " << e.what() << Log::endl;
+		Log::get() << Log::level_error << "Cant read asset file: " << e.what() << Log::endl;
 	}
 
 	if (is_asset)
@@ -726,7 +726,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 			// fails like any other failed reference instead of dereferencing nothing.
 			if (!storage)
 			{
-				Log::get() << Log::LEVEL_ERROR << "asset " << convert(header->name) << " references " << r << ", which does not exist" << Log::endl;
+				Log::get() << Log::level_error << "asset " << convert(header->name) << " references " << r << ", which does not exist" << Log::endl;
 				tasks.emplace_back(task_from_result(false));
 				continue;
 			}
@@ -739,7 +739,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 					{
 						std::stringstream s;
 						s << "loading " << r;
-						auto task = TaskInfoManager::get().create_task(convert(s.str()));
+						auto task = task_info_manager::get().create_task(convert(s.str()));
 
 
 						if (!storage)
@@ -763,7 +763,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 			{
 			// The dependencies are in. The work itself runs on the Asset lane, low priority: as many loads at once as that
 			// lane has workers, and never the workers the frame needs.
-			thread_pool::get().enqueue_detached(TaskOptions{ TaskPriority::LOW, TaskLane::Asset, L"asset_load" }, [this, finish, archive, results = dependencies]()
+			thread_pool::get().enqueue_detached(enqueue_options{ task_priority::Low, task_lane::Asset, L"asset_load" }, [this, finish, archive, results = dependencies]()
 			{
 				bool refresh_header = false;
 				{
@@ -781,7 +781,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 						auto t = CounterManager::get().start_count<AssetStorage>(convert(header->name));
 
 
-						UniversalContext load_ctx;
+						universal_context load_ctx;
 						if (RenderSystem::is_good())
 							load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
 						{
@@ -846,7 +846,7 @@ Asset::ptr AssetStorage::get_asset()
 
 void AssetStorage::save()
 {
-	auto task = TaskInfoManager::get().create_task(std::wstring(L"saving") + file_path.generic_wstring());
+	auto task = task_info_manager::get().create_task(std::wstring(L"saving") + file_path.generic_wstring());
 
 	try
 	{
@@ -884,15 +884,15 @@ void AssetStorage::save()
 		archive = nullptr;   // it holds the old file's partition table
 		//auto archive = ZipArchive::Create();
 		//
-		//DataPacker::create_entry(archive, "header", Serializer::serialize(*header.get()));
-		//DataPacker::create_entry(archive, "editor", Serializer::serialize(*editor.get()));
-		//DataPacker::create_entry(archive, "asset", Serializer::serialize(asset));
-		//FileSystem::get().save_data(file_path, DataPacker::zip_to_string(archive));
+		//data_packer::create_entry(archive, "header", serializer::serialize(*header.get()));
+		//data_packer::create_entry(archive, "editor", serializer::serialize(*editor.get()));
+		//data_packer::create_entry(archive, "asset", serializer::serialize(asset));
+		//FileSystem::get().save_data(file_path, data_packer::zip_to_string(archive));
 	}
 
 	catch (const std::exception& e)
 	{
-		Log::get() << Log::LEVEL_ERROR << "Cant save asset" << asset->get_name() << ": " << e.what() << Log::endl;
+		Log::get() << Log::level_error << "Cant save asset" << asset->get_name() << ": " << e.what() << Log::endl;
 		mark_changed();   // still to be saved
 	}
 }

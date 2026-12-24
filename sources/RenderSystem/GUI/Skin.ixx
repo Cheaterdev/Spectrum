@@ -2,7 +2,7 @@ export module GUI:Skin;
 import Core;
 import :Base;
 
-export struct Skin: public Singleton<Skin>
+export struct Skin: public singleton<Skin>
 {
     struct Button
     {

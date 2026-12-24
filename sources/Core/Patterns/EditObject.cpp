@@ -2,28 +2,28 @@ module Core:EditObject;
 
 import stl.core;
 
-void EditObject::save()
+void edit_object::save()
 {
 	on_save();
 }
 
-EditObject::~EditObject()
+edit_object::~edit_object()
 {
 	if (owner)
 		owner->remove(this);
 }
 
-void EditObject::on_save()
+void edit_object::on_save()
 {
 	changed = false;
 }
 
-void EditObject::mark_changed()
+void edit_object::mark_changed()
 {
 	changed = true;
 }
 
-void EditContainer::save_all(bool need_prompt)
+void edit_container::save_all(bool need_prompt)
 {
 	for (auto f : objects)
 	{
@@ -35,21 +35,21 @@ void EditContainer::save_all(bool need_prompt)
 	}
 }
 
-bool EditContainer::prompt(EditObject*)
+bool edit_container::prompt(edit_object*)
 {
 	return true;
 }
 
-void EditContainer::remove(EditObject* obj)
+void edit_container::remove(edit_object* obj)
 {
 	objects.erase(obj);
 }
 
-void EditContainer::add(EditObject* obj)
+void edit_container::add(edit_object* obj)
 {
 	objects.insert(obj);
 }
 
-void EditContainer::save(EditObject*)
+void edit_container::save(edit_object*)
 {
 }

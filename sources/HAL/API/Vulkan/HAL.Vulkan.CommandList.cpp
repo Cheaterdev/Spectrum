@@ -34,25 +34,25 @@ namespace HAL::API
 
         if (auto* rtv = std::get_if<Views::RenderTarget>(&ri.view))
         {
-            res = rtv->Resource;
+            res = rtv->resource;
             std::visit(overloaded{
-                [&](const Views::RenderTarget::Texture2D& v)      { slices(v.MipSlice, 0, 1); },
-                [&](const Views::RenderTarget::Texture2DArray& v) { slices(v.MipSlice, v.FirstArraySlice, v.ArraySize); },
-                [&](const Views::RenderTarget::Texture1D& v)      { slices(v.MipSlice, 0, 1); },
-                [&](const Views::RenderTarget::Texture1DArray& v) { slices(v.MipSlice, v.FirstArraySlice, v.ArraySize); },
+                [&](const Views::RenderTarget::Texture2D& v)      { slices(v.mip_slice, 0, 1); },
+                [&](const Views::RenderTarget::Texture2DArray& v) { slices(v.mip_slice, v.first_array_slice, v.array_size); },
+                [&](const Views::RenderTarget::Texture1D& v)      { slices(v.mip_slice, 0, 1); },
+                [&](const Views::RenderTarget::Texture1DArray& v) { slices(v.mip_slice, v.first_array_slice, v.array_size); },
                 [&](const auto&) { ASSERT(!"unsupported render target view on Vulkan"); },
-            }, rtv->View);
+            }, rtv->view);
         }
         else if (auto* dsv = std::get_if<Views::DepthStencil>(&ri.view))
         {
-            res = dsv->Resource;
+            res = dsv->resource;
             std::visit(overloaded{
-                [&](const Views::DepthStencil::Texture2D& v)      { slices(v.MipSlice, 0, 1); },
-                [&](const Views::DepthStencil::Texture2DArray& v) { slices(v.MipSlice, v.FirstArraySlice, v.ArraySize); },
-                [&](const Views::DepthStencil::Texture1D& v)      { slices(v.MipSlice, 0, 1); },
-                [&](const Views::DepthStencil::Texture1DArray& v) { slices(v.MipSlice, v.FirstArraySlice, v.ArraySize); },
+                [&](const Views::DepthStencil::Texture2D& v)      { slices(v.mip_slice, 0, 1); },
+                [&](const Views::DepthStencil::Texture2DArray& v) { slices(v.mip_slice, v.first_array_slice, v.array_size); },
+                [&](const Views::DepthStencil::Texture1D& v)      { slices(v.mip_slice, 0, 1); },
+                [&](const Views::DepthStencil::Texture1DArray& v) { slices(v.mip_slice, v.first_array_slice, v.array_size); },
                 [&](const auto&) { ASSERT(!"unsupported depth-stencil view on Vulkan"); },
-            }, dsv->View);
+            }, dsv->view);
         }
         if (!res) return a;
 
@@ -63,7 +63,7 @@ namespace HAL::API
         if (res->get_desc().is_texture())
         {
             const auto& td = res->get_desc().as_texture();
-            a.extent = { std::max(1u, td.Dimensions.x >> a.mip), std::max(1u, td.Dimensions.y >> a.mip) };
+            a.extent = { std::max(1u, td.dimensions.x >> a.mip), std::max(1u, td.dimensions.y >> a.mip) };
         }
         else
             a.extent = api.get_imported_extent();
@@ -72,21 +72,21 @@ namespace HAL::API
 
     static VkExtent3D mip_extent(const TextureDesc& t, uint mip)
     {
-        return { std::max(1u, t.Dimensions.x >> mip),
-                 t.is1D() ? 1u : std::max(1u, t.Dimensions.y >> mip),
-                 t.is3D() ? std::max(1u, t.Dimensions.z >> mip) : 1u };
+        return { std::max(1u, t.dimensions.x >> mip),
+                 t.is_1d() ? 1u : std::max(1u, t.dimensions.y >> mip),
+                 t.is_3d() ? std::max(1u, t.dimensions.z >> mip) : 1u };
     }
 
     void CommandList::create(CommandListType t, Device& dev)
     {
         type     = t;
-        m_device = &dev;
+        device = &dev;
         // VkCommandBuffer is allocated lazily in begin() from the allocator's pool.
     }
 
     void CommandList::begin(HAL::CommandAllocator& allocator)
     {
-        auto& api_dev   = static_cast<API::Device&>(*m_device);
+        auto& api_dev   = static_cast<API::Device&>(*device);
         auto& api_alloc = static_cast<API::CommandAllocator&>(allocator);
 
         // Lock the pool mutex for the entire recording session (held until end()).
@@ -191,7 +191,7 @@ namespace HAL::API
         if (current_color_count == 0 && current_depth_view == VK_NULL_HANDLE)
             return;
 
-        std::array<VkRenderingAttachmentInfo, MAX_COLOR_ATTACHMENTS> color_atts{};
+        std::array<VkRenderingAttachmentInfo, max_color_attachments> color_atts{};
         for (uint32_t i = 0; i < current_color_count; i++)
         {
             auto& a = color_atts[i];
@@ -269,7 +269,7 @@ namespace HAL::API
                 // before-state inherited from last frame (a compute read), so its
                 // stages don't cover the previous occupant's draws. Wait on
                 // everything and drop the contents, as D3D12's aliasing does.
-                const bool discard = check(b.flags & BarrierFlags::DISCARD);
+                const bool discard = check(b.flags & BarrierFlags::Discard);
                 if (discard || (to_native(b.before.layout) == VK_IMAGE_LAYOUT_UNDEFINED && ib.srcStageMask == VK_PIPELINE_STAGE_2_NONE))
                 {
                     ib.srcStageMask  = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
@@ -286,7 +286,7 @@ namespace HAL::API
                 // Vulkan forbids VK_IMAGE_LAYOUT_UNDEFINED as newLayout — skip it.
                 if (ib.newLayout == VK_IMAGE_LAYOUT_UNDEFINED) continue;
                 ib.image               = api_res.get_vk_image();
-                bool is_depth = check(res->get_desc().Flags & ResFlags::DepthStencil);
+                bool is_depth = check(res->get_desc().flags & ResFlags::DepthStencil);
                 ib.subresourceRange = {
                     static_cast<VkImageAspectFlags>(
                         is_depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT),
@@ -301,7 +301,7 @@ namespace HAL::API
                     ib.subresourceRange.levelCount     = b.range.num_mips;
                     ib.subresourceRange.baseArrayLayer = b.range.first_slice;
                     ib.subresourceRange.layerCount     = b.range.num_slices;
-                    if (res->get_desc().as_texture().is3D())
+                    if (res->get_desc().as_texture().is_3d())
                     {
                         ib.subresourceRange.baseArrayLayer = 0;
                         ib.subresourceRange.layerCount     = 1;
@@ -352,7 +352,7 @@ namespace HAL::API
         // contents later. A global memory barrier covers them.
         bool any_discard = false;
         for (auto& b : barriers.get_barriers())
-            any_discard |= check(b.flags & BarrierFlags::DISCARD);
+            any_discard |= check(b.flags & BarrierFlags::Discard);
         VkMemoryBarrier2 alias_flush{ VK_STRUCTURE_TYPE_MEMORY_BARRIER_2 };
         alias_flush.srcStageMask  = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
         alias_flush.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
@@ -379,7 +379,7 @@ namespace HAL::API
         if (vk_cmd == VK_NULL_HANDLE) return;
         end_rendering_if_active();
 
-        const VkDevice vk_dev = static_cast<API::Device&>(*m_device).get_native_device();
+        const VkDevice vk_dev = static_cast<API::Device&>(*device).get_native_device();
 
         current_color_count = 0;
         current_depth_view  = VK_NULL_HANDLE;
@@ -388,7 +388,7 @@ namespace HAL::API
 
         // Every attachment must be bound: the pipeline's colorAttachmentCount has
         // to match the render pass's, where D3D12 would tolerate a short list.
-        ASSERT(count <= int(MAX_COLOR_ATTACHMENTS));
+        ASSERT(count <= int(max_color_attachments));
         for (int i = 0; rt.is_valid() && i < count; i++)
         {
             Attachment a = resolve_attachment(vk_dev, rt[i]);
@@ -421,7 +421,7 @@ namespace HAL::API
 
         // No layout barrier here: the caller's state tracking has already moved
         // this subresource to RENDER_TARGET, as D3D12 requires for a clear.
-        const Attachment a = resolve_attachment(static_cast<API::Device&>(*m_device).get_native_device(), h);
+        const Attachment a = resolve_attachment(static_cast<API::Device&>(*device).get_native_device(), h);
         if (a.view == VK_NULL_HANDLE) return;
 
         end_rendering_if_active();
@@ -455,7 +455,7 @@ namespace HAL::API
 
         // No layout barrier: see clear_rtv. clear_dsv clears one VSM page slice
         // at a time, so touching the whole image would wipe every other page.
-        const Attachment a = resolve_attachment(static_cast<API::Device&>(*m_device).get_native_device(), dsv);
+        const Attachment a = resolve_attachment(static_cast<API::Device&>(*device).get_native_device(), dsv);
         if (a.view == VK_NULL_HANDLE) return;
 
         end_rendering_if_active();
@@ -490,7 +490,7 @@ namespace HAL::API
 
         // No layout barrier: see clear_rtv. An UNDEFINED transition here would
         // also discard everything outside the rects.
-        const Attachment a = resolve_attachment(static_cast<API::Device&>(*m_device).get_native_device(), dsv);
+        const Attachment a = resolve_attachment(static_cast<API::Device&>(*device).get_native_device(), dsv);
         if (a.view == VK_NULL_HANDLE) return;
 
         end_rendering_if_active();
@@ -550,9 +550,9 @@ namespace HAL::API
 
         auto& ri  = h.get_resource_info();
         auto* uav = std::get_if<Views::UnorderedAccess>(&ri.view);
-        if (!uav || !uav->Resource) return;
+        if (!uav || !uav->resource) return;
 
-        auto& api = static_cast<API::Resource&>(*uav->Resource);
+        auto& api = static_cast<API::Resource&>(*uav->resource);
         VkImage img = api.get_vk_image();
         end_rendering_if_active();
         if (img == VK_NULL_HANDLE)
@@ -580,13 +580,13 @@ namespace HAL::API
         VkDeviceSize offset = res.get_vk_buffer_offset();
         VkDeviceSize size   = VK_WHOLE_SIZE;
         VkDeviceSize elem   = 4;
-        if (auto* b = std::get_if<Views::UnorderedAccess::Buffer>(&uav.View))
+        if (auto* b = std::get_if<Views::UnorderedAccess::Buffer>(&uav.view))
         {
-            elem = b->StructureByteStride ? b->StructureByteStride
-                 : (uav.Format != Format::UNKNOWN ? uav.Format.size() / 8 : 4u);   // size() is in bits
-            offset += VkDeviceSize(b->FirstElement) * elem;
-            if (b->NumElements)
-                size = VkDeviceSize(b->NumElements) * elem;
+            elem = b->structure_byte_stride ? b->structure_byte_stride
+                 : (uav.format != Format::UNKNOWN ? uav.format.size() / 8 : 4u);   // size() is in bits
+            offset += VkDeviceSize(b->first_element) * elem;
+            if (b->num_elements)
+                size = VkDeviceSize(b->num_elements) * elem;
         }
 
         const uint channels = uint(std::max<VkDeviceSize>(1, elem / 4));
@@ -600,10 +600,10 @@ namespace HAL::API
         if (!exact)
         {
             static bool warned = false;
-            if (!warned) { warned = true; Log::get() << Log::LEVEL_WARNING << "[Vulkan] buffer UAV clear with mixed channels or sub-32-bit elements: filling with channel 0" << Log::endl; }
+            if (!warned) { warned = true; Log::get() << Log::level_warning << "[Vulkan] buffer UAV clear with mixed channels or sub-32-bit elements: filling with channel 0" << Log::endl; }
         }
         if (size == VK_WHOLE_SIZE && res.get_vk_buffer_offset() != 0)
-            size = static_cast<const HAL::Resource&>(res).get_desc().as_buffer().SizeInBytes;
+            size = static_cast<const HAL::Resource&>(res).get_desc().as_buffer().size_in_bytes;
 
         VkBufferMemoryBarrier2 b{ VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2 };
         b.buffer = res.get_vk_buffer();
@@ -636,12 +636,12 @@ namespace HAL::API
     {
         VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         std::visit(overloaded{
-            [&](const Views::UnorderedAccess::Texture2D& t)      { range.baseMipLevel = t.MipSlice; },
-            [&](const Views::UnorderedAccess::Texture2DArray& t) { range.baseMipLevel = t.MipSlice; range.baseArrayLayer = t.FirstArraySlice; range.layerCount = t.ArraySize; },
-            [&](const Views::UnorderedAccess::Texture3D& t)      { range.baseMipLevel = t.MipSlice; },
-            [&](const Views::UnorderedAccess::Texture1DArray& t) { range.baseMipLevel = t.MipSlice; range.baseArrayLayer = t.FirstArraySlice; range.layerCount = t.ArraySize; },
+            [&](const Views::UnorderedAccess::Texture2D& t)      { range.baseMipLevel = t.mip_slice; },
+            [&](const Views::UnorderedAccess::Texture2DArray& t) { range.baseMipLevel = t.mip_slice; range.baseArrayLayer = t.first_array_slice; range.layerCount = t.array_size; },
+            [&](const Views::UnorderedAccess::Texture3D& t)      { range.baseMipLevel = t.mip_slice; },
+            [&](const Views::UnorderedAccess::Texture1DArray& t) { range.baseMipLevel = t.mip_slice; range.baseArrayLayer = t.first_array_slice; range.layerCount = t.array_size; },
             [&](auto&&) {}
-        }, uav.View);
+        }, uav.view);
         if (range.layerCount == 0 || range.layerCount == uint32_t(-1))
             range.layerCount = VK_REMAINING_ARRAY_LAYERS;
 
@@ -675,9 +675,9 @@ namespace HAL::API
 
         auto& ri  = h.get_resource_info();
         auto* uav = std::get_if<Views::UnorderedAccess>(&ri.view);
-        if (!uav || !uav->Resource) return;
+        if (!uav || !uav->resource) return;
 
-        auto& api = static_cast<API::Resource&>(*uav->Resource);
+        auto& api = static_cast<API::Resource&>(*uav->resource);
         VkImage img = api.get_vk_image();
         end_rendering_if_active();
         if (img == VK_NULL_HANDLE)
@@ -749,7 +749,7 @@ namespace HAL::API
         static_assert(sizeof(push_constants) == API::Device::get_push_constant_size(),
                       "push-constant staging must match the pipeline layout's range");
         if (vk_cmd == VK_NULL_HANDLE) return;
-        auto& dev = static_cast<API::Device&>(*m_device);
+        auto& dev = static_cast<API::Device&>(*device);
         vkCmdPushConstants(vk_cmd, dev.get_pipeline_layout(), VK_SHADER_STAGE_ALL, 0,
                            static_cast<uint32_t>(sizeof(push_constants)), push_constants.data());
     }
@@ -759,7 +759,7 @@ namespace HAL::API
         if (!heaps_dirty || vk_cmd == VK_NULL_HANDLE || resource_set == VK_NULL_HANDLE) return;
         heaps_dirty = false;
 
-        auto& dev = static_cast<API::Device&>(*m_device);
+        auto& dev = static_cast<API::Device&>(*device);
         const VkDescriptorSet sets[] = { resource_set, sampler_set };
         const uint32_t set_count = sampler_set != VK_NULL_HANDLE ? 2u : 1u;
 
@@ -898,7 +898,7 @@ namespace HAL::API
         flush_heaps();
         // vkCmdDrawMeshTasksEXT is an extension entry point — not exported by
         // vulkan-1.dll — so resolve it once via vkGetDeviceProcAddr.
-        auto* dev = static_cast<API::Device*>(m_device);
+        auto* dev = static_cast<API::Device*>(device);
         VkDevice vk_dev = dev ? dev->get_native_device() : VK_NULL_HANDLE;
         static PFN_vkCmdDrawMeshTasksEXT p_mesh = nullptr;
         if (!p_mesh && vk_dev)
@@ -914,15 +914,15 @@ namespace HAL::API
 
     void CommandList::set_index_buffer(HAL::Views::IndexBuffer index)
     {
-        if (vk_cmd == VK_NULL_HANDLE || !index.Resource) return;
-        auto& api_res = static_cast<API::Resource&>(*index.Resource);
+        if (vk_cmd == VK_NULL_HANDLE || !index.resource) return;
+        auto& api_res = static_cast<API::Resource&>(*index.resource);
         if (api_res.get_vk_buffer() == VK_NULL_HANDLE) return;
 
-        VkIndexType idx_type = (index.Format == HAL::Format::R32_UINT)
+        VkIndexType idx_type = (index.format == HAL::Format::R32_UINT)
             ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16;
 
         current_index_buffer = api_res.get_vk_buffer();
-        current_index_offset = api_res.get_vk_buffer_offset() + index.OffsetInBytes;
+        current_index_offset = api_res.get_vk_buffer_offset() + index.offset_in_bytes;
         current_index_type   = idx_type;
         vkCmdBindIndexBuffer(vk_cmd, current_index_buffer, current_index_offset, idx_type);
     }
@@ -1000,7 +1000,7 @@ namespace HAL::API
         if (idx >= push_constants.size()) return;
         push_constants[idx] = value;
 
-        auto& dev = static_cast<API::Device&>(*m_device);
+        auto& dev = static_cast<API::Device&>(*device);
         vkCmdPushConstants(vk_cmd, dev.get_pipeline_layout(), VK_SHADER_STAGE_ALL,
                            idx * sizeof(uint32_t), sizeof(uint32_t), &value);
     }
@@ -1030,7 +1030,7 @@ namespace HAL::API
             VkBufferCopy region{};
             region.srcOffset = src_api.get_vk_buffer_offset();
             region.dstOffset = dst_api.get_vk_buffer_offset();
-            region.size      = dest->get_desc().as_buffer().SizeInBytes;
+            region.size      = dest->get_desc().as_buffer().size_in_bytes;
             vkCmdCopyBuffer(vk_cmd, src_api.get_vk_buffer(),
                             dst_api.get_vk_buffer(), 1, &region);
             return;
@@ -1041,8 +1041,8 @@ namespace HAL::API
             && dest->get_desc().is_texture())
         {
             const auto& td = dest->get_desc().as_texture();
-            const uint mips   = std::max(1u, (uint)td.MipLevels);
-            const uint layers = td.is3D() ? 1u : std::max(1u, (uint)td.ArraySize);
+            const uint mips   = std::max(1u, (uint)td.mip_levels);
+            const uint layers = td.is_3d() ? 1u : std::max(1u, (uint)td.array_size);
             std::vector<VkImageCopy> regions(mips);
             for (uint m = 0; m < mips; m++)
             {
@@ -1069,7 +1069,7 @@ namespace HAL::API
         auto& res = static_cast<API::Resource&>(*address.resource);
         const VkDeviceSize base = res.get_vk_buffer_offset();
         return dev.get_acceleration_structure(res.get_vk_buffer(), base + address.resource_offset,
-                                              base + address.resource->get_desc().as_buffer().SizeInBytes, type);
+                                              base + address.resource->get_desc().as_buffer().size_in_bytes, type);
     }
 
     static void build_acceleration_structure(VkCommandBuffer cmd, Device& dev, const AccelerationStructureInputs& inputs,
@@ -1078,9 +1078,9 @@ namespace HAL::API
         if (!dev.fn_cmd_build_as) return;
 
         auto info = inputs.info(update);
-        info.dstAccelerationStructure = acceleration_structure_at(dev, desc.DestAccelerationStructureData, inputs.type);
-        info.srcAccelerationStructure = update ? acceleration_structure_at(dev, desc.SourceAccelerationStructureData, inputs.type) : VK_NULL_HANDLE;
-        info.scratchData.deviceAddress = to_native(desc.ScratchAccelerationStructureData);
+        info.dstAccelerationStructure = acceleration_structure_at(dev, desc.dest_acceleration_structure_data, inputs.type);
+        info.srcAccelerationStructure = update ? acceleration_structure_at(dev, desc.source_acceleration_structure_data, inputs.type) : VK_NULL_HANDLE;
+        info.scratchData.deviceAddress = to_native(desc.scratch_acceleration_structure_data);
         if (info.dstAccelerationStructure == VK_NULL_HANDLE) return;
 
         // Instances name a BLAS by the GPU address of its storage, as D3D12 does,
@@ -1090,7 +1090,7 @@ namespace HAL::API
         {
             VkAccelerationStructureDeviceAddressInfoKHR ai{ VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR };
             ai.accelerationStructure = info.dstAccelerationStructure;
-            ASSERT(dev.fn_get_as_address(dev.get_native_device(), &ai) == to_native(desc.DestAccelerationStructureData)
+            ASSERT(dev.fn_get_as_address(dev.get_native_device(), &ai) == to_native(desc.dest_acceleration_structure_data)
                 && "acceleration-structure address differs from its storage address: instances would reference the wrong BLAS");
         }
 
@@ -1127,8 +1127,8 @@ namespace HAL::API
     {
         if (vk_cmd == VK_NULL_HANDLE) return;
         end_rendering_if_active();
-        build_acceleration_structure(vk_cmd, static_cast<API::Device&>(*m_device), to_native(bottom), build_desc,
-                                     check(bottom.Flags & RaytracingBuildFlags::PERFORM_UPDATE));
+        build_acceleration_structure(vk_cmd, static_cast<API::Device&>(*device), to_native(bottom), build_desc,
+                                     check(bottom.flags & RaytracingBuildFlags::PERFORM_UPDATE));
     }
 
     void CommandList::build_ras(const HAL::RaytracingBuildDescStructure& build_desc,
@@ -1136,8 +1136,8 @@ namespace HAL::API
     {
         if (vk_cmd == VK_NULL_HANDLE) return;
         end_rendering_if_active();
-        build_acceleration_structure(vk_cmd, static_cast<API::Device&>(*m_device), to_native(top), build_desc,
-                                     check(top.Flags & RaytracingBuildFlags::PERFORM_UPDATE));
+        build_acceleration_structure(vk_cmd, static_cast<API::Device&>(*device), to_native(top), build_desc,
+                                     check(top.flags & RaytracingBuildFlags::PERFORM_UPDATE));
     }
 
     // D3D12 DispatchRays: the shader tables are the HAL's own buffers of
@@ -1147,7 +1147,7 @@ namespace HAL::API
                                     HAL::ResourceAddress miss_buffer, uint miss_count,
                                     HAL::ResourceAddress raygen_buffer)
     {
-        auto& dev = static_cast<API::Device&>(*m_device);
+        auto& dev = static_cast<API::Device&>(*device);
         if (vk_cmd == VK_NULL_HANDLE || !dev.fn_cmd_trace_rays || current_ray_tracing_pipeline == VK_NULL_HANDLE)
             return;
 
@@ -1183,24 +1183,24 @@ namespace HAL::API
                         dst_api.get_vk_buffer(), 1, &region);
     }
 
-    // Build a VkBufferImageCopy from the HAL texture_layout.  The staging buffer
+    // Build a VkBufferImageCopy from the HAL TextureFootprint.  The staging buffer
     // rows are 256-byte aligned (see Device::get_texture_layout), so bufferRowLength
     // must be expressed in texels = row_stride / bytes-per-texel (NOT 0, which would
     // assume tight packing and shear the image for non-aligned widths).
     static VkBufferImageCopy make_buffer_image_copy(const HAL::Resource& resource,
                                                     ivec3 offset, ivec3 box, uint sub_resource,
                                                     const ResourceAddress& address,
-                                                    const texture_layout& layout)
+                                                    const TextureFootprint& layout)
     {
         if (box.y == 0) box.y = 1;
         if (box.z == 0) box.z = 1;
 
         auto  sinfo = layout.format.surface_info({ (uint)box.x, (uint)box.y });
-        uint  bpt   = box.x ? (uint)(sinfo.rowBytes / box.x) : 4u; // bytes per texel
+        uint  bpt   = box.x ? (uint)(sinfo.row_bytes / box.x) : 4u; // bytes per texel
         if (bpt == 0) bpt = 4u;
 
         auto& tdesc = resource.get_desc().as_texture();
-        uint  mips  = tdesc.MipLevels ? tdesc.MipLevels : 1u;
+        uint  mips  = tdesc.mip_levels ? tdesc.mip_levels : 1u;
 
         VkImageAspectFlags aspect = static_cast<const API::Resource&>(resource).get_vk_aspect();
 
@@ -1209,10 +1209,10 @@ namespace HAL::API
         region.bufferRowLength   = (layout.row_stride / bpt);
         if (layout.format.is_compressed())
         {
-            // In texels, but a whole number of 4x4 blocks: rowBytes / width is no per-texel size for a mip whose width
+            // In texels, but a whole number of 4x4 blocks: row_bytes / width is no per-texel size for a mip whose width
             // is not a multiple of 4 (a 5-wide BC1 mip gave 85 texels, a 176-byte pitch for a 256-byte one).
             const uint blocks_wide = std::max(1u, ((uint)box.x + 3) / 4);
-            const uint block_bytes = sinfo.rowBytes / blocks_wide;
+            const uint block_bytes = sinfo.row_bytes / blocks_wide;
             region.bufferRowLength = (layout.row_stride / block_bytes) * 4;
         }
         region.bufferImageHeight = 0; // tight vertically: rows = imageExtent.height
@@ -1225,7 +1225,7 @@ namespace HAL::API
 
     void CommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box,
                                       uint sub_resource, ResourceAddress address,
-                                      texture_layout layout)
+                                      TextureFootprint layout)
     {
         if (!resource || vk_cmd == VK_NULL_HANDLE || !address.resource) return;
         auto& dst = static_cast<API::Resource&>(*resource);
@@ -1241,7 +1241,7 @@ namespace HAL::API
 
     void CommandList::read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box,
                                     uint sub_resource, ResourceAddress target,
-                                    texture_layout layout)
+                                    TextureFootprint layout)
     {
         if (!resource || vk_cmd == VK_NULL_HANDLE || !target.resource) return;
         auto& src = static_cast<const API::Resource&>(*resource);
@@ -1278,14 +1278,14 @@ namespace HAL::API
         // CopyTextureRegion with no box. Flat index = mip + layer * mips.
         const auto& sd = static_cast<const HAL::Resource&>(*source).get_desc().as_texture();
         const auto& dd = static_cast<const HAL::Resource&>(*dest).get_desc().as_texture();
-        const uint src_mips = std::max(1u, (uint)sd.MipLevels);
-        const uint dst_mips = std::max(1u, (uint)dd.MipLevels);
+        const uint src_mips = std::max(1u, (uint)sd.mip_levels);
+        const uint dst_mips = std::max(1u, (uint)dd.mip_levels);
         const uint src_mip = uint(src_sub) % src_mips, src_layer = uint(src_sub) / src_mips;
         const uint dst_mip = uint(dest_sub) % dst_mips, dst_layer = uint(dest_sub) / dst_mips;
 
         VkImageCopy region{};
-        region.srcSubresource = { src.get_vk_aspect(), src_mip, sd.is3D() ? 0u : src_layer, 1 };
-        region.dstSubresource = { dst.get_vk_aspect(), dst_mip, dd.is3D() ? 0u : dst_layer, 1 };
+        region.srcSubresource = { src.get_vk_aspect(), src_mip, sd.is_3d() ? 0u : src_layer, 1 };
+        region.dstSubresource = { dst.get_vk_aspect(), dst_mip, dd.is_3d() ? 0u : dst_layer, 1 };
         region.extent         = mip_extent(sd, src_mip);
         vkCmdCopyImage(vk_cmd,
             src.get_vk_image(), VK_IMAGE_LAYOUT_GENERAL,
@@ -1350,7 +1350,7 @@ namespace HAL::API
         if (vk_cmd == VK_NULL_HANDLE) return;
         // Narrow wstring → UTF-8 for Vulkan
         std::string label(name.begin(), name.end());
-        auto* dev = static_cast<API::Device*>(m_device);
+        auto* dev = static_cast<API::Device*>(device);
         if (!dev) return;
         if (dev->fn_cmd_set_checkpoint)
         {
@@ -1369,7 +1369,7 @@ namespace HAL::API
     void CommandList::end_event()
     {
         if (vk_cmd == VK_NULL_HANDLE) return;
-        auto* dev = static_cast<API::Device*>(m_device);
+        auto* dev = static_cast<API::Device*>(device);
         if (!dev) return;
         if (dev->fn_cmd_set_checkpoint && !checkpoint_stack.empty())
         {
@@ -1433,7 +1433,7 @@ namespace HAL::API
             flush_heaps();
             // Mesh-shader indirect commands are EXT — not exported by vulkan-1.dll,
             // so resolve them once via vkGetDeviceProcAddr.
-            auto* dev = static_cast<API::Device*>(m_device);
+            auto* dev = static_cast<API::Device*>(device);
             VkDevice vk_dev = dev ? dev->get_native_device() : VK_NULL_HANDLE;
             static PFN_vkCmdDrawMeshTasksIndirectEXT      p_mesh = nullptr;
             static PFN_vkCmdDrawMeshTasksIndirectCountEXT p_mesh_count = nullptr;
@@ -1464,12 +1464,12 @@ namespace HAL::API
         }
         case IndirectKind::DispatchRays:
         {
-            auto& dev = static_cast<API::Device&>(*m_device);
+            auto& dev = static_cast<API::Device&>(*device);
             if (current_ray_tracing_pipeline == VK_NULL_HANDLE) return;
             if (!dev.fn_cmd_trace_rays_indirect2)
             {
                 static bool warned = false;
-                if (!warned) { warned = true; Log::get() << Log::LEVEL_WARNING << "[Vulkan] indirect DispatchRays skipped: VK_KHR_ray_tracing_maintenance1 unavailable" << Log::endl; }
+                if (!warned) { warned = true; Log::get() << Log::level_warning << "[Vulkan] indirect DispatchRays skipped: VK_KHR_ray_tracing_maintenance1 unavailable" << Log::endl; }
                 return;
             }
             end_rendering_if_active();
@@ -1494,7 +1494,7 @@ namespace HAL::API
     {
         debug_name.assign(name.begin(), name.end());
         if (vk_cmd == VK_NULL_HANDLE) return;
-        auto* dev = static_cast<API::Device*>(m_device);
+        auto* dev = static_cast<API::Device*>(device);
         if (!dev) return;
         auto fn = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
             vkGetDeviceProcAddr(dev->get_native_device(), "vkSetDebugUtilsObjectNameEXT"));
@@ -1509,7 +1509,7 @@ namespace HAL::API
     void CommandList::discard(const HAL::Resource*)
     {
         static bool warned = false;
-        if (!warned) { warned = true; Log::get() << Log::LEVEL_WARNING << "[Vulkan] CommandList::discard not implemented" << Log::endl; }
+        if (!warned) { warned = true; Log::get() << Log::level_warning << "[Vulkan] CommandList::discard not implemented" << Log::endl; }
     }
     void CommandList::insert_time(const QueryHandle& handle, uint index)
     {

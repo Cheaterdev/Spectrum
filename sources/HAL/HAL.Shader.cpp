@@ -3,46 +3,46 @@ module HAL:Shader;
 namespace HAL
 {
 
-    template<> const char* Shader<pixel_shader>::compile_code = "ps_5_1";
-    template<> const char* Shader<vertex_shader>::compile_code = "vs_5_1";
-    template<> const char* Shader<geometry_shader>::compile_code = "gs_5_1";
-    template<> const char* Shader<domain_shader>::compile_code = "ds_5_1";
-    template<> const char* Shader<hull_shader>::compile_code = "hs_5_1";
-    template<> const char* Shader<compute_shader>::compile_code = "cs_5_1";
+    template<> const char* Shader<PixelShader>::compile_code = "ps_5_1";
+    template<> const char* Shader<VertexShader>::compile_code = "vs_5_1";
+    template<> const char* Shader<GeometryShader>::compile_code = "gs_5_1";
+    template<> const char* Shader<DomainShader>::compile_code = "ds_5_1";
+    template<> const char* Shader<HullShader>::compile_code = "hs_5_1";
+    template<> const char* Shader<ComputeShader>::compile_code = "cs_5_1";
 	
-	template<> const char* Shader<library_shader>::compile_code = "";
-    template<> const char* Shader<mesh_shader>::compile_code = "";
-    template<> const char* Shader<amplification_shader>::compile_code = "";
-
-	
-
-	template<> const char* Shader<pixel_shader>::compile_code_dxil = "ps_6_8";
-	template<> const char* Shader<vertex_shader>::compile_code_dxil = "vs_6_8";
-	template<> const char* Shader<geometry_shader>::compile_code_dxil = "gs_6_8";
-	template<> const char* Shader<domain_shader>::compile_code_dxil = "ds_6_8";
-	template<> const char* Shader<hull_shader>::compile_code_dxil = "hs_6_8";
-	template<> const char* Shader<compute_shader>::compile_code_dxil = "cs_6_8";
-
-    template<> const char* Shader<mesh_shader>::compile_code_dxil = "ms_6_8";
-    template<> const char* Shader<amplification_shader>::compile_code_dxil = "as_6_8";
+	template<> const char* Shader<LibraryShader>::compile_code = "";
+    template<> const char* Shader<MeshShader>::compile_code = "";
+    template<> const char* Shader<AmplificationShader>::compile_code = "";
 
 	
-	template<> const char* Shader<library_shader>::compile_code_dxil = "lib_6_8";
+
+	template<> const char* Shader<PixelShader>::compile_code_dxil = "ps_6_8";
+	template<> const char* Shader<VertexShader>::compile_code_dxil = "vs_6_8";
+	template<> const char* Shader<GeometryShader>::compile_code_dxil = "gs_6_8";
+	template<> const char* Shader<DomainShader>::compile_code_dxil = "ds_6_8";
+	template<> const char* Shader<HullShader>::compile_code_dxil = "hs_6_8";
+	template<> const char* Shader<ComputeShader>::compile_code_dxil = "cs_6_8";
+
+    template<> const char* Shader<MeshShader>::compile_code_dxil = "ms_6_8";
+    template<> const char* Shader<AmplificationShader>::compile_code_dxil = "as_6_8";
+
+	
+	template<> const char* Shader<LibraryShader>::compile_code_dxil = "lib_6_8";
 
 
-    const vertex_shader::ptr vertex_shader::null(new vertex_shader());
-    const pixel_shader::ptr pixel_shader::null(new pixel_shader());
-    const geometry_shader::ptr geometry_shader::null(new geometry_shader());
-    const domain_shader::ptr domain_shader::null(new domain_shader());
-    const hull_shader::ptr hull_shader::null(new hull_shader());
-    const compute_shader::ptr compute_shader::null(new compute_shader());
-	const library_shader::ptr library_shader::null(new library_shader());
-    const mesh_shader::ptr mesh_shader::null(new mesh_shader());
-    const amplification_shader::ptr amplification_shader::null(new amplification_shader());
+    const VertexShader::ptr VertexShader::null(new VertexShader());
+    const PixelShader::ptr PixelShader::null(new PixelShader());
+    const GeometryShader::ptr GeometryShader::null(new GeometryShader());
+    const DomainShader::ptr DomainShader::null(new DomainShader());
+    const HullShader::ptr HullShader::null(new HullShader());
+    const ComputeShader::ptr ComputeShader::null(new ComputeShader());
+	const LibraryShader::ptr LibraryShader::null(new LibraryShader());
+    const MeshShader::ptr MeshShader::null(new MeshShader());
+    const AmplificationShader::ptr AmplificationShader::null(new AmplificationShader());
 
 
 
-	shader_macro::shader_macro(std::string name, std::string value /*= "1"*/)
+	ShaderMacro::ShaderMacro(std::string name, std::string value /*= "1"*/)
 	{
 		this->name = name;
 		this->value = value;
@@ -51,7 +51,7 @@ namespace HAL
 
 
 
-	shader_include::shader_include(std::string dir, resource_file_depender& _depender) : depender(_depender)
+	ShaderInclude::ShaderInclude(std::string dir, ResourceFileDepender& _depender) : depender(_depender)
 	{
 
 		std::transform(dir.begin(), dir.end(), dir.begin(), [](char s) {
@@ -61,24 +61,24 @@ namespace HAL
 		this->dir = dir.substr(0, dir.find_last_of('\\')) + '\\';
 	}
 
-	std::unique_ptr<std::string> shader_include::load_file(std::string pFileName)
+	std::unique_ptr<std::string> ShaderInclude::load_file(std::string name)
 	{
-		auto sig = pFileName.find("autogen");
+		auto sig = name.find("autogen");
 		if (sig != std::string::npos)
 		{
-			autogen.emplace_back(pFileName);
+			autogen.emplace_back(name);
 		}
 
-		std::string file_name = dir + pFileName;
+		std::string file_name = dir + name;
 
 		auto file = FileSystem::get().get_file(convert(file_name));
 		
 		if (!file)
-			file = FileSystem::get().get_file(convert(pFileName));
+			file = FileSystem::get().get_file(convert(name));
 
 
 
-		std::filesystem::path p = pFileName;
+		std::filesystem::path p = name;
 
 		while (!file)
 		{
@@ -120,18 +120,18 @@ namespace HAL
 	}
 
 
-	void library_shader::init() {}
-	void pixel_shader::init() {}
-	void geometry_shader::init() {}
-	void vertex_shader::init() {}
-	void hull_shader::init() {}
-	void domain_shader::init() {}
-	void compute_shader::init() {}
-	void mesh_shader::init() {}
-	void amplification_shader::init() {}
+	void LibraryShader::init() {}
+	void PixelShader::init() {}
+	void GeometryShader::init() {}
+	void VertexShader::init() {}
+	void HullShader::init() {}
+	void DomainShader::init() {}
+	void ComputeShader::init() {}
+	void MeshShader::init() {}
+	void AmplificationShader::init() {}
 
 	template<class _shader_type>
-	std::shared_ptr<_shader_type> Shader<_shader_type>::load_native(const HAL::shader_header& header, resource_file_depender& depender)
+	std::shared_ptr<_shader_type> Shader<_shader_type>::load_native(const HAL::ShaderHeader& header, ResourceFileDepender& depender)
 	{
 
 		std::optional<CompiledShader> res_blob;
@@ -144,13 +144,13 @@ namespace HAL
 
 			if (header.contains_text)
 			{
-				HAL::shader_include In("shaders/", depender);
-				res_blob = ShaderCompiler::get().Compile_Shader(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &In);
+				HAL::ShaderInclude in("shaders/", depender);
+				res_blob = ShaderCompiler::get().compile_shader(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &in);
 			}
 			else
 			{
-				HAL::shader_include In(header.file_name, depender);
-				res_blob = ShaderCompiler::get().Compile_Shader_File(header.file_name, header.macros, compile_code_dxil, header.entry_point,header.flags,  &In);
+				HAL::ShaderInclude in(header.file_name, depender);
+				res_blob = ShaderCompiler::get().compile_shader_file(header.file_name, header.macros, compile_code_dxil, header.entry_point,header.flags,  &in);
 			}
 			// The retry loop exists for editing a broken shader live. With no compiler
 			// a failure is permanent, so give back an empty shader instead of spinning.
@@ -159,7 +159,7 @@ namespace HAL
 				std::string macros;
 				for (auto& m : header.macros)
 					macros += " " + m.name + "=" + m.value;
-				Log::get() << Log::LEVEL_ERROR << "missing precompiled shader cache/" << get_backend_name() << "/" << Hasher::file_name(header)
+				Log::get() << Log::level_error << "missing precompiled shader cache/" << get_backend_name() << "/" << hasher::file_name(header)
 				           << ".bin: " << header.file_name << " " << header.entry_point << macros << Log::endl;
 
 				auto empty = std::make_shared<_shader_type>();
@@ -183,15 +183,15 @@ namespace HAL
 		return result;
 	}
 
-	template std::shared_ptr<pixel_shader> Shader<pixel_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<vertex_shader> Shader<vertex_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<geometry_shader> Shader<geometry_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<domain_shader> Shader<domain_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<hull_shader> Shader<hull_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<compute_shader> Shader<compute_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<library_shader> Shader<library_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<mesh_shader> Shader<mesh_shader>::load_native(const shader_header&, resource_file_depender&);
-	template std::shared_ptr<amplification_shader> Shader<amplification_shader>::load_native(const shader_header&, resource_file_depender&);
+	template std::shared_ptr<PixelShader> Shader<PixelShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<VertexShader> Shader<VertexShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<GeometryShader> Shader<GeometryShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<DomainShader> Shader<DomainShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<HullShader> Shader<HullShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<ComputeShader> Shader<ComputeShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<LibraryShader> Shader<LibraryShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<MeshShader> Shader<MeshShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+	template std::shared_ptr<AmplificationShader> Shader<AmplificationShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
 
 	template<class _shader_type>
 	template<class Archive>
@@ -210,13 +210,13 @@ namespace HAL
 		}
 	}
 
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<pixel_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<vertex_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<geometry_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<domain_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<hull_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<compute_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<library_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<mesh_shader>)
-	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<amplification_shader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<PixelShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<VertexShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<GeometryShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<DomainShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<HullShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<ComputeShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<LibraryShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<MeshShader>)
+	FOR_EACH_ARCHIVE(SERIALIZE_INSTANTIATE, Shader<AmplificationShader>)
 }

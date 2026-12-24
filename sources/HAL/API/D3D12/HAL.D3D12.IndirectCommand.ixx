@@ -114,7 +114,7 @@ export namespace HAL
         {
             D3D::CommandSignature command_signature;
 
-            D3D12_INDIRECT_ARGUMENT_DESC argumentDescs[] = {
+            D3D12_INDIRECT_ARGUMENT_DESC argument_descs[] = {
                 get_indirect_arg<Args>()...
             };
 
@@ -122,14 +122,14 @@ export namespace HAL
             uint total_size = 0;
             (process_one<Args>(slots, total_size), ...);
 
-            D3D12_COMMAND_SIGNATURE_DESC commandSignatureDesc = {};
-            commandSignatureDesc.pArgumentDescs = argumentDescs;
-            commandSignatureDesc.NumArgumentDescs = sizeof...(Args);
-            commandSignatureDesc.ByteStride = total_size; //(0 + ... + sizeof(Underlying<Args>));
+            D3D12_COMMAND_SIGNATURE_DESC command_signature_desc = {};
+            command_signature_desc.pArgumentDescs = argument_descs;
+            command_signature_desc.NumArgumentDescs = sizeof...(Args);
+            command_signature_desc.ByteStride = total_size; //(0 + ... + sizeof(Underlying<Args>));
 
-            //    ASSERT(commandSignatureDesc.ByteStride == size);
+            //    ASSERT(command_signature_desc.ByteStride == size);
             TEST(device,
-                 device.native_device->CreateCommandSignature(&commandSignatureDesc, layout ? layout->get_native().Get()
+                 device.native_device->CreateCommandSignature(&command_signature_desc, layout ? layout->get_native().Get()
                      : nullptr, IID_PPV_ARGS(&command_signature)));
 
             return IndirectCommand(command_signature, slots);
@@ -144,7 +144,7 @@ export namespace HAL
         template <class... Args>
         static IndirectCommand create_command_layout(Device& device, auto layout)
         {
-            return create_command<Args...>(device, device.get_engine_root_layout_holder().GetSignature(layout).get());
+            return create_command<Args...>(device, device.get_engine_root_layout_holder().get_signature(layout).get());
         }
     };
 }

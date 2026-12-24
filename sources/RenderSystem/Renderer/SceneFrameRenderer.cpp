@@ -78,7 +78,7 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 	{
 		auto& device_caps = graph.get_context<Table::Raytrace::RenderDeviceCapabilities>();
 		device_caps.rtx_supported  = RenderSystem::get().device().is_rtx_supported();
-		device_caps.dlss_available = nvidia::DLSS::get().available();
+		device_caps.dlss_available = Nvidia::DLSS::get().available();
 	}
 
 	if (params.upscale)
@@ -87,9 +87,9 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 		// mode when available; get_optimal_settings can return eOk with
 		// render_size (0,0) for an unsupported mode/size, so validate
 		// before using it. Falls back to /1.5 (the FSR path).
-		nvidia::DLSSOptimalSettings settings{};
-		if (nvidia::DLSS::get().available() &&
-		    nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
+		Nvidia::DLSSOptimalSettings settings{};
+		if (Nvidia::DLSS::get().available() &&
+		    Nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
 		    settings.render_size.x > 0 && settings.render_size.y > 0)
 		{
 			if (g_upscaling_dlss_scale_override >= 0.0f)
@@ -136,8 +136,8 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 
 	// Exactly once per frame — a second call anywhere else would desync
 	// SL's internal frame counter.
-	if (nvidia::Streamline::get().available())
-		nvidia::Streamline::get().begin_frame();
+	if (Nvidia::Streamline::get().available())
+		Nvidia::Streamline::get().begin_frame();
 
 	// Jitter only matters when something accumulates it temporally (DLSS)
 	// AND DLSS is actually the pass running this frame — g_upscaling_enabled
@@ -256,7 +256,7 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			{
 				auto hiz = graph.builder.get(FrameGraph::ResourceID::GBuffer_HiZ_UAV);
 				if (hiz && hiz->resource)
-					frameInfo.GetMainHiZ() = hiz->get_handler<Handlers::Texture>()->texture2D;
+					frameInfo.GetMainHiZ() = hiz->get_handler<Handlers::Texture>()->texture_2d;
 			}
 
 			// Dev::RTXDebugFlags bitmask -- see DDGI.ixx's ddgi_sky_fallback_disabled

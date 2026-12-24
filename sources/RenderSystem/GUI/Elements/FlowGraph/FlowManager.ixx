@@ -12,23 +12,23 @@ export namespace GUI
     {
         namespace FlowGraph
         {
-            class manager : public base, public Singleton<manager>
+            class manager : public base, public singleton<manager>
             {
-                    std::map<::FlowGraph::graph::ptr, tab_button::ptr> canvases;
+                    std::map<::FlowGraph::Graph::ptr, tab_button::ptr> canvases;
                     link_item::ptr edit;
-                    friend class Singleton<manager>;
+                    friend class singleton<manager>;
                     manager();
 
                 public:
                     using ptr = s_ptr<manager>;
-                    std::map<::FlowGraph::graph::ptr, tab_button::ptr> get_all();
+                    std::map<::FlowGraph::Graph::ptr, tab_button::ptr> get_all();
 
 
                 
 
                     void on_edit(link_item::ptr item);
 
-                    template <class T = ::FlowGraph::graph>
+                    template <class T = ::FlowGraph::Graph>
                     tab_button::ptr create_graph()
                     {
                         canvas::ptr canva(new canvas(this));
@@ -45,7 +45,7 @@ export namespace GUI
                     // "Edit in new tab" for a subgraph node -- adds g as a
                     // new page in whichever tab_control from is already
                     // hosted in (found via canvases/register_tab below).
-                    void add_graph(::FlowGraph::graph::ptr from, ::FlowGraph::graph::ptr g);
+                    void add_graph(::FlowGraph::Graph::ptr from, ::FlowGraph::Graph::ptr g);
 
                     // Just builds the graph's editor content (a canvas) --
                     // no tab_button, no dock/window of its own. The caller
@@ -54,11 +54,11 @@ export namespace GUI
                     // should call register_tab() with the result so "edit in
                     // new tab" above and the settings-panel wrapping in
                     // main.cpp's canvas::on_open can still find it.
-                    canvas::ptr create_canvas(::FlowGraph::graph::ptr g);
+                    canvas::ptr create_canvas(::FlowGraph::Graph::ptr g);
 
                     // Records which tab a graph ended up in, once the caller
                     // has added its canvas (from create_canvas) as a page.
-                    void register_tab(::FlowGraph::graph::ptr g, tab_button::ptr tab);
+                    void register_tab(::FlowGraph::Graph::ptr g, tab_button::ptr tab);
 
                     // Set by the app (main.cpp) to add a graph's canvas as a
                     // page in the center dock, the same place its own "Debug

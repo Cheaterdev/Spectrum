@@ -3,40 +3,40 @@ module Core:Math.Plane;
 import :Math.Vectors;
 import :Math.Matrices;
 
-Plane::Plane(vec3 n, vec3 p)
+plane::plane(vec3 n, vec3 p)
 {
 	this->n = n;
 	this->d = -vec3::dot(n, p);
 	origin = p;
 }
 
-Plane::Plane(vec3 n, float d)
+plane::plane(vec3 n, float d)
 {
 	this->n = n;
 	this->d = d;
 	origin = -n * (*this)(vec3(0, 0, 0));
 }
 
-Plane::Plane(vec3 a, vec3 b, vec3 c)
+plane::plane(vec3 a, vec3 b, vec3 c)
 {
 	this->n = vec3::cross(a - b, a - c).normalize();
 	this->d = -vec3::dot(n, a);
 	origin = a;
 }
 
-void Plane::normalize()
+void plane::normalize()
 {
-	float iL = 1.0f / n.length();
-	n *= iL;
-	d *= iL;
+	float inverse_length = 1.0f / n.length();
+	n *= inverse_length;
+	d *= inverse_length;
 }
 
-float Plane::operator()(const vec3& p) const
+float plane::operator()(const vec3& p) const
 {
 	return vec3::dot(n, p) + d;
 }
 
-void Plane::ApplyTransform(const mat4x4& m)
+void plane::apply_transform(const mat4x4& m)
 {
 	vec3 p = (-d / vec3::dot(n, n)) * n;
 	n = (vec4(n, 0) * m).xyz;
@@ -45,7 +45,7 @@ void Plane::ApplyTransform(const mat4x4& m)
 	d = -vec3::dot(n, origin);
 }
 
-Plane::operator vec4() const
+plane::operator vec4() const
 {
 	return vec4(n, d);
 }

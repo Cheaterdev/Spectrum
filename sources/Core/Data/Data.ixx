@@ -8,22 +8,22 @@ import :Exceptions;
 
 export
 {
-	namespace DataPacker
+	namespace data_packer
 	{
 		std::string pack(std::string_view unpacked);
 		std::string unpack(std::string_view str);
 	};
 
-	class MyVariant
+	class my_variant
 	{
 		class var_base
 		{
-			friend class MyVariant;
+			friend class my_variant;
 		protected:
 			var_base(std::reference_wrapper<const std::type_info> r);
 
 			virtual std::unique_ptr<var_base> clone() = 0;
-			virtual bool Equals(var_base* other) = 0;
+			virtual bool equals(var_base* other) = 0;
 		public:
 			std::reference_wrapper<const std::type_info> type;
 			virtual ~var_base() = default;
@@ -44,13 +44,13 @@ export
 			{
 			}
 
-			virtual bool Equals(var_base* other)
+			virtual bool equals(var_base* other)
 			{
 				auto otyped = dynamic_cast<var_typed<T>*>(other);
 
 				if (otyped)
 				{
-					if constexpr (HaveEqual<T>)
+					if constexpr (have_equal<T>)
 						return value == otyped->value;
 					else
 						return false;
@@ -75,9 +75,9 @@ export
 		std::unique_ptr<var_base> typed;
 
 	public:
-		MyVariant() = default;
-		MyVariant(const MyVariant& r);
-		virtual ~MyVariant();
+		my_variant() = default;
+		my_variant(const my_variant& r);
+		virtual ~my_variant();
 
 		template<class T>
 		void operator=(const T& value)
@@ -91,13 +91,13 @@ export
 			typed.reset(new var_typed<T>(args...));
 		}
 
-		void operator=(MyVariant value);
+		void operator=(my_variant value);
 
-		bool operator!=(const MyVariant& other) const
+		bool operator!=(const my_variant& other) const
 		{
 			if (!typed) return true;
 
-			return !typed->Equals(other.typed.get());
+			return !typed->equals(other.typed.get());
 		}
 
 		template<class T>
@@ -139,7 +139,7 @@ export
 	};
 
 	template<class I, class V>
-	class Cache
+	class cache
 	{
 		std::mutex m;
 		std::condition_variable ready;
@@ -162,9 +162,9 @@ export
 			table.clear();
 		}
 
-		Cache() = default;
+		cache() = default;
 
-		Cache(std::function<V(const I&)> create_func) : create_func(create_func) {}
+		cache(std::function<V(const I&)> create_func) : create_func(create_func) {}
 
 		// The first thread to ask for a key creates its value, the others wait for it. The lock is not held meanwhile:
 		// different keys are created in parallel, and create_func may use the cache.
@@ -211,7 +211,7 @@ export
 	};
 
 	template<class V>
-	class Pool
+	class pool
 	{
 		std::mutex m;
 
@@ -225,9 +225,9 @@ export
 			return table.size();
 		}
 
-		Pool() = default;
+		pool() = default;
 
-		Pool(std::function<V()> create_func) : create_func(create_func) {}
+		pool(std::function<V()> create_func) : create_func(create_func) {}
 
 		V get()
 		{
@@ -258,7 +258,7 @@ export
 	};
 
 	template<class T>
-	class Void
+	class lazy
 	{
 		std::shared_ptr<T> object;
 		std::mutex m;
@@ -267,9 +267,9 @@ export
 	public:
 		std::function<T()> create_func;
 
-		Void() = default;
+		lazy() = default;
 
-		Void(std::function<T()> create_func) : create_func(create_func) {}
+		lazy(std::function<T()> create_func) : create_func(create_func) {}
 
 		operator bool()
 		{
@@ -429,17 +429,17 @@ export
 		}
 	};
 
-	class SharedObjectBase : public std::enable_shared_from_this<SharedObjectBase>
+	class shared_object_base : public std::enable_shared_from_this<shared_object_base>
 	{
 	public:
-		virtual ~SharedObjectBase() = default;
+		virtual ~shared_object_base() = default;
 	};
 
 	template<class T>
-	class SharedObject : public virtual SharedObjectBase
+	class shared_object : public virtual shared_object_base
 	{
 	public:
-		virtual ~SharedObject() = default;
+		virtual ~shared_object() = default;
 
 		template<class M = T>
 		std::shared_ptr<M> get_ptr()

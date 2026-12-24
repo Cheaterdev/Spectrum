@@ -24,7 +24,7 @@ namespace
 	                                                HAL::Format format = HAL::Format::R8G8B8A8_UNORM)
 	{
 		return std::make_shared<HAL::TextureResource>(RenderSystem::get().device(),
-			HAL::ResourceDesc::Tex2D(format, { (uint)w, (uint)h }, array, mips),
+			HAL::ResourceDesc::tex2d(format, { (uint)w, (uint)h }, array, mips),
 			HAL::HeapType::DEFAULT);
 	}
 
@@ -110,7 +110,7 @@ namespace
 	auto uav_clear(auto field, Color color, std::atomic<int>* renders = nullptr)
 	{
 		return [=](auto& data, FrameContext& ctx) {
-			ctx.get_list()->clear_uav(field(data)->rwTexture2D, color.linear());
+			ctx.get_list()->clear_uav(field(data)->rw_texture_2d, color.linear());
 			if (renders) ++*renders;
 		};
 	}
@@ -119,7 +119,7 @@ namespace
 	{
 		return [=](auto& data, FrameContext& ctx) {
 			HAL::CompiledRT rt;
-			rt.table_rtv = field(data)->renderTarget;
+			rt.table_rtv = field(data)->render_target;
 			ctx.get_list()->get_graphics().set_rtv(rt,
 				HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, color.linear());
 		};
@@ -171,7 +171,7 @@ namespace
 	// pass_texture() marks it frame_graph_managed for good, which opts it out of
 	// the return-to-rest after an ordinary list uses it, so a second readback
 	// list would start from the wrong assumed layout (#1334).
-	HAL::texture_data::ptr read_sink(HAL::TextureResource* tex)
+	HAL::TextureData::ptr read_sink(HAL::TextureResource* tex)
 	{
 		auto data = Test::readback_texture(tex);
 		if (!data)
@@ -180,24 +180,24 @@ namespace
 	}
 
 	// Every subresource of a sink, read back in ONE list (see read_sink).
-	std::vector<HAL::texture_data::ptr> read_sink_subresources(HAL::TextureResource* tex)
+	std::vector<HAL::TextureData::ptr> read_sink_subresources(HAL::TextureResource* tex)
 	{
 		auto& device = RenderSystem::get().device();
 		auto& desc   = tex->get_desc().as_texture();
-		const uint count = desc.ArraySize * desc.MipLevels;
+		const uint count = desc.array_size * desc.mip_levels;
 
-		std::vector<HAL::texture_data::ptr> result(count);
+		std::vector<HAL::TextureData::ptr> result(count);
 		std::vector<std::future<bool>> pending;
 
 		auto list = device.get_upload_list();
 		for (uint sub = 0; sub < count; ++sub)
 		{
-			const uint mip = sub % desc.MipLevels;
-			const uint w   = std::max(1u, (uint)desc.Dimensions.x >> mip);
-			const uint h   = std::max(1u, (uint)desc.Dimensions.y >> mip);
+			const uint mip = sub % desc.mip_levels;
+			const uint w   = std::max(1u, (uint)desc.dimensions.x >> mip);
+			const uint h   = std::max(1u, (uint)desc.dimensions.y >> mip);
 			pending.push_back(list->get_copy().read_texture(tex, sub,
-				[&result, sub, w, h, fmt = desc.Format](std::span<std::byte> data, HAL::texture_layout layout) {
-					result[sub] = HAL::texture_data::from_readback(w, h, fmt, data, layout);
+				[&result, sub, w, h, fmt = desc.format](std::span<std::byte> data, HAL::TextureFootprint layout) {
+					result[sub] = HAL::TextureData::from_readback(w, h, fmt, data, layout);
 				}));
 		}
 		list->execute_and_wait();
@@ -210,7 +210,7 @@ namespace
 		return result;
 	}
 
-	void expect_color(const HAL::texture_data& data, Color expected, const std::string& what,
+	void expect_color(const HAL::TextureData& data, Color expected, const std::string& what,
 	                  ivec2 origin = ivec2(0, 0), ivec2 size = ivec2(W, H))
 	{
 		auto& mip = data.array[0]->mips[0];
@@ -266,7 +266,7 @@ namespace
 
 	// Tolerance 2: the generator keeps intermediate mips of one dispatch in
 	// full precision while the CPU chain rounds each level to 8 bits.
-	void expect_image(const HAL::texture_data& data, const Image& expected, int size, const std::string& what)
+	void expect_image(const HAL::TextureData& data, const Image& expected, int size, const std::string& what)
 	{
 		auto& mip = data.array[0]->mips[0];
 		for (int y = 0; y < size; ++y)
@@ -329,8 +329,8 @@ namespace
 		graph.add_slot_generator([](Graph& g) {
 			Slots::Frame::FrameInfo fi;
 			fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sunDir;
-			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			g.register_slot_setter(fi.compile(*g.builder.current_frame));
 		});
 	}
@@ -359,8 +359,8 @@ namespace
 					const size_t i = (size_t)y * w + x;
 					depth[i] = y < h / 5 ? 0.0f : 0.5f;
 
-					const float azimuth   = Math::pi * 2.0f * x / w;
-					const float elevation = Math::pi * 0.5f * y / h;
+					const float azimuth   = math::pi * 2.0f * x / w;
+					const float elevation = math::pi * 0.5f * y / h;
 					const vec3  n(std::cos(azimuth) * std::cos(elevation), std::sin(elevation), std::sin(azimuth) * std::cos(elevation));
 					normals[i * 4 + 0] = uint8_t(std::lround((n.x * 0.5f + 0.5f) * 255));
 					normals[i * 4 + 1] = uint8_t(std::lround((n.y * 0.5f + 0.5f) * 255));

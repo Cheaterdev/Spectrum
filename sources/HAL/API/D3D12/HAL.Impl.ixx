@@ -6,7 +6,7 @@ import wrl;
 
 export namespace HAL {
 
-    void EnableGPUDebug();
-    void EnableShaderModel();
+    void enable_gpu_debug();
+    void enable_shader_model();
     void init();
 }

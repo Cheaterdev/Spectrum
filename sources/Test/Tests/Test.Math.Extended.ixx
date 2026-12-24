@@ -99,7 +99,7 @@ export namespace Test
 	{
 		vec3 pos(1.0f, 2.0f, 3.0f);
 		float radius = 5.0f;
-		Sphere s(pos, radius);
+		sphere s(pos, radius);
 		ASSERT_EQ(s.pos.x, 1.0f);
 		ASSERT_EQ(s.radius, 5.0f);
 	}
@@ -107,7 +107,7 @@ export namespace Test
 	TEST(Core.Geometry, Sphere_ContainsPoint)
 	{
 		vec3 pos(0.0f, 0.0f, 0.0f);
-		Sphere s(pos, 5.0f);
+		sphere s(pos, 5.0f);
 
 		vec3 inside(3.0f, 0.0f, 0.0f);
 		vec3 outside(10.0f, 0.0f, 0.0f);
@@ -124,7 +124,7 @@ export namespace Test
 	{
 		vec3 pos(0.0f, 0.0f, 0.0f);
 		vec3 dir(1.0f, 0.0f, 0.0f);
-		Ray r(pos, dir);
+		ray r(pos, dir);
 		ASSERT_EQ(r.pos.x, 0.0f);
 		ASSERT_EQ(r.dir.x, 1.0f);
 	}
@@ -133,7 +133,7 @@ export namespace Test
 	{
 		vec3 pos(0.0f, 0.0f, 0.0f);
 		vec3 dir(1.0f, 0.0f, 0.0f);
-		Ray r(pos, dir);
+		ray r(pos, dir);
 
 		vec3 point = r.pos + r.dir * 5.0f;
 		ASSERT_EQ(point.x, 5.0f);
@@ -189,9 +189,9 @@ export namespace Test
 		ASSERT_TRUE(overlap12);
 		ASSERT_FALSE(overlap13);
 
-		ASSERT_TRUE(intersect(box1, box2) != INTERSECT_TYPE::FULL_OUT);
-		ASSERT_TRUE(intersect(box1, box3) == INTERSECT_TYPE::FULL_OUT);
-		ASSERT_TRUE(intersect(box1, box3, 6.0f) != INTERSECT_TYPE::FULL_OUT);
+		ASSERT_TRUE(intersect(box1, box2) != intersect_type::FullOut);
+		ASSERT_TRUE(intersect(box1, box3) == intersect_type::FullOut);
+		ASSERT_TRUE(intersect(box1, box3, 6.0f) != intersect_type::FullOut);
 	}
 
 	TEST(Core.Intersections, FrustumSphereAgreesWithAABB)
@@ -200,16 +200,16 @@ export namespace Test
 		inverse.perspective(1.0f, 1.5f, 1.0f, 100.0f);
 		inverse.inverse();
 
-		Frustum f;
+		frustum f;
 		f.calculate(inverse);
 
 		auto sphere_in = [&](vec3 pos, const mat4x4* mat = nullptr)
 		{
-			return intersect(f, Sphere(pos, 1.0f), mat) != INTERSECT_TYPE::FULL_OUT;
+			return intersect(f, sphere(pos, 1.0f), mat) != intersect_type::FullOut;
 		};
 		auto box_in = [&](vec3 pos)
 		{
-			return intersect(f, AABB(pos - vec3(1.0f, 1.0f, 1.0f), pos + vec3(1.0f, 1.0f, 1.0f))) != INTERSECT_TYPE::FULL_OUT;
+			return intersect(f, AABB(pos - vec3(1.0f, 1.0f, 1.0f), pos + vec3(1.0f, 1.0f, 1.0f))) != intersect_type::FullOut;
 		};
 
 		for (vec3 inside : { vec3(0.0f, 0.0f, 50.0f), vec3(0.0f, 0.0f, 0.5f), vec3(5.0f, -5.0f, 40.0f) })
@@ -230,8 +230,8 @@ export namespace Test
 
 	TEST(Core.Geometry, Plane_ApplyTransform)
 	{
-		Plane p(vec3(0.0f, 1.0f, 0.0f), vec3(0.0f, 2.0f, 0.0f));   // y = 2
-		p.ApplyTransform(mat4x4::translation(vec3(0.0f, 3.0f, 0.0f)));
+		plane p(vec3(0.0f, 1.0f, 0.0f), vec3(0.0f, 2.0f, 0.0f));   // y = 2
+		p.apply_transform(mat4x4::translation(vec3(0.0f, 3.0f, 0.0f)));
 
 		ASSERT_TRUE(std::abs(p(vec3(7.0f, 5.0f, -1.0f))) < 0.0001f);
 		ASSERT_TRUE(std::abs(p(p.origin)) < 0.0001f);

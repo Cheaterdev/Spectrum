@@ -16,7 +16,7 @@ namespace
 	// Red channel of a read-back R16G16B16A16_FLOAT target.
 	struct fx_image
 	{
-		HAL::texture_data::ptr data;
+		HAL::TextureData::ptr data;
 
 		float at(uint x, uint y, uint channel = 0) const
 		{
@@ -35,7 +35,7 @@ namespace
 		auto& device = RenderSystem::get().device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
@@ -82,7 +82,7 @@ namespace
 		auto& device = RenderSystem::get().device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		ui.process_ui(0.0f);

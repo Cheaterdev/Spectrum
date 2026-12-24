@@ -7,11 +7,11 @@ import :Threading;
 export
 {
 	template<class T, unsigned int part_count>
-	class NonCopyableFastIndexer
+	class non_copyable_fast_indexer
 	{
 		mutable std::array<T, part_count> states;
 
-		mutable SpinLock states_lock;
+		mutable spin_lock states_lock;
 		mutable std::map<int, T> state_map;
 
 	public:
@@ -20,7 +20,7 @@ export
 			if (id < part_count)
 				return states[id];
 
-			std::lock_guard<SpinLock> guard(states_lock);
+			std::lock_guard<spin_lock> guard(states_lock);
 
 			auto it = state_map.find(id);
 
@@ -36,7 +36,7 @@ export
 			return it->second;
 		}
 
-		~NonCopyableFastIndexer()
+		~non_copyable_fast_indexer()
 		{
 		}
 
@@ -60,68 +60,68 @@ export
 				// on_execute).  Accessing those dangling pointers in compile_transitions
 				// is UB and prevents the correct PRESENT→COLOR_ATTACHMENT barrier from
 				// being emitted, causing the swapchain image to render black.
-				std::lock_guard<SpinLock> guard(states_lock);
+				std::lock_guard<spin_lock> guard(states_lock);
 				for (auto& [k, v] : state_map)
 					init_func(v);
 			}
 		}
 	};
 
-	class StateContext;
+	class state_context;
 
-	class ContextGenerator
+	class context_generator
 	{
-		IdGenerator<> generator;
+		id_generator<> generator;
 		std::atomic_uint64_t global_id;
 	public:
-		void generate(StateContext* context);
+		void generate(state_context* context);
 
-		void free(StateContext* context);
+		void free(state_context* context);
 	};
 
-	class StateContext
+	class state_context
 	{
 		template<class T>
-		friend class ObjectState;
-		friend class ContextGenerator;
+		friend class object_state;
+		friend class context_generator;
 
 		int local_id = -1;
 		std::uint64_t global_id;
 
-		ContextGenerator* owner;
+		context_generator* owner;
 	public:
 		std::uint64_t get_global_id() const
 		{
 			return global_id;
 		}
 
-		StateContext() = default;
+		state_context() = default;
 		void release();
 	};
 
 	template<class T>
-	class ObjectState
+	class object_state
 	{
-		class State : public T
+		class state : public T
 		{
-			friend class ObjectState<T>;
+			friend class object_state<T>;
 			std::uint64_t used_id = std::numeric_limits<std::uint64_t>::max();   // no context has this id: the first use resets
 		public:
 			using T::reset;
-			State() = default;
-			State(State&&) noexcept = default;
+			state() = default;
+			state(state&&) noexcept = default;
 		private:
-			State(const State&) = delete;
-			State& operator=(const State&) = delete;
+			state(const state&) = delete;
+			state& operator=(const state&) = delete;
 		};
 
 	protected:
-		mutable NonCopyableFastIndexer<State, 128> states;
+		mutable non_copyable_fast_indexer<state, 128> states;
 
 	public:
-		T& get_state(StateContext* context) const
+		T& get_state(state_context* context) const
 		{
-			State& state = states[context->local_id];
+			state& state = states[context->local_id];
 
 			if (state.used_id != context->global_id)
 			{

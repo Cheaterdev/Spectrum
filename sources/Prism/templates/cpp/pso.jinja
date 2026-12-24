@@ -64,7 +64,7 @@ export namespace PSOS
 
 {% for v in (pso.defines|list) %}
 {%- set d = pso.defines[v]-%}
-			{{d.name}}.Apply(mpso, key);
+			{{d.name}}.apply(mpso, key);
 {%endfor%}
 {%- if pso.options.Requires is defined and pso.options.Requires.value_atom.expr == "Raytracing" %}
 			mpso.requires_raytracing = true;

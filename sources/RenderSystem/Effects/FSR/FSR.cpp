@@ -34,8 +34,8 @@ void PassDefault<Passes::Post::Upscale::FSR>::render(Passes::Post::Upscale::FSR:
 			static_cast<AF1>(frame.frame_size.x), static_cast<AF1>(frame.frame_size.y),
 			static_cast<AF1>(frame.frame_size.x), static_cast<AF1>(frame.frame_size.y),
 			static_cast<AF1>(frame.upscale_size.x), static_cast<AF1>(frame.upscale_size.y));
-		fsr.GetSource() = data.ResultTexture->texture2D;
-		fsr.GetTarget() = data.FSRTemp->rwTexture2D;
+		fsr.GetSource() = data.ResultTexture->texture_2d;
+		fsr.GetTarget() = data.FSRTemp->rw_texture_2d;
 		compute.set(fsr);
 	}
 	compute.dispatch(ivec2{ frame.upscale_size }, ivec2{ 16, 16 });
@@ -45,8 +45,8 @@ void PassDefault<Passes::Post::Upscale::FSR>::render(Passes::Post::Upscale::FSR:
 		Slots::Post::Upscale::FSR fsr;
 		auto& constants = fsr.GetConstants();
 		FsrRcasCon(reinterpret_cast<AU1*>(&constants.GetConst0()), 0.5);
-		fsr.GetSource() = data.FSRTemp->texture2D;
-		fsr.GetTarget() = data.ResultTextureNew->rwTexture2D;
+		fsr.GetSource() = data.FSRTemp->texture_2d;
+		fsr.GetTarget() = data.ResultTextureNew->rw_texture_2d;
 		compute.set(fsr);
 	}
 	compute.dispatch(ivec2{ frame.upscale_size }, ivec2{ 16, 16 });

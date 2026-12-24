@@ -19,31 +19,31 @@ export
 
 		struct TextureViewDesc
 		{
-			//	uint PlaneSlice;
-			uint MipSlice = 0;
-			uint MipLevels = 0;
-			uint FirstArraySlice = 0;
-			uint ArraySize = 0;
+			//	uint plane_slice;
+			uint mip_slice = 0;
+			uint mip_levels = 0;
+			uint first_array_slice = 0;
+			uint array_size = 0;
 			// UNKNOWN (default) means "use the resource's own format" -- set
 			// explicitly to reinterpret the view (e.g. Format::to_srgb()),
 			// see Texture2D<T>::create()'s own format_override parameter.
-			// Kept last so existing positional {MipSlice, MipLevels, ...}
+			// Kept last so existing positional {mip_slice, mip_levels, ...}
 			// brace-inits elsewhere stay correct with this field defaulted.
 			Format format = Format::UNKNOWN;
 		};
 
 		struct CubeViewDesc
 		{
-			uint MipSlice = 0;
-			uint MipLevels = 0;
-			uint FirstArraySlice = 0;
-			uint ArraySize = 0;
+			uint mip_slice = 0;
+			uint mip_levels = 0;
+			uint first_array_slice = 0;
+			uint array_size = 0;
 		};
 
 		struct Texture3DViewDesc
 		{
-			uint MipSlice = 0;
-			uint MipLevels = 0;
+			uint mip_slice = 0;
+			uint mip_levels = 0;
 		};
 
 		class ResourceView
@@ -89,7 +89,7 @@ export
 		   // For debug UIs: the element type's compiler name (e.g. "struct Table::Dev::Foo"), and where the
 		   // counter lives when the buffer is counted (null / NONE when it isn't).
 		   virtual std::string get_element_type_name() const = 0;
-		   virtual counterType get_counter_type() const = 0;
+		   virtual CounterType get_counter_type() const = 0;
 		   virtual Buffer::ptr get_counter_resource() = 0;
 		   virtual uint64 get_counter_byte_offset() const = 0;
 
@@ -133,7 +133,7 @@ export
 			Desc desc;
 			FormattedBufferView() = default;
 			HLSL::Buffer<T> buffer;
-			HLSL::RWBuffer<T> rwBuffer;
+			HLSL::RWBuffer<T> rw_buffer;
 
 			void init(GPUEntityStorageInterface& frame)
 			{
@@ -146,13 +146,13 @@ export
 				              static_cast<uint>(desc.size / sizeof(Underlying<T>)));
 
 				//
-				if (check(get_desc().Flags & HAL::ResFlags::UnorderedAccess))
+				if (check(get_desc().flags & HAL::ResFlags::UnorderedAccess))
 				{
-					rwBuffer = HLSL::RWBuffer<T>(frame.alloc_descriptor(1, DescriptorHeapIndex{
+					rw_buffer = HLSL::RWBuffer<T>(frame.alloc_descriptor(1, DescriptorHeapIndex{
 						                                                    HAL::DescriptorHeapType::CBV_SRV_UAV,
 						                                                    HAL::DescriptorHeapFlags::ShaderVisible
 					                                                    }));
-					rwBuffer.create(resource, format, static_cast<uint>(desc.offset / sizeof(Underlying<T>)),
+					rw_buffer.create(resource, format, static_cast<uint>(desc.offset / sizeof(Underlying<T>)),
 					                static_cast<uint>(desc.size / sizeof(Underlying<T>)));
 				}
 			}
@@ -172,7 +172,7 @@ export
 				auto& res_desc = get_desc().as_buffer();
 
 				desc.offset = 0;
-				desc.size = res_desc.SizeInBytes;
+				desc.size = res_desc.size_in_bytes;
 
 				init(frame);
 			}
@@ -209,19 +209,19 @@ export
 			TextureViewDesc view_desc;
 
 		public:
-			HLSL::Texture2D<> texture2D;
-			HLSL::RWTexture2D<> rwTexture2D;
+			HLSL::Texture2D<> texture_2d;
+			HLSL::RWTexture2D<> rw_texture_2d;
 
 			HLSL::FeedbackTexture2DMip feedback;
-			//	HLSL::Texture3D<> texture3D;
-			//	HLSL::RWTexture3D<> rwTexture3D;
+			//	HLSL::Texture3D<> texture_3d;
+			//	HLSL::RWTexture3D<> rw_texture_3d;
 
 
-			HLSL::Texture2DArray<> texture2DArray;
-			HLSL::RWTexture2DArray<> rwTexture2DArray;
+			HLSL::Texture2DArray<> texture_2d_array;
+			HLSL::RWTexture2DArray<> rw_texture_2d_array;
 
-			HLSL::RenderTarget<> renderTarget;
-			HLSL::DepthStencil<> depthStencil;
+			HLSL::RenderTarget<> render_target;
+			HLSL::DepthStencil<> depth_stencil;
 
 		public:
 			void init(GPUEntityStorageInterface& frame, TextureViewDesc _view_desc);
@@ -254,12 +254,12 @@ export
 			Texture3DViewDesc view_desc;
 
 		public:
-			HLSL::Texture3D<> texture3D;
+			HLSL::Texture3D<> texture_3d;
 
 			struct Mip
 			{
-				HLSL::Texture3D<> texture3D;
-				HLSL::RWTexture3D<> rwTexture3D;
+				HLSL::Texture3D<> texture_3d;
+				HLSL::RWTexture3D<> rw_texture_3d;
 			};
 
 			std::vector<Mip> mips;
@@ -291,7 +291,7 @@ export
 			CubeViewDesc view_desc;
 
 		public:
-			HLSL::TextureCube<> textureCube;
+			HLSL::TextureCube<> texture_cube;
 
 
 			std::array<Texture2DView, 6> faces;
@@ -329,8 +329,8 @@ export
 		{
 		public:
 			using Desc = ByteBufferViewDesc;
-			HLSL::ByteAddressBuffer byteBuffer;
-			HLSL::RWByteAddressBuffer rwbyteBuffer;
+			HLSL::ByteAddressBuffer byte_buffer;
+			HLSL::RWByteAddressBuffer rw_byte_buffer;
 
 			ByteBufferView() = default;
 
@@ -347,9 +347,9 @@ export
 		class CounterView : public BufferView
 		{
 		public:
-			HLSL::StructuredBuffer<uint> structuredBuffer;
-			HLSL::RWStructuredBuffer<uint> rwStructuredBuffer;
-			HLSL::RWBuffer<std::byte> rwRAW;
+			HLSL::StructuredBuffer<uint> structured_buffer;
+			HLSL::RWStructuredBuffer<uint> rw_structured_buffer;
+			HLSL::RWBuffer<std::byte> rw_raw;
 			CounterView() = default;
 			uint64 offset;
 
@@ -361,7 +361,7 @@ export
 		{
 			uint64 offset;
 			uint64 size;
-			counterType counted;
+			CounterType counted;
 
 			SERIALIZE_DECL();
 		};
@@ -376,12 +376,12 @@ export
 			using UnderlyingType = Underlying<T>;
 
 			Desc desc;
-			HLSL::RWBuffer<std::byte> rwRAW;
+			HLSL::RWBuffer<std::byte> rw_raw;
 			//	HLSL::ConstBuffer<T> constBuffer;
-			HLSL::StructuredBuffer<T> structuredBuffer;
-			HLSL::RWStructuredBuffer<T> rwStructuredBuffer;
-			HLSL::AppendStructuredBuffer<T> appendStructuredBuffer;
-		  	HLSL::ConsumeStructuredBuffer<T> consumeStructuredBuffer;
+			HLSL::StructuredBuffer<T> structured_buffer;
+			HLSL::RWStructuredBuffer<T> rw_structured_buffer;
+			HLSL::AppendStructuredBuffer<T> append_structured_buffer;
+		  	HLSL::ConsumeStructuredBuffer<T> consume_structured_buffer;
 
 			StructuredBufferView() = default;
 			CounterView counter_view;
@@ -424,7 +424,7 @@ export
 
 			Buffer::ptr get_counter_buffer()
 			{
-				if (desc.counted == counterType::HELP_BUFFER)
+				if (desc.counted == CounterType::HelpBuffer)
 					return counter_view.resource;
 
 				return resource;
@@ -436,7 +436,7 @@ export
 			// command count.
 			Buffer::ptr get_indirect_count_buffer()
 			{
-				return desc.counted == counterType::NONE ? nullptr : get_counter_buffer();
+				return desc.counted == CounterType::None ? nullptr : get_counter_buffer();
 			}
 
 			uint64 get_count()  const	 override
@@ -445,17 +445,17 @@ export
 			}
 
 			std::string get_element_type_name() const override { return typeid(UnderlyingType).name(); }
-			counterType get_counter_type() const override { return desc.counted; }
+			CounterType get_counter_type() const override { return desc.counted; }
 
 			Buffer::ptr get_counter_resource() override
 			{
-				return desc.counted == counterType::NONE ? nullptr : get_counter_buffer();
+				return desc.counted == CounterType::None ? nullptr : get_counter_buffer();
 			}
 
 			// A SELF counter sits at the start of this view's range; a help buffer's counter at its start.
 			uint64 get_counter_byte_offset() const override
 			{
-				return desc.counted == counterType::SELF ? desc.offset : 0;
+				return desc.counted == CounterType::Self ? desc.offset : 0;
 			}
 
 			void init(GPUEntityStorageInterface& frame)
@@ -463,17 +463,17 @@ export
 				offset = uint(desc.offset);
 				uint64 size = desc.size;
 
-				if (desc.counted == counterType::SELF)
+				if (desc.counted == CounterType::Self)
 				{
 					const uint local_offset = static_cast<uint>(resource->get_device().counter_prefix(sizeof(Underlying<T>)));
-					if (size == 0) size = get_desc().as_buffer().SizeInBytes;
+					if (size == 0) size = get_desc().as_buffer().size_in_bytes;
 					size -= local_offset;
 					offset += local_offset;
 
 					counter_view = resource->create_view<CounterView>(frame, desc.offset);
 				}
 
-				if (desc.counted == counterType::HELP_BUFFER)
+				if (desc.counted == CounterType::HelpBuffer)
 				{
 					counter_view = counter_view.resource->create_view<CounterView>(frame, 0);
 				}
@@ -483,39 +483,39 @@ export
 					                                   HAL::DescriptorHeapFlags::ShaderVisible
 				                                   });
 
-				structuredBuffer = HLSL::StructuredBuffer<T>(hlsl[0]);
-				rwStructuredBuffer = HLSL::RWStructuredBuffer<T>(hlsl[1]);
-				appendStructuredBuffer = HLSL::AppendStructuredBuffer<T>(hlsl[2]);
-				consumeStructuredBuffer		  = HLSL::ConsumeStructuredBuffer<T>(hlsl[3]);
+				structured_buffer = HLSL::StructuredBuffer<T>(hlsl[0]);
+				rw_structured_buffer = HLSL::RWStructuredBuffer<T>(hlsl[1]);
+				append_structured_buffer = HLSL::AppendStructuredBuffer<T>(hlsl[2]);
+				consume_structured_buffer		  = HLSL::ConsumeStructuredBuffer<T>(hlsl[3]);
 
-				rwRAW = HLSL::RWBuffer<std::byte>(hlsl[4]);
+				rw_raw = HLSL::RWBuffer<std::byte>(hlsl[4]);
 
 				//		constBuffer = HLSL::ConstBuffer<T>(hlsl[4]);
 
 				//		constBuffer.create(resource, offset,size);
 
-				if (check(get_desc().Flags & HAL::ResFlags::ShaderResource) && !check(
-					get_desc().Flags & HAL::ResFlags::Raytracing))
+				if (check(get_desc().flags & HAL::ResFlags::ShaderResource) && !check(
+					get_desc().flags & HAL::ResFlags::Raytracing))
 				{
-					structuredBuffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
+					structured_buffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
 					                        static_cast<uint>(size / sizeof(Underlying<T>)));
 				}
 
 
-				if (check(get_desc().Flags & HAL::ResFlags::UnorderedAccess) && !check(
-					get_desc().Flags & HAL::ResFlags::Raytracing))
+				if (check(get_desc().flags & HAL::ResFlags::UnorderedAccess) && !check(
+					get_desc().flags & HAL::ResFlags::Raytracing))
 				{
-					rwStructuredBuffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
+					rw_structured_buffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
 					                          static_cast<uint>(size / sizeof(Underlying<T>)));
-					rwRAW.create(resource, Format::R8_UINT, static_cast<uint>(offset), static_cast<uint>(size));
+					rw_raw.create(resource, Format::R8_UINT, static_cast<uint>(offset), static_cast<uint>(size));
 
-					if (desc.counted != counterType::NONE)
+					if (desc.counted != CounterType::None)
 					{
-										appendStructuredBuffer.create(get_counter_buffer(), get_counter_offset(), resource,
+										append_structured_buffer.create(get_counter_buffer(), get_counter_offset(), resource,
 						                              static_cast<uint>(offset / sizeof(Underlying<T>)),
 						                              static_cast<uint>(size / sizeof(Underlying<T>)));
 
-						consumeStructuredBuffer.create(get_counter_buffer(), get_counter_offset(), resource,
+						consume_structured_buffer.create(get_counter_buffer(), get_counter_offset(), resource,
 						                              static_cast<uint>(offset / sizeof(Underlying<T>)),
 						                              static_cast<uint>(size / sizeof(Underlying<T>)));
 					}
@@ -540,19 +540,19 @@ export
 				auto& res_desc = get_desc().as_buffer();
 
 				desc.offset = 0;
-				desc.size = res_desc.SizeInBytes;
-				desc.counted = counterType::NONE;
+				desc.size = res_desc.size_in_bytes;
+				desc.counted = CounterType::None;
 
 				init(frame);
 			}
 
 
-			StructuredBufferView(Device& device, uint64 count, counterType counted = counterType::NONE,
+			StructuredBufferView(Device& device, uint64 count, CounterType counted = CounterType::None,
 			                     HAL::ResFlags flags = HAL::ResFlags::ShaderResource,
 			                     HAL::HeapType heap_type = HAL::HeapType::DEFAULT) :
 				StructuredBufferViewBase(std::make_shared<HAL::Buffer>(device,
-					HAL::ResourceDesc::Buffer(
-						count * sizeof(T) + (counted == counterType::SELF) * device.counter_prefix(sizeof(Underlying<T>)),
+					HAL::ResourceDesc::buffer(
+						count * sizeof(T) + (counted == CounterType::Self) * device.counter_prefix(sizeof(Underlying<T>)),
 						flags), heap_type))
 
 			{
@@ -560,18 +560,18 @@ export
 				auto& res_desc = get_desc().as_buffer();
 
 				desc.offset = 0;
-				desc.size = res_desc.SizeInBytes;
+				desc.size = res_desc.size_in_bytes;
 				desc.counted = counted;
 
-				if (desc.counted == counterType::HELP_BUFFER)
+				if (desc.counted == CounterType::HelpBuffer)
 				{
 					counter_view.resource = std::make_shared<HAL::Buffer>(device,
-						HAL::ResourceDesc::Buffer(4, flags), HeapType::DEFAULT);
+						HAL::ResourceDesc::buffer(4, flags), HeapType::DEFAULT);
 				}
 				init(device.get_static_gpu_data());
 			}
 
-			Handle get_uav_clear() { return rwRAW; }
+			Handle get_uav_clear() { return rw_raw; }
 
 			void write(uint64 offset, const T* data, uint64 count)
 			{
@@ -588,10 +588,10 @@ export
 			HAL::Views::IndexBuffer get_index_buffer_view() //requires (std::is_same_v(T, uint))
 			{
 				HAL::Views::IndexBuffer view;
-				view.OffsetInBytes = desc.offset;
-				view.Format = HAL::Format::R32_UINT; // is_32 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
-				view.SizeInBytes = desc.size;
-				view.Resource = resource;
+				view.offset_in_bytes = desc.offset;
+				view.format = HAL::Format::R32_UINT; // is_32 ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
+				view.size_in_bytes = desc.size;
+				view.resource = resource;
 				return view;
 			}
 

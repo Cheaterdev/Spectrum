@@ -13,9 +13,9 @@ extern "C++" VkExtent2D   hal_query_window_extent(void* native_window, VkExtent2
 // ============================================================================
 //  Vulkan swapchain implementation (Phase 2).
 //  Integrates with the existing HAL::SwapChain common wrapper:
-//    - frames[i].m_renderTarget  — TextureResource wrapping each backbuffer
+//    - frames[i].render_target  — TextureResource wrapping each backbuffer
 //    - frames[i].fence_event     — FenceWaiter for CPU-side frame pacing
-//    - m_frameIndex              — toggles between frames in flight
+//    - frame_index              — toggles between frames in flight
 // ============================================================================
 
 namespace
@@ -109,7 +109,7 @@ namespace HAL
                    << "  currentTransform=0x"    << caps.currentTransform << std::dec << Log::endl;
     }
 
-    SwapChain::SwapChain(Device& device, swap_chain_desc c_desc) : device(device)
+    SwapChain::SwapChain(Device& device, SwapChainDesc c_desc) : device(device)
     {
         auto& api_dev = static_cast<API::Device&>(device);
         if (api_dev.vk_device == VK_NULL_HANDLE) return;
@@ -175,7 +175,7 @@ namespace HAL
                 if (found) break;
             }
             if (!want_sdr && vk_format != VK_FORMAT_R16G16B16A16_SFLOAT)
-                Log::get() << Log::LEVEL_ERROR
+                Log::get() << Log::level_error
                     << "[Vulkan swapchain] FP16 scRGB surface format unavailable; UI PSOs expect R16G16B16A16_FLOAT" << Log::endl;
         }
         // Streaming the VkFormat itself decomposes it as bit flags.
@@ -229,7 +229,7 @@ namespace HAL
                           "swapchain creation; pre-allocating " << desired_images
                        << " dummy frames" << Log::endl;
             frames.resize(desired_images);   // FenceWaiter default-constructs to already-signalled
-            m_frameIndex = 0;
+            frame_index = 0;
             return;
         }
 
@@ -303,7 +303,7 @@ namespace HAL
 
         // ---- Wrap backbuffers as TextureResources ---------------------------
         frames.resize(image_count);
-        m_frameIndex = 0;
+        frame_index = 0;
         on_change();
 
         // ---- Present-transition command buffers & semaphores ----------------
@@ -322,14 +322,14 @@ namespace HAL
         Log::get() << "Vulkan swapchain: " << image_count << " images, "
                    << extent.width << "x" << extent.height << Log::endl;
 
-        // Pre-acquire the first image so m_frameIndex is valid before the
+        // Pre-acquire the first image so frame_index is valid before the
         // first wait_for_free() + get_current_frame() calls.  Use ring slot 0.
         // Only wire the wait semaphore if the acquire signalled it — otherwise the
         // first render submit would wait on an unsignalled binary semaphore.
         auto& api_queue = static_cast<API::Queue&>(*device.get_queue(CommandListType::DIRECT));
         const uint32_t first_sem = acquire_counter % image_available.size();
         if (do_acquire(api_dev.vk_device, vk_swapchain,
-                       image_available[first_sem], current_image, m_frameIndex))
+                       image_available[first_sem], current_image, frame_index))
         {
             // Wire the image-available wait semaphore into the first execute() so the
             // GPU waits for the presentation engine before writing the swapchain image.
@@ -355,18 +355,18 @@ namespace HAL
             handle.format     = vk_format;
             handle.extent     = sc_extent;
 
-            frames[i].m_renderTarget.reset(
+            frames[i].render_target.reset(
                 // PRESENT: We explicitly transition all fresh swapchain images to
                 // PRESENT_SRC_KHR after creation (see init_swapchain_layouts below), so
                 // PRESENT is accurate here.  The frame graph will emit the correct
                 // PRESENT_SRC_KHR→COLOR_ATTACHMENT_OPTIMAL barrier on first render.
                 new TextureResource(device, handle, TextureLayout::PRESENT));
-            frames[i].m_renderTarget->set_name(
+            frames[i].render_target->set_name(
                 std::string("swapchain_") + std::to_string(i));
         }
     }
 
-    // Helper: acquire the next swapchain image and update m_frameIndex.
+    // Helper: acquire the next swapchain image and update frame_index.
     // Called at the end of present() (for the NEXT frame) and once in the
     // constructor (for the very first frame).  Mirrors D3D12's
     // GetCurrentBackBufferIndex() pattern so wait_for_free() works unchanged.
@@ -593,7 +593,7 @@ namespace HAL
         //  and pending_wait_sem is only ever touched on the worker thread (no race
         //  with execute_internal).  A promise hands the freshly-acquired frame index
         //  back to the main thread before present() returns, so the next frame's
-        //  get_current_frame()/compile() read a valid m_frameIndex.
+        //  get_current_frame()/compile() read a valid frame_index.
         // ===================================================================
         const VkDevice vk_dev = api_dev.vk_device;
         API::Queue*    q      = &api_queue;
@@ -637,13 +637,13 @@ namespace HAL
             // 4) Acquire the NEXT image (free-running ring slot — NOT keyed by image
             //    index) and wire its wait semaphore into the next render submit.
             const uint32_t sem_idx = acquire_counter % image_available.size();
-            uint32_t next_image = current_image, next_idx = m_frameIndex;
+            uint32_t next_image = current_image, next_idx = frame_index;
             if (pr != VK_ERROR_OUT_OF_DATE_KHR &&
                 do_acquire(vk_dev, vk_swapchain,
                            image_available[sem_idx], next_image, next_idx))
             {
                 current_image = next_image;
-                m_frameIndex  = next_idx;
+                frame_index  = next_idx;
                 api_queue.set_frame_semaphores(image_available[sem_idx], VK_NULL_HANDLE);
                 ++acquire_counter;
             }
@@ -655,7 +655,7 @@ namespace HAL
                 // way to be signaled (→ deadlock).  Clear it; resize() re-establishes
                 // sync on the next frame.
                 api_queue.set_frame_semaphores(VK_NULL_HANDLE, VK_NULL_HANDLE);
-                m_frameIndex = (m_frameIndex + 1) % image_count;
+                frame_index = (frame_index + 1) % image_count;
             }
 
             idx_promise->set_value();
@@ -666,7 +666,7 @@ namespace HAL
         frames[presented_image].fence_event = gfx_queue->signal();
 
         // Block until the worker task has presented + acquired the next image and
-        // updated m_frameIndex / current_image.  This is no more blocking than the
+        // updated frame_index / current_image.  This is no more blocking than the
         // previous synchronous do_acquire() (it waits on image availability), but now
         // it also guarantees the render submit precedes the present on the GPU timeline.
         idx_future.wait();
@@ -702,7 +702,7 @@ namespace HAL
         teardown_present_commands(api_dev.vk_device);
         for (uint32_t i = 0; i < image_count; ++i)
         {
-            frames[i].m_renderTarget = nullptr;
+            frames[i].render_target = nullptr;
             vkDestroyImageView(api_dev.vk_device, swapchain_views[i], nullptr);
             vkDestroySemaphore(api_dev.vk_device, render_finished[i],  nullptr);
         }
@@ -790,7 +790,7 @@ namespace HAL
         acquire_counter = 0;
 
         frames.resize(image_count);
-        m_frameIndex = 0;
+        frame_index = 0;
         on_change();
 
         // Rebuild present-transition resources for the new images.
@@ -818,7 +818,7 @@ namespace HAL
         // and waiting on an unsignalled binary semaphore deadlocks the next submit.
         const uint32_t sem_idx = acquire_counter % image_available.size();
         if (do_acquire(api_dev.vk_device, vk_swapchain,
-                       image_available[sem_idx], current_image, m_frameIndex))
+                       image_available[sem_idx], current_image, frame_index))
         {
             api_queue.set_frame_semaphores(image_available[sem_idx], VK_NULL_HANDLE);
             ++acquire_counter;

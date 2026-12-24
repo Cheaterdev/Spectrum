@@ -18,21 +18,21 @@ export namespace HAL
 
 	struct GlobalAllocationPolicy
 	{
-		using AllocatorType = BlockAllocator;
-		using LockPolicy = Thread::Lockable;
+		using AllocatorType = block_allocator;
+		using LockPolicy = thread::lockable;
 	};
 
 
 	struct FrameAllocationPolicy
 	{
-		using AllocatorType = LinearAllocator;
-		using LockPolicy = Thread::Lockable;
+		using AllocatorType = linear_allocator;
+		using LockPolicy = thread::lockable;
 	};
 
 	struct LocalAllocationPolicy
 	{
-		using AllocatorType = LinearAllocator;
-		using LockPolicy = Thread::Free;
+		using AllocatorType = linear_allocator;
+		using LockPolicy = thread::free;
 	};
 
 	class Resource;
@@ -44,7 +44,7 @@ export namespace HAL
 	using GPUAddressPtr = uint64;
 
 	// One write of CopyContext::update_buffer_batch.
-	constexpr uint ALL_SUBRESOURCES = std::numeric_limits<uint>::max();
+	constexpr uint all_subresources = std::numeric_limits<uint>::max();
 
 	struct BufferWrite
 	{
@@ -89,9 +89,9 @@ export namespace HAL
 
 	enum class MemoryType : uint
 	{
-		PHYSICAL = 1,
-		VIRTUAL = 2,
-		COMMITED = PHYSICAL | VIRTUAL
+		Physical = 1,
+		Virtual = 2,
+		Committed = Physical | Virtual
 	};
 
 	enum class CommandListType : uint
@@ -409,10 +409,10 @@ private:
 
 	struct StencilDesc
 	{
-		StencilOp      StencilFailOp;
-		StencilOp      StencilDepthFailOp;
-		StencilOp      StencilPassOp;
-		ComparisonFunc StencilFunc;
+		StencilOp      stencil_fail_op;
+		StencilOp      stencil_depth_fail_op;
+		StencilOp      stencil_pass_op;
+		ComparisonFunc stencil_func;
 
 		// Defaulted in HAL.Types.cpp, like the other comparisons below: a comparison written here is compiled again
 		// in every file that imports HAL.
@@ -488,10 +488,10 @@ private:
 
 		RenderTargetState()
 		{
-			stencil_desc.StencilDepthFailOp = StencilOp::Keep;
-			stencil_desc.StencilFailOp = StencilOp::Keep;
-			stencil_desc.StencilPassOp = StencilOp::Keep;
-			stencil_desc.StencilFunc = ComparisonFunc::GREATER;
+			stencil_desc.stencil_depth_fail_op = StencilOp::Keep;
+			stencil_desc.stencil_fail_op = StencilOp::Keep;
+			stencil_desc.stencil_pass_op = StencilOp::Keep;
+			stencil_desc.stencil_func = ComparisonFunc::GREATER;
 		}
 		bool operator==(const RenderTargetState& r) const;
 		std::strong_ordering operator<=>(const  RenderTargetState& r)  const;
@@ -544,47 +544,47 @@ private:
 
 	struct TextureDesc
 	{
-		uint3 Dimensions;
-		uint ArraySize;
-		uint MipLevels;
-		Format Format;
+		uint3 dimensions;
+		uint array_size;
+		uint mip_levels;
+		Format format;
 
-		bool is1D() const { return Dimensions.y == 0 && Dimensions.z == 0; }
-		bool is2D() const { return Dimensions.y != 0 && Dimensions.z == 0; }
-		bool is3D() const { return Dimensions.y != 0 && Dimensions.z != 0; }
+		bool is_1d() const { return dimensions.y == 0 && dimensions.z == 0; }
+		bool is_2d() const { return dimensions.y != 0 && dimensions.z == 0; }
+		bool is_3d() const { return dimensions.y != 0 && dimensions.z != 0; }
 
 		bool operator==(const TextureDesc&) const;
 		std::strong_ordering operator<=>(const TextureDesc&)  const;
 
-		inline uint CalcSubresource(uint MipSlice, uint ArraySlice, uint PlaneSlice) const
+		inline uint calc_subresource(uint mip_slice, uint array_slice, uint plane_slice) const
 		{
-			return MipSlice + ArraySlice * MipLevels + PlaneSlice * MipLevels * ArraySize;
+			return mip_slice + array_slice * mip_levels + plane_slice * mip_levels * array_size;
 		}
 
-		uint Subresources() const
+		uint subresources() const
 		{
-			return ArraySize*MipLevels;
+			return array_size*mip_levels;
 		}
 
 		uint3 get_size(uint subres) const
 		{
-			return uint3::max({1,1,1}, Dimensions / std::pow(2, get_mip(subres)));
+			return uint3::max({1,1,1}, dimensions / std::pow(2, get_mip(subres)));
 		}
 
 		uint get_mip(uint subres) const
 		{
-		return subres % MipLevels;
+		return subres % mip_levels;
 		}
 
 
 		uint get_array(uint subres) const
 		{
-		return subres/ MipLevels;
+		return subres/ mip_levels;
 		}
 
 		uint get_plane(uint subres) const
 		{
-		return subres/ (MipLevels * ArraySize);
+		return subres/ (mip_levels * array_size);
 		}
 	private:
 		SERIALIZE_DECL();
@@ -593,7 +593,7 @@ private:
 
 	struct BufferDesc
 	{
-		size_t SizeInBytes;
+		size_t size_in_bytes;
 
 		bool operator==(const BufferDesc&) const;
 		std::strong_ordering operator<=>(const BufferDesc&)  const;
@@ -617,37 +617,37 @@ private:
 	struct ResourceDesc
 	{
 		std::variant<TextureDesc, BufferDesc, FeedbackDesc> desc = BufferDesc{ 0 };
-		ResFlags Flags;
+		ResFlags flags;
 
 		bool operator==(const ResourceDesc&) const;
 		std::strong_ordering operator<=>(const ResourceDesc&)  const;
 
 
-		static ResourceDesc Buffer(size_t SizeInBytes, ResFlags Flags = ResFlags::ShaderResource)
+		static ResourceDesc buffer(size_t size_in_bytes, ResFlags flags = ResFlags::ShaderResource)
 		{
-			return ResourceDesc{ BufferDesc{SizeInBytes}, Flags };
+			return ResourceDesc{ BufferDesc{size_in_bytes}, flags };
 		}
-		static ResourceDesc Tex1D(Format Format, uint Size, uint ArraySize, uint MipLevels, ResFlags Flags = ResFlags::ShaderResource)
+		static ResourceDesc tex1d(Format format, uint size, uint array_size, uint mip_levels, ResFlags flags = ResFlags::ShaderResource)
 		{
-			return ResourceDesc{ TextureDesc{uint3(Size,0,0), ArraySize,MipLevels, Format, }, Flags };
+			return ResourceDesc{ TextureDesc{uint3(size,0,0), array_size,mip_levels, format, }, flags };
 		}
-		static ResourceDesc Tex2D(Format Format, uint2 Size, uint ArraySize, uint MipLevels, ResFlags Flags = ResFlags::ShaderResource)
+		static ResourceDesc tex2d(Format format, uint2 size, uint array_size, uint mip_levels, ResFlags flags = ResFlags::ShaderResource)
 		{
-			return ResourceDesc{ TextureDesc{uint3(Size,0), ArraySize,MipLevels, Format, }, Flags };
+			return ResourceDesc{ TextureDesc{uint3(size,0), array_size,mip_levels, format, }, flags };
 		}
-		static ResourceDesc Tex3D(Format Format, uint3 Size, uint MipLevels, ResFlags Flags = ResFlags::ShaderResource)
+		static ResourceDesc tex3d(Format format, uint3 size, uint mip_levels, ResFlags flags = ResFlags::ShaderResource)
 		{
-			return ResourceDesc{ TextureDesc{Size, 1,MipLevels, Format, }, Flags };
+			return ResourceDesc{ TextureDesc{size, 1,mip_levels, format, }, flags };
 		}
 
-		static ResourceDesc Feedback(Resource* texture)
+		static ResourceDesc feedback(Resource* texture)
 		{
 			return ResourceDesc{ FeedbackDesc{texture}, ResFlags::UnorderedAccess |  ResFlags::ShaderResource};
 		}
 
 		bool is_virtual() const
 		{
-			return check(Flags&ResFlags::Virtual);
+			return check(flags&ResFlags::Virtual);
 		}
 
 		bool is_buffer() const
@@ -702,7 +702,7 @@ private:
 	};
 
 
-struct texture_layout
+struct TextureFootprint
 {
 	uint64 size;
 	uint rows_count;
@@ -725,7 +725,7 @@ struct texture_layout
 // on the other: D3D12's copyable footprints, which DirectStorage decompresses straight into the texture. Rows are
 // padded to a 256-byte pitch, each subresource starts 512-byte aligned, and a subresource ends at the real bytes of
 // its last row, not at a full pitch.
-struct texture_range_layout
+struct TextureRangeLayout
 {
 	struct Subresource
 	{
@@ -743,22 +743,22 @@ struct texture_range_layout
 
 // The layout above computed from the format alone, as GetCopyableFootprints computes it for single-plane formats
 // (two-plane depth-stencil formats get a 512-byte pitch there and are not covered).
-texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count);
+TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count);
 
 
-		enum class counterType :int
+		enum class CounterType :int
 		{
-			NONE,
-			SELF,
-			HELP_BUFFER
+			None,
+			Self,
+			HelpBuffer
 		};
-		ENUM_MAX(counterType, 2)
-	struct shader_macro
+		ENUM_MAX(CounterType, 2)
+	struct ShaderMacro
 	{
 		std::string name;
 		std::string value;
-		shader_macro() = default;
-		shader_macro(std::string name, std::string value = "1");	GEN_DEF_COMP(shader_macro)
+		ShaderMacro() = default;
+		ShaderMacro(std::string name, std::string value = "1");	GEN_DEF_COMP(ShaderMacro)
 
 	private:
 		SERIALIZE_DECL();
@@ -772,23 +772,23 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 	ENUM_MAX(ShaderOptions, 1)
 	void enum_flags(ShaderOptions);
 
-	struct shader_header
+	struct ShaderHeader
 	{
 		std::string file_name;
 		std::string entry_point;
 		ShaderOptions flags;
-		std::vector<shader_macro> macros;
+		std::vector<ShaderMacro> macros;
 		bool contains_text = false;
 
-		GEN_DEF_COMP(shader_header)
+		GEN_DEF_COMP(ShaderHeader)
 	private:
 		SERIALIZE_DECL();
 	};
 
-	class shader_include
+	class ShaderInclude
 	{
 		std::string dir;
-		resource_file_depender& depender;
+		ResourceFileDepender& depender;
 
 		// Canonical (resolved) paths already handed to DXC for this compile.
 		// The custom IDxcIncludeHandler is fed whatever literal string DXC
@@ -808,7 +808,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 	public:
 		std::vector<std::string> autogen;
 
-		shader_include(std::string dir, resource_file_depender& _depender);
+		ShaderInclude(std::string dir, ResourceFileDepender& _depender);
 		std::unique_ptr<std::string> load_file(std::string filename);
 	};
 
@@ -856,18 +856,18 @@ PROCEDURAL
 
 	struct GeometryDesc
 	{
-		GeometryType Type;
-		GeometryFlags Flags;
+		GeometryType type;
+		GeometryFlags flags;
 
-		HAL::ResourceAddress Transform3x4;
-		Format IndexFormat;
-		Format VertexFormat;
-		uint IndexCount;
-		uint VertexCount;
-		HAL::ResourceAddress IndexBuffer;
+		HAL::ResourceAddress transform_3x4;
+		Format index_format;
+		Format vertex_format;
+		uint index_count;
+		uint vertex_count;
+		HAL::ResourceAddress index_buffer;
 
-		HAL::ResourceAddress VertexBuffer;
-		uint64 VertexStrideInBytes;
+		HAL::ResourceAddress vertex_buffer;
+		uint64 vertex_stride_in_bytes;
 	};
 	enum class RaytracingInstanceFlags : uint
 	{
@@ -914,50 +914,50 @@ PROCEDURAL
 
 	struct RaytracingBuildDescBottomInputs
 	{
-		RaytracingBuildFlags Flags;
+		RaytracingBuildFlags flags;
 		std::vector<GeometryDesc> geometry;
 
 	};
 
 	struct RaytracingBuildDescTopInputs
 	{
-		RaytracingBuildFlags Flags;
-		uint NumDescs;
+		RaytracingBuildFlags flags;
+		uint num_descs;
 		HAL::ResourceAddress instances;
 	};
 
 	struct RaytracingBuildDescStructure
 	{
-		HAL::ResourceAddress DestAccelerationStructureData;
-		HAL::ResourceAddress SourceAccelerationStructureData;
-		HAL::ResourceAddress ScratchAccelerationStructureData;
+		HAL::ResourceAddress dest_acceleration_structure_data;
+		HAL::ResourceAddress source_acceleration_structure_data;
+		HAL::ResourceAddress scratch_acceleration_structure_data;
 	};
 	struct RaytracingPrebuildInfo
 	{
-		uint64 ResultDataMaxSizeInBytes;
-		uint64 ScratchDataSizeInBytes;
-		uint64 UpdateScratchDataSizeInBytes;
+		uint64 result_data_max_size_in_bytes;
+		uint64 scratch_data_size_in_bytes;
+		uint64 update_scratch_data_size_in_bytes;
 	};
 
 	// Work-graph node inputs. Layouts mirror D3D12_GPU_VIRTUAL_ADDRESS_AND_STRIDE, D3D12_NODE_GPU_INPUT and
 	// D3D12_MULTI_NODE_GPU_INPUT (asserted in the D3D12 backend).
 	struct GPUAddressAndStride
 	{
-		GPUAddressPtr StartAddress = 0;
-		uint64_t StrideInBytes = 0;
+		GPUAddressPtr start_address = 0;
+		uint64_t stride_in_bytes = 0;
 	};
 
 	struct NodeGPUInput
 	{
-		uint EntrypointIndex = 0;
-		uint NumRecords = 0;
-		GPUAddressAndStride Records;
+		uint entrypoint_index = 0;
+		uint num_records = 0;
+		GPUAddressAndStride records;
 	};
 
 	struct MultiNodeGPUInput
 	{
-		uint NumNodeInputs = 0;
-		GPUAddressAndStride NodeInputs;
+		uint num_node_inputs = 0;
+		GPUAddressAndStride node_inputs;
 	};
 
 	struct AdapterInfo
@@ -974,7 +974,7 @@ PROCEDURAL
 	struct GPUDescriptorAddress { uint64_t ptr = 0; };
 
 	// The platform's window handle, opaque here: HWND on Windows, ANativeWindow* on Android.
-	struct window_provider
+	struct WindowProvider
 	{
 		virtual	void* get_native_window() const = 0;
 	};
@@ -994,12 +994,12 @@ PROCEDURAL
 		bool operator==(const DisplayInfo&) const = default;
 	};
 
-	struct swap_chain_desc
+	struct SwapChainDesc
 	{
 		int max_fps;
 		Format format;
-		window_provider* window;
-		window_provider* fullscreen;
+		WindowProvider* window;
+		WindowProvider* fullscreen;
 		bool stereo;
 		// Allocate the backbuffers larger than the window, which shows their
 		// top-left corner, so window resizes skip ResizeBuffers. The
@@ -1022,7 +1022,7 @@ PROCEDURAL
 		LIST,
 		STRIP
 	};
-	using shader_identifier = std::array<std::byte, 32/*D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES*/>;
+	using ShaderIdentifier = std::array<std::byte, 32/*D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES*/>;
 
 	enum class HitGroupType :uint
 	{

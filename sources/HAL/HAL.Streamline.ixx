@@ -12,7 +12,7 @@ import streamline;
 import :API.Streamline;
 import :API.CommandList;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	enum class Feature
 	{
@@ -65,9 +65,9 @@ export namespace nvidia
 	// Must be a singleton rather than a Device member: slInit has to run before
 	// adapters are enumerated (Device::probe queries feature support per
 	// adapter), so it necessarily predates any Device.
-	class Streamline : public API::Streamline, public Singleton<Streamline>
+	class Streamline : public API::Streamline, public singleton<Streamline>
 	{
-		friend class Singleton<Streamline>;
+		friend class singleton<Streamline>;
 		Streamline();
 
 		void* library = nullptr;   // HMODULE, opaque to keep <Windows.h> out of here

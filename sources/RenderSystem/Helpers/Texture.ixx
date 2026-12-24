@@ -31,9 +31,9 @@ export
 		};
 
 
-		class Texture : public resource_manager<Texture, texure_header>
+		class Texture : public ResourceManager<Texture, texure_header>
 		{
-			friend class resource_manager<Texture, texure_header>;
+			friend class ResourceManager<Texture, texure_header>;
 		protected:
 			Device* m_device = nullptr;
 
@@ -77,8 +77,8 @@ export
 			Texture3DView& texture_3d();
 			CubeView& cube();
 
-			static ptr load_native(const texure_header& header, resource_file_depender& depender);
-			static ptr load_native(Device& device, const texure_header& header, resource_file_depender& depender);
+			static ptr load_native(const texure_header& header, ResourceFileDepender& depender);
+			static ptr load_native(Device& device, const texure_header& header, ResourceFileDepender& depender);
 
 			bool is_rt();
 
@@ -90,11 +90,11 @@ export
 			// warns (#820) and takes a slower clear path.
 			Texture(Device& device, HAL::ResourceDesc desc, TextureLayout initialLayout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
 
-			static Texture::ptr create(Device& device, HAL::texture_data::ptr& data);
+			static Texture::ptr create(Device& device, HAL::TextureData::ptr& data);
 
-			HAL::texture_data::ptr get_data() const;
+			HAL::TextureData::ptr get_data() const;
 
-			void upload_data(HAL::texture_data::ptr);
+			void upload_data(HAL::TextureData::ptr);
 			Texture::ptr compress();
 
 			SERIALIZE_DECL();

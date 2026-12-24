@@ -21,7 +21,7 @@ SERIALIZE_IMPL(HAL::TextureResource)
 
 	IF_LOAD()
 	{
-		Device& device = *cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>();
+		Device& device = *cereal::get_user_data<universal_context>(ar).template get_context<Device*>();
 		_init(device, desc, HeapType::DEFAULT, TextureLayout::COPY_QUEUE);
 		set_name("TextureResource::deserializing ");
 
@@ -31,7 +31,7 @@ SERIALIZE_IMPL(HAL::TextureResource)
 		// error #858 (see DirectStorageQueue::execute's
 		// MULTIPLE_SUBRESOURCES_RANGE comment). Batching the whole mip
 		// chain keeps DirectStorage on the "whole range" placement path.
-		const uint array_size = desc.as_texture().ArraySize;
+		const uint array_size = desc.as_texture().array_size;
 		load_subresources.resize(array_size);
 		for (uint a = 0; a < array_size; a++)
 		{
@@ -48,8 +48,8 @@ SERIALIZE_IMPL(HAL::TextureResource)
 	}
 	else
 	{
-		const uint mip_levels = desc.as_texture().MipLevels;
-		const uint array_size = desc.as_texture().ArraySize;
+		const uint mip_levels = desc.as_texture().mip_levels;
+		const uint array_size = desc.as_texture().array_size;
 		for (uint a = 0; a < array_size; a++)
 		{
 			uint first_subresource = a * mip_levels;
@@ -73,7 +73,7 @@ namespace HAL
 		std::future<bool> task;
 
 		//ivec3 offset, ivec3 box, uint sub_resource, std::function<void(const char*, uint64, uint64, uint64)>
-		task = list->get_copy().read_texture(this, i, [&data](std::span<std::byte> memory, texture_layout layout)
+		task = list->get_copy().read_texture(this, i, [&data](std::span<std::byte> memory, TextureFootprint layout)
 			{
 				data.assign(memory.begin(), memory.end());
 
@@ -100,7 +100,7 @@ namespace HAL
 			const auto s = range.subresources[i];
 			// The readback rows are the backend's copy layout (D3D12: this same footprint; Vulkan: tight rows), so
 			// the rows are moved one by one into the file layout.
-			tasks.push_back(list->get_copy().read_texture(this, first_subresource + i, [&data, s](std::span<std::byte> memory, texture_layout layout)
+			tasks.push_back(list->get_copy().read_texture(this, first_subresource + i, [&data, s](std::span<std::byte> memory, TextureFootprint layout)
 				{
 					ASSERT(layout.rows_count == s.rows);
 					for (uint z = 0; z < s.depth; z++)
@@ -124,8 +124,8 @@ namespace HAL
 
 	void TextureResource::init() {}
 
-	TextureResource::TextureResource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initialLayout, vec4 clear_value)
-		: Resource(device, desc, heap_type, initialLayout, clear_value)
+	TextureResource::TextureResource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initial_layout, vec4 clear_value)
+		: Resource(device, desc, heap_type, initial_layout, clear_value)
 	{
 		init();
 	}
@@ -142,8 +142,8 @@ namespace HAL
 		init();
 	}
 
-	TextureResource::TextureResource(Device& device, const API::NativeImportHandle& handle, TextureLayout initialLayout)
-		: Resource(device, handle, initialLayout)
+	TextureResource::TextureResource(Device& device, const API::NativeImportHandle& handle, TextureLayout initial_layout)
+		: Resource(device, handle, initial_layout)
 	{
 		init();
 	}

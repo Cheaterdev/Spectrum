@@ -4,7 +4,6 @@ import d3d12;
 import dxgi;
 import windows;
 
-#undef THIS
 
 template <D3D12_PIPELINE_STATE_SUBOBJECT_TYPE T>
 struct TypeToOBJ;
@@ -99,37 +98,37 @@ public:
         internal_inluce<OBJToType<T>::type>(v);
     }
 
-    void include(HAL::vertex_shader::ptr shader)
+    void include(HAL::VertexShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_VS>(shader);
     }
 
-    void include(HAL::pixel_shader::ptr shader)
+    void include(HAL::PixelShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_PS>(shader);
     }
 
-    void include(HAL::geometry_shader::ptr shader)
+    void include(HAL::GeometryShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_GS>(shader);
     }
 
-    void include(HAL::domain_shader::ptr shader)
+    void include(HAL::DomainShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DS>(shader);
     }
 
-    void include(HAL::hull_shader::ptr shader)
+    void include(HAL::HullShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_HS>(shader);
     }
 
-    void include(HAL::mesh_shader::ptr shader)
+    void include(HAL::MeshShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_MS>(shader);
     }
 
-    void include(HAL::amplification_shader::ptr shader)
+    void include(HAL::AmplificationShader::ptr shader)
     {
         include_shader<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_AS>(shader);
     }
@@ -149,51 +148,51 @@ namespace HAL
     {
         /*std::shared_ptr<TrackedPipeline> PipelineStateBase::get_tracked()
         {
-            auto THIS = static_cast<HAL::PipelineStateBase*>(this);
-            return THIS->tracked_info;
+            auto self = static_cast<HAL::PipelineStateBase*>(this);
+            return self->tracked_info;
         }*/
         ComPtr<ID3D12PipelineState> TrackedPipeline::get_native()
         {
-            return m_pipelineState;
+            return pipeline_state;
         }
 
         ComPtr<ID3D12StateObject> TrackedPipeline::get_native_state()
         {
 
-            return m_StateObject;
+            return state_object;
         }
 
         ComPtr<ID3D12PipelineState> PipelineStateBase::get_native()
         {
-            auto THIS = static_cast<HAL::PipelineStateBase*>(this);
-            return THIS->tracked_info->m_pipelineState;
+            auto self = static_cast<HAL::PipelineStateBase*>(this);
+            return self->tracked_info->pipeline_state;
         }
 
         ComPtr<ID3D12StateObject> PipelineStateBase::get_native_state()
         {
-            auto THIS = static_cast<HAL::PipelineStateBase*>(this);
-            return THIS->tracked_info->m_StateObject;
+            auto self = static_cast<HAL::PipelineStateBase*>(this);
+            return self->tracked_info->state_object;
         }
 
         std::string PipelineStateBase::get_cache()
         {
-            auto THIS = static_cast<HAL::PipelineStateBase*>(this);
-            if (!THIS->tracked_info->m_pipelineState)
+            auto self = static_cast<HAL::PipelineStateBase*>(this);
+            if (!self->tracked_info->pipeline_state)
             {
                 return "";
             }
 
             ComPtr<ID3DBlob> blob;
-            THIS->tracked_info->m_pipelineState->GetCachedBlob(&blob);
+            self->tracked_info->pipeline_state->GetCachedBlob(&blob);
             std::string str(static_cast<const char*>(blob->GetBufferPointer()), blob->GetBufferSize());
 
             return str;
         }
     }
 
-    HAL::shader_identifier StateObject::get_shader_id(std::wstring_view name)
+    HAL::ShaderIdentifier StateObject::get_shader_id(std::wstring_view name)
     {
-        return identify(stateObjectProperties->GetShaderIdentifier(name.data()));
+        return identify(state_object_properties->GetShaderIdentifier(name.data()));
     }
 
     void StateObject::on_change()
@@ -219,20 +218,20 @@ namespace HAL
 
             if (desc.global_root)
             {
-                auto globalRootSignature = addition.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
-                globalRootSignature->SetRootSignature(desc.global_root->get_native().Get());
+                auto global_root_signature = addition.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
+                global_root_signature->SetRootSignature(desc.global_root->get_native().Get());
             }
 
-            if (desc.MaxTraceRecursionDepth)
+            if (desc.max_trace_recursion_depth)
             {
-                auto pipelineConfig = addition.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
-                pipelineConfig->Config(desc.MaxTraceRecursionDepth);
+                auto pipeline_config = addition.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
+                pipeline_config->Config(desc.max_trace_recursion_depth);
             }
 
-            if (desc.MaxPayloadSizeInBytes)
+            if (desc.max_payload_size_in_bytes)
             {
-                auto shaderConfig = addition.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
-                shaderConfig->Config(desc.MaxPayloadSizeInBytes, desc.MaxAttributeSizeInBytes);
+                auto shader_config = addition.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
+                shader_config->Config(desc.max_payload_size_in_bytes, desc.max_attribute_size_in_bytes);
             }
 
             slots = base->slots;
@@ -240,16 +239,16 @@ namespace HAL
 
             for (auto& c : added_collections)
             {
-                auto sharedCollection = addition.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
-                sharedCollection->SetExistingCollection(c->get_native_state().Get());
+                auto shared_collection = addition.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
+                shared_collection->SetExistingCollection(c->get_native_state().Get());
                 debuggable |= c->debuggable;
                 slots.merge(c->slots);
             }
 
             TEST(device, device.get_native_device()->AddToStateObject(addition, base->get_native_state().Get(),
-                IID_PPV_ARGS(&tracked_info->m_StateObject)));
-            TEST(device, tracked_info->m_StateObject.As(&stateObjectProperties));
-            ASSERT(stateObjectProperties);
+                IID_PPV_ARGS(&tracked_info->state_object)));
+            TEST(device, tracked_info->state_object.As(&state_object_properties));
+            ASSERT(state_object_properties);
             identifiers_kept = true;
             event_change();
             return;
@@ -259,17 +258,17 @@ namespace HAL
 
         if (desc.type == StateObjectType::Collection) type = D3D12_STATE_OBJECT_TYPE_COLLECTION;
 
-        CD3DX12_STATE_OBJECT_DESC raytracingPipeline{ type };
+        CD3DX12_STATE_OBJECT_DESC raytracing_pipeline{ type };
 
         if (additions)
         {
-            auto config = raytracingPipeline.CreateSubobject<CD3DX12_STATE_OBJECT_CONFIG_SUBOBJECT>();
+            auto config = raytracing_pipeline.CreateSubobject<CD3DX12_STATE_OBJECT_CONFIG_SUBOBJECT>();
             config->SetFlags(D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS);
         }
 
         for (auto& l : desc.libraries)
         {
-            auto lib = raytracingPipeline.CreateSubobject<CD3DX12_DXIL_LIBRARY_SUBOBJECT>();
+            auto lib = raytracing_pipeline.CreateSubobject<CD3DX12_DXIL_LIBRARY_SUBOBJECT>();
 
             D3D12_SHADER_BYTECODE libdxil = CD3DX12_SHADER_BYTECODE(static_cast<const void*>(l.library->get_blob().data()),
                 l.library->get_blob().size());
@@ -313,21 +312,21 @@ namespace HAL
 
         if (desc.global_root)
         {
-            auto globalRootSignature = raytracingPipeline.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
+            auto global_root_signature = raytracing_pipeline.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
 
-            globalRootSignature->SetRootSignature(desc.global_root->get_native().Get());
+            global_root_signature->SetRootSignature(desc.global_root->get_native().Get());
         }
 
-        if (desc.MaxTraceRecursionDepth)
+        if (desc.max_trace_recursion_depth)
         {
-            auto pipelineConfig = raytracingPipeline.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
-            pipelineConfig->Config(desc.MaxTraceRecursionDepth);
+            auto pipeline_config = raytracing_pipeline.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
+            pipeline_config->Config(desc.max_trace_recursion_depth);
         }
 
-        if (desc.MaxPayloadSizeInBytes)
+        if (desc.max_payload_size_in_bytes)
         {
-            auto shaderConfig = raytracingPipeline.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
-            shaderConfig->Config(desc.MaxPayloadSizeInBytes, desc.MaxAttributeSizeInBytes);
+            auto shader_config = raytracing_pipeline.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
+            shader_config->Config(desc.max_payload_size_in_bytes, desc.max_attribute_size_in_bytes);
         }
 
         std::map<RootSignature::ptr, CD3DX12_SUBOBJECT_TO_EXPORTS_ASSOCIATION_SUBOBJECT*> roots;
@@ -340,39 +339,39 @@ namespace HAL
 
         for (auto& e : roots)
         {
-            auto localRootSignature = raytracingPipeline.CreateSubobject<CD3DX12_LOCAL_ROOT_SIGNATURE_SUBOBJECT>();
-            localRootSignature->SetRootSignature(e.first->get_native().Get());
+            auto local_root_signature = raytracing_pipeline.CreateSubobject<CD3DX12_LOCAL_ROOT_SIGNATURE_SUBOBJECT>();
+            local_root_signature->SetRootSignature(e.first->get_native().Get());
 
-            auto rootSignatureAssociation = raytracingPipeline.CreateSubobject<
+            auto root_signature_association = raytracing_pipeline.CreateSubobject<
                 CD3DX12_SUBOBJECT_TO_EXPORTS_ASSOCIATION_SUBOBJECT>();
-            rootSignatureAssociation->SetSubobjectToAssociate(*localRootSignature);
+            root_signature_association->SetSubobjectToAssociate(*local_root_signature);
 
-            e.second = rootSignatureAssociation;
+            e.second = root_signature_association;
         }
 
         for (auto& e : desc.hit_groups)
         {
-            auto hitGroup = raytracingPipeline.CreateSubobject<CD3DX12_HIT_GROUP_SUBOBJECT>();
+            auto hit_group = raytracing_pipeline.CreateSubobject<CD3DX12_HIT_GROUP_SUBOBJECT>();
 
-            hitGroup->SetHitGroupExport(e.name.c_str());
-            hitGroup->SetClosestHitShaderImport(e.closest_hit_shader.c_str());
+            hit_group->SetHitGroupExport(e.name.c_str());
+            hit_group->SetClosestHitShaderImport(e.closest_hit_shader.c_str());
             if (!e.any_hit_shader.empty())
-                hitGroup->SetAnyHitShaderImport(e.any_hit_shader.c_str());
+                hit_group->SetAnyHitShaderImport(e.any_hit_shader.c_str());
             //TODO: intersection shaders (procedural geometry -- nothing in
             // this codebase needs one yet, unlike any_hit which VSM's RTX
             // blocker-search verify ray and ColorPass/ColorShadowPass's
             // alpha-cutout materials both need now).
-            hitGroup->SetHitGroupType(to_native(e.type));
+            hit_group->SetHitGroupType(to_native(e.type));
 
             if (e.local_root)
                 roots[e.local_root]->AddExport(e.name.c_str());
         }
 
-        std::set<library_shader::ptr> used;
+        std::set<LibraryShader::ptr> used;
         for (auto& c : desc.collections)
         {
-            auto sharedCollection = raytracingPipeline.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
-            sharedCollection->SetExistingCollection(c->get_native_state().Get());
+            auto shared_collection = raytracing_pipeline.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
+            shared_collection->SetExistingCollection(c->get_native_state().Get());
             debuggable |= c->debuggable;
 
             // The top-level pipeline is built from EXISTING COLLECTIONS, not
@@ -390,10 +389,10 @@ namespace HAL
         {
             PROFILE(L"state_object_create");
             TEST(desc.global_root->get_device(),
-                desc.global_root->get_device().get_native_device()->CreateStateObject(raytracingPipeline, IID_PPV_ARGS(&tracked_info->m_StateObject)));
+                desc.global_root->get_device().get_native_device()->CreateStateObject(raytracing_pipeline, IID_PPV_ARGS(&tracked_info->state_object)));
         }
-        TEST(desc.global_root->get_device(), tracked_info->m_StateObject.As(&stateObjectProperties));
-        ASSERT(stateObjectProperties);
+        TEST(desc.global_root->get_device(), tracked_info->state_object.As(&state_object_properties));
+        ASSERT(state_object_properties);
         event_change();
     }
 
@@ -444,52 +443,52 @@ namespace HAL
 
 //        ASSERT(!slots.empty());
         {
-            auto RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-            RasterizerState.CullMode = to_native(desc.rasterizer.cull_mode);
-            RasterizerState.FillMode = to_native(desc.rasterizer.fill_mode);
-            RasterizerState.ConservativeRaster = desc.rasterizer.conservative
+            auto rasterizer_state = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+            rasterizer_state.CullMode = to_native(desc.rasterizer.cull_mode);
+            rasterizer_state.FillMode = to_native(desc.rasterizer.fill_mode);
+            rasterizer_state.ConservativeRaster = desc.rasterizer.conservative
                 ? D3D12_CONSERVATIVE_RASTERIZATION_MODE_ON
                 : D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
-            RasterizerState.DepthBias = desc.rasterizer.depth_bias;
-            RasterizerState.DepthBiasClamp = desc.rasterizer.depth_bias_clamp;
-            RasterizerState.SlopeScaledDepthBias = desc.rasterizer.slope_scaled_depth_bias;
-            creator.include((D3D12_RASTERIZER_DESC)RasterizerState);
+            rasterizer_state.DepthBias = desc.rasterizer.depth_bias;
+            rasterizer_state.DepthBiasClamp = desc.rasterizer.depth_bias_clamp;
+            rasterizer_state.SlopeScaledDepthBias = desc.rasterizer.slope_scaled_depth_bias;
+            creator.include((D3D12_RASTERIZER_DESC)rasterizer_state);
         }
 
         {
-            auto BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
-            BlendState.IndependentBlendEnable = desc.blend.independ_blend;
+            auto blend_state = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+            blend_state.IndependentBlendEnable = desc.blend.independ_blend;
             for (unsigned int i = 0; i < 8; i++)
             {
-                BlendState.RenderTarget[i].BlendEnable = desc.blend.render_target[i].enabled;
-                BlendState.RenderTarget[i].SrcBlend = to_native(desc.blend.render_target[i].source);
-                BlendState.RenderTarget[i].DestBlend = to_native(desc.blend.render_target[i].dest);
-                BlendState.RenderTarget[i].DestBlendAlpha = to_native(desc.blend.render_target[i].dest_alpha);
-                BlendState.RenderTarget[i].SrcBlendAlpha = to_native(desc.blend.render_target[i].source_alpha);
+                blend_state.RenderTarget[i].BlendEnable = desc.blend.render_target[i].enabled;
+                blend_state.RenderTarget[i].SrcBlend = to_native(desc.blend.render_target[i].source);
+                blend_state.RenderTarget[i].DestBlend = to_native(desc.blend.render_target[i].dest);
+                blend_state.RenderTarget[i].DestBlendAlpha = to_native(desc.blend.render_target[i].dest_alpha);
+                blend_state.RenderTarget[i].SrcBlendAlpha = to_native(desc.blend.render_target[i].source_alpha);
             }
-            creator.include((D3D12_BLEND_DESC)BlendState);
+            creator.include((D3D12_BLEND_DESC)blend_state);
         }
 
         {
-            auto DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);;
-            DepthStencilState.DepthWriteMask = desc.rtv.enable_depth_write
+            auto depth_stencil_state = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);;
+            depth_stencil_state.DepthWriteMask = desc.rtv.enable_depth_write
                 ? D3D12_DEPTH_WRITE_MASK::D3D12_DEPTH_WRITE_MASK_ALL
                 : D3D12_DEPTH_WRITE_MASK::D3D12_DEPTH_WRITE_MASK_ZERO;
-            DepthStencilState.DepthEnable = desc.rtv.enable_depth;
-            DepthStencilState.DepthFunc = to_native(desc.rtv.func);
+            depth_stencil_state.DepthEnable = desc.rtv.enable_depth;
+            depth_stencil_state.DepthFunc = to_native(desc.rtv.func);
 
-            DepthStencilState.StencilEnable = desc.rtv.enable_stencil;
-            DepthStencilState.StencilReadMask = desc.rtv.stencil_read_mask;
-            DepthStencilState.StencilWriteMask = desc.rtv.stencil_write_mask;
-            DepthStencilState.FrontFace = to_native(desc.rtv.stencil_desc);
-            DepthStencilState.BackFace = to_native(desc.rtv.stencil_desc);
+            depth_stencil_state.StencilEnable = desc.rtv.enable_stencil;
+            depth_stencil_state.StencilReadMask = desc.rtv.stencil_read_mask;
+            depth_stencil_state.StencilWriteMask = desc.rtv.stencil_write_mask;
+            depth_stencil_state.FrontFace = to_native(desc.rtv.stencil_desc);
+            depth_stencil_state.BackFace = to_native(desc.rtv.stencil_desc);
 
-            creator.include((D3D12_DEPTH_STENCIL_DESC)DepthStencilState);
+            creator.include((D3D12_DEPTH_STENCIL_DESC)depth_stencil_state);
         }
 
         {
-            D3D12_PRIMITIVE_TOPOLOGY_TYPE PrimitiveTopologyType = to_native(desc.topology);
-            creator.include(PrimitiveTopologyType);
+            D3D12_PRIMITIVE_TOPOLOGY_TYPE topology_type = to_native(desc.topology);
+            creator.include(topology_type);
         }
 
         {
@@ -504,16 +503,16 @@ namespace HAL
         }
 
         {
-            DXGI_FORMAT DSVFormat = to_native(desc.rtv.ds_format);
+            DXGI_FORMAT dsv_format = to_native(desc.rtv.ds_format);
 
-            creator.include(DSVFormat);
+            creator.include(dsv_format);
         }
 
-        //psoDesc.SampleMask = UINT_MAX;
-        //    psoDesc.SampleDesc.Count = 1;
-        //    psoDesc.SampleDesc.Quality = 0;
+        //pso_desc.SampleMask = UINT_MAX;
+        //    pso_desc.SampleDesc.Count = 1;
+        //    pso_desc.SampleDesc.Quality = 0;
 
-        auto nonCached = creator.get_desc();
+        auto non_cached = creator.get_desc();
 
         // No lock: CreatePipelineState is free-threaded and everything below belongs to this pipeline. A global mutex
         // here used to serialize every creation across the asset workers (about 1 ms each alone, 10 ms queued).
@@ -530,12 +529,12 @@ namespace HAL
 
         auto cached = creator.get_desc();
         HRESULT hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
-            &cached, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
+            &cached, IID_PPV_ARGS(&tracked_info->pipeline_state)));
 
         if (failed(hr))
         {
             hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
-                &nonCached, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
+                &non_cached, IID_PPV_ARGS(&tracked_info->pipeline_state)));
         }
 
         if (hr == WinResult::InvalidArg)
@@ -561,23 +560,23 @@ namespace HAL
     {
         tracked_info.reset(new API::TrackedPipeline());
 
-        D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc = {};
+        D3D12_COMPUTE_PIPELINE_STATE_DESC pso_desc = {};
 
         if (root_signature)
-            psoDesc.pRootSignature = root_signature->get_native().Get();
+            pso_desc.pRootSignature = root_signature->get_native().Get();
 
         slots.clear();
         if (desc.shader)
         {
-            psoDesc.CS = { desc.shader->get_blob().data(), static_cast<uint>(desc.shader->get_blob().size()) };
+            pso_desc.CS = { desc.shader->get_blob().data(), static_cast<uint>(desc.shader->get_blob().size()) };
             slots.merge(desc.shader->slots_usage);
         }
         ASSERT(!slots.empty());
 
         if (!cache.empty())
         {
-            psoDesc.CachedPSO.pCachedBlob = cache.c_str();
-            psoDesc.CachedPSO.CachedBlobSizeInBytes = cache.size();
+            pso_desc.CachedPSO.pCachedBlob = cache.c_str();
+            pso_desc.CachedPSO.CachedBlobSizeInBytes = cache.size();
         }
         else
         {
@@ -585,13 +584,13 @@ namespace HAL
         }
 
         HRESULT hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(
-            &psoDesc, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
+            &pso_desc, IID_PPV_ARGS(&tracked_info->pipeline_state)));
 
         if (failed(hr))
         {
-            psoDesc.CachedPSO = {};
+            pso_desc.CachedPSO = {};
             hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(
-                &psoDesc, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
+                &pso_desc, IID_PPV_ARGS(&tracked_info->pipeline_state)));
         }
 
         debuggable = desc.shader && desc.shader->slots_usage.uses(SlotID::DebugInfo);

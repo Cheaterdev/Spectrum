@@ -26,7 +26,7 @@ namespace HAL
         VkDevice vk_dev = api_dev.get_native_device();
         vk_qh_device = vk_dev;
 
-        if (vk_dev == VK_NULL_HANDLE) { read_back_data.resize(desc.Count); return; }
+        if (vk_dev == VK_NULL_HANDLE) { read_back_data.resize(desc.count); return; }
 
         // Map HAL QueryType → Vulkan query type.
         VkQueryType vk_type = VK_QUERY_TYPE_TIMESTAMP;
@@ -39,13 +39,13 @@ namespace HAL
 
         VkQueryPoolCreateInfo ci{ VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
         ci.queryType  = vk_type;
-        ci.queryCount = desc.Count;
+        ci.queryCount = desc.count;
         vkCreateQueryPool(vk_dev, &ci, nullptr, &vk_query_pool);
 
         // Vulkan requires all queries to be reset before first use.
         if (vk_query_pool != VK_NULL_HANDLE)
-            vkResetQueryPool(vk_dev, vk_query_pool, 0, desc.Count);
+            vkResetQueryPool(vk_dev, vk_query_pool, 0, desc.count);
 
-        read_back_data.resize(desc.Count);
+        read_back_data.resize(desc.count);
     }
 }

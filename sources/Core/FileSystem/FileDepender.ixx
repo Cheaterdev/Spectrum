@@ -7,16 +7,16 @@ import :FileSystem;
 
 export
 {
-	class resource_file_depender
+	class ResourceFileDepender
 	{
-		struct depender
+		struct Depender
 		{
 			std::filesystem::path file_name;
 			std::filesystem::file_time_type modify_time;
 
 			bool need_update() const;
 
-			bool operator<(const depender& r) const
+			bool operator<(const Depender& r) const
 			{
 				return file_name < r.file_name;
 			}
@@ -24,11 +24,11 @@ export
 			SERIALIZE_DECL();
 		};
 
-		std::set<depender> files;
+		std::set<Depender> files;
 	public:
-		inline const std::set<depender>& get_files() const { return files; }
+		inline const std::set<Depender>& get_files() const { return files; }
 
-		void add_depend(std::shared_ptr<file> _file);
+		void add_depend(std::shared_ptr<File> _file);
 		bool need_update() const;
 		void clear();
 	private:

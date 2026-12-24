@@ -16,11 +16,11 @@ export
 // Indirect mesh draws over DrawMeshCommands (draw_data.hlsl). Vulkan finds each
 // draw's command by DrawIndex through this IndirectDraw binding; on D3D12 the
 // command signature writes the draw id into the same slot per draw, over it.
-// After set_pipeline, which resets the slot to DRAW_ID_NONE.
+// After set_pipeline, which resets the slot to draw_id_none.
 inline void exec_draw_mesh_indirect(HAL::GraphicsContext& graphics, HAL::StructuredBufferView<DrawMeshCommand>& commands, uint max_commands)
 {
 	Slots::Meshes::IndirectDraw draw;
-	draw.GetCommands() = commands.structuredBuffer;
+	draw.GetCommands() = commands.structured_buffer;
 	draw.GetBase()     = 0;
 	graphics.set(draw);
 	graphics.exec_indirect(commands, max_commands);
@@ -66,7 +66,7 @@ class main_renderer
 		void iterate(MESH_TYPE mesh_type, std::function<void(scene_object::ptr&)> f);
 };
 
-class mesh_renderer : public renderer, public Events::prop_handler, VariableContext
+class mesh_renderer : public renderer, public events::prop_handler, VariableContext
 {
 		TextureAsset::ptr best_fit_normals;
 
@@ -95,8 +95,8 @@ class mesh_renderer : public renderer, public Events::prop_handler, VariableCont
 		SceneBvhCuller bvh_culler;
 
 
-		virtual_gpu_buffer<Table::Meshes::BoxInfo>::ptr commands_boxes;
-		virtual_gpu_buffer<DrawMeshCommand>::ptr commands_buffer[8];
+		VirtualGPUBuffer<Table::Meshes::BoxInfo>::ptr commands_boxes;
+		VirtualGPUBuffer<DrawMeshCommand>::ptr commands_buffer[8];
 
 
 		// Indirect args written by the producer shaders (InterlockedMax) and
@@ -110,9 +110,9 @@ class mesh_renderer : public renderer, public Events::prop_handler, VariableCont
 		HAL::StructuredBufferView<DrawIndexedArguments> draw_boxes_first;
 		HAL::StructuredBufferView<vec4> vertex_buffer;
 		HAL::IndexBuffer index_buffer;
-		virtual_gpu_buffer<uint>::ptr visible_boxes;
-		virtual_gpu_buffer<uint>::ptr meshes_ids;
-		virtual_gpu_buffer<uint>::ptr meshes_invisible_ids;
+		VirtualGPUBuffer<uint>::ptr visible_boxes;
+		VirtualGPUBuffer<uint>::ptr meshes_ids;
+		VirtualGPUBuffer<uint>::ptr meshes_invisible_ids;
 
 		Slots::Meshes::GatherPipelineGlobal::Compiled gather_visible;
 		Slots::Meshes::GatherPipelineGlobal::Compiled gather_invisible;

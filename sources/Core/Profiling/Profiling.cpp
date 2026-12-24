@@ -4,15 +4,15 @@ import stl.core;
 import :Log;
 import :Utils;
 
-template class Events::Event<std::pair<TimedBlock*, GPUTimerInterface*>>;
-template class Events::Event<std::uint64_t>;
+template class events::event<std::pair<TimedBlock*, GPUTimerInterface*>>;
+template class events::event<std::uint64_t>;
 
-static constexpr unsigned POOL_SIZE = 2048;  // must be power of two
+static constexpr unsigned pool_size = 2048;  // must be power of two
 
 thread_local TimedBlock root_block(L"thread", nullptr);
 thread_local TimedBlock* Profiler::current_block = &root_block;
 thread_local unsigned    Profiler::pool_head      = 0;
-thread_local std::array<TimedBlock, POOL_SIZE> s_block_pool;
+thread_local std::array<TimedBlock, pool_size> block_pool;
 
 // ---- Timer ------------------------------------------------------------------
 
@@ -72,7 +72,7 @@ Timer Profiler::start(LiteralWStr name)
 	if (current_block && current_block->level >= max_level)
 		return Timer();
 
-	auto& block  = s_block_pool[pool_head++ & (POOL_SIZE - 1)];
+	auto& block  = block_pool[pool_head++ & (pool_size - 1)];
 	block.name   = name.ptr;
 	block.parent = current_block;
 	block.level  = current_block ? current_block->level + 1 : 0;
@@ -91,7 +91,7 @@ void Profiler::on_start(Timer* timer)
 void Profiler::on_end(Timer* timer)
 {
 	auto* blk = timer->block;
-	if (blk >= s_block_pool.data() && blk < s_block_pool.data() + POOL_SIZE)
+	if (blk >= block_pool.data() && blk < block_pool.data() + pool_size)
 		--pool_head;
 	current_block = blk->parent;
 	blk->cpu_counter.end_time = std::chrono::high_resolution_clock::now();
@@ -101,7 +101,7 @@ void Profiler::on_end(Timer* timer)
 
 bool Profiler::add_cpu_listener(CPUTimerListener* l)
 {
-	for (size_t i = 1; i < MaxCpuListeners; i++)
+	for (size_t i = 1; i < max_cpu_listeners; i++)
 	{
 		CPUTimerListener* expected = nullptr;
 		if (cpu_listeners[i].compare_exchange_strong(expected, l, std::memory_order_acq_rel))
@@ -112,7 +112,7 @@ bool Profiler::add_cpu_listener(CPUTimerListener* l)
 
 void Profiler::remove_cpu_listener(CPUTimerListener* l)
 {
-	for (size_t i = 1; i < MaxCpuListeners; i++)
+	for (size_t i = 1; i < max_cpu_listeners; i++)
 	{
 		CPUTimerListener* expected = l;
 		cpu_listeners[i].compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
@@ -148,7 +148,7 @@ namespace
 	}
 
 	// A runaway capture (a scope left open over a long run) stops growing instead of eating the memory.
-	constexpr size_t MaxEventsPerThread = 4 * 1024 * 1024;
+	constexpr size_t max_events_per_thread = 4 * 1024 * 1024;
 
 	std::string ms_text(int64_t ns)
 	{
@@ -289,7 +289,7 @@ void TimingCapture::on_cpu_end(TimedBlock* block)
 		buffer.generation = current;
 	}
 
-	if (buffer.events.size() >= MaxEventsPerThread)
+	if (buffer.events.size() >= max_events_per_thread)
 	{
 		buffer.dropped++;
 		return;

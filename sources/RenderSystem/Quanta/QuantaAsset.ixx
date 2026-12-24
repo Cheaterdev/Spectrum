@@ -38,7 +38,7 @@ export namespace Quanta
 
 			if constexpr (Archive::is_loading::value)
 			{
-				UniversalContext& context = cereal::get_user_data<UniversalContext>(ar);
+				universal_context& context = cereal::get_user_data<universal_context>(ar);
 				std::fstream* stream = context.template get_context<std::fstream*>();
 
 				PROFILE(L"quanta_partition_serialize");
@@ -237,7 +237,7 @@ export namespace Quanta
 					std::vector<std::future<void>> tasks;
 					tasks.reserve(meshes.size() / Slice + 1);
 					for (size_t first = 0; first < meshes.size(); first += Slice)
-						tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, &plans, first]()
+						tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &plans, first]()
 						{
 							PROFILE(L"quanta_partition_plan_slice");
 							const size_t last = std::min(meshes.size(), first + Slice);

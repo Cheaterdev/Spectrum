@@ -288,7 +288,7 @@ export namespace PSOS
 					mpso.compute.entry_point = "CS";
 					mpso.compute.flags = HAL::ShaderOptions::None;
 			
-					Quanta.Apply(mpso, key);
+					Quanta.apply(mpso, key);
 					return mpso;
 				}
 
@@ -425,7 +425,7 @@ export namespace PSOS
 					mpso.compute.entry_point = "CS_SHADOW_BLUR";
 					mpso.compute.flags = HAL::ShaderOptions::None;
 			
-					VsmRtxVerify.Apply(mpso, key);
+					VsmRtxVerify.apply(mpso, key);
 
 					if (key.VsmRtxVerify.use) mpso.requires_raytracing = true;
 					return mpso;

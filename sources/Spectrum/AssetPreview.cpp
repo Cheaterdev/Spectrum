@@ -50,7 +50,7 @@ public:
 class material_settings_panel : public GUI::base
 {
 	materials::universal_material*   m_material;
-	::FlowGraph::graph*              m_graph;
+	::FlowGraph::Graph*              m_graph;
 	uint32_t                         m_shown_generation = ~0u;
 	GUI::Elements::edit_text::ptr    m_text;
 
@@ -65,7 +65,7 @@ class material_settings_panel : public GUI::base
 	vec2 m_mesh_prev;
 
 public:
-	material_settings_panel(materials::universal_material* material, ::FlowGraph::graph* graph)
+	material_settings_panel(materials::universal_material* material, ::FlowGraph::Graph* graph)
 		: m_material(material), m_graph(graph),
 		  m_mesh_renderer(std::make_shared<SceneTextureRenderer>()),
 		  m_mesh_img(std::make_shared<GUI::Elements::image>())
@@ -197,7 +197,7 @@ public:
 			if (!m_mesh_target || ivec2(m_mesh_target->get_size().xy) != want)
 			{
 				m_mesh_target = std::make_shared<HAL::Texture>(RenderSystem::get().device(),
-					HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { want }, 1, 6,
+					HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { want }, 1, 6,
 						HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess));
 				m_mesh_img->texture.texture = m_mesh_target->texture_2d();
 			}
@@ -365,7 +365,7 @@ public:
 		if (!m_mesh_target || ivec2(m_mesh_target->get_size().xy) != want)
 		{
 			m_mesh_target = std::make_shared<HAL::Texture>(RenderSystem::get().device(),
-				HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { want }, 1, 6,
+				HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { want }, 1, 6,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess));
 			m_mesh_img->texture.texture = m_mesh_target->texture_2d();
 		}
@@ -391,7 +391,7 @@ GUI::base::ptr create_node_preview(std::shared_ptr<Asset> asset, FlowGraph::Node
 	return std::make_shared<node_preview_thumbnail>(asset, node);
 }
 
-GUI::base::ptr create_material_settings(materials::universal_material* material, ::FlowGraph::graph* graph)
+GUI::base::ptr create_material_settings(materials::universal_material* material, ::FlowGraph::Graph* graph)
 {
 	return std::make_shared<material_settings_panel>(material, graph);
 }

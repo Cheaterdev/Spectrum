@@ -60,7 +60,7 @@ namespace
 	// sRGB here reproduces the 8-bit values the golden references hold. HDR
 	// output (Tonemapped) goes through a fixed exposure + Reinhard first, so the
 	// golden stays a viewable 8-bit PNG.
-	HAL::texture_data::ptr float_to_rgba8(const HAL::texture_data& src, const Test::TextureCompare& compare)
+	HAL::TextureData::ptr float_to_rgba8(const HAL::TextureData& src, const Test::TextureCompare& compare)
 	{
 		auto encode = [&](float c) -> uint8_t
 		{
@@ -76,7 +76,7 @@ namespace
 		const bool r11g11b10 = src.format == HAL::Format::R11G11B10_FLOAT;
 
 		auto& in  = src.array[0]->mips[0];
-		auto  out = std::make_shared<HAL::texture_data>(1, 1, in->width, in->height, 1, HAL::Format::R8G8B8A8_UNORM);
+		auto  out = std::make_shared<HAL::TextureData>(1, 1, in->width, in->height, 1, HAL::Format::R8G8B8A8_UNORM);
 		auto& dst = out->array[0]->mips[0];
 
 		for (uint y = 0; y < in->height; ++y)
@@ -117,7 +117,7 @@ namespace Test
 		auto to_linear = [](float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); };
 
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0,
 			vec4(to_linear(srgb_clear.x), to_linear(srgb_clear.y), to_linear(srgb_clear.z), srgb_clear.w));
@@ -127,21 +127,21 @@ namespace Test
 		list->get_graphics().set(output);
 	}
 
-	HAL::texture_data::ptr readback_texture(HAL::TextureResource* tex, uint sub_resource)
+	HAL::TextureData::ptr readback_texture(HAL::TextureResource* tex, uint sub_resource)
 	{
 		auto& device = RenderSystem::get().device();
 		auto& tdesc  = tex->get_desc().as_texture();
-		uint  width  = tdesc.Dimensions.x;
-		uint  height = tdesc.Dimensions.y ? tdesc.Dimensions.y : 1;
-		HAL::Format fmt = tdesc.Format;
+		uint  width  = tdesc.dimensions.x;
+		uint  height = tdesc.dimensions.y ? tdesc.dimensions.y : 1;
+		HAL::Format fmt = tdesc.format;
 
-		HAL::texture_data::ptr result;
+		HAL::TextureData::ptr result;
 
 		auto list   = device.get_upload_list();
 		auto future = list->get_copy().read_texture(tex, sub_resource,
-			[&](std::span<std::byte> data, HAL::texture_layout layout)
+			[&](std::span<std::byte> data, HAL::TextureFootprint layout)
 			{
-				result = HAL::texture_data::from_readback(width, height, fmt, data, layout);
+				result = HAL::TextureData::from_readback(width, height, fmt, data, layout);
 			});
 		list->execute_and_wait();
 		future.wait();
@@ -164,7 +164,7 @@ namespace Test
 	}
 
 	void check_texture_data_reference(
-		HAL::texture_data::ptr       actual,
+		HAL::TextureData::ptr       actual,
 		const std::string&           name,
 		const TextureCompare&        compare,
 		const std::filesystem::path& reference_dir,
@@ -191,18 +191,18 @@ namespace Test
 		{
 			std::string png_str(reinterpret_cast<const char*>(actual_png.data()), actual_png.size());
 			FileSystem::get().save_data(ref_path, png_str);
-			Log::get() << Log::LEVEL_INFO << "[TEXTURE] Saved new reference: " << ref_path.string() << Log::endl;
+			Log::get() << Log::level_info << "[TEXTURE] Saved new reference: " << ref_path.string() << Log::endl;
 			return;
 		}
 
 		// Load and decode reference
 		auto ref_bytes = ref_file->load_all();
-		auto reference = HAL::texture_data::from_png(ref_bytes.data(), ref_bytes.size());
+		auto reference = HAL::TextureData::from_png(ref_bytes.data(), ref_bytes.size());
 		if (!reference)
 			throw TestFailure("check_texture_reference: failed to decode reference PNG for '" + name + "'");
 
 		// Decode actual back to RGBA8 so both sides are in the same space
-		auto actual_rgba = HAL::texture_data::from_png(actual_png.data(), actual_png.size());
+		auto actual_rgba = HAL::TextureData::from_png(actual_png.data(), actual_png.size());
 		if (!actual_rgba)
 			throw TestFailure("check_texture_reference: failed to decode actual PNG for '" + name + "'");
 
@@ -218,7 +218,7 @@ namespace Test
 
 		uint mismatch_pixels = 0;
 
-		auto diff_td = std::make_shared<HAL::texture_data>(
+		auto diff_td = std::make_shared<HAL::TextureData>(
 			1, 1, actual_rgba->width, actual_rgba->height, 1, HAL::Format::R8G8B8A8_UNORM);
 		auto& diff_data = diff_td->array[0]->mips[0]->data;
 
@@ -258,7 +258,7 @@ namespace Test
 		if (mismatch_pixels <= allowed_pixels)
 		{
 			// Within this test's budget: pass, but keep the drift visible.
-			Log::get() << Log::LEVEL_WARNING
+			Log::get() << Log::level_warning
 				<< "[TEXTURE] '" << name << "': " << mismatch_pixels << " / " << pixel_count
 				<< " pixels differ (within allowed " << allowed_pixels << ")" << Log::endl;
 			return;
@@ -277,7 +277,7 @@ namespace Test
 		if (!diff_png.empty())
 			save_png(results_dir / (name + "_diff.png"), diff_png);
 
-		Log::get() << Log::LEVEL_ERROR
+		Log::get() << Log::level_error
 			<< "[TEXTURE] Mismatch '" << name << "': "
 			<< mismatch_pixels << " / " << pixel_count << " pixels differ"
 			<< " | actual -> " << (results_dir / (name + "_actual.png")).string()

@@ -130,11 +130,11 @@ export namespace Test
 
 			auto matchCount = std::count_if(tests.begin(), tests.end(), matches);
 
-			Log::get() << Log::LEVEL_INFO << "========== Starting Tests ==========" << Log::endl;
+			Log::get() << Log::level_info << "========== Starting Tests ==========" << Log::endl;
 			if (!filter.empty())
-				Log::get() << Log::LEVEL_INFO << "Filter: \"" << std::string(filter) << "\" (" << matchCount << " of " << tests.size() << " test(s) selected)" << Log::endl;
+				Log::get() << Log::level_info << "Filter: \"" << std::string(filter) << "\" (" << matchCount << " of " << tests.size() << " test(s) selected)" << Log::endl;
 			else
-				Log::get() << Log::LEVEL_INFO << "Running " << tests.size() << " test(s)..." << Log::endl;
+				Log::get() << Log::level_info << "Running " << tests.size() << " test(s)..." << Log::endl;
 
 			auto runTeardown = [&](const std::string& category)
 			{
@@ -142,7 +142,7 @@ export namespace Test
 				auto it = teardowns.find(category);
 				if (it != teardowns.end())
 				{
-					Log::get() << Log::LEVEL_INFO << "[TEARDOWN] " << category << Log::endl;
+					Log::get() << Log::level_info << "[TEARDOWN] " << category << Log::endl;
 					it->second();
 				}
 			};
@@ -171,7 +171,7 @@ export namespace Test
 					auto it = setups.find(test.category);
 					if (it != setups.end())
 					{
-						Log::get() << Log::LEVEL_INFO << "[SETUP] " << test.category << Log::endl;
+						Log::get() << Log::level_info << "[SETUP] " << test.category << Log::endl;
 						it->second();
 					}
 					ranSetups.insert(test.category);
@@ -194,12 +194,12 @@ export namespace Test
 					result.skipped = true;
 					result.passed = true;
 					result.errorMessage = skipIt->second;
-					Log::get() << Log::LEVEL_INFO << "[SKIP] " << fullName << " (" << skipIt->second << ")" << Log::endl;
+					Log::get() << Log::level_info << "[SKIP] " << fullName << " (" << skipIt->second << ")" << Log::endl;
 					results.push_back(result);
 					continue;
 				}
 
-				Log::get() << Log::LEVEL_INFO << ">> Starting: " << fullName << Log::endl;
+				Log::get() << Log::level_info << ">> Starting: " << fullName << Log::endl;
 
 				const uint64_t errors_before = error_count ? error_count() : 0;
 
@@ -233,13 +233,13 @@ export namespace Test
 				}
 
 				if (result.skipped)
-					Log::get() << Log::LEVEL_INFO << "[SKIP] " << fullName << " (" << result.errorMessage << ")" << Log::endl;
+					Log::get() << Log::level_info << "[SKIP] " << fullName << " (" << result.errorMessage << ")" << Log::endl;
 				else if (result.passed)
-					Log::get() << Log::LEVEL_INFO << "[PASS] " << fullName << Log::endl;
+					Log::get() << Log::level_info << "[PASS] " << fullName << Log::endl;
 				else
 				{
-					Log::get() << Log::LEVEL_ERROR << "[FAIL] " << fullName << Log::endl;
-					Log::get() << Log::LEVEL_ERROR << "       " << result.errorMessage << Log::endl;
+					Log::get() << Log::level_error << "[FAIL] " << fullName << Log::endl;
+					Log::get() << Log::level_error << "       " << result.errorMessage << Log::endl;
 				}
 
 				results.push_back(result);
@@ -279,7 +279,7 @@ export namespace Test
 				}
 			}
 
-			Log::get() << Log::LEVEL_INFO << "========== Test Summary ==========" << Log::endl;
+			Log::get() << Log::level_info << "========== Test Summary ==========" << Log::endl;
 
 			for (const auto& [category, stats] : categoryStats)
 			{
@@ -291,30 +291,30 @@ export namespace Test
 					ss << ", " << stats.skipped << " skipped";
 				if (stats.failed > 0)
 					ss << ", " << stats.failed << " failed";
-				Log::get() << Log::LEVEL_INFO << ss.str() << Log::endl;
+				Log::get() << Log::level_info << ss.str() << Log::endl;
 			}
 
-			Log::get() << Log::LEVEL_INFO << "Total Tests: " << results.size() << Log::endl;
-			Log::get() << Log::LEVEL_INFO << "Passed: " << passed << Log::endl;
+			Log::get() << Log::level_info << "Total Tests: " << results.size() << Log::endl;
+			Log::get() << Log::level_info << "Passed: " << passed << Log::endl;
 			if (skipped > 0)
-				Log::get() << Log::LEVEL_INFO << "Skipped: " << skipped << Log::endl;
+				Log::get() << Log::level_info << "Skipped: " << skipped << Log::endl;
 			if (failed > 0)
-				Log::get() << Log::LEVEL_ERROR << "Failed: " << failed << Log::endl;
+				Log::get() << Log::level_error << "Failed: " << failed << Log::endl;
 			else
-				Log::get() << Log::LEVEL_INFO << "Failed: " << failed << Log::endl;
+				Log::get() << Log::level_info << "Failed: " << failed << Log::endl;
 			if (failed > 0)
 			{
-				Log::get() << Log::LEVEL_ERROR << "Failed tests:" << Log::endl;
+				Log::get() << Log::level_error << "Failed tests:" << Log::endl;
 
 				for (const auto& result : results)
 					if (!result.passed && !result.skipped)
 					{
 						std::string fullName = result.category.empty() ? result.name : result.category + "::" + result.name;
-						Log::get() << Log::LEVEL_ERROR << "  " << fullName << Log::endl;
+						Log::get() << Log::level_error << "  " << fullName << Log::endl;
 					}
 			}
 
-			Log::get() << Log::LEVEL_INFO << "==================================" << Log::endl;
+			Log::get() << Log::level_info << "==================================" << Log::endl;
 		}
 
 	private:

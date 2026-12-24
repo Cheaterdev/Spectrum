@@ -3,12 +3,12 @@ export module Core:Events;
 import :Serialization;
 import :Utils;
 
-export namespace Events
+export namespace events
 {
 	template<class ...T>
-	class Event;
+	class event;
 
-	class Runner
+	class runner
 	{
 		std::mutex m;
 		std::list<std::function<void()>> tasks;
@@ -34,7 +34,7 @@ export namespace Events
 		// The event this helper is registered with; used only for the identity
 		// comparison in prop_handler::unregister.
 		prop_handler* owner = nullptr;
-		Runner* runner = nullptr;
+		events::runner* runner = nullptr;
 
 	public:
 		void clear_remove();
@@ -45,18 +45,18 @@ export namespace Events
 	template<class ...T>
 	class prop_t_helper : public prop_helper
 	{
-		friend class Event<T...>;
+		friend class event<T...>;
 
 		std::function<void(T...)> func;
 
-		// T can be a reference (prop's Event<const T&>, or FrameGraph::Graph::on_compile
-		// broadcasting itself by const ref). A Runner defers the call, so capturing the
+		// T can be a reference (prop's event<const T&>, or FrameGraph::Graph::on_compile
+		// broadcasting itself by const ref). A runner defers the call, so capturing the
 		// reference itself would leave the deferred lambda reading an argument that may be
 		// gone by then (a temporary, a stack local of the emitter). Copying a decayed value
 		// avoids that, but some events (on_compile) deliberately broadcast a large
 		// non-copyable object by reference, for identity. Those keep the reference: whoever
-		// registers a Runner-owning subscriber to such an event has to ensure the object
-		// outlives every task that Runner has queued.
+		// registers a runner-owning subscriber to such an event has to ensure the object
+		// outlives every task that runner has queued.
 		static constexpr bool can_copy_capture = std::conjunction_v<std::is_copy_constructible<std::decay_t<T>>...>;
 
 		void run(T...args);
@@ -98,7 +98,7 @@ export namespace Events
 		virtual ~prop_handler();
 	};
 
-	// The part of Event that does not depend on its arguments, compiled once.
+	// The part of event that does not depend on its arguments, compiled once.
 	class event_base : public prop_handler
 	{
 	protected:
@@ -138,16 +138,16 @@ export namespace Events
 	// lines below for those, and recompiles bodies written in the class in every importing file. The lines also have
 	// to be in the module that owns the template (Core here): one written in HAL or Graphics has no effect.
 	template<class ...T>
-	class Event : public event_base
+	class event : public event_base
 	{
 	public:
 		using func_type = std::function<void(T...)>;
 
 	private:
-		Event<T...>& operator=(const Event<T...>&) = delete;
+		event<T...>& operator=(const event<T...>&) = delete;
 
 	public:
-		Runner* runner = nullptr;
+		events::runner* runner = nullptr;
 		std::function<void(func_type f)> default_state;
 
 		void operator=(func_type func);
@@ -156,13 +156,13 @@ export namespace Events
 	};
 
 	template<class ...T>
-	void Event<T...>::operator=(func_type func)
+	void event<T...>::operator=(func_type func)
 	{
 		register_handler(nullptr, func);
 	}
 
 	template<class ...T>
-	prop_t_helper<T...>* Event<T...>::register_handler(prop_handler* owner, func_type func)
+	prop_t_helper<T...>* event<T...>::register_handler(prop_handler* owner, func_type func)
 	{
 		std::shared_ptr<prop_t_helper<T...>> helper(new prop_t_helper<T...>());
 		helper->func = func;
@@ -174,7 +174,7 @@ export namespace Events
 	}
 
 	template<class ...T>
-	void Event<T...>::operator()(T...args)
+	void event<T...>::operator()(T...args)
 	{
 		dispatch scope(*this);
 
@@ -185,13 +185,13 @@ export namespace Events
 				static_cast<prop_t_helper<T...>*>(helper.get())->run(args...);
 	}
 
-	extern template class Event<>;
-	extern template class Event<bool>;
-	extern template class Event<float>;
-	extern template class Event<int>;
+	extern template class event<>;
+	extern template class event<bool>;
+	extern template class event<float>;
+	extern template class event<int>;
 
-	// A value plus change notification, built on Event, which handles listener
-	// lifetime in both destruction orders, Runner marshaling, and replaying the
+	// A value plus change notification, built on event, which handles listener
+	// lifetime in both destruction orders, runner marshaling, and replaying the
 	// current value to a new subscriber (default_state).
 	//
 	// `m` protects `value` only. It is never held while invoking a subscriber
@@ -202,7 +202,7 @@ export namespace Events
 	{
 	public:
 		using function_type = void(const T&);
-		using event_type = Event<const T&>;
+		using event_type = event<const T&>;
 
 	private:
 		mutable std::mutex m;

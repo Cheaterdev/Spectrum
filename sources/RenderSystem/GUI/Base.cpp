@@ -46,7 +46,7 @@ namespace GUI
 
     void base::on_add(base* base_parent)
     {
-        tree_base::on_add(base_parent);
+        TreeBase::on_add(base_parent);
 
         if (!base_parent) return;
 
@@ -76,7 +76,7 @@ namespace GUI
 
     void base::on_remove()
     {
-        tree_base::on_remove();
+        TreeBase::on_remove();
 
           if (user_ui)
               user_ui->remove_base(this);
@@ -255,7 +255,7 @@ namespace GUI
         if (user_ui) CHECK_THREAD(GUI);
 
         auto&& g = lock();
-        tree_base::remove_child(obj);
+        TreeBase::remove_child(obj);
         set_update_layout();
     }
 
@@ -270,7 +270,7 @@ namespace GUI
     	if(user_ui)  CHECK_THREAD(GUI);
     	
         auto&& g = lock();
-        tree_base::add_child(obj);
+        TreeBase::add_child(obj);
         set_update_layout();
         rect r2 = get_render_bounds() + rect(padding->left, padding->top, -padding->right - padding->left, -padding->bottom - padding->top);
         obj->on_parent_size_changed(r2);
@@ -1497,10 +1497,10 @@ namespace GUI
 			 release_interpret[i] = false;
 		 }
 
-    	while (Events::Runner::has_tasks()) 
+    	while (events::runner::has_tasks()) 
             {
                 PROFILE(L"process_tasks");          
-                Events::Runner::process_tasks();
+                events::runner::process_tasks();
             }
         
 
@@ -2580,7 +2580,7 @@ namespace GUI
 
     void user_interface::add_task(std::function<void()> f)
     {
-        Events::Runner::run(f);
+        events::runner::run(f);
     }
 
     void user_interface::process_graph(FrameGraph::Graph& graph)
@@ -2668,7 +2668,7 @@ void PassDefault<Passes::UI::UI_Render>::render(
     {
         PROFILE(L"setup_rt");
         RT::Frame::SingleColor rt;
-        rt.GetColor() = texture.renderTarget;
+        rt.GetColor() = texture.render_target;
         const auto rt_options = (data.pass_index == 0)
             ? HAL::RTOptions::Default | HAL::RTOptions::ClearColor
             : HAL::RTOptions::Default;

@@ -4,21 +4,21 @@
 void load_scene(Scene& scene)
 {
 	auto f = FileSystem::get().get_file(to_path(L"scene.dat"))->load_all();
-	Serializer::deserialize(f, scene);
+	serializer::deserialize(f, scene);
 }
 
 void save_scene(Scene& scene)
 {
-	auto data = Serializer::serialize(scene);
+	auto data = serializer::serialize(scene);
 	FileSystem::get().save_data(to_path(L"scene.dat"), data);
 }
 
-::FlowGraph::graph::ptr load_flow_graph()
+::FlowGraph::Graph::ptr load_flow_graph()
 {
 	auto f = FileSystem::get().get_file(to_path("graph.flg"));
 
 	if (f)
-		return Serializer::deserialize<::FlowGraph::graph>(f->load_all());
+		return serializer::deserialize<::FlowGraph::Graph>(f->load_all());
 
 	return nullptr;
 }

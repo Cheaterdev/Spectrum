@@ -20,12 +20,12 @@ export namespace HAL
 		SERIALIZE_DECL();
 	};
 
-	// Registry for shader debug Log() format strings. Compile_Shader
+	// Registry for shader debug Log() format strings. compile_shader
 	// (DXC.ShaderCompiler.cpp) preprocesses each shader, rewrites every
 	// Log("format", ...) call's literal string into a stable hash id, and
 	// registers {id, format} here; CommandList::print_debug() looks the
 	// format back up by id when it reads the GPU-written log entries back.
-	struct DebugLogStrings : public Singleton<DebugLogStrings>
+	struct DebugLogStrings : public singleton<DebugLogStrings>
 	{
 		void register_format(uint32_t id, std::string fmt);
 
@@ -37,7 +37,7 @@ export namespace HAL
 
 	private:
 		DebugLogStrings() = default;
-		friend class Singleton<DebugLogStrings>;
+		friend class singleton<DebugLogStrings>;
 
 		mutable std::mutex m;
 		std::unordered_map<uint32_t, std::string> strings;
@@ -53,7 +53,7 @@ export namespace HAL
 		// this shader (see rewrite_debug_log_strings, DXC.ShaderCompiler.cpp).
 		// Persisted alongside the compiled blob because the shader cache
 		// (Shader<T>::SERIALIZE, HAL.Shader.ixx) can load a cached blob
-		// straight from disk without ever calling Compile_Shader again --
+		// straight from disk without ever calling compile_shader again --
 		// without this, DebugLogStrings (an in-memory-only registry) would
 		// come back empty on a cache hit and every Log() readback would show
 		// "unregistered log id" instead of the real message.
@@ -62,17 +62,17 @@ export namespace HAL
 		SERIALIZE_DECL();
 	};
 
-	struct ShaderCompiler :public Singleton<ShaderCompiler>, public API::ShaderCompiler
+	struct ShaderCompiler :public singleton<ShaderCompiler>, public API::ShaderCompiler
 	{
 		// errors: when given, a failed compile writes DXC's message there
 		// instead of logging it and popping a message box (engine shader loads
 		// rely on the box to pause for a fix before retrying).
-		std::optional<CompiledShader> Compile_Shader(std::string shaderText, std::vector < shader_macro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, shader_include* includer = nullptr, std::string file_name = "", std::string* errors = nullptr);
-		std::optional<CompiledShader> Compile_Shader_File(std::string filename, std::vector < shader_macro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, shader_include* includer = nullptr);
+		std::optional<CompiledShader> compile_shader(std::string shader_text, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr, std::string file_name = "", std::string* errors = nullptr);
+		std::optional<CompiledShader> compile_shader_file(std::string filename, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr);
 
 	private:
 		ShaderCompiler();
-		friend class Singleton<ShaderCompiler>;
+		friend class singleton<ShaderCompiler>;
 	};
 
 }

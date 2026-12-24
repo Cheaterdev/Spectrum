@@ -11,7 +11,7 @@ namespace HAL
 
 	TextureLayout resting_layout(const Resource* resource)
 	{
-		auto flags = resource->get_desc().Flags;
+		auto flags = resource->get_desc().flags;
 
 		// A back buffer rests ready to present, not in a read layout -- and
 		// transition_present() records exactly that as its last use, so
@@ -51,16 +51,16 @@ namespace HAL
 	uint representative_subres(const Resource* resource, const SubresRange& range)
 	{
 		if (range.is_all() || !resource->get_desc().is_texture())
-			return ALL_SUBRESOURCES;
+			return all_subresources;
 
 		if (range.num_mips != 1 || range.num_slices != 1 || range.num_planes != 1)
-			return ALL_SUBRESOURCES;
+			return all_subresources;
 
-		return resource->get_desc().as_texture().CalcSubresource(
+		return resource->get_desc().as_texture().calc_subresource(
 			range.first_mip, range.first_slice, range.first_plane);
 	}
 
-	bool IsCompatible(CommandListType a, CommandListType b)
+	bool is_compatible(CommandListType a, CommandListType b)
 	{
 		a = queue_capability(a);
 		b = queue_capability(b);
@@ -74,12 +74,12 @@ namespace HAL
 		return true;
 	}
 
-	bool IsFullySupport(CommandListType type, const ResourceState& states)
+	bool is_fully_supported(CommandListType type, const ResourceState& states)
 	{
-		return IsCompatible(type, states.get_best_cmd_type());
+		return is_compatible(type, states.get_best_cmd_type());
 	}
 
-	CommandListType Merge(CommandListType a, CommandListType b)
+	CommandListType merge(CommandListType a, CommandListType b)
 	{
 		a = queue_capability(a);
 		b = queue_capability(b);
@@ -112,8 +112,8 @@ namespace HAL
 
 		if (need == TextureLayout::UNDEFINED) return need;		  // for alias end
 
-		static const TextureLayout LAYOUT_WRITE = TextureLayout::UNORDERED_ACCESS | TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET | TextureLayout::COPY_DEST;
-		if (check(source & LAYOUT_WRITE) || check(need & LAYOUT_WRITE))
+		static const TextureLayout layout_write = TextureLayout::UNORDERED_ACCESS | TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET | TextureLayout::COPY_DEST;
+		if (check(source & layout_write) || check(need & layout_write))
 			return std::nullopt;
 
 		// PRESENT can't merge with any other layout (unlike SHADER_RESOURCE|
@@ -156,7 +156,7 @@ namespace HAL
 
 		SubresRange range = SubresRange::all();
 
-		if (subres != ALL_SUBRESOURCES && resource->get_desc().is_texture())
+		if (subres != all_subresources && resource->get_desc().is_texture())
 		{
 			const auto& tex = resource->get_desc().as_texture();
 			range = SubresRange::single(tex.get_mip(subres), tex.get_array(subres), tex.get_plane(subres));
@@ -169,11 +169,11 @@ namespace HAL
 	{
 		ASSERT(resource);
 
-		ASSERT(IsFullySupport(type, before));
-		ASSERT(IsFullySupport(type, after));
+		ASSERT(is_fully_supported(type, before));
+		ASSERT(is_fully_supported(type, after));
 
 		if (check(after.access & (BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE | BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_READ)))
-			ASSERT(check(resource->get_desc().Flags & ResFlags::Raytracing));
+			ASSERT(check(resource->get_desc().flags & ResFlags::Raytracing));
 
 		// Merge into the previous barrier when this one continues it.
 		//

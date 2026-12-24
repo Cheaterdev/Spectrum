@@ -22,7 +22,7 @@ export namespace Test
 
 		// SimpleRect PSO requires UI_RT_FORMAT
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -65,7 +65,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -121,7 +121,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 

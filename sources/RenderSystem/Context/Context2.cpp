@@ -14,12 +14,12 @@ void MeshRenderContext::begin()
 
 void GBuffer::SetTable(Table::Meshes::GBuffer& table)
 {
-    table.GetAlbedo() = albedo.texture2D;
-    table.GetNormals() = normals.texture2D;
-    table.GetSpecular() = specular.texture2D;
-    table.GetDepth() = depth_mips.texture2D;
-    table.GetMotion() = speed.texture2D;
+    table.GetAlbedo() = albedo.texture_2d;
+    table.GetNormals() = normals.texture_2d;
+    table.GetSpecular() = specular.texture_2d;
+    table.GetDepth() = depth_mips.texture_2d;
+    table.GetMotion() = speed.texture_2d;
     // Null in passes that don't declare GBuffer_Material; only the lighting
     // passes that sample it (VSM, PSSM) do.
-    table.GetMaterial() = material.texture2D;
+    table.GetMaterial() = material.texture_2d;
 }

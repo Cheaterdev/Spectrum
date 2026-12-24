@@ -8,31 +8,31 @@ import :Application;
 
 // ---- file -------------------------------------------------------------------
 
-file::file(file_provider* _provider, std::filesystem::path _file_name)
+File::File(FileProvider* _provider, std::filesystem::path _file_name)
 	: provider(_provider), file_name(_file_name)
 {
 }
 
-std::shared_ptr<std::istream> file::get_new_stream()
+std::shared_ptr<std::istream> File::get_new_stream()
 {
 	return provider->create_stream(file_name);
 }
 
-std::string file::load_all()
+std::string File::load_all()
 {
 	return provider->load_all(this);
 }
 
 // ---- FileSystem -------------------------------------------------------------
 
-void FileSystem::register_provider(file_provider::ptr provider)
+void FileSystem::register_provider(FileProvider::ptr provider)
 {
 	providers.push_back(provider);
 }
 
-std::shared_ptr<file> FileSystem::get_file(std::filesystem::path name)
+std::shared_ptr<File> FileSystem::get_file(std::filesystem::path name)
 {
-	std::shared_ptr<file> result;
+	std::shared_ptr<File> result;
 
 	for (decltype(providers.size()) i = 0; i < providers.size(); i++)
 	{
@@ -56,7 +56,7 @@ bool FileSystem::save_data(std::filesystem::path file_name, std::string data)
 	return false;
 }
 
-void FileSystem::iterate(std::filesystem::path path, std::function<void(file::ptr)> f, bool recursive)
+void FileSystem::iterate(std::filesystem::path path, std::function<void(File::ptr)> f, bool recursive)
 {
 	for (auto& p : providers)
 		p->iterate(path, f, recursive);
@@ -68,9 +68,9 @@ void FileSystem::iterate_dirs(std::filesystem::path path, std::function<void(std
 		p->iterate_dirs(path, f, recursive);
 }
 
-// ---- native_file_provider ---------------------------------------------------
+// ---- NativeFileProvider ---------------------------------------------------
 
-std::string native_file_provider::load_all(file* info)
+std::string NativeFileProvider::load_all(File* info)
 {
 	std::string result;
 
@@ -162,7 +162,7 @@ namespace
 			using namespace std::chrono_literals;
 
 			// Watchers are registered from inside the Application constructor,
-			// which runs *before* Singleton sets its ptr — so is_good() is false at
+			// which runs *before* singleton sets its ptr — so is_good() is false at
 			// startup. Don't exit on that transient false: only stop once the app has
 			// come up and then been torn down (is_good() false again == real shutdown).
 			bool ever_good = false;
@@ -233,11 +233,11 @@ namespace
 					}
 					catch (const std::exception& ex)
 					{
-						Log::get() << Log::LEVEL_ERROR << "on_change callback: " << ex.what() << Log::endl;
+						Log::get() << Log::level_error << "on_change callback: " << ex.what() << Log::endl;
 					}
 					catch (...)
 					{
-						Log::get() << Log::LEVEL_ERROR << "on_change callback threw" << Log::endl;
+						Log::get() << Log::level_error << "on_change callback threw" << Log::endl;
 					}
 				}
 
@@ -247,30 +247,30 @@ namespace
 	};
 }
 
-void native_file_provider::on_change(const std::filesystem::path& path, std::function<void()> f)
+void NativeFileProvider::on_change(const std::filesystem::path& path, std::function<void()> f)
 {
 	FileWatcher::get().add(path, std::move(f));
 }
 
-std::shared_ptr<file> native_file_provider::get_file(std::filesystem::path file_name)
+std::shared_ptr<File> NativeFileProvider::get_file(std::filesystem::path file_name)
 {
 	std::error_code ec;
 
 	if (std::filesystem::exists(file_name, ec))
 	{
-		auto result = std::make_shared<file>(this, file_name);
+		auto result = std::make_shared<File>(this, file_name);
 		result->edit_time = std::filesystem::last_write_time(file_name, ec);
 		if (!ec)
 			return result;
 	}
 
 	if (ec)
-		Log::get() << Log::LEVEL_ERROR << "file: " << file_name << " msg:" << ec.message() << Log::endl;
+		Log::get() << Log::level_error << "file: " << file_name << " msg:" << ec.message() << Log::endl;
 
 	return nullptr;
 }
 
-std::shared_ptr<std::istream> native_file_provider::create_stream(std::filesystem::path file_name)
+std::shared_ptr<std::istream> NativeFileProvider::create_stream(std::filesystem::path file_name)
 {
 	return std::shared_ptr<std::istream>(new std::ifstream(file_name, std::ios::binary), [](std::istream* str)
 	{
@@ -279,7 +279,7 @@ std::shared_ptr<std::istream> native_file_provider::create_stream(std::filesyste
 	});
 }
 
-bool native_file_provider::save_data(std::filesystem::path file_name, std::string data)
+bool NativeFileProvider::save_data(std::filesystem::path file_name, std::string data)
 {
 	std::error_code ec;   // a folder that cannot be made shows up as a file that cannot be opened
 	const std::filesystem::path parent_dir = file_name.parent_path();
@@ -293,14 +293,14 @@ bool native_file_provider::save_data(std::filesystem::path file_name, std::strin
 
 	if (!file)
 	{
-		Log::get() << Log::LEVEL_ERROR << "cannot write " << file_name << Log::endl;
+		Log::get() << Log::level_error << "cannot write " << file_name << Log::endl;
 		return false;
 	}
 
 	return true;
 }
 
-void native_file_provider::iterate(std::filesystem::path path, std::function<void(file::ptr)> f, bool recursive)
+void NativeFileProvider::iterate(std::filesystem::path path, std::function<void(File::ptr)> f, bool recursive)
 {
 	if (recursive)
 	{
@@ -317,7 +317,7 @@ void native_file_provider::iterate(std::filesystem::path path, std::function<voi
 				++dir;
 			}
 		else
-			Log::get() << Log::LEVEL_DEBUG << path.string() << ": " << ec.message() << Log::endl;
+			Log::get() << Log::level_debug << path.string() << ": " << ec.message() << Log::endl;
 	}
 	else
 	{
@@ -334,11 +334,11 @@ void native_file_provider::iterate(std::filesystem::path path, std::function<voi
 				++dir;
 			}
 		else
-			Log::get() << Log::LEVEL_DEBUG << path.string() << ": " << ec.message() << Log::endl;
+			Log::get() << Log::level_debug << path.string() << ": " << ec.message() << Log::endl;
 	}
 }
 
-void native_file_provider::iterate_dirs(std::filesystem::path path, std::function<void(std::filesystem::path)> f, bool recursive)
+void NativeFileProvider::iterate_dirs(std::filesystem::path path, std::function<void(std::filesystem::path)> f, bool recursive)
 {
 	if (recursive)
 	{
@@ -355,7 +355,7 @@ void native_file_provider::iterate_dirs(std::filesystem::path path, std::functio
 				++dir;
 			}
 		else
-			Log::get() << Log::LEVEL_DEBUG << path.string() << ": " << ec.message() << Log::endl;
+			Log::get() << Log::level_debug << path.string() << ": " << ec.message() << Log::endl;
 	}
 	else
 	{
@@ -372,6 +372,6 @@ void native_file_provider::iterate_dirs(std::filesystem::path path, std::functio
 				++dir;
 			}
 		else
-			Log::get() << Log::LEVEL_DEBUG << path.string() << ": " << ec.message() << Log::endl;
+			Log::get() << Log::level_debug << path.string() << ": " << ec.message() << Log::endl;
 	}
 }

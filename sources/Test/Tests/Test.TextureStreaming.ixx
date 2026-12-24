@@ -27,9 +27,9 @@ TEARDOWN_CATEGORY(TextureStreaming, []() {
 namespace
 {
 	// Every texel says where it is: the mip in red, the position in green and blue, the 256-texel block in alpha.
-	HAL::texture_data::ptr make_pattern(uint32_t size, uint32_t mips)
+	HAL::TextureData::ptr make_pattern(uint32_t size, uint32_t mips)
 	{
-		auto data = std::make_shared<HAL::texture_data>(1, mips, size, size, 1, HAL::Format::R8G8B8A8_UNORM);
+		auto data = std::make_shared<HAL::TextureData>(1, mips, size, size, 1, HAL::Format::R8G8B8A8_UNORM);
 		for (uint32_t mip = 0; mip < mips; mip++)
 		{
 			auto& level = *data->array[0]->mips[mip];
@@ -74,20 +74,20 @@ namespace
 
 	// Texture::get_data() reads on the copy queue, which cannot take a texture out of its shader-resource resting layout:
 	// a streamed texture rests there for good, so it is read back on the direct queue.
-	HAL::texture_data::ptr read_back(HAL::Texture& texture)
+	HAL::TextureData::ptr read_back(HAL::Texture& texture)
 	{
 		const auto desc = texture.get_desc().as_texture();
-		auto data = std::make_shared<HAL::texture_data>(1, desc.MipLevels, desc.Dimensions.x, desc.Dimensions.y, 1, desc.Format);
+		auto data = std::make_shared<HAL::TextureData>(1, desc.mip_levels, desc.dimensions.x, desc.dimensions.y, 1, desc.format);
 
 		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming readback");
 
 		std::vector<std::future<bool>> pending;
-		for (uint32_t mip = 0; mip < desc.MipLevels; mip++)
+		for (uint32_t mip = 0; mip < desc.mip_levels; mip++)
 		{
 			auto& level = *data->array[0]->mips[mip];
 			pending.push_back(list->get_copy().read_texture(texture.resource, ivec3(0, 0, 0), ivec3(int(level.width), int(level.height), 1), mip,
-				[&level](std::span<std::byte> memory, HAL::texture_layout layout)
+				[&level](std::span<std::byte> memory, HAL::TextureFootprint layout)
 				{
 					for (uint32_t row = 0; row < level.num_rows; row++)
 						std::memcpy(level.data.data() + size_t(row) * level.width_stride, memory.data() + size_t(row) * layout.row_stride, level.width_stride);
@@ -101,9 +101,9 @@ namespace
 	}
 
 	// The mips from `first` down must match the source texel for texel: what the GPU holds is what the file said.
-	void check_mips_match(const TextureStreaming::Streamed& texture, uint32_t first, const HAL::texture_data* reference = nullptr)
+	void check_mips_match(const TextureStreaming::Streamed& texture, uint32_t first, const HAL::TextureData* reference = nullptr)
 	{
-		const HAL::texture_data& source = reference ? *reference : *texture.source;
+		const HAL::TextureData& source = reference ? *reference : *texture.source;
 		auto readback = read_back(*texture.texture);
 		for (uint32_t mip = first; mip < source.mip_maps; mip++)
 		{
@@ -260,7 +260,7 @@ TEST(TextureStreaming, ShaderClampsToTheResidentMip)
 	ASSERT_EQ(resident_mip, texture->min_mip());
 
 	auto& device = RenderSystem::get().device();
-	HAL::StructuredBufferView<uint> result(device, 32, HAL::counterType::NONE,
+	HAL::StructuredBufferView<uint> result(device, 32, HAL::CounterType::None,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
@@ -270,19 +270,19 @@ TEST(TextureStreaming, ShaderClampsToTheResidentMip)
 	compute.set_signature(Layouts::DefaultLayout);
 
 	auto view = texture->texture->resource->create_view<HAL::Texture2DView>(compute.get_base());
-	manager.bind_view(texture->texture->resource.get(), view.texture2D.get_offset());
+	manager.bind_view(texture->texture->resource.get(), view.texture_2d.get_offset());
 	manager.prepare(list);   // publishes the value for the new view
 
-	list->clear_uav(result.rwRAW, vec4(0, 0, 0, 0));
+	list->clear_uav(result.rw_raw, vec4(0, 0, 0, 0));
 
 	Slots::TextureStreamingTests::StreamClampProbe data;
-	data.GetSource() = view.texture2D;
-	data.GetStream_info() = manager.stream_info.structuredBuffer;
-	data.GetResult() = result.rwStructuredBuffer;
-	data.GetWanted() = manager.feedback().rwStructuredBuffer;
+	data.GetSource() = view.texture_2d;
+	data.GetStream_info() = manager.stream_info.structured_buffer;
+	data.GetResult() = result.rw_structured_buffer;
+	data.GetWanted() = manager.feedback().rw_structured_buffer;
 	data.GetEpoch() = manager.epoch();
 	data.GetReport_level() = 100;   // no thread reports
-	data.GetView() = view.texture2D.get_offset();
+	data.GetView() = view.texture_2d.get_offset();
 	data.GetUv() = float2(0.37f, 0.61f);
 	compute.set(data);
 
@@ -356,7 +356,7 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 	ASSERT_EQ(texture->standard_mips() - 1, texture->min_mip());
 
 	auto& device = RenderSystem::get().device();
-	HAL::StructuredBufferView<uint> result(device, 32, HAL::counterType::NONE,
+	HAL::StructuredBufferView<uint> result(device, 32, HAL::CounterType::None,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	// Three levels from `reported_mip` report; the finest of them is what must come out. Every frame, like a draw: the
@@ -368,17 +368,17 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 		compute.set_signature(Layouts::DefaultLayout);
 
 		auto view = texture->texture->resource->create_view<HAL::Texture2DView>(compute.get_base());
-		manager.bind_view(texture->texture->resource.get(), view.texture2D.get_offset());
+		manager.bind_view(texture->texture->resource.get(), view.texture_2d.get_offset());
 		manager.prepare(list);   // the view's stream_info entry: a texture that is not streamed reports nothing
 
 		Slots::TextureStreamingTests::StreamClampProbe data;
-		data.GetSource() = view.texture2D;
-		data.GetStream_info() = manager.stream_info.structuredBuffer;
-		data.GetResult() = result.rwStructuredBuffer;
-		data.GetWanted() = manager.feedback().rwStructuredBuffer;
+		data.GetSource() = view.texture_2d;
+		data.GetStream_info() = manager.stream_info.structured_buffer;
+		data.GetResult() = result.rw_structured_buffer;
+		data.GetWanted() = manager.feedback().rw_structured_buffer;
 		data.GetEpoch() = manager.epoch();
 		data.GetReport_level() = reported_mip;
-		data.GetView() = view.texture2D.get_offset();
+		data.GetView() = view.texture_2d.get_offset();
 		data.GetUv() = float2(0.5f, 0.5f);
 		compute.set(data);
 
@@ -521,7 +521,7 @@ TEST(TextureStreaming, StreamableAssetSavesAsTiles)
 			asset->after_save(storage);
 		}
 
-		UniversalContext context;
+		universal_context context;
 		context.get_context<HAL::Device*>() = &RenderSystem::get().device();
 
 		FileDataStorage storage(path);

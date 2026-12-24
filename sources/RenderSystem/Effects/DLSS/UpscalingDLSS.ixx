@@ -10,7 +10,7 @@ export
 	// Single source of truth for the DLSS quality mode this pipeline uses —
 	// read by both UpscalingDLSS.cpp's upscale() call and main.cpp's frame_size
 	// query. Mutable so main.cpp's DLSS-quality combobox can change it at runtime.
-	nvidia::DLSSMode g_upscaling_dlss_mode = nvidia::DLSSMode::MaxPerformance;
+	Nvidia::DLSSMode g_upscaling_dlss_mode = Nvidia::DLSSMode::MaxPerformance;
 
 	// User override for render scale, as a percent between
 	// DLSSOptimalSettings::render_size_min and render_size_max. -1 means
@@ -43,9 +43,9 @@ export
 	{
 		switch (type)
 		{
-		case Post::Upscale::UpscalerType::DLSS:   return nvidia::DLSS::get().available();
+		case Post::Upscale::UpscalerType::DLSS:   return Nvidia::DLSS::get().available();
 		case Post::Upscale::UpscalerType::DLSSRR: return RenderSystem::get().device().is_rtx_supported() &&
-		                                  nvidia::DLSSRR::get().available();
+		                                  Nvidia::DLSSRR::get().available();
 		case Post::Upscale::UpscalerType::FSR:
 		default:                   return true;
 		}

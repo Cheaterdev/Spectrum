@@ -414,22 +414,22 @@ VkCompareOp to_native(ComparisonFunc func)
 VkSamplerCreateInfo to_native_sampler_ci(const SamplerDesc& desc)
 {
     VkSamplerCreateInfo ci{ VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO };
-    ci.magFilter    = to_native_filter(desc.MagFilter);
-    ci.minFilter    = to_native_filter(desc.MinFilter);
-    ci.mipmapMode   = to_native_mipmap(desc.MipFilter);
-    ci.addressModeU = to_native(desc.AddressU);
-    ci.addressModeV = to_native(desc.AddressV);
-    ci.addressModeW = to_native(desc.AddressW);
-    ci.mipLodBias   = desc.MipLODBias;
-    ci.anisotropyEnable = (desc.MinFilter == Filter::ANISOTROPIC ||
-                           desc.MagFilter == Filter::ANISOTROPIC) ? VK_TRUE : VK_FALSE;
-    ci.maxAnisotropy    = static_cast<float>(desc.MaxAnisotropy);
-    ci.compareEnable    = (desc.ComparisonFunc != ComparisonFunc::NONE) ? VK_TRUE : VK_FALSE;
-    ci.compareOp        = to_native(desc.ComparisonFunc);
-    ci.minLod           = desc.MinLOD;
-    ci.maxLod           = desc.MaxLOD;
+    ci.magFilter    = to_native_filter(desc.mag_filter);
+    ci.minFilter    = to_native_filter(desc.min_filter);
+    ci.mipmapMode   = to_native_mipmap(desc.mip_filter);
+    ci.addressModeU = to_native(desc.address_u);
+    ci.addressModeV = to_native(desc.address_v);
+    ci.addressModeW = to_native(desc.address_w);
+    ci.mipLodBias   = desc.mip_lod_bias;
+    ci.anisotropyEnable = (desc.min_filter == Filter::ANISOTROPIC ||
+                           desc.mag_filter == Filter::ANISOTROPIC) ? VK_TRUE : VK_FALSE;
+    ci.maxAnisotropy    = static_cast<float>(desc.max_anisotropy);
+    ci.compareEnable    = (desc.comparison_func != ComparisonFunc::NONE) ? VK_TRUE : VK_FALSE;
+    ci.compareOp        = to_native(desc.comparison_func);
+    ci.minLod           = desc.min_lod;
+    ci.maxLod           = desc.max_lod;
     // Border color: Vulkan only supports a fixed set, so snap to the nearest.
-    const auto& bc = desc.BorderColor;
+    const auto& bc = desc.border_color;
     if (bc.x == 0.f && bc.y == 0.f && bc.z == 0.f && bc.w == 0.f)
         ci.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
     else if (bc.x == 0.f && bc.y == 0.f && bc.z == 0.f)
@@ -458,30 +458,30 @@ AccelerationStructureInputs to_native(const RaytracingBuildDescBottomInputs& inp
 {
     AccelerationStructureInputs result;
     result.type  = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
-    result.flags = as_build_flags(inputs.Flags);
+    result.flags = as_build_flags(inputs.flags);
 
     for (auto& g : inputs.geometry)
     {
-        ASSERT(g.Type == GeometryType::TRIANGLES && "procedural (AABB) geometry has no Vulkan path yet");
+        ASSERT(g.type == GeometryType::TRIANGLES && "procedural (AABB) geometry has no Vulkan path yet");
 
         VkAccelerationStructureGeometryKHR geom{ VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR };
         geom.geometryType = VK_GEOMETRY_TYPE_TRIANGLES_KHR;
         // Same bit values as D3D12_RAYTRACING_GEOMETRY_FLAGS.
-        geom.flags        = static_cast<VkGeometryFlagsKHR>(g.Flags);
+        geom.flags        = static_cast<VkGeometryFlagsKHR>(g.flags);
 
         auto& tri = geom.geometry.triangles;
         tri.sType                    = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR;
-        tri.vertexFormat             = to_native(g.VertexFormat);
-        tri.vertexData.deviceAddress = to_native(g.VertexBuffer);
-        tri.vertexStride             = g.VertexStrideInBytes;
-        tri.maxVertex                = g.VertexCount ? g.VertexCount - 1 : 0;
-        tri.indexType                = !g.IndexBuffer ? VK_INDEX_TYPE_NONE_KHR
-                                     : g.IndexFormat == Format::R16_UINT ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32;
-        tri.indexData.deviceAddress  = to_native(g.IndexBuffer);
-        tri.transformData.deviceAddress = to_native(g.Transform3x4);
+        tri.vertexFormat             = to_native(g.vertex_format);
+        tri.vertexData.deviceAddress = to_native(g.vertex_buffer);
+        tri.vertexStride             = g.vertex_stride_in_bytes;
+        tri.maxVertex                = g.vertex_count ? g.vertex_count - 1 : 0;
+        tri.indexType                = !g.index_buffer ? VK_INDEX_TYPE_NONE_KHR
+                                     : g.index_format == Format::R16_UINT ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32;
+        tri.indexData.deviceAddress  = to_native(g.index_buffer);
+        tri.transformData.deviceAddress = to_native(g.transform_3x4);
 
         result.geometries.push_back(geom);
-        result.primitive_counts.push_back((g.IndexBuffer ? g.IndexCount : g.VertexCount) / 3);
+        result.primitive_counts.push_back((g.index_buffer ? g.index_count : g.vertex_count) / 3);
     }
     return result;
 }
@@ -490,7 +490,7 @@ AccelerationStructureInputs to_native(const RaytracingBuildDescTopInputs& inputs
 {
     AccelerationStructureInputs result;
     result.type  = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR;
-    result.flags = as_build_flags(inputs.Flags);
+    result.flags = as_build_flags(inputs.flags);
 
     // HAL::InstanceDesc is D3D12_RAYTRACING_INSTANCE_DESC, which has the same
     // 64-byte layout and flag bits as VkAccelerationStructureInstanceKHR.
@@ -504,6 +504,6 @@ AccelerationStructureInputs to_native(const RaytracingBuildDescTopInputs& inputs
     inst.data.deviceAddress = to_native(inputs.instances);
 
     result.geometries.push_back(geom);
-    result.primitive_counts.push_back(inputs.NumDescs);
+    result.primitive_counts.push_back(inputs.num_descs);
     return result;
 }

@@ -5,17 +5,17 @@ import :FileSystem;
 import :Log;
 import :Utils;
 
-SERIALIZE_IMPL(resource_file_depender::depender)
+SERIALIZE_IMPL(ResourceFileDepender::Depender)
 {
 	ar& NVP(file_name)& NVP(modify_time);
 }
 
-SERIALIZE_IMPL(resource_file_depender)
+SERIALIZE_IMPL(ResourceFileDepender)
 {
 	ar& NVP(files);
 }
 
-bool resource_file_depender::depender::need_update() const
+bool ResourceFileDepender::Depender::need_update() const
 {
 	auto file = FileSystem::get().get_file(file_name);
 
@@ -36,22 +36,22 @@ bool resource_file_depender::depender::need_update() const
 	return true;
 }
 
-void resource_file_depender::add_depend(std::shared_ptr<file> _file)
+void ResourceFileDepender::add_depend(std::shared_ptr<File> _file)
 {
 	if (!_file) return;
 
-	depender d;
+	Depender d;
 	d.file_name = _file->file_name.generic_wstring();
 	d.modify_time = _file->edit_time;
 	files.insert(d);
 }
 
-void resource_file_depender::clear()
+void ResourceFileDepender::clear()
 {
 	files.clear();
 }
 
-bool resource_file_depender::need_update() const
+bool ResourceFileDepender::need_update() const
 {
 	for (auto& d : files)
 		if (d.need_update())

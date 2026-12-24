@@ -264,7 +264,7 @@ void VSM::pass_data(FrameGraph::TaskBuilder& builder)
 		HAL::ResFlags flags = HAL::ResFlags::DepthStencil | HAL::ResFlags::ShaderResource;
 		if (!resident)
 			flags = flags | HAL::ResFlags::Virtual;
-		vsm_atlas_tex.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex2D(HAL::Format::R32_TYPELESS, uint2(page_table.page_size, page_table.page_size), slices, 1, flags)));
+		vsm_atlas_tex.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, uint2(page_table.page_size, page_table.page_size), slices, 1, flags)));
 	}
 	builder.pass_texture(FrameGraph::ResourceID::VSM_Atlas, vsm_atlas_tex->resource);
 }
@@ -756,10 +756,10 @@ VSM::VSM() : VariableContext(L"VSM")
 		auto bind_gather = [&](uint level_base, uint level_count)
 		{
 			Slots::Shadows::VSM::VSMGatherDispatchData gatherData;
-			gatherData.GetLevels()            = data.VSM_LevelDispatchInfo->structuredBuffer;
+			gatherData.GetLevels()            = data.VSM_LevelDispatchInfo->structured_buffer;
 			gatherData.GetLevel_count()       = level_count;
 			gatherData.GetLevel_base()        = level_base;
-			gatherData.GetDispatch_commands() = data.VSM_DispatchCommands->appendStructuredBuffer;
+			gatherData.GetDispatch_commands() = data.VSM_DispatchCommands->append_structured_buffer;
 			gatherData.GetLight_view()        = light_view_cam.get_view();
 
 			compute.set(gatherData);
@@ -767,7 +767,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		};
 		auto set_gather_pipeline = [&]
 		{
-			compute.set_pipeline<PSOS::Shadows::VSM::VSMGatherDispatch>(PSOS::Shadows::VSM::VSMGatherDispatch::Quanta.Use(frame_quanta));
+			compute.set_pipeline<PSOS::Shadows::VSM::VSMGatherDispatch>(PSOS::Shadows::VSM::VSMGatherDispatch::Quanta.use(frame_quanta));
 		};
 
 		// A level is a slab of the light's view: its rectangle in the light's XY plane, unbounded along the light. As
@@ -975,7 +975,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// per mip -- all 1792 -- and the next whole-resource use then had to
 			// reconcile every one of them individually.
 			for (int mip = 0; mip < pyramid_mip_count; mip++)
-				command_list->clear_uav(data.VSM_PageHiZ->create_mip(mip, *command_list).rwTexture2DArray,
+				command_list->clear_uav(data.VSM_PageHiZ->create_mip(mip, *command_list).rw_texture_2d_array,
 				                        {}, /*whole_resource*/ true);
 		}
 
@@ -993,7 +993,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// group's tracking, and the following whole-resource use then had to
 			// reconcile all 2048 subresources one at a time.
 			for (int slot : dsv_clear_slots)
-				command_list->clear_dsv(atlas_slot_views[slot].depthStencil,
+				command_list->clear_dsv(atlas_slot_views[slot].depth_stencil,
 				                        true, false, {}, {}, /*whole_resource*/ true);
 		}
 
@@ -1012,10 +1012,10 @@ VSM::VSM() : VariableContext(L"VSM")
 			// is only the upper bound.
 			if (use_vsm_conservative_raster)
 				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDrawConservative>(
-					PSOS::Shadows::VSM::VSMDepthDrawConservative::Quanta.Use(frame_quanta));
+					PSOS::Shadows::VSM::VSMDepthDrawConservative::Quanta.use(frame_quanta));
 			else
 				graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDraw>(
-					PSOS::Shadows::VSM::VSMDepthDraw::Quanta.Use(frame_quanta));
+					PSOS::Shadows::VSM::VSMDepthDraw::Quanta.use(frame_quanta));
 
 			if (frame_quanta)
 			{
@@ -1027,16 +1027,16 @@ VSM::VSM() : VariableContext(L"VSM")
 			}
 			{
 				Slots::Shadows::VSM::VSMPageTableData pageTableData;
-				pageTableData.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structuredBuffer;
+				pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
 				graphics.set(pageTableData);
 			}
 			// No manual transition needed: like VSM_PageTable, graphics.set()
 			// tracks the read state for this SRV bind itself.
 			{
 				Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture2DArray;
+				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
 				graphics.set(pageHiZ);
 			}
 			graphics.set(scene->compiledScene);
@@ -1046,7 +1046,7 @@ VSM::VSM() : VariableContext(L"VSM")
 				// ever route a primitive to via SV_RenderTargetArrayIndex
 				// (needs the multi-slice DSV support added in HAL.HLSL.ixx).
 				// atlas_array_view (narrowed to physical_page_count slots,
-				// not data.VSM_Atlas->depthStencil's full MaxPhysicalSlots=
+				// not data.VSM_Atlas->depth_stencil's full MaxPhysicalSlots=
 				// 2048 reserved-resource array) is enough: VSMPageTable's
 				// allocator never returns a slot >= physical_page_count, so
 				// nothing can ever target a slice past this view's range.
@@ -1055,7 +1055,7 @@ VSM::VSM() : VariableContext(L"VSM")
 				// stop_using()-adjacent cost class as the Hi-Z batch binds,
 				// just for the draw pass instead of the compute passes.
 				RT::Frame::DepthOnly rt;
-				rt.GetDepth() = atlas_array_view.depthStencil;
+				rt.GetDepth() = atlas_array_view.depth_stencil;
 				graphics.set_rtv(rt, RTOptions::Default);
 			}
 
@@ -1100,7 +1100,7 @@ VSM::VSM() : VariableContext(L"VSM")
 				{
 					for (int i = 0; i < 8; i++)
 						vsm_material_commands_buffer[i] = HAL::StructuredBufferView<DrawMeshCommand>(
-							RenderSystem::get().device(), (size_t)MaxMaterialDispatchEntries, HAL::counterType::SELF,
+							RenderSystem::get().device(), (size_t)MaxMaterialDispatchEntries, HAL::CounterType::Self,
 							HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 				}
 
@@ -1124,8 +1124,8 @@ VSM::VSM() : VariableContext(L"VSM")
 				// has one, since VSM pages each carry their own.
 				{
 					Slots::Frame::FrameInfo frameInfo;
-					frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-					frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+					frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+					frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 					frameInfo.GetCamera() = context.graph->get_context<CameraInfo>().cam->camera_cb.current;
 					graphics.set(frameInfo);
 				}
@@ -1150,7 +1150,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 					{
 						Slots::Shadows::VSM::VSMGatherDispatchMaterialData gatherData;
-						gatherData.GetLevels()      = data.VSM_LevelDispatchInfo->structuredBuffer;
+						gatherData.GetLevels()      = data.VSM_LevelDispatchInfo->structured_buffer;
 						gatherData.GetLevel_count() = (uint)m_level_dispatch_info.size();
 						gatherData.GetLight_view()  = light_view;
 
@@ -1175,14 +1175,14 @@ VSM::VSM() : VariableContext(L"VSM")
 						if (!pso)
 							continue;
 
-						// A material's set is lazy (PSOCreation::Lazy): GetPSO()
+						// A material's set is lazy (PSOCreation::Lazy): get_pso()
 						// is null until the variant is built, and this
 						// material casts no cutout shadow until then. Never
 						// hand a null or unbuilt PSO to set_pipeline(). The
 						// pages drawn without it are redrawn once it exists
 						// (see material_variant_skips()).
 						const auto seen = PSOSkipRecord::now();
-						auto real_pso = pso->GetPSO();
+						auto real_pso = pso->get_pso();
 						if (!real_pso || !real_pso->is_built())
 						{
 							material_variant_skips().skipped(seen);
@@ -1192,14 +1192,14 @@ VSM::VSM() : VariableContext(L"VSM")
 						graphics.set_pipeline(real_pso);
 						{
 							Slots::Shadows::VSM::VSMPageTableData pageTableData;
-							pageTableData.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-							pageTableData.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-							pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structuredBuffer;
+							pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+							pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+							pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
 							graphics.set(pageTableData);
 						}
 						{
 							Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-							pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture2DArray;
+							pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
 							graphics.set(pageHiZ);
 						}
 						graphics.set(scene->compiledScene);
@@ -1221,20 +1221,20 @@ VSM::VSM() : VariableContext(L"VSM")
 			graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDrawVS>();
 			{
 				Slots::Shadows::VSM::VSMPageTableData pageTableData;
-				pageTableData.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structuredBuffer;
+				pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
 				graphics.set(pageTableData);
 			}
 			{
 				Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture2DArray;
+				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
 				graphics.set(pageHiZ);
 			}
 			graphics.set(scene->compiledScene);
 			{
 				RT::Frame::DepthOnly rt;
-				rt.GetDepth() = atlas_array_view.depthStencil;
+				rt.GetDepth() = atlas_array_view.depth_stencil;
 				graphics.set_rtv(rt, RTOptions::Default);
 			}
 			graphics.set_viewport(data.VSM_Atlas->get_viewport());
@@ -1266,7 +1266,7 @@ VSM::VSM() : VariableContext(L"VSM")
 						graphics.set(part.compiled_mesh_info);
 						graphics.set(part.mesh_instance_info);
 						graphics.set_index_buffer(part.index_buffer_view.get_index_buffer_view());
-						graphics.draw_indexed(part.draw_arguments.IndexCountPerInstance, 0, 0, (uint)pages_per_level);
+						graphics.draw_indexed(part.draw_arguments.index_count_per_instance, 0, 0, (uint)pages_per_level);
 					}
 			}
 		}
@@ -1345,9 +1345,9 @@ VSM::VSM() : VariableContext(L"VSM")
 					// Load(z) still picks which physical slice each Z-group
 					// touches.
 					Slots::Shadows::VSM::VSMCopyPageDepthBatch copy;
-					copy.GetAtlas()       = atlas_array_view.texture2DArray;
-					copy.GetDst_mip0()    = page_hiz_mip_array_views[0].rwTexture2DArray;
-					copy.GetDirty_slots() = data.VSM_DirtySlots->structuredBuffer;
+					copy.GetAtlas()       = atlas_array_view.texture_2d_array;
+					copy.GetDst_mip0()    = page_hiz_mip_array_views[0].rw_texture_2d_array;
+					copy.GetDirty_slots() = data.VSM_DirtySlots->structured_buffer;
 					compute.set(copy);
 				}
 				compute.dispatch(dispatch_size, ivec3(8, 8, 1));
@@ -1372,9 +1372,9 @@ VSM::VSM() : VariableContext(L"VSM")
 					// addressing (the view itself is already narrowed to
 					// that mip) but is kept for parity with the entry's own
 					// bookkeeping.
-					down.GetSrc()         = page_hiz_mip_array_views[mip].rwTexture2DArray;
-					down.GetDst_mip()     = page_hiz_mip_array_views[mip + 1].rwTexture2DArray;
-					down.GetDirty_slots() = data.VSM_DirtySlots->structuredBuffer;
+					down.GetSrc()         = page_hiz_mip_array_views[mip].rw_texture_2d_array;
+					down.GetDst_mip()     = page_hiz_mip_array_views[mip + 1].rw_texture_2d_array;
+					down.GetDirty_slots() = data.VSM_DirtySlots->structured_buffer;
 					down.GetSrc_mip()     = (uint)mip;
 					compute.set(down);
 
@@ -1427,8 +1427,8 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
-			lighting.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-			lighting.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
+			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
 			// vsm_atlas/blue_noise/result/rtx_shadow_mask/vsm_shadow_result
 			// stay unbound (default) -- classification never samples the
 			// atlas, picks a search tap, or writes/reads a shadow value.
@@ -1437,15 +1437,15 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture2DArray;
+			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
 			compute.set(pageHiZ);
 		}
 
 		{
 			Slots::Shadows::VSM::VSMBlockerTilesAppend tiles;
-			tiles.GetLit_tiles()    = data.VSM_LitTiles->appendStructuredBuffer;
-			tiles.GetDark_tiles()   = data.VSM_DarkTiles->appendStructuredBuffer;
-			tiles.GetSearch_tiles() = data.VSM_SearchTiles->appendStructuredBuffer;
+			tiles.GetLit_tiles()    = data.VSM_LitTiles->append_structured_buffer;
+			tiles.GetDark_tiles()   = data.VSM_DarkTiles->append_structured_buffer;
+			tiles.GetSearch_tiles() = data.VSM_SearchTiles->append_structured_buffer;
 			compute.set(tiles);
 		}
 
@@ -1477,7 +1477,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// Same render() as the append above (no PassNode boundary -- see
 		// this section's own top comment for why). Each list's own
 		// AppendStructuredBuffer counter goes straight into its dispatch-args
-		// buffer's ThreadGroupCountX via a plain 4-byte copy -- no shader
+		// buffer's thread_group_count_x via a plain 4-byte copy -- no shader
 		// dispatch needed (see PassDefaults.cpp's ShadowsFlowNode for the
 		// same pattern already proven elsewhere). The write-then-read hazard
 		// on each counter is the same UAV-reuse case Transitions::record_usage
@@ -1519,28 +1519,28 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
-			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture2DArray;
-			lighting.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-			lighting.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-			lighting.GetBlue_noise()   = data.BlueNoise->texture2D;
+			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
+			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+			lighting.GetBlue_noise()   = data.BlueNoise->texture_2d;
 			compute.set(lighting);
 		}
 
 		{
 			Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture2DArray;
+			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
 			compute.set(pageHiZ);
 		}
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_SearchTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_SearchTiles->structured_buffer;
 			compute.set(tiles);
 		}
 
 		{
 			Slots::Shadows::VSM::VSMBlockerSearchOutput output;
-			output.GetBlocker_search_result() = data.VSM_BlockerSearchResult->rwTexture2D;
+			output.GetBlocker_search_result() = data.VSM_BlockerSearchResult->rw_texture_2d;
 			compute.set(output);
 		}
 
@@ -1551,13 +1551,13 @@ VSM::VSM() : VariableContext(L"VSM")
 		// tiles resolved directly in stage 1 never reach this pass, so they
 		// rely on this clear (not an explicit write) to read back as "not
 		// ambiguous".
-		list.clear_uav(data.VSM_AmbiguousMask->rwTexture2D);
+		list.clear_uav(data.VSM_AmbiguousMask->rw_texture_2d);
 
 		{
 			Slots::Shadows::VSM::VSMSearchVerdictAppend verdict;
-			verdict.GetConfirmed_lit_tiles() = data.VSM_ConfirmedLitTiles->appendStructuredBuffer;
-			verdict.GetBlur_tiles()          = data.VSM_BlurTiles->appendStructuredBuffer;
-			verdict.GetAmbiguous_mask()      = data.VSM_AmbiguousMask->rwTexture2D;
+			verdict.GetConfirmed_lit_tiles() = data.VSM_ConfirmedLitTiles->append_structured_buffer;
+			verdict.GetBlur_tiles()          = data.VSM_BlurTiles->append_structured_buffer;
+			verdict.GetAmbiguous_mask()      = data.VSM_AmbiguousMask->rw_texture_2d;
 			compute.set(verdict);
 		}
 
@@ -1585,7 +1585,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// this dispatch only ever writes pixels in search_tiles, everything
 		// else stays whatever the frame-graph's aliasing allocator left here.
 		if (use_vsm_debug_clear_unwritten)
-			list.clear_uav_uint(data.VSM_BlockerSearchResult->rwTexture2D);
+			list.clear_uav_uint(data.VSM_BlockerSearchResult->rw_texture_2d);
 
 		compute.set_pipeline<PSOS::Shadows::VSM::VSMBlockerSearchCompute>();
 		compute.exec_indirect(search_tiles_dispatch, 1);
@@ -1626,7 +1626,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// only pixels a non-early-outed wavefront actually resolves get
 		// written below; everywhere else is unwritten allocator garbage.
 		if (use_vsm_debug_clear_unwritten)
-			list.clear_uav(data.VSM_ContactShadow->rwTexture2D);
+			list.clear_uav(data.VSM_ContactShadow->rw_texture_2d);
 
 		auto light = float4(sky_ctx.sunDir, 0) * camera_ctx.cam->get_view_proj();
 		ivec2 size = ivec2(data.VSM_ContactShadow->get_size().x, data.VSM_ContactShadow->get_size().y);
@@ -1639,8 +1639,8 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMScreenSpaceShadowParams params;
 			gbuffer.SetTable(params.GetGbuffer());
-			params.GetAmbiguous_mask()   = data.VSM_AmbiguousMask->texture2D;
-			params.GetOutput()           = data.VSM_ContactShadow->rwTexture2D;
+			params.GetAmbiguous_mask()   = data.VSM_AmbiguousMask->texture_2d;
+			params.GetOutput()           = data.VSM_ContactShadow->rw_texture_2d;
 			params.GetLight_coordinate() = float4(
 			    res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
 			    res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
@@ -1683,23 +1683,23 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
-			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture2DArray;
-			lighting.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-			lighting.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-			lighting.GetBlue_noise()   = data.BlueNoise->texture2D;
+			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
+			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+			lighting.GetBlue_noise()   = data.BlueNoise->texture_2d;
 			if (use_vsm_contact_shadow && data.VSM_ContactShadow)
-				lighting.GetContact_shadow() = data.VSM_ContactShadow->texture2D;
+				lighting.GetContact_shadow() = data.VSM_ContactShadow->texture_2d;
 			// Written directly now -- each of the four dispatches below does
 			// its own full PBR combine and writes here, instead of a bare
 			// shadow scalar VSM_Combine used to read separately.
-			lighting.GetResult()       = data.ResultTexture->rwTexture2D;
+			lighting.GetResult()       = data.ResultTexture->rw_texture_2d;
 			// Diagnostic-only (see [[project-nrd-integration]] and
 			// vsm_shadow_resolve.hlsl's own top comment) -- each dispatch
 			// ADDITIONALLY packs its raw distanceToOccluder here for
 			// NRD_SIGMA_Execute to denoise (when Shadows::VSM::ShadowSource::VSM is
 			// selected), alongside (not instead of) the real blur/combine
 			// writing `result` above.
-			lighting.GetShadow_noise() = data.VSM_PCSS_ShadowNoise->rwTexture2D;
+			lighting.GetShadow_noise() = data.VSM_PCSS_ShadowNoise->rw_texture_2d;
 			compute.set(lighting);
 		}
 
@@ -1715,7 +1715,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMShadowResolveIO io;
-			io.GetBlocker_search_result() = data.VSM_BlockerSearchResult->texture2D;
+			io.GetBlocker_search_result() = data.VSM_BlockerSearchResult->texture_2d;
 			compute.set(io);
 		}
 
@@ -1756,7 +1756,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_LitTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_LitTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		if (debug_pcss_stages >= 3.0f)
@@ -1767,7 +1767,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_DarkTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_DarkTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		if (debug_pcss_stages >= 4.0f)
@@ -1783,7 +1783,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// comment in vsm.prism.
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_ConfirmedLitTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_ConfirmedLitTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		if (debug_pcss_stages >= 5.0f)
@@ -1797,12 +1797,12 @@ VSM::VSM() : VariableContext(L"VSM")
 		// lit above, so this only ever launches over what's left.
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_BlurTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_BlurTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		if (debug_pcss_stages >= 6.0f)
 		{
-			compute.set_pipeline<PSOS::Shadows::VSM::VSMShadowBlur>(PSOS::Shadows::VSM::VSMShadowBlur::VsmRtxVerify.Use(rtx_verify));
+			compute.set_pipeline<PSOS::Shadows::VSM::VSMShadowBlur>(PSOS::Shadows::VSM::VSMShadowBlur::VsmRtxVerify.use(rtx_verify));
 			compute.exec_indirect(blur_tiles_dispatch, 1);
 		}
 	};
@@ -1820,7 +1820,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		Slots::Shadows::VSM::VSMLighting lighting;
 		gbuffer.SetTable(lighting.GetGbuffer());
-		lighting.GetResult() = data.ResultTexture->rwTexture2D;
+		lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 		compute.set(lighting);
 
 		compute.set_pipeline<PSOS::Shadows::VSM::VSMUnshadowed>();
@@ -1840,9 +1840,9 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		Slots::Shadows::VSM::SkyAmbientData ambient;
 		gbuffer.SetTable(ambient.GetGbuffer());
-		ambient.GetSky()    = data.sky_cubemap_filtered->textureCube;
-		ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->textureCube;
-		ambient.GetResult() = data.ResultTexture->rwTexture2D;
+		ambient.GetSky()    = data.sky_cubemap_filtered->texture_cube;
+		ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->texture_cube;
+		ambient.GetResult() = data.ResultTexture->rw_texture_2d;
 		compute.set(ambient);
 
 		compute.set_pipeline<PSOS::Shadows::VSM::SkyAmbient>();
@@ -1870,13 +1870,13 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
-			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture2DArray;
-			lighting.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-			lighting.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
-			lighting.GetResult()       = data.ResultTexture->rwTexture2D;
-			lighting.GetBlue_noise()   = data.BlueNoise->texture2D;
+			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
+			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+			lighting.GetResult()       = data.ResultTexture->rw_texture_2d;
+			lighting.GetBlue_noise()   = data.BlueNoise->texture_2d;
 			if (data.ShadowMask)
-				lighting.GetRtx_shadow_mask() = data.ShadowMask->texture2D;
+				lighting.GetRtx_shadow_mask() = data.ShadowMask->texture_2d;
 			compute.set(lighting);
 		}
 
@@ -1957,11 +1957,11 @@ VSM::VSM() : VariableContext(L"VSM")
 			{
 				Slots::Shadows::VSM::VSMLighting lighting;
 				gbuffer.SetTable(lighting.GetGbuffer());
-				lighting.GetResult() = data.ResultTexture->rwTexture2D;
+				lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 				if (data.ShadowMask)
-					lighting.GetRtx_shadow_mask() = data.ShadowMask->texture2D;
+					lighting.GetRtx_shadow_mask() = data.ShadowMask->texture_2d;
 				if (do_contact_shadow)
-					lighting.GetContact_shadow() = data.VSM_ContactShadow->texture2D;
+					lighting.GetContact_shadow() = data.VSM_ContactShadow->texture_2d;
 				compute.set(lighting);
 			}
 			{
@@ -1997,13 +1997,13 @@ VSM::VSM() : VariableContext(L"VSM")
 			// The tile overlays below don't read the GBuffer, but a nested table
 			// can't be left unbound.
 			GBufferViewDesc::actualize(data).SetTable(lighting.GetGbuffer());
-			lighting.GetResult() = data.ResultTexture->rwTexture2D;
+			lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 			compute.set(lighting);
 		}
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_LitTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_LitTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		compute.set_pipeline<PSOS::Shadows::VSM::Dev::VSMDebugOverlayLit>();
@@ -2011,7 +2011,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_DarkTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_DarkTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		compute.set_pipeline<PSOS::Shadows::VSM::Dev::VSMDebugOverlayDark>();
@@ -2019,7 +2019,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_ConfirmedLitTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_ConfirmedLitTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		compute.set_pipeline<PSOS::Shadows::VSM::Dev::VSMDebugOverlayConfirmedLit>();
@@ -2027,7 +2027,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMTileListRead tiles;
-			tiles.GetTiles() = data.VSM_BlurTiles->structuredBuffer;
+			tiles.GetTiles() = data.VSM_BlurTiles->structured_buffer;
 			compute.set(tiles);
 		}
 		{
@@ -2036,7 +2036,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// `result` field instead (bound above), same as every other
 			// entry point in this file.
 			Slots::Shadows::VSM::VSMShadowResolveIO io;
-			io.GetBlocker_search_result() = data.VSM_BlockerSearchResult->texture2D;
+			io.GetBlocker_search_result() = data.VSM_BlockerSearchResult->texture_2d;
 			compute.set(io);
 		}
 		compute.set_pipeline<PSOS::Shadows::VSM::Dev::VSMDebugOverlayBlur>();
@@ -2090,7 +2090,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		{
 			Slots::Shadows::VSM::VSMDepthAnalysis analysis;
 			gbuffer.SetTable(analysis.GetGbuffer());
-			analysis.GetResult() = data.VSM_DepthAnalysisResult->rwStructuredBuffer;
+			analysis.GetResult() = data.VSM_DepthAnalysisResult->rw_structured_buffer;
 			compute.set(analysis);
 		}
 		compute.set_pipeline<PSOS::Shadows::VSM::VSMDepthAnalysis>();

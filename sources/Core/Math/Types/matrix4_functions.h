@@ -13,51 +13,51 @@ static matrix translation(vec3 dpos) requires(matrix_type::N == 4 && matrix_type
 	return r;
 }
 
-static matrix rotationX(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
+static matrix rotation_x(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix r;
-	float cosA = cos(angle);
-	float sinA = sin(angle);
+	float cos_a = cos(angle);
+	float sin_a = sin(angle);
 	r.a11 = r.a44 = 1.0f;
 	r.a12 = r.a13 = r.a14 = 0.0f;
 	r.a21 = r.a24 = 0.0f;
 	r.a31 = r.a34 = 0.0f;
 	r.a41 = r.a42 = r.a43 = 0.0f;
-	r.a22 = r.a33 = cosA;
-	r.a23 = sinA;
-	r.a32 = -sinA;
+	r.a22 = r.a33 = cos_a;
+	r.a23 = sin_a;
+	r.a32 = -sin_a;
 	return r;
 }
 
-static matrix rotationY(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
+static matrix rotation_y(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix r;
-	float cosA = cos(angle);
-	float sinA = sin(angle);
+	float cos_a = cos(angle);
+	float sin_a = sin(angle);
 	r.a22 = r.a44 = 1.0f;
 	r.a12 = r.a14 = 0.0f;
 	r.a21 = r.a23 = r.a24 = 0.0f;
 	r.a32 = r.a34 = 0.0f;
 	r.a41 = r.a42 = r.a43 = 0.0f;
-	r.a11 = r.a33 = cosA;
-	r.a13 = -sinA;
-	r.a31 = sinA;
+	r.a11 = r.a33 = cos_a;
+	r.a13 = -sin_a;
+	r.a31 = sin_a;
 	return r;
 }
 
-static matrix rotationZ(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
+static matrix rotation_z(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix r;
-	float cosA = cos(angle);
-	float sinA = sin(angle);
+	float cos_a = cos(angle);
+	float sin_a = sin(angle);
 	r.a33 = r.a44 = 1.0f;
 	r.a13 = r.a14 = 0.0f;
 	r.a23 = r.a24 = 0.0f;
 	r.a31 = r.a32 = r.a34 = 0.0f;
 	r.a41 = r.a42 = r.a43 = 0.0f;
-	r.a11 = r.a22 = cosA;
-	r.a12 = sinA;
-	r.a21 = -sinA;
+	r.a11 = r.a22 = cos_a;
+	r.a12 = sin_a;
+	r.a21 = -sin_a;
 	return r;
 }
 
@@ -71,9 +71,9 @@ matrix& identity() requires(matrix_type::N == 4 && matrix_type::M == 4)
 	return *this;
 }
 
-Format det() const requires(matrix_type::N == 4 && matrix_type::M == 4)
+format det() const requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	Format d = 0;
+	format d = 0;
 	d += matrix_type::a11 * (matrix_type::a22 * matrix_type::a33 * matrix_type::a44 + matrix_type::a32 * matrix_type::a43 * matrix_type::a24 + matrix_type::a23 * matrix_type::a34 * matrix_type::a42 - (matrix_type::a24 * matrix_type::a33 * matrix_type::a42 + matrix_type::a32 * matrix_type::a23 * matrix_type::a44 + matrix_type::a43 * matrix_type::a34 * matrix_type::a22));
 	d -= matrix_type::a12 * (matrix_type::a21 * matrix_type::a33 * matrix_type::a44 + matrix_type::a31 * matrix_type::a43 * matrix_type::a24 + matrix_type::a23 * matrix_type::a34 * matrix_type::a41 - (matrix_type::a24 * matrix_type::a33 * matrix_type::a41 + matrix_type::a31 * matrix_type::a23 * matrix_type::a44 + matrix_type::a43 * matrix_type::a34 * matrix_type::a21));
 	d += matrix_type::a13 * (matrix_type::a21 * matrix_type::a32 * matrix_type::a44 + matrix_type::a31 * matrix_type::a42 * matrix_type::a24 + matrix_type::a22 * matrix_type::a34 * matrix_type::a41 - (matrix_type::a24 * matrix_type::a32 * matrix_type::a41 + matrix_type::a31 * matrix_type::a22 * matrix_type::a44 + matrix_type::a42 * matrix_type::a34 * matrix_type::a21));
@@ -83,8 +83,8 @@ Format det() const requires(matrix_type::N == 4 && matrix_type::M == 4)
 
 bool inverse() requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	Format d = det();
-	d = Format(1) / d;
+	format d = det();
+	d = format(1) / d;
 
 	matrix m;
 	m.a11 = matrix_type::a22 * matrix_type::a33 * matrix_type::a44 + matrix_type::a32 * matrix_type::a43 * matrix_type::a24 + matrix_type::a23 * matrix_type::a34 * matrix_type::a42 - matrix_type::a24 * matrix_type::a33 * matrix_type::a42 - matrix_type::a32 * matrix_type::a23 * matrix_type::a44 - matrix_type::a43 * matrix_type::a34 * matrix_type::a22;
@@ -104,7 +104,7 @@ bool inverse() requires(matrix_type::N == 4 && matrix_type::M == 4)
 	m.a34 = matrix_type::a14 * matrix_type::a22 * matrix_type::a31 + matrix_type::a21 * matrix_type::a12 * matrix_type::a34 + matrix_type::a32 * matrix_type::a24 * matrix_type::a11 - matrix_type::a11 * matrix_type::a22 * matrix_type::a34 - matrix_type::a21 * matrix_type::a32 * matrix_type::a14 - matrix_type::a12 * matrix_type::a24 * matrix_type::a31;
 	m.a44 = matrix_type::a11 * matrix_type::a22 * matrix_type::a33 + matrix_type::a21 * matrix_type::a32 * matrix_type::a13 + matrix_type::a12 * matrix_type::a23 * matrix_type::a31 - matrix_type::a13 * matrix_type::a22 * matrix_type::a31 - matrix_type::a21 * matrix_type::a12 * matrix_type::a33 - matrix_type::a32 * matrix_type::a23 * matrix_type::a11;
 
-	Format* data = (Format*)&m;
+	format* data = (format*)&m;
 
 	for (int i = 0; i < 16; ++i)
 		data[i] *= d;
@@ -124,18 +124,18 @@ matrix& transpose() requires(matrix_type::N == 4 && matrix_type::M == 4)
 	return *this;
 }
 
-// Turns the same way as rotationX/Y/Z when `dir` is that axis.
-matrix& rotationAxis(vec3 dir, float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
+// Turns the same way as rotation_x/y/z when `dir` is that axis.
+matrix& rotation_axis(vec3 dir, float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	dir.normalize();
-	float cosA = cos(angle);
-	float sinA = sin(angle);
-	vec3 t = (1.0f - cosA) * dir;
-	vec3 s = sinA * dir;
+	float cos_a = cos(angle);
+	float sin_a = sin(angle);
+	vec3 t = (1.0f - cos_a) * dir;
+	vec3 s = sin_a * dir;
 
-	matrix_type::a11 = t.x * dir.x + cosA; matrix_type::a12 = t.x * dir.y + s.z; matrix_type::a13 = t.x * dir.z - s.y; matrix_type::a14 = 0;
-	matrix_type::a21 = t.x * dir.y - s.z; matrix_type::a22 = t.y * dir.y + cosA; matrix_type::a23 = t.y * dir.z + s.x; matrix_type::a24 = 0;
-	matrix_type::a31 = t.x * dir.z + s.y; matrix_type::a32 = t.y * dir.z - s.x; matrix_type::a33 = t.z * dir.z + cosA; matrix_type::a34 = 0;
+	matrix_type::a11 = t.x * dir.x + cos_a; matrix_type::a12 = t.x * dir.y + s.z; matrix_type::a13 = t.x * dir.z - s.y; matrix_type::a14 = 0;
+	matrix_type::a21 = t.x * dir.y - s.z; matrix_type::a22 = t.y * dir.y + cos_a; matrix_type::a23 = t.y * dir.z + s.x; matrix_type::a24 = 0;
+	matrix_type::a31 = t.x * dir.z + s.y; matrix_type::a32 = t.y * dir.z - s.x; matrix_type::a33 = t.z * dir.z + cos_a; matrix_type::a34 = 0;
 	matrix_type::a41 = 0; matrix_type::a42 = 0; matrix_type::a43 = 0; matrix_type::a44 = 1;
 	return *this;
 }
@@ -150,11 +150,11 @@ matrix& scaling(vec3 scale) requires(matrix_type::N == 4 && matrix_type::M == 4)
 	return scaling(scale.x, scale.y, scale.z);
 }
 
-matrix& scaling(float scaleX, float scaleY, float scaleZ) requires(matrix_type::N == 4 && matrix_type::M == 4)
+matrix& scaling(float scale_x, float scale_y, float scale_z) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	matrix_type::a11 = scaleX;
-	matrix_type::a22 = scaleY;
-	matrix_type::a33 = scaleZ;
+	matrix_type::a11 = scale_x;
+	matrix_type::a22 = scale_y;
+	matrix_type::a33 = scale_z;
 	matrix_type::a44 = 1.0f;
 	matrix_type::a12 = matrix_type::a13 = matrix_type::a14 = 0.0f;
 	matrix_type::a21 = matrix_type::a23 = matrix_type::a24 = 0.0f;
@@ -180,10 +180,10 @@ type& look_at(const vec3& eye, const vec3& at, const vec3& up) requires(matrix_t
 
 type& perspective_classic(float fovy, float aspect, float zn, float zf) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	float yScale = 1 / tan(0.5f * fovy);
-	float xScale = yScale / aspect;
-	matrix_type::a11 = xScale; matrix_type::a12 = 0; matrix_type::a13 = 0; matrix_type::a14 = 0;
-	matrix_type::a21 = 0; matrix_type::a22 = yScale; matrix_type::a23 = 0; matrix_type::a24 = 0;
+	float y_scale = 1 / tan(0.5f * fovy);
+	float x_scale = y_scale / aspect;
+	matrix_type::a11 = x_scale; matrix_type::a12 = 0; matrix_type::a13 = 0; matrix_type::a14 = 0;
+	matrix_type::a21 = 0; matrix_type::a22 = y_scale; matrix_type::a23 = 0; matrix_type::a24 = 0;
 	matrix_type::a31 = 0; matrix_type::a32 = 0; matrix_type::a33 = zf / (zf - zn); matrix_type::a34 = 1;
 	matrix_type::a41 = 0; matrix_type::a42 = 0; matrix_type::a43 = -zn * matrix_type::a33; matrix_type::a44 = 0;
 	return *this;

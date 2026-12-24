@@ -3,9 +3,9 @@ module Core:Holdable;
 import :Data;
 import stl.core;
 
-Holder Holder::clone()
+holder holder::clone()
 {
-	Holder result;
+	holder result;
 	for (const auto& [a, b] : objects)
 	{
 		result.objects[a] = b;
@@ -13,9 +13,9 @@ Holder Holder::clone()
 	return result;
 }
 
-UniversalContext UniversalContext::clone()
+universal_context universal_context::clone()
 {
-	UniversalContext result;
+	universal_context result;
 	result.holder = holder.clone();
 	return result;
 }

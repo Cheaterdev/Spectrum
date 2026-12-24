@@ -22,7 +22,7 @@ export namespace GUI
                 dock_base::ptr left, top, bottom, right;
                 dock_base();
 
-                Events::Event<bool> on_empty;
+                events::event<bool> on_empty;
 
                 virtual	bool can_accept(drag_n_drop_package::ptr package) override;
 

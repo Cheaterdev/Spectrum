@@ -21,7 +21,7 @@ export namespace Test
 		constexpr uint WIDTH = 64, HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -34,7 +34,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		Slots::Editor::Color color_slot;
 		color_slot.GetColor() = float4(0.4f, 0.2f, 0.8f, 1.0f);
@@ -61,7 +61,7 @@ export namespace Test
 
 		// Source texture: ShaderResource (default flags), filled with solid orange.
 		auto src_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		{
@@ -82,7 +82,7 @@ export namespace Test
 		}
 
 		auto dst_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -96,10 +96,10 @@ export namespace Test
 		HAL::Texture2DView src_view(src_tex, *list);
 		HAL::Texture2DView dst_view(dst_tex, *list);
 		HAL::CompiledRT compiled_rt;
-		compiled_rt.table_rtv = dst_view.renderTarget;
+		compiled_rt.table_rtv = dst_view.render_target;
 
 		Slots::Utility::CopyTexture copy_slot;
-		copy_slot.GetSrcTex() = src_view.texture2D;
+		copy_slot.GetSrcTex() = src_view.texture_2d;
 
 		auto& gfx = list->get_graphics();
 		gfx.set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));

@@ -23,7 +23,7 @@ void PassDefault<Passes::Meshes::Scene>::render(
 
     MeshRenderContext::ptr ctx(new MeshRenderContext());
     ctx->current_time = static_cast<size_t>(time_ctx.time);
-    ctx->priority     = TaskPriority::HIGH;
+    ctx->priority     = task_priority::High;
     ctx->list         = command_list;
     ctx->cam          = camera_ctx.cam;
 
@@ -34,7 +34,7 @@ void PassDefault<Passes::Meshes::Scene>::render(
     gbuffer.HalfBuffer.hiZ_depth     = *(data.GBuffer_HiZ);
     gbuffer.HalfBuffer.hiZ_depth_uav = *(data.GBuffer_HiZ_UAV);
 
-    command_list->clear_uav(gbuffer.depth_mips.rwTexture2D);
+    command_list->clear_uav(gbuffer.depth_mips.rw_texture_2d);
 
     // NormalsPrev / DepthPrev are history-linked and provisioned automatically —
     // not touched here. SpecularPrev history was unused (denoiser roughness-history
@@ -42,19 +42,19 @@ void PassDefault<Passes::Meshes::Scene>::render(
 
     {
         RT::Meshes::GBuffer rtv;
-        rtv.GetAlbedo()   = gbuffer.albedo.renderTarget;
-        rtv.GetNormals()  = gbuffer.normals.renderTarget;
-        rtv.GetSpecular() = gbuffer.specular.renderTarget;
-        rtv.GetMotion()   = gbuffer.speed.renderTarget;
-        rtv.GetObject_Id() = gbuffer.object_id.renderTarget;
-        rtv.GetMaterial() = gbuffer.material.renderTarget;
-        rtv.GetDepth()    = gbuffer.depth.depthStencil;
+        rtv.GetAlbedo()   = gbuffer.albedo.render_target;
+        rtv.GetNormals()  = gbuffer.normals.render_target;
+        rtv.GetSpecular() = gbuffer.specular.render_target;
+        rtv.GetMotion()   = gbuffer.speed.render_target;
+        rtv.GetObject_Id() = gbuffer.object_id.render_target;
+        rtv.GetMaterial() = gbuffer.material.render_target;
+        rtv.GetDepth()    = gbuffer.depth.depth_stencil;
         gbuffer.compiled  = rtv.compile(*command_list);
     }
 
     {
         RT::Frame::DepthOnly rtv;
-        rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depthStencil;
+        rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depth_stencil;
         gbuffer.HalfBuffer.compiled = rtv.compile(*command_list);
     }
 

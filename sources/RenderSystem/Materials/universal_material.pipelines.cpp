@@ -88,7 +88,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	// DRAW_ID_INPUT: behind a mesh shader (no tessellation), the pixel shader
 	// takes the draw id per primitive -- Vulkan's only way to get it there. The
 	// tessellation front ends output no such attribute.
-	auto with_draw_id = [](std::vector<HAL::shader_macro> macros) {
+	auto with_draw_id = [](std::vector<HAL::ShaderMacro> macros) {
 		macros.emplace_back("DRAW_ID_INPUT", "1");
 		return macros;
 	};
@@ -198,7 +198,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	}
 
 	if (RenderSystem::get().device().is_rtx_supported())
-		raytrace_lib = HAL::library_shader::get_resource({ raytracing, "" , HAL::ShaderOptions::None, context->hit_shader.macros, true });
+		raytrace_lib = HAL::LibraryShader::get_resource({ raytracing, "" , HAL::ShaderOptions::None, context->hit_shader.macros, true });
 }
 
 namespace
@@ -255,7 +255,7 @@ void materials::PipelinePasses::set_vertex_front_end(HAL::GraphicsContext& graph
 
 bool materials::PipelinePasses::bind_vertex_front_end(HAL::GraphicsContext& graphics)
 {
-	auto pso = gbuffer_vs ? gbuffer_vs->GetPSO() : nullptr;
+	auto pso = gbuffer_vs ? gbuffer_vs->get_pso() : nullptr;
 	if (!pso || !pso->is_built())
 		return false;
 	graphics.set_pipeline(pso);
@@ -281,25 +281,25 @@ bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HA
 	{
 		// Must agree with mesh_renderer::render_meshes (only a context with a LOD threshold walks the clusters).
 		const bool quanta = cluster_lod && Quanta::draw_enabled();
-		pso = depth_draw->GetPSO(
-			PSOS::Meshes::DepthDraw::HiZOcclusion.Use(hiz_occlusion) |
-			PSOS::Meshes::DepthDraw::ClusterLod.Use(cluster_lod) |
-			PSOS::Meshes::DepthDraw::Quanta.Use(quanta));
+		pso = depth_draw->get_pso(
+			PSOS::Meshes::DepthDraw::HiZOcclusion.use(hiz_occlusion) |
+			PSOS::Meshes::DepthDraw::ClusterLod.use(cluster_lod) |
+			PSOS::Meshes::DepthDraw::Quanta.use(quanta));
 	}
 	else
 		if (render_type == RENDER_TYPE::PIXEL)
 		{
 			// Must agree with mesh_renderer::render_meshes, whose gather hands out the matching arguments.
 			const bool quanta = cluster_lod && Quanta::draw_enabled();
-			pso = gbuffer->GetPSO(
-				PSOS::Meshes::GBufferDraw::HiZOcclusion.Use(hiz_occlusion) |
-				PSOS::Meshes::GBufferDraw::CaptureMeshlets.Use(capture_meshlets) |
-				PSOS::Meshes::GBufferDraw::ClusterLod.Use(cluster_lod) |
-				PSOS::Meshes::GBufferDraw::Quanta.Use(quanta));
+			pso = gbuffer->get_pso(
+				PSOS::Meshes::GBufferDraw::HiZOcclusion.use(hiz_occlusion) |
+				PSOS::Meshes::GBufferDraw::CaptureMeshlets.use(capture_meshlets) |
+				PSOS::Meshes::GBufferDraw::ClusterLod.use(cluster_lod) |
+				PSOS::Meshes::GBufferDraw::Quanta.use(quanta));
 		}
 		else
 		{
-			pso = voxelization->GetPSO(PSOS::GI::Voxel::Voxelization::Dynamic.Use(type == MESH_TYPE::DYNAMIC));
+			pso = voxelization->get_pso(PSOS::GI::Voxel::Voxelization::Dynamic.use(type == MESH_TYPE::DYNAMIC));
 		}
 
 	if (!pso || !pso->is_built())
@@ -367,7 +367,7 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pi
 	return result;
 }
 
-materials::PipelineSimple::PipelineSimple(uint id, pixel_shader::ptr pixel) : Pipeline(id)
+materials::PipelineSimple::PipelineSimple(uint id, PixelShader::ptr pixel) : Pipeline(id)
 {
 }
 

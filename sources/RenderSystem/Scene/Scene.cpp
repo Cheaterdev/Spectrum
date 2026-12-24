@@ -70,8 +70,8 @@ Scene::Scene()
 			bvh_dynamic_dirty = true;
 		});
 
-	mesh_infos = std::make_shared< virtual_gpu_buffer<Table::Meshes::MeshCommandData>>(RenderSystem::get().device(), 1024 * 1024);
-	raytrace = std::make_shared<virtual_gpu_buffer<HAL::InstanceDesc>>(RenderSystem::get().device(), 1024 * 1024);
+	mesh_infos = std::make_shared< VirtualGPUBuffer<Table::Meshes::MeshCommandData>>(RenderSystem::get().device(), 1024 * 1024);
+	raytrace = std::make_shared<VirtualGPUBuffer<HAL::InstanceDesc>>(RenderSystem::get().device(), 1024 * 1024);
 
 
 	if (RenderSystem::get().device().is_ray_query_supported())
@@ -265,13 +265,13 @@ namespace
 SceneBvhCuller::SceneBvhCuller()
 {
 	auto& device = RenderSystem::get().device();
-	nodes    = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhNodeDwords, counterType::NONE, HAL::ResFlags::ShaderResource);
-	treelets = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhTreeletCapacity, counterType::NONE, HAL::ResFlags::ShaderResource);
-	ids      = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhMaxParts, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	args     = HAL::StructuredBufferView<DispatchArguments>(device, 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	nodes    = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhNodeDwords, CounterType::None, HAL::ResFlags::ShaderResource);
+	treelets = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhTreeletCapacity, CounterType::None, HAL::ResFlags::ShaderResource);
+	ids      = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhMaxParts, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	args     = HAL::StructuredBufferView<DispatchArguments>(device, 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	Slots::Meshes::GatherPipelineGlobal global;
-	global.GetCommands() = ids->buffer.structuredBuffer;
+	global.GetCommands() = ids->buffer.structured_buffer;
 	global.GetMeshes_count() = ids->buffer.counter_view;
 	gather = global.compile(device.get_static_gpu_data());
 }
@@ -322,8 +322,8 @@ bool SceneBvhCuller::cull(HAL::CommandList& list, Scene& scene, MESH_TYPE type, 
 		return true;
 
 	Slots::Meshes::SceneBvhCull cull;
-	cull.GetNodes() = nodes->buffer.structuredBuffer;
-	cull.GetTreelets() = treelets->buffer.structuredBuffer;
+	cull.GetNodes() = nodes->buffer.structured_buffer;
+	cull.GetTreelets() = treelets->buffer.structured_buffer;
 	cull.GetTreelet_first() = first;
 	cull.GetTreelet_count() = count;
 	cull.GetVolume() = volume;
@@ -333,7 +333,7 @@ bool SceneBvhCuller::cull(HAL::CommandList& list, Scene& scene, MESH_TYPE type, 
 
 	compute.set_pipeline<PSOS::Meshes::SceneBvhCull>();
 	compute.set(cull);
-	compute.dispatch((int)Math::DivideByMultiple(count, 64), 1, 1);
+	compute.dispatch((int)math::divide_by_multiple(count, 64), 1, 1);
 	return true;
 }
 
@@ -441,7 +441,7 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 
 
 				auto info = frame.place_raw(uint(data.size()));
-				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,counterType::NONE }).structuredBuffer;
+				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,CounterType::None }).structured_buffer;
 				gather_global.GetMeshes_count() = srv;
 			}
 
@@ -449,7 +449,7 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 			if (data.size()) {
 				PROFILE(L"gather_commands_view");
 				auto info = frame.place_raw(data);
-				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size, counterType::NONE }).structuredBuffer;
+				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size, CounterType::None }).structured_buffer;
 				gather_global.GetCommands() = srv;
 			}
 

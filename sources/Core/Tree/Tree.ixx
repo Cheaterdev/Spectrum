@@ -6,13 +6,13 @@ export import stl.core;
 export import :Data;
 import magic_enum;
 
-export class base_tree
+export class BaseTree
 {
 public:
-	Events::Event<> event_on_add;
-	Events::Event<> event_on_remove;
-	Events::Event<base_tree*> event_on_add_child;
-	Events::Event<base_tree*> event_on_remove_child;
+	events::event<> event_on_add;
+	events::event<> event_on_remove;
+	events::event<BaseTree*> event_on_add_child;
+	events::event<BaseTree*> event_on_remove_child;
 
 protected:
 	virtual void on_add()
@@ -25,12 +25,12 @@ protected:
 		event_on_remove();
 	}
 
-	virtual void added_child(base_tree* obj)
+	virtual void added_child(BaseTree* obj)
 	{
 		event_on_add_child(obj);
 	}
 
-	virtual void removed_child(base_tree* obj)
+	virtual void removed_child(BaseTree* obj)
 	{
 		event_on_remove_child(obj);
 	}
@@ -43,32 +43,32 @@ public:
 };
 
 template<class P, class T>
-class tree_selector;
+class TreeSelector;
 
 template<class T>
-concept pointer_type = std::is_pointer<T>::value;
+concept PointerType = std::is_pointer<T>::value;
 
 template<class T>
-concept shared_ptr_type = !std::is_pointer<T>::value;
+concept SharedPtrType = !std::is_pointer<T>::value;
 
-template<pointer_type P, class T>
-struct tree_selector<P, T>
+template<PointerType P, class T>
+struct TreeSelector<P, T>
 {
 };
 
-template<shared_ptr_type P, class T>
-struct tree_selector<P, T> : public SharedObject<T>
+template<SharedPtrType P, class T>
+struct TreeSelector<P, T> : public shared_object<T>
 {
 };
 
 export template<class T, class _child_holder, class ...Args>
-class tree : public tree_selector<typename _child_holder::value_type, tree<T, _child_holder, Args...>>, public base_tree, public Args...
+class Tree : public TreeSelector<typename _child_holder::value_type, Tree<T, _child_holder, Args...>>, public BaseTree, public Args...
 {
 	friend T;
-	friend tree<T, _child_holder, Args...>;
+	friend Tree<T, _child_holder, Args...>;
 
 protected:
-	using tree_base = tree<T, _child_holder, Args...>;
+	using TreeBase = Tree<T, _child_holder, Args...>;
 	_child_holder childs;
 
 	_child_holder real_childs;
@@ -80,8 +80,8 @@ private:
 	void release_childs();
 
 public:
-	// The member functions are defined outside the class so that `extern template` works, see Events::Event.
-	virtual bool is_parent(base_tree* obj);
+	// The member functions are defined outside the class so that `extern template` works, see events::event.
+	virtual bool is_parent(BaseTree* obj);
 	virtual T* get_child(int i);
 	virtual size_t get_child_count();
 
@@ -90,8 +90,7 @@ public:
 		return childs;
 	}
 
-	// Stays in the class: defined outside, MSVC finds `~tree` ambiguous in files that use GUI::Elements (its own `tree`).
-	virtual ~tree() { release_childs(); }
+	virtual ~Tree() { release_childs(); }
 	virtual int calculate_depth();
 	virtual void remove_all();
 
@@ -135,9 +134,9 @@ public:
 
 // `::tree` because some importing files also see GUI::Elements::tree, and MSVC looks the name up again there.
 template<class T, class _child_holder, class ...Args>
-bool ::tree<T, _child_holder, Args...>::is_parent(base_tree* obj)
+bool ::Tree<T, _child_holder, Args...>::is_parent(BaseTree* obj)
 {
-	if (static_cast<base_tree*>(this) == obj)
+	if (static_cast<BaseTree*>(this) == obj)
 		return true;
 
 	if (!parent)
@@ -147,7 +146,7 @@ bool ::tree<T, _child_holder, Args...>::is_parent(base_tree* obj)
 }
 
 template<class T, class _child_holder, class ...Args>
-T* ::tree<T, _child_holder, Args...>::get_child(int i)
+T* ::Tree<T, _child_holder, Args...>::get_child(int i)
 {
 	auto it = get_childs().begin();
 	// Not std::advance: it is compiled again in every file that sees a tree, 20 ms each.
@@ -163,13 +162,13 @@ T* ::tree<T, _child_holder, Args...>::get_child(int i)
 }
 
 template<class T, class _child_holder, class ...Args>
-auto ::tree<T, _child_holder, Args...>::get_child_count() -> size_t
+auto ::Tree<T, _child_holder, Args...>::get_child_count() -> size_t
 {
 	return get_childs().size();
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::release_childs()
+void ::Tree<T, _child_holder, Args...>::release_childs()
 {
 	for (auto& c : childs)
 	{
@@ -179,11 +178,11 @@ void ::tree<T, _child_holder, Args...>::release_childs()
 }
 
 template<class T, class _child_holder, class ...Args>
-int ::tree<T, _child_holder, Args...>::calculate_depth()
+int ::Tree<T, _child_holder, Args...>::calculate_depth()
 {
 	int counter = 0;
 
-	tree_base* p = parent;
+	TreeBase* p = parent;
 	while (p)
 	{
 		counter++;
@@ -194,7 +193,7 @@ int ::tree<T, _child_holder, Args...>::calculate_depth()
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::remove_all()
+void ::Tree<T, _child_holder, Args...>::remove_all()
 {
 	release_childs();
 
@@ -203,7 +202,7 @@ void ::tree<T, _child_holder, Args...>::remove_all()
 }
 
 template<class T, class _child_holder, class ...Args>
-auto ::tree<T, _child_holder, Args...>::get_parent() -> element_type
+auto ::Tree<T, _child_holder, Args...>::get_parent() -> element_type
 {
 	if (parent)
 		return parent->get_ptr();
@@ -212,26 +211,26 @@ auto ::tree<T, _child_holder, Args...>::get_parent() -> element_type
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::on_add(T* _parent)
+void ::Tree<T, _child_holder, Args...>::on_add(T* _parent)
 {
-	base_tree::on_add();
+	BaseTree::on_add();
 	this->parent = _parent;
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::on_parent_removed()
+void ::Tree<T, _child_holder, Args...>::on_parent_removed()
 {
 	parent = nullptr;
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::on_remove()
+void ::Tree<T, _child_holder, Args...>::on_remove()
 {
-	base_tree::on_remove();
+	BaseTree::on_remove();
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::add_child(element_type obj)
+void ::Tree<T, _child_holder, Args...>::add_child(element_type obj)
 {
 	obj->remove_from_parent();
 
@@ -241,7 +240,7 @@ void ::tree<T, _child_holder, Args...>::add_child(element_type obj)
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::remove_child(element_type obj)
+void ::Tree<T, _child_holder, Args...>::remove_child(element_type obj)
 {
 	childs.erase(obj);
 	real_childs.erase(obj);
@@ -250,14 +249,14 @@ void ::tree<T, _child_holder, Args...>::remove_child(element_type obj)
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::remove_from_parent()
+void ::Tree<T, _child_holder, Args...>::remove_from_parent()
 {
 	if (parent)
 		parent->remove_child(get_ptr());
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::iterate2(std::function<bool(T*)>& f)
+void ::Tree<T, _child_holder, Args...>::iterate2(std::function<bool(T*)>& f)
 {
 	if (f(static_cast<T*>(this)))
 	{
@@ -267,7 +266,7 @@ void ::tree<T, _child_holder, Args...>::iterate2(std::function<bool(T*)>& f)
 }
 
 template<class T, class _child_holder, class ...Args>
-void ::tree<T, _child_holder, Args...>::iterate(std::function<bool(T*)> f)
+void ::Tree<T, _child_holder, Args...>::iterate(std::function<bool(T*)> f)
 {
 	iterate2(f);
 }
@@ -298,15 +297,15 @@ public:
 
 	// Fires when the value changes, for code that only has a VariableBase&. With the concrete Variable<T>& use its
 	// on_change, which also carries the new value.
-	Events::Event<> on_changed;
+	events::event<> on_changed;
 
 	virtual bool is_default() const = 0;
 	virtual void reset_to_default() = 0;
 };
 
-export class VariableContext : public tree<VariableContext, std::set<VariableContext*>>, public Singleton<VariableContext>
+export class VariableContext : public Tree<VariableContext, std::set<VariableContext*>>, public singleton<VariableContext>
 {
-	friend class Singleton<VariableContext>;
+	friend class singleton<VariableContext>;
 	std::wstring name;
 
 	VariableContext();
@@ -342,8 +341,8 @@ public:
 	};
 };
 
-extern template class Events::Event<base_tree*>;
-extern template class tree<VariableContext, std::set<VariableContext*>>;
+extern template class events::event<BaseTree*>;
+extern template class Tree<VariableContext, std::set<VariableContext*>>;
 
 export template<class T>
 class Variable : public VariableBase
@@ -367,7 +366,7 @@ public:
 	// in sync with changes it did not make itself.
 	// By value, not by reference: T is always small here (bool, float, enums), and Event<const T&> has
 	// reference-lifetime traps (see prop_t_helper::run).
-	Events::Event<T> on_change;
+	events::event<T> on_change;
 
 	Variable(const T& def, std::string name, VariableContext* context);
 	Variable(const T& def, std::string name, VariableContext* context, VariableUnit unit);

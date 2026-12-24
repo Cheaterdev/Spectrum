@@ -8,7 +8,7 @@ export namespace HAL
         class Fence
         {
         public:
-            D3D::Fence    m_fence;
+            D3D::Fence    native_fence;
             using CounterType = uint64;
         };
 
@@ -16,7 +16,7 @@ export namespace HAL
         {
             friend class Fence;
         public:
-            HANDLE m_fenceEvent;
+            HANDLE fence_event;
         };
 
     }

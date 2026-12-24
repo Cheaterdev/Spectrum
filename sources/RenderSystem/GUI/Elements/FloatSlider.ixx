@@ -37,7 +37,7 @@ export namespace GUI
             float4 left_color  = {0.15f, 0.15f, 0.15f, 1.0f};
             float4 right_color = {0.85f, 0.85f, 0.85f, 1.0f};
 
-            Events::Event<float> on_change;
+            events::event<float> on_change;
 
             float_slider();
 

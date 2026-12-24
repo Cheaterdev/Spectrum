@@ -180,7 +180,7 @@ class AssetReference : public AssetReferenceBase
  
 };
 
-class AssetHolder : public SharedObject<AssetHolder>
+class AssetHolder : public shared_object<AssetHolder>
 {
 
 		friend class Asset;
@@ -210,7 +210,7 @@ class AssetHolder : public SharedObject<AssetHolder>
 
 };
 class AssetStorage;
-class Asset : public SharedObject<Asset>, public AssetHolder, public EditObject, public virtual Events::prop_handler
+class Asset : public shared_object<Asset>, public AssetHolder, public edit_object, public virtual events::prop_handler
 {
 		friend class AssetManager;
 		friend class AssetStorage;
@@ -249,7 +249,7 @@ class Asset : public SharedObject<Asset>, public AssetHolder, public EditObject,
 
 
 public:
-	using SharedObject<Asset>::get_ptr;
+	using shared_object<Asset>::get_ptr;
 		Asset();
 
 		virtual void try_register();
@@ -302,7 +302,7 @@ public:
 		virtual void before_save() {}
 		virtual void before_replace() {}
 		virtual void after_save(FileDataStorage& storage) {}
-		virtual void load_partitions(FileDataStorage& storage, UniversalContext* context) {}
+		virtual void load_partitions(FileDataStorage& storage, universal_context* context) {}
 
 		virtual void load(std::istream&& s);
 
@@ -317,7 +317,7 @@ public:
 class folder_item;
 
 
-class AssetStorage : public SharedObject<AssetStorage>, public EditObject
+class AssetStorage : public shared_object<AssetStorage>, public edit_object
 {
 		friend class Asset;
 		friend class AssetManager;
@@ -346,8 +346,8 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 
 
 
-		Void<Header> header;
-		Void<Editor> editor;
+		lazy<Header> header;
+		lazy<Editor> editor;
 		Asset::ptr asset;
 
 
@@ -366,8 +366,8 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 		std::shared_ptr<concurrency::task<Asset::ptr>> loading;
 
 	  //  std::shared_ptr<std::istream> stream;
-	//file::ptr my_file;
-		AssetStorage(file::ptr f);
+	//File::ptr my_file;
+		AssetStorage(File::ptr f);
 		void set_folder(folder_item* f);
 
 		bool contents_changed = false;
@@ -376,14 +376,14 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 		// while the file does not exist yet: the asset's first save is still to come and takes the preview with it.
 		void save_preview();
 	public:
-		Events::Event<const HAL::Texture::ptr&> on_preview;
+		events::event<const HAL::Texture::ptr&> on_preview;
 		using ptr = s_ptr<AssetStorage>;
 		AssetStorage(Asset::ptr _asset);
 
 
 		virtual ~AssetStorage();
 		folder_item* get_folder();
-		static AssetStorage::ptr try_load(file::ptr f);
+		static AssetStorage::ptr try_load(File::ptr f);
 
 		 std::set<Guid> get_references();
 		const HAL::Texture::ptr& get_preview();
@@ -410,7 +410,7 @@ class AssetStorage : public SharedObject<AssetStorage>, public EditObject
 
 };
 
-class folder_item : public ::tree<folder_item, my_unique_vector<std::shared_ptr<folder_item>>>
+class folder_item : public ::Tree<folder_item, my_unique_vector<std::shared_ptr<folder_item>>>
 {
 	std::filesystem::path name;
 		std::vector<AssetStorage::ptr> assets;
@@ -430,9 +430,9 @@ class folder_item : public ::tree<folder_item, my_unique_vector<std::shared_ptr<
 
 
 
-class AssetManager : public Singleton<AssetManager>, public EditContainer, public AssetManagerHolder
+class AssetManager : public singleton<AssetManager>, public edit_container, public AssetManagerHolder
 {
-		friend class Singleton<AssetManager>;
+		friend class singleton<AssetManager>;
 		friend class AssetStorage;
 
 		AssetManager();
@@ -445,7 +445,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 			void add_func(std::function<void()> f);
 
 		void add_preview(Asset::ptr a);
-		SingleThreadExecutor preview_executor;
+		single_thread_executor preview_executor;
 
 		// A new asset is written to its file in the background as soon as it is added: until it is, it exists only in
 		// memory (an imported mesh keeps every Quanta page in RAM and cannot stream them from the file). Its preview,
@@ -453,7 +453,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 		void save_new(AssetStorage::ptr storage);
 	public:
 
-		using Singleton<AssetManager>::get;
+		using singleton<AssetManager>::get;
 		template <class T = Asset>
 		s_ptr<T> get(Guid id)
 		{
@@ -538,7 +538,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 			storage->header->id = id;
 			storage->header->name = name;
 			assets[asset->get_id()] = storage;
-			EditContainer::add(storage.get());
+			edit_container::add(storage.get());
 			on_add_asset(storage.get());
 			if (asset->save_when_added())
 				save_new(storage);
@@ -548,10 +548,10 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 		folder_item::ptr get_folders();
 
 
-		virtual bool prompt(EditObject* obj);
+		virtual bool prompt(edit_object* obj);
 
 		void tact();
-		virtual void save(EditObject* obj);
+		virtual void save(edit_object* obj);
 
 		virtual void add_listener(AssetListener* l);
 
@@ -641,7 +641,7 @@ public:
 	EngineAsset(std::wstring name, std::function<T*()> creator) :name(name),creator(creator)
 	{
 		std::lock_guard<std::mutex> g(m);
-		auto data = Hasher::hash(convert(name));
+		auto data = hasher::hash(convert(name));
 
 		std::array<unsigned char, 16> ids;
 		for (size_t i = 0; i < data.size(); i++)

@@ -35,6 +35,6 @@ struct {{ pso.name }}: public RTXPSO<{{ pso.name }}, Typelist<{{ passes }}>, Typ
 {
 	using RTXPSO::RTXPSO;
 	static const constexpr Layouts global_sig = Layouts::{{pso.root_sig.name}};
-	static const constexpr uint MaxTraceRecursionDepth = 8;
+	static const constexpr uint max_trace_recursion_depth = 8;
 };{{ pso.ns_braces }}
 }

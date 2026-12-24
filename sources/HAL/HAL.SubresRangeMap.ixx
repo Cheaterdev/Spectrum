@@ -109,17 +109,17 @@ export namespace HAL
 			if (a.mip_lo < b.mip_lo) out.push_back(Box{ a.mip_lo, b.mip_lo, a.sl_lo, a.sl_hi, a.pl_lo, a.pl_hi });
 			if (b.mip_hi < a.mip_hi) out.push_back(Box{ b.mip_hi, a.mip_hi, a.sl_lo, a.sl_hi, a.pl_lo, a.pl_hi });
 
-			const uint m_lo = std::max(a.mip_lo, b.mip_lo);
-			const uint m_hi = std::min(a.mip_hi, b.mip_hi);
+			const uint mip_lo = std::max(a.mip_lo, b.mip_lo);
+			const uint mip_hi = std::min(a.mip_hi, b.mip_hi);
 
-			if (a.sl_lo < b.sl_lo) out.push_back(Box{ m_lo, m_hi, a.sl_lo, b.sl_lo, a.pl_lo, a.pl_hi });
-			if (b.sl_hi < a.sl_hi) out.push_back(Box{ m_lo, m_hi, b.sl_hi, a.sl_hi, a.pl_lo, a.pl_hi });
+			if (a.sl_lo < b.sl_lo) out.push_back(Box{ mip_lo, mip_hi, a.sl_lo, b.sl_lo, a.pl_lo, a.pl_hi });
+			if (b.sl_hi < a.sl_hi) out.push_back(Box{ mip_lo, mip_hi, b.sl_hi, a.sl_hi, a.pl_lo, a.pl_hi });
 
-			const uint s_lo = std::max(a.sl_lo, b.sl_lo);
-			const uint s_hi = std::min(a.sl_hi, b.sl_hi);
+			const uint slice_lo = std::max(a.sl_lo, b.sl_lo);
+			const uint slice_hi = std::min(a.sl_hi, b.sl_hi);
 
-			if (a.pl_lo < b.pl_lo) out.push_back(Box{ m_lo, m_hi, s_lo, s_hi, a.pl_lo, b.pl_lo });
-			if (b.pl_hi < a.pl_hi) out.push_back(Box{ m_lo, m_hi, s_lo, s_hi, b.pl_hi, a.pl_hi });
+			if (a.pl_lo < b.pl_lo) out.push_back(Box{ mip_lo, mip_hi, slice_lo, slice_hi, a.pl_lo, b.pl_lo });
+			if (b.pl_hi < a.pl_hi) out.push_back(Box{ mip_lo, mip_hi, slice_lo, slice_hi, b.pl_hi, a.pl_hi });
 		}
 
 	public:

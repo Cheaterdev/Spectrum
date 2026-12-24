@@ -7,52 +7,52 @@ import stl.core;
 
 export
 {
-	struct file;
+	struct File;
 
-	class file_provider
+	class FileProvider
 	{
 	public:
-		using ptr = s_ptr<file_provider>;
+		using ptr = s_ptr<FileProvider>;
 
-		virtual ~file_provider() = default;
+		virtual ~FileProvider() = default;
 
-		virtual std::string load_all(file*) = 0;
-		virtual std::shared_ptr<file> get_file(std::filesystem::path) = 0;
+		virtual std::string load_all(File*) = 0;
+		virtual std::shared_ptr<File> get_file(std::filesystem::path) = 0;
 		virtual std::shared_ptr<std::istream> create_stream(std::filesystem::path) = 0;
 
 		virtual bool save_data(std::filesystem::path, std::string) { return false; };
 
-		virtual void iterate(std::filesystem::path, std::function<void(s_ptr<file>)> f, bool recursive) {};
+		virtual void iterate(std::filesystem::path, std::function<void(s_ptr<File>)> f, bool recursive) {};
 		virtual void iterate_dirs(std::filesystem::path, std::function<void(std::filesystem::path)> f, bool recursive) {};
 
 		virtual void on_change(const std::filesystem::path&, std::function<void()>) {};
 		// TODO: save_file, get_file_info, iterate all files|dirs, streaming?
 	};
 
-	struct file
+	struct File
 	{
 		std::string load_all();
 		std::shared_ptr<std::istream> get_new_stream();
-		file(file_provider* _provider, std::filesystem::path _file_name);
+		File(FileProvider* _provider, std::filesystem::path _file_name);
 
-		using ptr = s_ptr<file>;
+		using ptr = s_ptr<File>;
 		std::filesystem::path file_name;
 		std::filesystem::file_time_type edit_time;
 
-		file_provider* provider;
+		FileProvider* provider;
 	};
 
-	class FileSystem : public Singleton<FileSystem>
+	class FileSystem : public singleton<FileSystem>
 	{
-		std::vector<file_provider::ptr> providers;
+		std::vector<FileProvider::ptr> providers;
 	public:
-		void register_provider(file_provider::ptr provider);
+		void register_provider(FileProvider::ptr provider);
 
 		// Callers that may run after something else already registered a provider (a second native one makes
 		// iterate() visit every file twice).
 		bool has_providers() const { return !providers.empty(); }
 
-		virtual file::ptr get_file(std::filesystem::path);
+		virtual File::ptr get_file(std::filesystem::path);
 		virtual bool save_data(std::filesystem::path file_name, std::string data);
 
 		template<class T>
@@ -69,18 +69,18 @@ export
 			return nullptr;
 		}
 
-		virtual void iterate(std::filesystem::path path, std::function<void(file::ptr)> f, bool recursive);
+		virtual void iterate(std::filesystem::path path, std::function<void(File::ptr)> f, bool recursive);
 		virtual void iterate_dirs(std::filesystem::path path, std::function<void(std::filesystem::path)> f, bool recursive);
 	};
 
-	class native_file_provider : public file_provider
+	class NativeFileProvider : public FileProvider
 	{
 	public:
-		virtual std::string load_all(file*);
+		virtual std::string load_all(File*);
 
-		virtual std::shared_ptr<file> get_file(std::filesystem::path dir);
+		virtual std::shared_ptr<File> get_file(std::filesystem::path dir);
 		virtual bool save_data(std::filesystem::path dir, std::string data);
-		virtual void iterate(std::filesystem::path path, std::function<void(file::ptr)> f, bool recursive);
+		virtual void iterate(std::filesystem::path path, std::function<void(File::ptr)> f, bool recursive);
 		virtual void iterate_dirs(std::filesystem::path, std::function<void(std::filesystem::path)> f, bool recursive);
 		virtual void on_change(const std::filesystem::path&, std::function<void()>) override;
 		virtual std::shared_ptr<std::istream> create_stream(std::filesystem::path);

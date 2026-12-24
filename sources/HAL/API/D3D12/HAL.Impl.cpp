@@ -9,25 +9,25 @@ import wrl;
 
 namespace HAL
 {
-    void EnableGPUDebug()
+    void enable_gpu_debug()
     {
-        ComPtr<ID3D12DeviceRemovedExtendedDataSettings> pDredSettings;
-        (D3D12GetDebugInterface(IID_PPV_ARGS(&pDredSettings)));
+        ComPtr<ID3D12DeviceRemovedExtendedDataSettings> dred_settings;
+        (D3D12GetDebugInterface(IID_PPV_ARGS(&dred_settings)));
 
-        if (pDredSettings)
+        if (dred_settings)
         {
-            pDredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
-            pDredSettings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            dred_settings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            dred_settings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
         }
 
-        ComPtr<ID3D12Debug> debugController;
-        ComPtr<ID3D12Debug1> spDebugController1;
+        ComPtr<ID3D12Debug> debug_controller;
+        ComPtr<ID3D12Debug1> debug_controller1;
 
-        if constexpr (Debug::CheckErrors)
-            if (succeeded(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
+        if constexpr (Debug::check_errors)
+            if (succeeded(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller))))
             {
-                debugController->QueryInterface(IID_PPV_ARGS(&spDebugController1));
-                debugController->EnableDebugLayer();
+                debug_controller->QueryInterface(IID_PPV_ARGS(&debug_controller1));
+                debug_controller->EnableDebugLayer();
 
                 // GPU-based validation. Off by default -- it costs a large
                 // multiple of frame time, so it is a deliberate session, not a
@@ -44,13 +44,13 @@ namespace HAL
                 // It also access-violates inside ExecuteIndirect(DISPATCH_RAYS),
                 // so DDGI's indirect probe trace and
                 // Core.RTX::MaterialTester_IndirectDispatch crash while it's on.
-                // if (spDebugController1)
-                //     spDebugController1->SetEnableGPUBasedValidation(true);
+                // if (debug_controller1)
+                //     debug_controller1->SetEnableGPUBasedValidation(true);
             }
 
     }
 
-    void EnableShaderModel()
+    void enable_shader_model()
     {
         const UUID _D3D12ExperimentalShaderModels = { /* 76f5573e-f13a-40f5-b297-81ce9e18933f */
             0x76f5573e,
@@ -64,15 +64,15 @@ namespace HAL
 
     void init()
     {
-        // Must run before any D3D12 call (EnableGPUDebug() below counts) and
+        // Must run before any D3D12 call (enable_gpu_debug() below counts) and
         // before adapter enumeration. Failure is non-fatal.
-        nvidia::Streamline::get();
+        Nvidia::Streamline::get();
 
         // Bring-up smoke test only (see [[project-nrd-integration]] Phase 1)
         // -- CreateInstance() is pure CPU-side, no device needed.
-        nvidia::NRD::get().smoke_test();
+        Nvidia::NRD::get().smoke_test();
 
-        EnableGPUDebug();
-        EnableShaderModel();
+        enable_gpu_debug();
+        enable_shader_model();
     }
 }

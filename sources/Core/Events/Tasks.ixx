@@ -6,26 +6,26 @@ import stl.core;
 
 export
 {
-	class Task
+	class task_info
 	{
 	public:
-		Task(std::wstring);
-		virtual ~Task();
-		using ptr = std::shared_ptr<Task>;
+		task_info(std::wstring);
+		virtual ~task_info();
+		using ptr = std::shared_ptr<task_info>;
 
 		std::wstring name;
 		bool active = true;
-		Events::prop<float> percent;
+		events::prop<float> percent;
 	};
 
-	class TaskInfoManager : public Singleton<TaskInfoManager>
+	class task_info_manager : public singleton<task_info_manager>
 	{
-		friend class Task;
+		friend class task_info;
 	public:
-		Events::Event<Task*> on_start_task;
-		Events::Event<Task*> on_end_task;
-		Events::Event<Task*> on_change_task;
+		events::event<task_info*> on_start_task;
+		events::event<task_info*> on_end_task;
+		events::event<task_info*> on_change_task;
 
-		std::shared_ptr<Task> create_task(std::wstring name);
+		std::shared_ptr<task_info> create_task(std::wstring name);
 	};
 }

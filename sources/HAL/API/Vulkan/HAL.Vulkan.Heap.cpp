@@ -10,17 +10,17 @@ namespace HAL
     {
         auto& api_dev = static_cast<API::Device&>(device);
         sparse_device = &api_dev;
-        sparse_size   = desc.Size;
+        sparse_size   = desc.size;
 
         // For UPLOAD and READBACK heaps, allocate a single host-visible VMA
         // buffer covering the full heap size, then persistently map it.
         // The HAL::Buffer wrapper placed at offset 0 gets buffer_data directly
         // from cpu_address so update_buffer / place_data work without stalls.
         if (api_dev.vma_allocator &&
-            (desc.Type == HeapType::UPLOAD || desc.Type == HeapType::READBACK))
+            (desc.type == HeapType::UPLOAD || desc.type == HeapType::READBACK))
         {
             VkBufferCreateInfo bci{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
-            bci.size  = desc.Size;
+            bci.size  = desc.size;
             // Placed sub-allocations (CBVs, vertex/index buffers, indirect args,
             // texture staging) all share this single heap buffer, so it must
             // declare every usage those slices can take on — matching the
@@ -60,11 +60,11 @@ namespace HAL
         // Resource::init(PlacementAddress) will read cpu_address + gpu_address
         // from this Heap object and store them as mapped_data / address on the
         // resource.  Buffer::init() then sets buffer_data = get_cpu_mapping().
-        buffer.reset(new HAL::Buffer(device, ResourceDesc::Buffer(desc.Size), PlacementAddress{ this, 0 }));
+        buffer.reset(new HAL::Buffer(device, ResourceDesc::buffer(desc.size), PlacementAddress{ this, 0 }));
 
-        if (desc.Type == HeapType::UPLOAD)
+        if (desc.type == HeapType::UPLOAD)
             buffer->set_name("Upload Heap Buffer");
-        else if (desc.Type == HeapType::READBACK)
+        else if (desc.type == HeapType::READBACK)
             buffer->set_name("Readback Heap Buffer");
         else
             buffer->set_name("GPU Heap Buffer");
@@ -72,7 +72,7 @@ namespace HAL
 
     std::span<std::byte> Heap::get_data()
     {
-        return std::span(cpu_address, cpu_address ? desc.Size : 0);
+        return std::span(cpu_address, cpu_address ? desc.size : 0);
     }
 
     namespace API
@@ -94,7 +94,7 @@ namespace HAL
             {
                 VkMemoryRequirements req{};
                 req.size           = sparse_size;
-                req.alignment      = Device::SPARSE_TILE_SIZE;
+                req.alignment      = Device::sparse_tile_size;
                 req.memoryTypeBits = sparse_device->get_sparse_memory_type_bits();
 
                 VmaAllocationCreateInfo ci{};

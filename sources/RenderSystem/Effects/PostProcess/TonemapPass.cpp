@@ -61,9 +61,9 @@ void PassDefault<Passes::Post::Tonemap>::render(Passes::Post::Tonemap::Context& 
 		params.GetHdr()                   = hdr ? 1u : 0u;
 		params.GetPaper_white()           = paper_white;
 		params.GetPeak()                  = peak;
-		params.GetHistogram()             = data.ExposureHistogram->rwStructuredBuffer;
-		params.GetExposure_state()        = data.ExposureState->rwStructuredBuffer;
-		params.GetColor()                 = data.ResultTexture->rwTexture2D;
+		params.GetHistogram()             = data.ExposureHistogram->rw_structured_buffer;
+		params.GetExposure_state()        = data.ExposureState->rw_structured_buffer;
+		params.GetColor()                 = data.ResultTexture->rw_texture_2d;
 		compute.set(params);
 	};
 

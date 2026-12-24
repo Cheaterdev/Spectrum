@@ -135,11 +135,11 @@ namespace GUI
 
 					graph->register_input(/*::FlowGraph::data_types::INT, */"Ref");
 
-					std::function<void(::FlowGraph::parameter::ptr, AssetStorage::ptr)> generate_references;
+					std::function<void(::FlowGraph::Parameter::ptr, AssetStorage::ptr)> generate_references;
 
 
 					std::map<AssetStorage::ptr, dummy_node::ptr> ready_nodes;
-					generate_references = [&generate_references, &graph, &ready_nodes](::FlowGraph::parameter::ptr prm, AssetStorage::ptr asset)
+					generate_references = [&generate_references, &graph, &ready_nodes](::FlowGraph::Parameter::ptr prm, AssetStorage::ptr asset)
 					{	auto references = asset->get_references();
 
 					for (auto& ref : references)

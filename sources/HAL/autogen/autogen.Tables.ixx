@@ -23,7 +23,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::TextureRenderer;
 			HLSL::Texture2D<float4> texture;
 			HLSL::Texture2D<float4>& GetTexture() { return texture; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -74,7 +74,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetB() { return b; }
 			HLSL::RWTexture2D<float4>& GetResult() { return result; }
 			float& GetGain() { return gain; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -127,7 +127,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::BloomSelectors;
 			bool enabled = true;
 			bool& GetEnabled() { return enabled; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -176,7 +176,7 @@ export namespace Table
 			float& GetKnee() { return knee; }
 			HLSL::StructuredBuffer<float4>& GetExposure_state() { return exposure_state; }
 			uint& GetUnjitter() { return unjitter; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -257,7 +257,7 @@ export namespace Table
 			float& GetRadius() { return radius; }
 			::Post::BloomMode& GetMode() { return mode; }
 			float& GetScatter() { return scatter; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -346,7 +346,7 @@ export namespace Table
 			uint& GetUse_ghosts() { return use_ghosts; }
 			uint& GetUse_streaks() { return use_streaks; }
 			float& GetStreak_intensity() { return streak_intensity; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -443,7 +443,7 @@ export namespace Table
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 			float& GetHistory_weight() { return history_weight; }
 			uint& GetReset() { return reset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -506,7 +506,7 @@ export namespace Table
 			HLSL::RWTexture2D<float4> target;
 			HLSL::Texture2D<float4>& GetSource() { return source; }
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -561,7 +561,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint>& GetRanking_tile_buffer() { return ranking_tile_buffer; }
 			HLSL::StructuredBuffer<uint>& GetScrambling_tile_buffer() { return scrambling_tile_buffer; }
 			HLSL::RWTexture2D<float2>& GetBlue_noise_texture() { return blue_noise_texture; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -616,7 +616,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::BRDF;
 			HLSL::RWTexture3D<float4> output;
 			HLSL::RWTexture3D<float4>& GetOutput() { return output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -675,7 +675,7 @@ export namespace Table
 				uint4& GetAtlas_info() { return atlas_info; }
 				uint4& GetCascade_info() { return cascade_info; }
 				uint4& GetFlags() { return flags; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -729,7 +729,7 @@ export namespace Table
 				float3& GetOffset() { return offset; }
 				uint& GetFlags() { return flags; }
 				uint& GetLast_full_update_frame() { return last_full_update_frame; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -773,7 +773,7 @@ export namespace Table
 				HLSL::RWStructuredBuffer<Table::GI::DDGI::DDGIProbeMetadata> probes;
 				uint4& GetProbe_counts() { return probe_counts; }
 				HLSL::RWStructuredBuffer<Table::GI::DDGI::DDGIProbeMetadata>& GetProbes() { return probes; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -827,7 +827,7 @@ export namespace Table
 				bool show_probes = false;
 				bool& GetEnabled() { return enabled; }
 				bool& GetShow_probes() { return show_probes; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -869,7 +869,7 @@ export namespace Table
 				Table::GI::DDGI::DDGIProbes probes;
 				Table::GI::DDGI::DDGIInfo& GetInfo() { return info; }
 				Table::GI::DDGI::DDGIProbes& GetProbes() { return probes; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -923,7 +923,7 @@ export namespace Table
 				HLSL::RWStructuredBuffer<uint>& GetResidency_pending() { return residency_pending; }
 				Table::GI::DDGI::DDGIInfo& GetInfo() { return info; }
 				Table::GI::DDGI::DDGIProbes& GetProbes() { return probes; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -997,7 +997,7 @@ export namespace Table
 				HLSL::RWTexture2DArray<float2>& GetProbe_visibility() { return probe_visibility; }
 				HLSL::StructuredBuffer<uint>& GetProbe_residency() { return probe_residency; }
 				Table::GI::DDGI::DDGIInfo& GetInfo() { return info; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -1075,7 +1075,7 @@ export namespace Table
 				HLSL::RWTexture2DArray<float4>& GetProbe_irradiance() { return probe_irradiance; }
 				HLSL::RWTexture2DArray<float2>& GetProbe_visibility() { return probe_visibility; }
 				Table::GI::DDGI::DDGIInfo& GetInfo() { return info; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -1171,7 +1171,7 @@ export namespace Table
 					Table::GI::DDGI::DDGIInfo& GetCascade3() { return cascade3; }
 					Table::GI::DDGI::DDGIInfo& GetCascade4() { return cascade4; }
 					Table::GI::DDGI::DDGIProbes& GetProbes() { return probes; }
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+					static constexpr SigType TYPE = SigType::Table;
 					template<class Compiler>
 					void compile(Compiler& compiler) const
 					{
@@ -1274,7 +1274,7 @@ export namespace Table
 					Table::GI::DDGI::DDGIInfo& GetCascade2() { return cascade2; }
 					Table::GI::DDGI::DDGIInfo& GetCascade3() { return cascade3; }
 					Table::GI::DDGI::DDGIInfo& GetCascade4() { return cascade4; }
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+					static constexpr SigType TYPE = SigType::Table;
 					template<class Compiler>
 					void compile(Compiler& compiler) const
 					{
@@ -1357,7 +1357,7 @@ export namespace Table
 			float4& GetA() { return a; }
 			float4& GetB() { return b; }
 			float4& GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1400,7 +1400,7 @@ export namespace Table
 			HLSL::StructuredBuffer<Table::Dev::DebugLineSegment>& GetSegments() { return segments; }
 			float2& GetViewport_size() { return viewport_size; }
 			float& GetAlpha_scale() { return alpha_scale; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1461,7 +1461,7 @@ export namespace Table
 			uint& GetCapture_frame() { return capture_frame; }
 			::Dev::DebugViewSource& GetSource() { return source; }
 			uint& GetQuanta() { return quanta; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1532,7 +1532,7 @@ export namespace Table
 			uint& GetMeshlet_filter() { return meshlet_filter; }
 			::Dev::DebugViewColor& GetColor_mode() { return color_mode; }
 			uint& GetLegacy_fallback() { return legacy_fallback; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1601,7 +1601,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::Frustum;
 			float4 planes[6];
 			float4* GetPlanes() { return planes; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1638,7 +1638,7 @@ export namespace Table
 			Table::Frame::Frustum frustum;
 			float& GetOutside_brightness() { return outside_brightness; }
 			Table::Frame::Frustum& GetFrustum() { return frustum; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1675,7 +1675,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::DebugViewState;
 			bool enabled = false;
 			bool& GetEnabled() { return enabled; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1712,7 +1712,7 @@ export namespace Table
 			uint4 args;
 			uint& GetFormat_id() { return format_id; }
 			uint4& GetArgs() { return args; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1751,7 +1751,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint> logCount;
 			HLSL::RWStructuredBuffer<Table::Dev::DebugStruct>& GetDebug() { return debug; }
 			HLSL::RWStructuredBuffer<uint>& GetLogCount() { return logCount; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -1804,7 +1804,7 @@ export namespace Table
 				int2& GetBufferDimensions() { return BufferDimensions; }
 				HLSL::Texture2D<uint>& GetT2d_hitMaskResults() { return t2d_hitMaskResults; }
 				HLSL::RWStructuredBuffer<uint>& GetRwsb_shadowMask() { return rwsb_shadowMask; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -1892,7 +1892,7 @@ export namespace Table
 				HLSL::RWTexture2D<float2>& GetRwt2d_reprojectionResults() { return rwt2d_reprojectionResults; }
 				HLSL::Texture2D<float3>& GetT2d_previousMoments() { return t2d_previousMoments; }
 				HLSL::RWTexture2D<float3>& GetRwt2d_momentsBuffer() { return rwt2d_momentsBuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2002,7 +2002,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetT2d_DepthBuffer() { return t2d_DepthBuffer; }
 				HLSL::Texture2D<float16_t3>& GetT2d_NormalBuffer() { return t2d_NormalBuffer; }
 				HLSL::StructuredBuffer<uint>& GetSb_tileMetaData() { return sb_tileMetaData; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2072,7 +2072,7 @@ export namespace Table
 				HLSL::RWTexture2D<float2> rwt2d_output;
 				HLSL::Texture2D<float16_t2>& GetRqt2d_input() { return rqt2d_input; }
 				HLSL::RWTexture2D<float2>& GetRwt2d_output() { return rwt2d_output; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2124,7 +2124,7 @@ export namespace Table
 				HLSL::RWTexture2D<unorm float4> rwt2d_output;
 				HLSL::Texture2D<float16_t2>& GetRqt2d_input() { return rqt2d_input; }
 				HLSL::RWTexture2D<unorm float4>& GetRwt2d_output() { return rwt2d_output; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2186,7 +2186,7 @@ export namespace Table
 				uint& GetAtlas() { return atlas; }
 				uint& GetIs_color() { return is_color; }
 				uint& GetIs_pattern() { return is_pattern; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2246,7 +2246,7 @@ export namespace Table
 				float2& GetShadow_offset() { return shadow_offset; }
 				float2& GetShadow_blur() { return shadow_blur; }
 				std::vector<HLSL::Texture2D<float4>>& GetTextures() { return textures; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2312,7 +2312,7 @@ export namespace Table
 			int2 upscale_size;
 			int2& GetFrame_size() { return frame_size; }
 			int2& GetUpscale_size() { return upscale_size; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2369,7 +2369,7 @@ export namespace Table
 			float4& GetDirection() { return direction; }
 			float4& GetJitter() { return jitter; }
 			Table::Frame::Frustum& GetFrustum() { return frustum; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2446,7 +2446,7 @@ export namespace Table
 			float& GetLodThreshold() { return lodThreshold; }
 			Table::Frame::Camera& GetCamera() { return camera; }
 			Table::Frame::Camera& GetPrevCamera() { return prevCamera; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2529,7 +2529,7 @@ export namespace Table
 			bool write_static = true;
 			int2& GetSize() { return size; }
 			bool& GetWrite_static() { return write_static; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2570,7 +2570,7 @@ export namespace Table
 			uint2& GetSize() { return size; }
 			HLSL::RaytracingAccelerationStructure& GetScene() { return scene; }
 			HLSL::RWTexture2D<float>& GetOutput() { return output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2627,7 +2627,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetTex() { return tex; }
 			HLSL::Texture2D<float4>& GetTex_srgb() { return tex_srgb; }
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2682,7 +2682,7 @@ export namespace Table
 			HLSL::AppendStructuredBuffer<uint2> tiles;
 			uint2& GetGrid() { return grid; }
 			HLSL::AppendStructuredBuffer<uint2>& GetTiles() { return tiles; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2741,7 +2741,7 @@ export namespace Table
 				uint4& GetConst2() { return Const2; }
 				uint4& GetConst3() { return Const3; }
 				uint4& GetSample() { return Sample; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2791,7 +2791,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetSource() { return source; }
 				HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 				Table::Post::Upscale::FSRConstants& GetConstants() { return constants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -2849,7 +2849,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetPlain() { return plain; }
 			HLSL::RWStructuredBuffer<uint>& GetAtomic_counter() { return atomic_counter; }
 			uint& GetCount() { return count; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2902,7 +2902,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::SingleColor;
 			HLSL::Texture2D<float4> color;
 			HLSL::Texture2D<float4>& GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2945,7 +2945,7 @@ export namespace Table
 		struct NoOutput
 		{
 			static constexpr SlotID ID = SlotID::NoOutput;
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -2978,7 +2978,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::DepthOnly;
 			HLSL::Texture2D<float> depth;
 			HLSL::Texture2D<float>& GetDepth() { return depth; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3025,7 +3025,7 @@ export namespace Table
 			HLSL::Texture2D<float> depth;
 			HLSL::Texture2D<float4>& GetColor() { return color; }
 			HLSL::Texture2D<float>& GetDepth() { return depth; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3084,7 +3084,7 @@ export namespace Table
 			float& GetHalo_radius() { return halo_radius; }
 			float& GetChromatic() { return chromatic; }
 			float& GetAspect() { return aspect; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3165,7 +3165,7 @@ export namespace Table
 			float& GetStep() { return step; }
 			float& GetAccum_weight() { return accum_weight; }
 			uint& GetAccumulate() { return accumulate; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3239,7 +3239,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint>& GetStream_info() { return stream_info; }
 			std::vector<HLSL::Texture2D<float4>>& GetTextures() { return textures; }
 			DynamicData& GetData() { return data; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3281,7 +3281,7 @@ export namespace Table
 			HLSL::RWTexture2DArray<float4>& GetResults() { return results; }
 			std::vector<HLSL::Texture2D<float4>>& GetTextures() { return textures; }
 			DynamicData& GetData() { return data; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3324,7 +3324,7 @@ export namespace Table
 			float3& GetNormal() { return normal; }
 			float2& GetTc() { return tc; }
 			float4& GetTangent() { return tangent; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3367,7 +3367,7 @@ export namespace Table
 			float4 max;
 			float4& GetMin() { return min; }
 			float4& GetMax() { return max; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3410,7 +3410,7 @@ export namespace Table
 			float4x4& GetNode_global_matrix_prev() { return node_global_matrix_prev; }
 			float4x4& GetNode_inverse_matrix() { return node_inverse_matrix; }
 			Table::Meshes::AABB& GetAabb() { return aabb; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3457,7 +3457,7 @@ export namespace Table
 			uint& GetVertexOffset() { return vertexOffset; }
 			uint& GetPrimitiveCount() { return primitiveCount; }
 			uint& GetPrimitiveOffset() { return primitiveOffset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3506,7 +3506,7 @@ export namespace Table
 			float& GetRefinedError() { return RefinedError; }
 			uint& GetLodLevel() { return LodLevel; }
 			float4& GetRefinedSphere() { return RefinedSphere; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3559,7 +3559,7 @@ export namespace Table
 			float& GetRefinedError() { return RefinedError; }
 			uint& GetFirstCluster() { return FirstCluster; }
 			uint& GetClusterCount() { return ClusterCount; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3624,7 +3624,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint>& GetQuanta_groups() { return quanta_groups; }
 			HLSL::StructuredBuffer<uint>& GetQuanta_nodes() { return quanta_nodes; }
 			HLSL::StructuredBuffer<uint>& GetQuanta_page_slots() { return quanta_page_slots; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3713,7 +3713,7 @@ export namespace Table
 			uint& GetQuanta_node_offset() { return quanta_node_offset; }
 			uint& GetQuanta_node_count() { return quanta_node_count; }
 			uint& GetQuanta_group_offset() { return quanta_group_offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3774,7 +3774,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint> masks;
 			HLSL::RWStructuredBuffer<uint>& GetMasks() { return masks; }
 			uint& GetFrame() { return frame; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3831,7 +3831,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetTextures() { return textures; }
 			uint& GetStream_debug() { return stream_debug; }
 			uint& GetTexture_epoch() { return texture_epoch; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3892,7 +3892,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint> pages;
 			HLSL::RWStructuredBuffer<uint>& GetPages() { return pages; }
 			uint& GetEpoch() { return epoch; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -3947,7 +3947,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint>& GetIndices() { return indices; }
 			uint& GetMaterial_id() { return material_id; }
 			uint& GetNode_offset() { return node_offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4004,7 +4004,7 @@ export namespace Table
 			uint index_offset;
 			uint& GetVertex_offset() { return vertex_offset; }
 			uint& GetIndex_offset() { return index_offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4043,7 +4043,7 @@ export namespace Table
 			HLSL::StructuredBuffer<DrawMeshCommand> commands;
 			HLSL::StructuredBuffer<DrawMeshCommand>& GetCommands() { return commands; }
 			uint& GetBase() { return base; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4106,7 +4106,7 @@ export namespace Table
 			DispatchMeshArguments& GetDraw_commands() { return draw_commands; }
 			DispatchMeshArguments& GetLod_draw_commands() { return lod_draw_commands; }
 			DispatchMeshArguments& GetQuanta_draw_commands() { return quanta_draw_commands; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4161,7 +4161,7 @@ export namespace Table
 			uint& GetPipeline_id() { return pipeline_id; }
 			::Meshes::TransparencyMode& GetTransparency_mode() { return transparency_mode; }
 			uint& GetOpacity_texture_index() { return opacity_texture_index; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4204,7 +4204,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint> commands;
 			HLSL::StructuredBuffer<uint>& GetMeshes_count() { return meshes_count; }
 			HLSL::StructuredBuffer<uint>& GetCommands() { return commands; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4253,7 +4253,7 @@ export namespace Table
 			HLSL::AppendStructuredBuffer<DrawMeshCommand> commands[8];
 			uint4* GetPip_ids() { return pip_ids; }
 			HLSL::AppendStructuredBuffer<DrawMeshCommand>* GetCommands() { return commands; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4304,7 +4304,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint> stamps;
 			HLSL::RWStructuredBuffer<uint>& GetStamps() { return stamps; }
 			uint& GetStamp() { return stamp; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4355,7 +4355,7 @@ export namespace Table
 			uint mesh_id;
 			uint& GetNode_offset() { return node_offset; }
 			uint& GetMesh_id() { return mesh_id; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4406,7 +4406,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetVisibleMeshes() { return visibleMeshes; }
 			HLSL::RWStructuredBuffer<uint>& GetVisibleCount() { return visibleCount; }
 			HLSL::RWStructuredBuffer<DispatchArguments>& GetRenderArgs() { return renderArgs; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4479,7 +4479,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetCount() { return count; }
 			HLSL::RWStructuredBuffer<DispatchArguments>& GetArgs() { return args; }
 			Table::Frame::Frustum& GetVolume() { return volume; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4548,7 +4548,7 @@ export namespace Table
 			HLSL::StructuredBuffer<float4>& GetVertices() { return vertices; }
 			HLSL::StructuredBuffer<Table::Meshes::BoxInfo>& GetInput_meshes() { return input_meshes; }
 			HLSL::RWStructuredBuffer<uint>& GetVisible_meshes() { return visible_meshes; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4599,7 +4599,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<DispatchArguments> dispatch_data;
 			HLSL::RWStructuredBuffer<uint>& GetCounter() { return counter; }
 			HLSL::RWStructuredBuffer<DispatchArguments>& GetDispatch_data() { return dispatch_data; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4660,7 +4660,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetInvisibleMeshes() { return invisibleMeshes; }
 			HLSL::RWStructuredBuffer<uint>& GetInvisibleCount() { return invisibleCount; }
 			HLSL::RWStructuredBuffer<DispatchArguments>& GetRetestArgs() { return retestArgs; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4731,7 +4731,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetSrcMip() { return SrcMip; }
 			HLSL::RWTexture2DArray<float4>* GetOutMipArray() { return OutMipArray; }
 			HLSL::Texture2DArray<float4>& GetSrcMipArray() { return SrcMipArray; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4794,7 +4794,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::CopyTexture;
 			HLSL::Texture2D<float4> srcTex;
 			HLSL::Texture2D<float4>& GetSrcTex() { return srcTex; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4841,7 +4841,7 @@ export namespace Table
 			HLSL::RWTexture2D<float> targetTex;
 			HLSL::Texture2D<float>& GetSrcTex() { return srcTex; }
 			HLSL::RWTexture2D<float>& GetTargetTex() { return targetTex; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4890,7 +4890,7 @@ export namespace Table
 			HLSL::RWTexture2D<float> dstMip;
 			HLSL::Texture2D<float>& GetSrcMip() { return srcMip; }
 			HLSL::RWTexture2D<float>& GetDstMip() { return dstMip; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -4945,7 +4945,7 @@ export namespace Table
 				float& GetGViewZScale() { return gViewZScale; }
 				float& GetGDenoisingRange() { return gDenoisingRange; }
 				HLSL::RWTexture2D<float4>& GetGOut() { return gOut; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5071,7 +5071,7 @@ export namespace Table
 				float& GetGMinRectDimMulUnproject() { return gMinRectDimMulUnproject; }
 				uint& GetGFrameIndex() { return gFrameIndex; }
 				uint& GetGIsRectChanged() { return gIsRectChanged; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5181,7 +5181,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetGIn_Penumbra() { return gIn_Penumbra; }
 				HLSL::RWTexture2D<float4>& GetGOut_Tiles() { return gOut_Tiles; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5241,7 +5241,7 @@ export namespace Table
 				HLSL::Texture2D<float3>& GetGIn_Tiles() { return gIn_Tiles; }
 				HLSL::RWTexture2D<float2>& GetGOut_Tiles() { return gOut_Tiles; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5305,7 +5305,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_History() { return gOut_History; }
 				HLSL::RWTexture2D<uint>& GetGOut_HistoryLength() { return gOut_HistoryLength; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5377,7 +5377,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_Penumbra() { return gOut_Penumbra; }
 				HLSL::RWTexture2D<float>& GetGOut_Shadow_Translucency() { return gOut_Shadow_Translucency; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5453,7 +5453,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_Penumbra() { return gOut_Penumbra; }
 				HLSL::RWTexture2D<float>& GetGOut_Shadow_Translucency() { return gOut_Shadow_Translucency; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5535,7 +5535,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_Shadow_Translucency() { return gOut_Shadow_Translucency; }
 				HLSL::RWTexture2D<uint>& GetGOut_HistoryLength() { return gOut_HistoryLength; }
 				Table::Denoise::NRD::SIGMASharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5607,7 +5607,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetGIn_ViewZ() { return gIn_ViewZ; }
 				HLSL::Texture2D<float>& GetGIn_Penumbra() { return gIn_Penumbra; }
 				HLSL::RWTexture2D<float>& GetGOut_Shadow_Translucency() { return gOut_Shadow_Translucency; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -5811,7 +5811,7 @@ export namespace Table
 				uint& GetGIsRectChanged() { return gIsRectChanged; }
 				uint& GetGResetHistory() { return gResetHistory; }
 				uint& GetGReturnHistoryLengthInsteadOfOcclusion() { return gReturnHistoryLengthInsteadOfOcclusion; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6005,7 +6005,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetGIn_ViewZ() { return gIn_ViewZ; }
 				HLSL::RWTexture2D<float>& GetGOut_Tiles() { return gOut_Tiles; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6069,7 +6069,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGIn_Diff() { return gIn_Diff; }
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6139,7 +6139,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGIn_Spec() { return gIn_Spec; }
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6209,7 +6209,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGIn_Diff() { return gIn_Diff; }
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6281,7 +6281,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				HLSL::RWTexture2D<float>& GetGOut_SpecHitDistForTracking() { return gOut_SpecHitDistForTracking; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6375,7 +6375,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_DiffFast() { return gOut_DiffFast; }
 				HLSL::RWTexture2D<uint>& GetGOut_Data2() { return gOut_Data2; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6495,7 +6495,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_SpecHitDistForTracking() { return gOut_SpecHitDistForTracking; }
 				HLSL::RWTexture2D<uint>& GetGOut_Data2() { return gOut_Data2; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6599,7 +6599,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				HLSL::RWTexture2D<float>& GetGOut_DiffFast() { return gOut_DiffFast; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6683,7 +6683,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				HLSL::RWTexture2D<float>& GetGOut_SpecFast() { return gOut_SpecFast; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6765,7 +6765,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_ViewZ() { return gOut_ViewZ; }
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6843,7 +6843,7 @@ export namespace Table
 				HLSL::RWTexture2D<float>& GetGOut_ViewZ() { return gOut_ViewZ; }
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -6925,7 +6925,7 @@ export namespace Table
 				HLSL::RWTexture2D<uint>& GetGOut_InternalData() { return gOut_InternalData; }
 				HLSL::RWTexture2D<float4>& GetGOut_DiffCopy() { return gOut_DiffCopy; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7011,7 +7011,7 @@ export namespace Table
 				HLSL::RWTexture2D<uint>& GetGOut_InternalData() { return gOut_InternalData; }
 				HLSL::RWTexture2D<float4>& GetGOut_SpecCopy() { return gOut_SpecCopy; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7093,7 +7093,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Normal_Roughness() { return gOut_Normal_Roughness; }
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7171,7 +7171,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Normal_Roughness() { return gOut_Normal_Roughness; }
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7257,7 +7257,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				HLSL::RWTexture2D<float>& GetGOut_DiffLumaStabilized() { return gOut_DiffLumaStabilized; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7353,7 +7353,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetGOut_Spec() { return gOut_Spec; }
 				HLSL::RWTexture2D<float>& GetGOut_SpecLumaStabilized() { return gOut_SpecLumaStabilized; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7433,7 +7433,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGIn_Diff() { return gIn_Diff; }
 				HLSL::RWTexture2D<float4>& GetGOut_Diff() { return gOut_Diff; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7509,7 +7509,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGIn_Spec() { return gIn_Spec; }
 				HLSL::RWTexture2D<float4>& GetGOut_Validation() { return gOut_Validation; }
 				Table::Denoise::NRD::REBLURSharedConstants& GetSharedConstants() { return sharedConstants; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7583,7 +7583,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::Clear_UInt4Resources;
 				HLSL::RWTexture2D<uint4> gOut;
 				HLSL::RWTexture2D<uint4>& GetGOut() { return gOut; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7641,7 +7641,7 @@ export namespace Table
 			HLSL::Texture2D<uint>& GetObject_id() { return object_id; }
 			HLSL::Texture2D<float4>& GetMaterial() { return material; }
 			HLSL::Texture2D<float>& GetDepth() { return depth; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -7722,7 +7722,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4>& GetNRD_DiffuseRadianceHitDist() { return NRD_DiffuseRadianceHitDist; }
 				HLSL::RWTexture2D<float4>& GetNRD_SpecularRadianceHitDist() { return NRD_SpecularRadianceHitDist; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7800,7 +7800,7 @@ export namespace Table
 				::Reflections::ReflectionSource reflection_source = ::Reflections::ReflectionSource::RTXReference;
 				::GI::IndirectSource& GetIndirect_source() { return indirect_source; }
 				::Reflections::ReflectionSource& GetReflection_source() { return reflection_source; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7842,7 +7842,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4> Unpacked;
 				HLSL::Texture2D<float4>& GetPacked() { return Packed; }
 				HLSL::RWTexture2D<float4>& GetUnpacked() { return Unpacked; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7896,7 +7896,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetIndirect() { return indirect; }
 				HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -7954,7 +7954,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetShadow_denoised() { return shadow_denoised; }
 				HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -8028,7 +8028,7 @@ export namespace Table
 			float& GetRoughness_threshold() { return roughness_threshold; }
 			float& GetMetallic_threshold() { return metallic_threshold; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8101,7 +8101,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::GBufferQuality;
 			HLSL::Texture2D<float4> ref;
 			HLSL::Texture2D<float4>& GetRef() { return ref; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8150,7 +8150,7 @@ export namespace Table
 				float time;
 				int& GetLevel() { return level; }
 				float& GetTime() { return time; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -8192,7 +8192,7 @@ export namespace Table
 				HLSL::StructuredBuffer<Table::Frame::Camera> light_cameras;
 				HLSL::Texture2DArray<float>& GetLight_buffer() { return light_buffer; }
 				HLSL::StructuredBuffer<Table::Frame::Camera>& GetLight_cameras() { return light_cameras; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -8244,7 +8244,7 @@ export namespace Table
 				HLSL::StructuredBuffer<Table::Frame::Camera> light_camera;
 				HLSL::Texture2D<float>& GetLight_buffer() { return light_buffer; }
 				HLSL::StructuredBuffer<Table::Frame::Camera>& GetLight_camera() { return light_camera; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -8298,7 +8298,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetLight_mask() { return light_mask; }
 				HLSL::RWTexture2D<float4>& GetResult() { return result; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -8368,7 +8368,7 @@ export namespace Table
 			uint& GetNode_offset() { return node_offset; }
 			uint& GetNode_count() { return node_count; }
 			uint& GetGroup_offset() { return group_offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8441,7 +8441,7 @@ export namespace Table
 			bool dlss_available = false;
 			bool& GetRtx_supported() { return rtx_supported; }
 			bool& GetDlss_available() { return dlss_available; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8502,7 +8502,7 @@ export namespace Table
 			HLSL::StructuredBuffer<uint>& GetCompacted_count() { return compacted_count; }
 			uint& GetDest_index() { return dest_index; }
 			HLSL::RWStructuredBuffer<DispatchRaysArguments>& GetArgs() { return args; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8597,7 +8597,7 @@ export namespace Table
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
 			float& GetPixelAngle() { return pixelAngle; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8650,7 +8650,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::ColorRTXOutput;
 			HLSL::RWTexture2D<float4> output;
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8697,7 +8697,7 @@ export namespace Table
 			float angle = 0;
 			float& GetWidth() { return width; }
 			float& GetAngle() { return angle; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8746,7 +8746,7 @@ export namespace Table
 			float& GetDist() { return dist; }
 			uint& GetUse_vsm_shadow() { return use_vsm_shadow; }
 			Table::Raytrace::RayCone& GetCone() { return cone; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8795,7 +8795,7 @@ export namespace Table
 			float dist;
 			bool& GetHit() { return hit; }
 			float& GetDist() { return dist; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8834,7 +8834,7 @@ export namespace Table
 			float dist;
 			float3& GetTransmittance() { return transmittance; }
 			float& GetDist() { return dist; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8889,7 +8889,7 @@ export namespace Table
 			float& GetTransmission() { return transmission; }
 			float& GetAbsorption_distance() { return absorption_distance; }
 			uint& GetFront_face() { return front_face; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8944,7 +8944,7 @@ export namespace Table
 			Table::Meshes::mesh_vertex_input v;
 			float& GetLod() { return lod; }
 			Table::Meshes::mesh_vertex_input& GetV() { return v; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -8981,7 +8981,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::Raytracing;
 			HLSL::RaytracingAccelerationStructure scene;
 			HLSL::RaytracingAccelerationStructure& GetScene() { return scene; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9028,7 +9028,7 @@ export namespace Table
 			Table::Meshes::GBuffer gbuffer;
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9081,7 +9081,7 @@ export namespace Table
 			HLSL::Texture2D<float>& GetDepth() { return depth; }
 			HLSL::Texture2D<float4>& GetScene_color() { return scene_color; }
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9136,7 +9136,7 @@ export namespace Table
 			HLSL::StructuredBuffer<Table::Meshes::MeshCommandData>& GetMeshes() { return meshes; }
 			HLSL::StructuredBuffer<Table::Meshes::MaterialCommandData>& GetMaterials() { return materials; }
 			HLSL::StructuredBuffer<Table::Meshes::RaytraceInstanceInfo>& GetRaytraceInstanceInfo() { return raytraceInstanceInfo; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9193,7 +9193,7 @@ export namespace Table
 			float& GetPrev_studio() { return prev_studio; }
 			float& GetPrev_studio_fill() { return prev_studio_fill; }
 			bool& GetSky_changed() { return sky_changed; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9248,7 +9248,7 @@ export namespace Table
 			HLSL::Texture3D<float4>& GetInscatter() { return inscatter; }
 			HLSL::Texture2D<float4>& GetIrradiance() { return irradiance; }
 			HLSL::RWTexture2D<float4>& GetResult() { return result; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9313,7 +9313,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::SkyFace;
 			HLSL::RWTexture2DArray<float4> faces;
 			HLSL::RWTexture2DArray<float4>& GetFaces() { return faces; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9360,7 +9360,7 @@ export namespace Table
 			HLSL::RWTexture2DArray<float4> targets[8];
 			uint4& GetSize() { return size; }
 			HLSL::RWTexture2DArray<float4>* GetTargets() { return targets; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9409,7 +9409,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::EnvSource;
 			HLSL::TextureCube<float4> sourceTex;
 			HLSL::TextureCube<float4>& GetSourceTex() { return sourceTex; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9462,7 +9462,7 @@ export namespace Table
 				float4& GetSubsampleIndices() { return subsampleIndices; }
 				float4& GetSMAA_RT_METRICS() { return SMAA_RT_METRICS; }
 				HLSL::RWTexture2D<float2>& GetEdgesOut() { return edgesOut; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -9526,7 +9526,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetSearchTex() { return searchTex; }
 				HLSL::Texture2D<float4>& GetEdgesTex() { return edgesTex; }
 				HLSL::RWTexture2D<float4>& GetBlendOut() { return blendOut; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -9582,7 +9582,7 @@ export namespace Table
 				HLSL::RWTexture2D<float4> resultOut;
 				HLSL::Texture2D<float4>& GetBlendTex() { return blendTex; }
 				HLSL::RWTexture2D<float4>& GetResultOut() { return resultOut; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -9630,7 +9630,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::SSSClassifyParams;
 			Table::Meshes::GBuffer gbuffer;
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9665,7 +9665,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::SSSTilesAppend;
 			HLSL::AppendStructuredBuffer<uint2> tiles;
 			HLSL::AppendStructuredBuffer<uint2>& GetTiles() { return tiles; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9710,7 +9710,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::SSSTilesRead;
 			HLSL::StructuredBuffer<uint2> tiles;
 			HLSL::StructuredBuffer<uint2>& GetTiles() { return tiles; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9763,7 +9763,7 @@ export namespace Table
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 			int& GetAdd_specular() { return add_specular; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -9858,7 +9858,7 @@ export namespace Table
 				float2& GetInvDepthTextureSize() { return InvDepthTextureSize; }
 				HLSL::Texture2D<float>& GetDepthTexture() { return DepthTexture; }
 				HLSL::RWTexture2D<float4>& GetOutputTexture() { return OutputTexture; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -9982,7 +9982,7 @@ export namespace Table
 			float2& GetJitter_uv() { return jitter_uv; }
 			HLSL::Texture2D<uint>& GetObject_ids() { return object_ids; }
 			uint& GetSelected_id() { return selected_id; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10041,7 +10041,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::DrawStencil;
 			HLSL::StructuredBuffer<float4> vertices;
 			HLSL::StructuredBuffer<float4>& GetVertices() { return vertices; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10088,7 +10088,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint> viewBuffer;
 			HLSL::RWStructuredBuffer<uint>& GetViewBuffer() { return viewBuffer; }
 			uint2& GetMouse_pos() { return mouse_pos; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10137,7 +10137,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::Instance;
 			uint instanceId;
 			uint& GetInstanceId() { return instanceId; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10172,7 +10172,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::Color;
 			float4 color;
 			float4& GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10211,7 +10211,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetSource() { return source; }
 			HLSL::Texture2D<float>& GetEdge() { return edge; }
 			float4& GetOutline_color() { return outline_color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10276,7 +10276,7 @@ export namespace Table
 			float& GetWidth() { return width; }
 			float& GetHistory_weight() { return history_weight; }
 			uint& GetReset() { return reset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10343,7 +10343,7 @@ export namespace Table
 			HLSL::RWTexture2D<float> target;
 			HLSL::Texture2D<float>& GetSource() { return source; }
 			HLSL::RWTexture2D<float>& GetTarget() { return target; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10402,7 +10402,7 @@ export namespace Table
 			uint& GetPage_count() { return page_count; }
 			uint& GetEpoch() { return epoch; }
 			uint& GetEviction_age() { return eviction_age; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10471,7 +10471,7 @@ export namespace Table
 			::Dev::TestEnumMode& GetMode() { return mode; }
 			std::vector<HLSL::StructuredBuffer<Table::Meshes::MeshInstanceInfo>>& GetInstances() { return instances; }
 			std::vector<HLSL::Texture2D<float4>>& GetTex() { return tex; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10540,7 +10540,7 @@ export namespace Table
 			uint& GetReport_level() { return report_level; }
 			uint& GetView() { return view; }
 			float2& GetUv() { return uv; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10607,7 +10607,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::TonemapSelectors;
 			bool enabled = true;
 			bool& GetEnabled() { return enabled; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10680,7 +10680,7 @@ export namespace Table
 			HLSL::RWStructuredBuffer<uint>& GetHistogram() { return histogram; }
 			HLSL::RWStructuredBuffer<float4>& GetExposure_state() { return exposure_state; }
 			HLSL::RWTexture2D<float4>& GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10797,7 +10797,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::UIState;
 			uint UI_Passes_needed = 0;
 			uint& GetUI_Passes_needed() { return UI_Passes_needed; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10834,7 +10834,7 @@ export namespace Table
 			uint per_pass = 0;
 			uint& GetPasses_needed() { return passes_needed; }
 			uint& GetPer_pass() { return per_pass; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10879,7 +10879,7 @@ export namespace Table
 			float4& GetMulColor() { return mulColor; }
 			float4& GetAddColor() { return addColor; }
 			float& GetLinearSource() { return linearSource; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10926,7 +10926,7 @@ export namespace Table
 			bool& GetHdr() { return hdr; }
 			float& GetMax_nits() { return max_nits; }
 			float& GetSdr_white_nits() { return sdr_white_nits; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -10965,7 +10965,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::DisplayOutput;
 			float ui_scale;
 			float& GetUi_scale() { return ui_scale; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11002,7 +11002,7 @@ export namespace Table
 			std::vector<HLSL::Texture2D<float4>> textures;
 			HLSL::StructuredBuffer<Table::UI::vertex_input>& GetVb() { return vb; }
 			std::vector<HLSL::Texture2D<float4>>& GetTextures() { return textures; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11051,7 +11051,7 @@ export namespace Table
 			float4 color[4];
 			float4* GetPos() { return pos; }
 			float4* GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11092,7 +11092,7 @@ export namespace Table
 			float4& GetSize() { return size; }
 			float4& GetOffset_size() { return offset_size; }
 			float2& GetInv_pixel() { return inv_pixel; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11139,7 +11139,7 @@ export namespace Table
 			uint2& GetDst_size() { return dst_size; }
 			float2& GetSrc_texel() { return src_texel; }
 			float& GetOffset() { return offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11214,7 +11214,7 @@ export namespace Table
 			float& GetLuminosity() { return luminosity; }
 			float& GetNoise() { return noise; }
 			float4& GetDirect() { return direct; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11303,7 +11303,7 @@ export namespace Table
 			float2& GetWindow_size() { return window_size; }
 			float& GetRadius() { return radius; }
 			float& GetSigma() { return sigma; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11372,7 +11372,7 @@ export namespace Table
 			float4& GetLight() { return light; }
 			float2& GetWindow_size() { return window_size; }
 			float& GetRadius() { return radius; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11437,7 +11437,7 @@ export namespace Table
 			float2& GetWindow_size() { return window_size; }
 			float2& GetOrigin() { return origin; }
 			float& GetAlpha() { return alpha; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11500,7 +11500,7 @@ export namespace Table
 			float4 color;
 			float2& GetPos() { return pos; }
 			float4& GetColor() { return color; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11537,7 +11537,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::LineRender;
 			HLSL::StructuredBuffer<Table::UI::VSLine> vb;
 			HLSL::StructuredBuffer<Table::UI::VSLine>& GetVb() { return vb; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11602,7 +11602,7 @@ export namespace Table
 			uint& GetFlags() { return flags; }
 			float& GetExposure() { return exposure; }
 			HLSL::RWStructuredBuffer<uint>& GetStats() { return stats; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11691,7 +11691,7 @@ export namespace Table
 			uint2& GetSourceSize() { return sourceSize; }
 			float2& GetScale() { return scale; }
 			float2& GetOffset() { return offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11754,7 +11754,7 @@ export namespace Table
 			uint2& GetSourceSize() { return sourceSize; }
 			float2& GetScale() { return scale; }
 			float2& GetOffset() { return offset; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11815,7 +11815,7 @@ export namespace Table
 			HLSL::Texture3D<float4>& GetSource() { return source; }
 			uint3& GetSourceSize() { return sourceSize; }
 			Table::Frame::Camera& GetCamera() { return camera; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11870,7 +11870,7 @@ export namespace Table
 			HLSL::TextureCube<float4> source;
 			HLSL::TextureCube<float4>& GetSource() { return source; }
 			uint2& GetSourceSize() { return sourceSize; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -11941,7 +11941,7 @@ export namespace Table
 			float4& GetBgBot() { return BgBot; }
 			HLSL::StructuredBuffer<float>& GetSamples() { return Samples; }
 			HLSL::RWTexture2D<float4>& GetOutput() { return Output; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -12046,7 +12046,7 @@ export namespace Table
 			float4& GetBgTop() { return BgTop; }
 			float4& GetBgBot() { return BgBot; }
 			HLSL::StructuredBuffer<float>& GetSamples() { return Samples; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -12131,7 +12131,7 @@ export namespace Table
 				bool upscaling_enabled = true;
 				::Post::Upscale::UpscalerType& GetUpscaler_type() { return upscaler_type; }
 				bool& GetUpscaling_enabled() { return upscaling_enabled; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12177,7 +12177,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetGBuffer_Albedo() { return GBuffer_Albedo; }
 				HLSL::RWTexture2D<float4>& GetOutput() { return Output; }
 				HLSL::RWTexture2D<float4>& GetSpecularAlbedoOutput() { return SpecularAlbedoOutput; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12233,7 +12233,7 @@ export namespace Table
 				HLSL::StructuredBuffer<int3> tiles;
 				uint4& GetVoxels_per_tile() { return voxels_per_tile; }
 				HLSL::StructuredBuffer<int3>& GetTiles() { return tiles; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12291,7 +12291,7 @@ export namespace Table
 				float4& GetSize() { return size; }
 				uint4& GetVoxels_per_tile() { return voxels_per_tile; }
 				uint4& GetVoxel_tiles_count() { return voxel_tiles_count; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12341,7 +12341,7 @@ export namespace Table
 				HLSL::RWTexture3D<float4>& GetNormals() { return normals; }
 				HLSL::RWTexture3D<uint>& GetVisibility() { return visibility; }
 				Table::GI::Voxel::VoxelInfo& GetInfo() { return info; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12407,7 +12407,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetPrev_frames() { return prev_frames; }
 				HLSL::Texture2D<float>& GetPrev_depth() { return prev_depth; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12495,7 +12495,7 @@ export namespace Table
 				Table::GI::DDGI::DDGIInfo& GetDdgi_cascade2() { return ddgi_cascade2; }
 				Table::GI::DDGI::DDGIInfo& GetDdgi_cascade3() { return ddgi_cascade3; }
 				Table::GI::DDGI::DDGIInfo& GetDdgi_cascade4() { return ddgi_cascade4; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12581,7 +12581,7 @@ export namespace Table
 			HLSL::Texture2D<float4> normals;
 			HLSL::Texture2D<float>& GetDepth() { return depth; }
 			HLSL::Texture2D<float4>& GetNormals() { return normals; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -12630,7 +12630,7 @@ export namespace Table
 			HLSL::Texture2D<uint> tileFlags;
 			HLSL::Texture2D<float4>& GetNoiseHalf() { return noiseHalf; }
 			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -12683,7 +12683,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetDirPdfHalf() { return dirPdfHalf; }
 			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
 			HLSL::Texture2D<uint>& GetRoughnessTileFlags() { return roughnessTileFlags; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -12740,7 +12740,7 @@ export namespace Table
 				HLSL::Texture2D<float4>& GetTex_downsampled() { return tex_downsampled; }
 				HLSL::Texture2D<float4>& GetTex_gi_prev() { return tex_gi_prev; }
 				HLSL::Texture2D<float>& GetTex_depth_prev() { return tex_depth_prev; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12794,7 +12794,7 @@ export namespace Table
 				HLSL::AppendStructuredBuffer<uint4> visible_tiles;
 				HLSL::Texture3D<uint>& GetVisibility() { return visibility; }
 				HLSL::AppendStructuredBuffer<uint4>& GetVisible_tiles() { return visible_tiles; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12848,7 +12848,7 @@ export namespace Table
 				HLSL::RWTexture3D<float4>* GetOutMips() { return OutMips; }
 				HLSL::Texture3D<float4>& GetSrcMip() { return SrcMip; }
 				Table::GI::Voxel::VoxelTilingParams& GetParams() { return params; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12906,7 +12906,7 @@ export namespace Table
 				HLSL::RWTexture3D<float4>* GetTarget() { return Target; }
 				HLSL::Texture3D<float4>* GetSource() { return Source; }
 				Table::GI::Voxel::VoxelTilingParams& GetParams() { return params; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -12962,7 +12962,7 @@ export namespace Table
 				Table::GI::Voxel::VoxelTilingParams params;
 				HLSL::RWTexture3D<float4>& GetTarget() { return Target; }
 				Table::GI::Voxel::VoxelTilingParams& GetParams() { return params; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13030,7 +13030,7 @@ export namespace Table
 				HLSL::Texture2DArray<float>& GetVsm_atlas() { return vsm_atlas; }
 				HLSL::Texture2DArray<uint>& GetPage_table() { return page_table; }
 				HLSL::StructuredBuffer<Table::Frame::Camera>& GetPage_cameras() { return page_cameras; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13118,7 +13118,7 @@ export namespace Table
 				HLSL::TextureCube<float4>& GetSky_diffuse() { return sky_diffuse; }
 				Table::Shadows::VSM::VSMShadowLookup& GetVsm() { return vsm; }
 				Table::GI::Voxel::VoxelTilingParams& GetParams() { return params; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13186,7 +13186,7 @@ export namespace Table
 					Table::Meshes::GBuffer gbuffer;
 					HLSL::Texture3D<float4>& GetVolume() { return volume; }
 					Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+					static constexpr SigType TYPE = SigType::Table;
 					template<class Compiler>
 					void compile(Compiler& compiler) const
 					{
@@ -13243,7 +13243,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetCoat() { return coat; }
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -13308,7 +13308,7 @@ export namespace Table
 			HLSL::Texture2D<float4>& GetShadow() { return shadow; }
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -13377,7 +13377,7 @@ export namespace Table
 				bool& GetLight_scene() { return light_scene; }
 				bool& GetReflection_enabled() { return reflection_enabled; }
 				bool& GetDebug_voxel_trace() { return debug_voxel_trace; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13431,7 +13431,7 @@ export namespace Table
 				bool& GetUse_vsm_contact_shadow() { return use_vsm_contact_shadow; }
 				::Shadows::VSM::VSMDebugView& GetVsm_debug_view() { return vsm_debug_view; }
 				::Shadows::VSM::ShadowSource& GetShadow_source() { return shadow_source; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13499,7 +13499,7 @@ export namespace Table
 				::Shadows::VSM::VSMDebugView& GetDebug_view() { return debug_view; }
 				float4x4& GetLight_view() { return light_view; }
 				float4* GetLevel_info() { return level_info; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13559,7 +13559,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::VSMShadowLookupData;
 				Table::Shadows::VSM::VSMShadowLookup lookup;
 				Table::Shadows::VSM::VSMShadowLookup& GetLookup() { return lookup; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13601,7 +13601,7 @@ export namespace Table
 				int& GetLevel() { return level; }
 				int& GetDirty_mask() { return dirty_mask; }
 				int& GetSkip_occlusion() { return skip_occlusion; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13649,7 +13649,7 @@ export namespace Table
 				float2& GetBounds_min() { return bounds_min; }
 				float2& GetBounds_max() { return bounds_max; }
 				float& GetLod_threshold() { return lod_threshold; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13697,7 +13697,7 @@ export namespace Table
 				HLSL::Texture2DArray<uint>& GetPage_table() { return page_table; }
 				HLSL::StructuredBuffer<Table::Frame::Camera>& GetPage_cameras() { return page_cameras; }
 				HLSL::StructuredBuffer<Table::Shadows::VSM::VSMLevelDispatchInfo>& GetLevels() { return levels; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13749,7 +13749,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::VSMPageHiZ;
 				HLSL::Texture2DArray<float2> page_hiz;
 				HLSL::Texture2DArray<float2>& GetPage_hiz() { return page_hiz; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13799,7 +13799,7 @@ export namespace Table
 				HLSL::RWTexture2D<float> dst_mip0;
 				HLSL::Texture2D<float>& GetAtlas() { return atlas; }
 				HLSL::RWTexture2D<float>& GetDst_mip0() { return dst_mip0; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13853,7 +13853,7 @@ export namespace Table
 				HLSL::Texture2DArray<float>& GetAtlas() { return atlas; }
 				HLSL::RWTexture2DArray<float2>& GetDst_mip0() { return dst_mip0; }
 				HLSL::StructuredBuffer<uint>& GetDirty_slots() { return dirty_slots; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13911,7 +13911,7 @@ export namespace Table
 				HLSL::RWTexture2DArray<float2>& GetDst_mip() { return dst_mip; }
 				HLSL::StructuredBuffer<uint>& GetDirty_slots() { return dirty_slots; }
 				uint& GetSrc_mip() { return src_mip; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -13983,7 +13983,7 @@ export namespace Table
 				HLSL::Texture2D<float>& GetContact_shadow() { return contact_shadow; }
 				HLSL::RWTexture2D<float>& GetShadow_noise() { return shadow_noise; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14053,7 +14053,7 @@ export namespace Table
 				HLSL::AppendStructuredBuffer<uint2>& GetLit_tiles() { return lit_tiles; }
 				HLSL::AppendStructuredBuffer<uint2>& GetDark_tiles() { return dark_tiles; }
 				HLSL::AppendStructuredBuffer<uint2>& GetSearch_tiles() { return search_tiles; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14105,7 +14105,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::VSMTileListRead;
 				HLSL::StructuredBuffer<uint2> tiles;
 				HLSL::StructuredBuffer<uint2>& GetTiles() { return tiles; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14157,7 +14157,7 @@ export namespace Table
 				HLSL::AppendStructuredBuffer<uint2>& GetConfirmed_lit_tiles() { return confirmed_lit_tiles; }
 				HLSL::AppendStructuredBuffer<uint2>& GetBlur_tiles() { return blur_tiles; }
 				HLSL::RWTexture2D<float>& GetAmbiguous_mask() { return ambiguous_mask; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14209,7 +14209,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::VSMBlockerSearchOutput;
 				HLSL::RWTexture2D<uint4> blocker_search_result;
 				HLSL::RWTexture2D<uint4>& GetBlocker_search_result() { return blocker_search_result; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14257,7 +14257,7 @@ export namespace Table
 				static constexpr SlotID ID = SlotID::VSMShadowResolveIO;
 				HLSL::Texture2D<uint4> blocker_search_result;
 				HLSL::Texture2D<uint4>& GetBlocker_search_result() { return blocker_search_result; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14313,7 +14313,7 @@ export namespace Table
 				uint& GetLevel_base() { return level_base; }
 				float4x4& GetLight_view() { return light_view; }
 				HLSL::AppendStructuredBuffer<DrawMeshCommand>& GetDispatch_commands() { return dispatch_commands; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14383,7 +14383,7 @@ export namespace Table
 				float4x4& GetLight_view() { return light_view; }
 				uint4* GetMaterial_pip_ids() { return material_pip_ids; }
 				HLSL::AppendStructuredBuffer<DrawMeshCommand>* GetMaterial_commands() { return material_commands; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14459,7 +14459,7 @@ export namespace Table
 				float& GetSurface_thickness() { return surface_thickness; }
 				HLSL::RWTexture2D<float>& GetOutput() { return output; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14539,7 +14539,7 @@ export namespace Table
 				HLSL::TextureCube<float4>& GetSky_diffuse() { return sky_diffuse; }
 				HLSL::RWTexture2D<float4>& GetResult() { return result; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14597,7 +14597,7 @@ export namespace Table
 				Table::Meshes::GBuffer gbuffer;
 				HLSL::RWStructuredBuffer<uint>& GetResult() { return result; }
 				Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+				static constexpr SigType TYPE = SigType::Table;
 				template<class Compiler>
 				void compile(Compiler& compiler) const
 				{
@@ -14651,7 +14651,7 @@ export namespace Table
 			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
 			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
 			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -14708,7 +14708,7 @@ export namespace Table
 			uint& GetUnused() { return unused; }
 			int2& GetWaveOffset() { return WaveOffset; }
 			uint2& GetUnused2() { return unused2; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -14749,7 +14749,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::TileRecord;
 			uint2 tileXY;
 			uint2& GetTileXY() { return tileXY; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -14788,7 +14788,7 @@ export namespace Table
 			uint& GetYZBase() { return YZBase; }
 			HLSL::AppendStructuredBuffer<Table::Dev::TileRecord>& GetShadows_Node() { return Shadows_Node; }
 			Table::Dev::GraphInput& GetGraphInput() { return graphInput; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{
@@ -14841,7 +14841,7 @@ export namespace Table
 			static constexpr SlotID ID = SlotID::WorkGR_Shadows_NodeEmulation;
 			HLSL::ConsumeStructuredBuffer<Table::Dev::TileRecord> Input;
 			HLSL::ConsumeStructuredBuffer<Table::Dev::TileRecord>& GetInput() { return Input; }
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Table;
+			static constexpr SigType TYPE = SigType::Table;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{

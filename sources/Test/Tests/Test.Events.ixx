@@ -6,14 +6,14 @@ export import Test.Framework;
 
 import Core;
 
-using namespace Events;
+using namespace events;
 
 export namespace Test
 {
-	// Event registration and firing tests
+	// event registration and firing tests
 	TEST(Core.Events, SimpleEventRegistration)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> called(0);
 
 		event.register_handler(nullptr, [&called](int value) {
@@ -26,7 +26,7 @@ export namespace Test
 
 	TEST(Core.Events, EventFiring)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> result(0);
 
 		event.register_handler(nullptr, [&result](int val) {
@@ -39,7 +39,7 @@ export namespace Test
 
 	TEST(Core.Events, MultipleHandlerRegistration)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> count(0);
 
 		event.register_handler(nullptr, [&count](int) {
@@ -58,7 +58,7 @@ export namespace Test
 
 	TEST(Core.Events, EventWithMultipleArguments)
 	{
-		Event<int, float, std::string> event;
+		event<int, float, std::string> event;
 		std::atomic<int> int_val(0);
 		std::atomic<int> float_match(0);
 		std::string captured_string;
@@ -86,7 +86,7 @@ export namespace Test
 
 	TEST(Core.Events, EventWithVectorArgument)
 	{
-		Event<const std::vector<int>&> event;
+		event<const std::vector<int>&> event;
 		std::atomic<int> size(0);
 
 		event.register_handler(nullptr, [&size](const std::vector<int>& vec) {
@@ -101,7 +101,7 @@ export namespace Test
 	TEST(Core.Events, EventWithCustomType)
 	{
 		struct Point { int x; int y; };
-		Event<Point> event;
+		event<Point> event;
 		std::atomic<int> sum(0);
 
 		event.register_handler(nullptr, [&sum](Point p) {
@@ -116,7 +116,7 @@ export namespace Test
 	// Handler callbacks and invocation tests
 	TEST(Core.Events, HandlerCallbackInvocation)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> invocation_count(0);
 
 		event.register_handler(nullptr, [&invocation_count](int val) {
@@ -132,7 +132,7 @@ export namespace Test
 
 	TEST(Core.Events, HandlerUnregistration)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> called(0);
 
 		auto handler = event.register_handler(nullptr, [&called](int) {
@@ -150,7 +150,7 @@ export namespace Test
 
 	TEST(Core.Events, SequentialHandlerInvocation)
 	{
-		Event<> event;
+		event<> event;
 		std::vector<int> execution_order;
 		std::mutex order_mutex;
 
@@ -179,7 +179,7 @@ export namespace Test
 
 	TEST(Core.Events, HandlerWithCapture)
 	{
-		Event<int> event;
+		event<int> event;
 		int multiplier = 5;
 		std::atomic<int> result(0);
 
@@ -193,7 +193,7 @@ export namespace Test
 
 	TEST(Core.Events, VoidEvent)
 	{
-		Event<> event;
+		event<> event;
 		std::atomic<int> called(0);
 
 		event.register_handler(nullptr, [&called]() {
@@ -204,10 +204,10 @@ export namespace Test
 		ASSERT_EQ(called.load(std::memory_order_relaxed), 1);
 	}
 
-	// Event propagation tests
+	// event propagation tests
 	TEST(Core.Events, EventPropagationToMultipleHandlers)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> handler1_val(0);
 		std::atomic<int> handler2_val(0);
 		std::atomic<int> handler3_val(0);
@@ -233,7 +233,7 @@ export namespace Test
 
 	TEST(Core.Events, EventPropagationWithDifferentTypes)
 	{
-		Event<int, int, int> event;
+		event<int, int, int> event;
 		std::atomic<int> sum(0);
 
 		event.register_handler(nullptr, [&sum](int a, int b, int c) {
@@ -246,8 +246,8 @@ export namespace Test
 
 	TEST(Core.Events, EventChaining)
 	{
-		Event<int> event1;
-		Event<int> event2;
+		event<int> event1;
+		event<int> event2;
 		std::atomic<int> final_result(0);
 
 		event1.register_handler(nullptr, [&event2](int val) {
@@ -264,7 +264,7 @@ export namespace Test
 
 	TEST(Core.Events, ThreadSafeEventPropagation)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> counter(0);
 
 		for (int i = 0; i < 5; ++i)
@@ -280,7 +280,7 @@ export namespace Test
 
 	TEST(Core.Events, ComplexEventFlow)
 	{
-		Event<std::string> event;
+		event<std::string> event;
 		std::vector<std::string> log;
 		std::mutex log_mutex;
 
@@ -305,7 +305,7 @@ export namespace Test
 
 	TEST(Core.Events, EventPropagationIntegrity)
 	{
-		Event<int, int> event;
+		event<int, int> event;
 		std::atomic<int> checksum(0);
 
 		event.register_handler(nullptr, [&checksum](int a, int b) {
@@ -323,11 +323,11 @@ export namespace Test
 		}
 	}
 
-	// Event with Runner tests
+	// event with runner tests
 	TEST(Core.Events, EventWithRunner)
 	{
-		Runner runner;
-		Event<int> event;
+		runner runner;
+		event<int> event;
 		event.runner = &runner;
 
 		std::atomic<int> result(0);
@@ -344,8 +344,8 @@ export namespace Test
 
 	TEST(Core.Events, EventWithRunnerMultipleHandlers)
 	{
-		Runner runner;
-		Event<int> event;
+		runner runner;
+		event<int> event;
 		event.runner = &runner;
 
 		std::atomic<int> count(0);
@@ -370,8 +370,8 @@ export namespace Test
 
 	TEST(Core.Events, EventWithRunnerAccumulation)
 	{
-		Runner runner;
-		Event<int> event;
+		runner runner;
+		event<int> event;
 		event.runner = &runner;
 
 		std::atomic<int> sum(0);
@@ -391,8 +391,8 @@ export namespace Test
 
 	TEST(Core.Events, EventWithRunnerMultipleProcessing)
 	{
-		Runner runner;
-		Event<int> event;
+		runner runner;
+		event<int> event;
 		event.runner = &runner;
 
 		std::atomic<int> result(0);
@@ -417,7 +417,7 @@ export namespace Test
 	// Multi-threaded event tests using thread pool
 	TEST(Core.Events, EventFiringFromMultipleThreads)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> counter(0);
 
 		event.register_handler(nullptr, [&counter](int) {
@@ -443,7 +443,7 @@ export namespace Test
 
 	TEST(Core.Events, MultipleHandlersFromMultipleThreads)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> counter(0);
 
 		event.register_handler(nullptr, [&counter](int) {
@@ -477,7 +477,7 @@ export namespace Test
 
 	TEST(Core.Events, EventWithDataFromThreadPool)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> sum(0);
 
 		event.register_handler(nullptr, [&sum](int val) {
@@ -503,7 +503,7 @@ export namespace Test
 
 	TEST(Core.Events, ConcurrentEventFiringAndHandling)
 	{
-		Event<int> event;
+		event<int> event;
 		std::atomic<int> processed(0);
 
 		event.register_handler(nullptr, [&processed](int val) {
@@ -530,8 +530,8 @@ export namespace Test
 
 	TEST(Core.Events, ThreadPoolEventChaining)
 	{
-		Event<int> event1;
-		Event<int> event2;
+		event<int> event1;
+		event<int> event2;
 		std::atomic<int> final_result(0);
 
 		event1.register_handler(nullptr, [&event2](int val) {
@@ -561,8 +561,8 @@ export namespace Test
 
 	TEST(Core.Events, RunnerWithThreadPool)
 	{
-		Runner runner;
-		Event<int> event;
+		runner runner;
+		event<int> event;
 		event.runner = &runner;
 
 		std::atomic<int> processed(0);
@@ -592,9 +592,9 @@ export namespace Test
 
 	TEST(Core.Events, ComplexAsyncEventFlow)
 	{
-		Runner runner;
-		Event<int> producer_event;
-		Event<int> worker_event;
+		runner runner;
+		event<int> producer_event;
+		event<int> worker_event;
 
 		producer_event.runner = &runner;
 		worker_event.runner = &runner;
@@ -641,7 +641,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 		EventListener listener;
 
 		event.register_handler(&listener, [&listener](int val) {
@@ -664,7 +664,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 
 		{
 			EventListener listener;
@@ -677,7 +677,7 @@ export namespace Test
 		}
 
 		// Listener is destroyed here - handler should be unregistered
-		// Event firing after destruction should not crash
+		// event firing after destruction should not crash
 		event(200);
 		ASSERT_TRUE(true);
 	}
@@ -704,7 +704,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 		Listener1 listener1;
 		Listener2 listener2;
 
@@ -742,8 +742,8 @@ export namespace Test
 			}
 		};
 
-		Event<int> event1;
-		Event<int> event2;
+		event<int> event1;
+		event<int> event2;
 		EventManager manager;
 
 		event1.register_handler(&manager, [&manager](int val) {
@@ -778,7 +778,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 
 		{
 			ScopedListener listener;
@@ -814,7 +814,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 		ThreadedListener listener;
 
 		event.register_handler(&listener, [&listener](int val) {
@@ -843,9 +843,9 @@ export namespace Test
 		struct AutoCleanupListener : public prop_handler
 		{
 			std::atomic<int> cleanup_count{0};
-			Event<int>* event_ptr = nullptr;
+			event<int>* event_ptr = nullptr;
 
-			AutoCleanupListener(Event<int>* evt) : event_ptr(evt)
+			AutoCleanupListener(event<int>* evt) : event_ptr(evt)
 			{
 				event_ptr->register_handler(this, [this](int val) {
 					process(val);
@@ -864,7 +864,7 @@ export namespace Test
 			}
 		};
 
-		Event<int> event;
+		event<int> event;
 
 		{
 			AutoCleanupListener listener(&event);
@@ -879,7 +879,7 @@ export namespace Test
 
 	TEST(Core.Events, HandlerUnsubscribesItself)
 	{
-		Event<int> event;
+		event<int> event;
 		int first = 0, second = 0;
 
 		prop_helper* self = nullptr;
@@ -895,7 +895,7 @@ export namespace Test
 
 	TEST(Core.Events, HandlerSubscribesAnother)
 	{
-		Event<int> event;
+		event<int> event;
 		int added = 0;
 		bool done = false;
 
@@ -915,7 +915,7 @@ export namespace Test
 	{
 		struct Listener : public prop_handler {};
 
-		Event<int> event;
+		event<int> event;
 		auto listener = std::make_unique<Listener>();
 		int called = 0;
 
@@ -930,7 +930,7 @@ export namespace Test
 
 	TEST(Core.Events, EveryHandlerGetsTheArgument)
 	{
-		Event<std::string> event;
+		event<std::string> event;
 		std::vector<std::string> received;
 		for (int i = 0; i < 3; i++)
 			event.register_handler(nullptr, [&](std::string s) { received.push_back(std::move(s)); });

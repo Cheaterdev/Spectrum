@@ -51,14 +51,14 @@ namespace
 		compute.set_pipeline<PSOS::Post::BloomDownsample>();
 
 		Slots::Post::BloomDownsample params;
-		params.GetSource()         = scene.texture2D;
+		params.GetSource()         = scene.texture_2d;
 		params.GetSource_texel()   = texel_of(target.get_size()) * 0.5f;
 		params.GetKaris()          = g_s.karis ? 1u : 0u;
 		params.GetThreshold()      = g_s.threshold;
 		params.GetKnee()           = g_s.knee;
 		params.GetUnjitter()       = unjitter ? 1u : 0u;
 		params.GetExposure_state() = exposure;
-		params.GetTarget()         = target.rwTexture2D;
+		params.GetTarget()         = target.rw_texture_2d;
 		compute.set(params);
 		compute.dispatch(target.get_size(), ivec2{ 8, 8 });
 	}
@@ -93,12 +93,12 @@ namespace
 			for (uint level = 1; level < levels; level++)
 			{
 				Slots::Post::BloomDownsample params;
-				params.GetSource()       = level_view(level - 1).texture2D;
+				params.GetSource()       = level_view(level - 1).texture_2d;
 				params.GetSource_texel() = texel_of(level_size(level - 1));
 				params.GetKaris()        = 0;
 				params.GetThreshold()    = 0;
 				params.GetUnjitter()     = 0;
-				params.GetTarget()       = down.create_mip(level - 1, *list).rwTexture2D;
+				params.GetTarget()       = down.create_mip(level - 1, *list).rw_texture_2d;
 				compute.set(params);
 				compute.dispatch(level_size(level), ivec2{ 8, 8 });
 			}
@@ -115,9 +115,9 @@ namespace
 				const bool from_last = level == int(levels) - 2;
 
 				Slots::Post::BloomUpsample params;
-				params.GetLow()       = from_last ? level_view(level + 1).texture2D : up.create_mip(level + 1, *list).texture2D;
-				params.GetHigh()      = level_view(level).texture2D;
-				params.GetTarget()    = up.create_mip(level, *list).rwTexture2D;
+				params.GetLow()       = from_last ? level_view(level + 1).texture_2d : up.create_mip(level + 1, *list).texture_2d;
+				params.GetHigh()      = level_view(level).texture_2d;
+				params.GetTarget()    = up.create_mip(level, *list).rw_texture_2d;
 				params.GetLow_texel() = texel_of(level_size(level + 1));
 				params.GetRadius()    = g_s.radius;
 				params.GetMode()      = Post::BloomMode(g_s.mode);
@@ -152,7 +152,7 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 	HAL::Texture2DView& history = *data.BloomTAAHistory;
 
 	reset_exposure_if_new(data, context);
-	bloom_level0(compute, *data.ResultTexture, current, data.ExposureState->structuredBuffer, true);
+	bloom_level0(compute, *data.ResultTexture, current, data.ExposureState->structured_buffer, true);
 
 	const uint64_t frame = context.graph->get_context<TimeInfo>().frame;
 	const bool reset = !g_s.temporal
@@ -166,11 +166,11 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 		compute.set_pipeline<PSOS::Post::BloomTemporal>();
 
 		Slots::Post::BloomTemporal params;
-		params.GetCurrent()        = current.texture2D;
-		params.GetHistory()        = history.texture2D;
-		params.GetDepth()          = data.GBuffer_Depth->texture2D;
-		params.GetMotion()         = data.GBuffer_Speed->texture2D;
-		params.GetTarget()         = taa.rwTexture2D;
+		params.GetCurrent()        = current.texture_2d;
+		params.GetHistory()        = history.texture_2d;
+		params.GetDepth()          = data.GBuffer_Depth->texture_2d;
+		params.GetMotion()         = data.GBuffer_Speed->texture_2d;
+		params.GetTarget()         = taa.rw_texture_2d;
 		params.GetHistory_weight() = g_s.temporal_weight;
 		params.GetReset()          = reset ? 1u : 0u;
 		compute.set(params);
@@ -181,8 +181,8 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 		compute.set_pipeline<PSOS::Post::BloomCopy>();
 
 		Slots::Post::BloomCopy params;
-		params.GetSource() = taa.texture2D;
-		params.GetTarget() = history.rwTexture2D;
+		params.GetSource() = taa.texture_2d;
+		params.GetTarget() = history.rw_texture_2d;
 		compute.set(params);
 		compute.dispatch(history.get_size(), ivec2{ 8, 8 });
 	}
@@ -207,7 +207,7 @@ void PassDefault<Passes::Post::BloomBuildPost>::render(Passes::Post::BloomBuildP
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 
 	reset_exposure_if_new(data, context);
-	bloom_level0(compute, *data.ResultTexture, *data.BloomTAA, data.ExposureState->structuredBuffer, false);
+	bloom_level0(compute, *data.ResultTexture, *data.BloomTAA, data.ExposureState->structured_buffer, false);
 	bloom_process(data, context);
 }
 
@@ -225,9 +225,9 @@ void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomCompos
 	const LensFlareCompositeSettings flare = lens_flare_composite_settings();
 
 	Slots::Post::BloomComposite params;
-	params.GetScene()            = data.ResultTexture->texture2D;
-	params.GetBloom()            = up.create_mip(0, *list).texture2D;
-	params.GetTarget()           = data.ResultTextureNew->rwTexture2D;
+	params.GetScene()            = data.ResultTexture->texture_2d;
+	params.GetBloom()            = up.create_mip(0, *list).texture_2d;
+	params.GetTarget()           = data.ResultTextureNew->rw_texture_2d;
 	params.GetBloom_texel()      = texel_of(up.get_size());
 	params.GetRadius()           = g_s.radius;
 	params.GetAdditive()         = (Post::BloomMode(g_s.mode) == Post::BloomMode::Sum || g_s.threshold > 0.0f) ? 1u : 0u;
@@ -240,8 +240,8 @@ void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomCompos
 	case Post::BloomMode::Average: params.GetBloom_scale() = 1.0f / float(std::min<uint>(uint(std::max(int(g_s.levels), 2)), up.get_mip_count())); break;
 	default:                       params.GetBloom_scale() = 1.0f; break;
 	}
-	params.GetFlare_ghosts()     = data.FlareGhosts->texture2D;
-	params.GetFlare_streaks()    = data.FlareStreaks->texture2D;
+	params.GetFlare_ghosts()     = data.FlareGhosts->texture_2d;
+	params.GetFlare_streaks()    = data.FlareStreaks->texture_2d;
 	params.GetUse_ghosts()       = flare.ghosts ? 1u : 0u;
 	params.GetUse_streaks()      = flare.streaks ? 1u : 0u;
 	params.GetStreak_intensity() = flare.streak_intensity;

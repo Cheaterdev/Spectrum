@@ -57,7 +57,7 @@ HAL::ComputePipelineState::ptr SimpleComputePSO::create(HAL::Device& device)
 	if ((requires_raytracing && !device.is_ray_query_supported()) || (requires_tiled_depth && !device.is_tiled_depth_supported()))
 	{
 		if (PSOBuildObserver::compile_unsupported())
-			HAL::compute_shader::get_resource(compute);
+			HAL::ComputeShader::get_resource(compute);
 		report(PSOBuildResult::Unsupported);
 		return nullptr;
 	}
@@ -68,7 +68,7 @@ HAL::ComputePipelineState::ptr SimpleComputePSO::create(HAL::Device& device)
 		return nullptr;
 	}
 
-	desc.shader = HAL::compute_shader::get_resource(compute);
+	desc.shader = HAL::ComputeShader::get_resource(compute);
 
 	auto result = HAL::ComputePipelineState::create(device, desc, name);
 	report(result ? PSOBuildResult::Created : PSOBuildResult::Failed);
@@ -96,15 +96,15 @@ std::optional<HAL::PipelineStateDesc> SimpleGraphicsPSO::make_desc(HAL::Device& 
 	desc.layout = root_signature;
 
 	auto load_shaders = [&]() {
-		if (!vertex.entry_point.empty())	desc.vertex = HAL::vertex_shader::get_resource(vertex);
-		if (!pixel.entry_point.empty())	desc.pixel = HAL::pixel_shader::get_resource(pixel);
+		if (!vertex.entry_point.empty())	desc.vertex = HAL::VertexShader::get_resource(vertex);
+		if (!pixel.entry_point.empty())	desc.pixel = HAL::PixelShader::get_resource(pixel);
 
-		if (!geometry.entry_point.empty())	desc.geometry = HAL::geometry_shader::get_resource(geometry);
-		if (!domain.entry_point.empty())	desc.domain = HAL::domain_shader::get_resource(domain);
-		if (!hull.entry_point.empty())	desc.hull = HAL::hull_shader::get_resource(hull);
+		if (!geometry.entry_point.empty())	desc.geometry = HAL::GeometryShader::get_resource(geometry);
+		if (!domain.entry_point.empty())	desc.domain = HAL::DomainShader::get_resource(domain);
+		if (!hull.entry_point.empty())	desc.hull = HAL::HullShader::get_resource(hull);
 
-		if (!mesh.entry_point.empty())	desc.mesh = HAL::mesh_shader::get_resource(mesh);
-		if (!amplification.entry_point.empty())	desc.amplification = HAL::amplification_shader::get_resource(amplification);
+		if (!mesh.entry_point.empty())	desc.mesh = HAL::MeshShader::get_resource(mesh);
+		if (!amplification.entry_point.empty())	desc.amplification = HAL::AmplificationShader::get_resource(amplification);
 	};
 
 	if ((requires_raytracing && !device.is_ray_query_supported()) || (requires_tiled_depth && !device.is_tiled_depth_supported())
@@ -136,8 +136,8 @@ std::optional<HAL::PipelineStateDesc> SimpleGraphicsPSO::make_desc(HAL::Device& 
 	desc.rtv.enable_stencil = enable_stencil;
 	desc.rtv.stencil_read_mask = stencil_read_mask;
 	desc.rtv.stencil_write_mask = stencil_write_mask;
-	desc.rtv.stencil_desc.StencilFunc = stencil_func;
-	desc.rtv.stencil_desc.StencilPassOp = stencil_pass_op;
+	desc.rtv.stencil_desc.stencil_func = stencil_func;
+	desc.rtv.stencil_desc.stencil_pass_op = stencil_pass_op;
 
 	for(int i=0;i<blend.size();i++)
 	desc.blend.render_target[i] = blend[i];
@@ -172,7 +172,7 @@ void PSOVariant::create()
 		}
 		catch (const std::exception& e)
 		{
-			Log::get() << Log::LEVEL_ERROR << "PSO variant " << desc->name << " creation threw: " << e.what() << Log::endl;
+			Log::get() << Log::level_error << "PSO variant " << desc->name << " creation threw: " << e.what() << Log::endl;
 		}
 	}
 	pso = result;
@@ -188,7 +188,7 @@ bool PSOVariant::start()
 		return false;
 
 	// IDLE: a queued asset load always goes first; a draw that needs this variant skips it until then.
-	thread_pool::get().enqueue_detached(TaskOptions{ TaskPriority::IDLE, TaskLane::Asset, L"pso_variant_task" }, [self = shared_from_this()]()
+	thread_pool::get().enqueue_detached(enqueue_options{ task_priority::Idle, task_lane::Asset, L"pso_variant_task" }, [self = shared_from_this()]()
 	{
 		auto queued = Status::Queued;
 		if (self->status.compare_exchange_strong(queued, Status::Creating, std::memory_order_acq_rel))
@@ -245,8 +245,8 @@ static uint next_set_position()
 {
 	static std::atomic<uint> next = 0;
 	const uint position = next++;
-	if (position >= EnginePSOHolder::MaxSets)
-		throw std::runtime_error("too many PSO sets, raise EnginePSOHolder::MaxSets");
+	if (position >= EnginePSOHolder::max_sets)
+		throw std::runtime_error("too many PSO sets, raise EnginePSOHolder::max_sets");
 	return position;
 }
 
@@ -254,7 +254,7 @@ PSOSet::PSOSet(std::string_view name, std::vector<Item> list) : name(name), item
 {
 	for (uint i = 0; i < items.size(); ++i)
 	{
-		if (items[i].index->set != PSOIndex::Unregistered)
+		if (items[i].index->set != PSOIndex::unregistered)
 			throw std::runtime_error("PSO " + std::string(items[i].name) + " is in two PSO sets");
 		*items[i].index = { position, i };
 	}
@@ -277,7 +277,7 @@ PSOBase& PSOSetBuild::get(uint item)
 	auto& slot = slots[item];
 	if (!slot.built.load(std::memory_order_acquire))
 	{
-		Log::get() << Log::LEVEL_WARNING << "PSO " << set.items[item].name << " is used before set " << set.name << " is built, waiting for it" << Log::endl;
+		Log::get() << Log::level_warning << "PSO " << set.items[item].name << " is used before set " << set.name << " is built, waiting for it" << Log::endl;
 		slot.build.wait();
 	}
 	return *slot.pso;

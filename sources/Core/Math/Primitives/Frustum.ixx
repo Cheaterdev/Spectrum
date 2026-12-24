@@ -10,12 +10,12 @@ import :Serialization;
 
 export
 {
-	class Frustum : public Primitive
+	class frustum : public primitive
 	{
 		vec3 global_points[8];
 		mat4x4 inverse_mat;
 	public:
-		std::shared_ptr<Primitive> clone() override;
+		std::shared_ptr<primitive> clone() override;
 		mat4x4 get_transform() const;
 
 		vec3 get_max() override;
@@ -26,25 +26,25 @@ export
 
 		enum planes
 		{
-			plane_near,
-			plane_far,
-			plane_left,
-			plane_right,
-			plane_top,
-			plane_bottom,
+			Near,
+			Far,
+			Left,
+			Right,
+			Top,
+			Bottom,
 
-			COUNT
+			Count
 		};
 
-		Plane& GetFrustumPlane(planes plane);
-		const Plane& GetFrustumPlane(planes plane) const;
+		plane& get_frustum_plane(planes plane);
+		const plane& get_frustum_plane(planes plane) const;
 	protected:
-		Plane p[planes::COUNT];
+		plane p[planes::Count];
 
 	private:
 		SERIALIZE()
 		{
-			SAVE_PARENT(Primitive);
+			SAVE_PARENT(primitive);
 			ar& NVP(global_points)& NVP(inverse_mat)& NVP(p);
 		}
 	};

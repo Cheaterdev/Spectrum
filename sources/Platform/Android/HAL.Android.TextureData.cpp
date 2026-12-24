@@ -5,7 +5,7 @@ import :Utils;
 import :Types;
 import :Device;
 
-// The image-codec half of texture_data on Android: PNG through libpng (png_bridge.cpp). It replaces
+// The image-codec half of TextureData on Android: PNG through libpng (png_bridge.cpp). It replaces
 // HAL.Vulkan.TextureData.Windows.cpp (DirectXTex + WIC). Only PNG is decoded here: the device has no other
 // decoders, which is why spectrum_tool pre-bakes textures into the cache; this is for the golden-image
 // tests (to_png / from_png) and for PNG blobs passed to load_from_memory.
@@ -18,21 +18,21 @@ extern "C++" bool hal_png_decode(const void* data, size_t size, uint32_t& width,
 
 namespace HAL
 {
-    texture_data::ptr texture_data::from_png(const void* data, size_t size)
+    TextureData::ptr TextureData::from_png(const void* data, size_t size)
     {
         uint32_t w = 0, h = 0;
         std::vector<uint8_t> rgba;
         if (!hal_png_decode(data, size, w, h, rgba))
             return nullptr;
 
-        auto result = std::make_shared<texture_data>(1, 1, w, h, 1, Format::R8G8B8A8_UNORM);
+        auto result = std::make_shared<TextureData>(1, 1, w, h, 1, Format::R8G8B8A8_UNORM);
         auto& mip = result->array[0]->mips[0];
         std::memcpy(mip->data.data(), rgba.data(), std::min(mip->data.size(), rgba.size()));
         return result;
     }
 
     // Supported like the Windows one: R8G8B8A8_UNORM (and anything else, taken as RGBA), B8G8R8A8_UNORM/SRGB, R8_UNORM.
-    std::vector<uint8_t> texture_data::to_png() const
+    std::vector<uint8_t> TextureData::to_png() const
     {
         if (array.empty() || array[0]->mips.empty())
             return {};
@@ -51,13 +51,13 @@ namespace HAL
     }
 
     // PNG only (see above); anything else is not decodable on the device.
-    texture_data::ptr texture_data::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
+    TextureData::ptr TextureData::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
     {
         static const uint8_t png_magic[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
         if (size < sizeof(png_magic) || std::memcmp(data, png_magic, sizeof(png_magic)) != 0)
             return nullptr;
         auto base = from_png(data, size);
-        if (!base || !(flags & LoadFlags::GENERATE_MIPS))
+        if (!base || !(flags & LoadFlags::GenerateMips))
             return base;
 
         // DirectXTex builds the chain on Windows; here a 2x2 box filter does (R8G8B8A8, edge texels clamped).
@@ -66,7 +66,7 @@ namespace HAL
         for (uint32_t s = std::max(top.width, top.height); s > 1; s >>= 1)
             ++mips;
 
-        auto result = std::make_shared<texture_data>(1, mips, top.width, top.height, 1, base->format);
+        auto result = std::make_shared<TextureData>(1, mips, top.width, top.height, 1, base->format);
         std::memcpy(result->array[0]->mips[0]->data.data(), top.data.data(),
                     std::min(result->array[0]->mips[0]->data.size(), top.data.size()));
         for (uint32_t m = 1; m < mips; ++m)

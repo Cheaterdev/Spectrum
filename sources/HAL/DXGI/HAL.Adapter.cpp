@@ -13,17 +13,17 @@ namespace HAL
 		Log::get() << "// Adapter: " << adapter_desc.Description << Log::endl;
 
 		uint ai = 0;
-		IDXGIOutput* pOutput;
+		IDXGIOutput* output;
 
-		while (native_adapter->EnumOutputs(ai, &pOutput) != DXGIResult::NotFound)
+		while (native_adapter->EnumOutputs(ai, &output) != DXGIResult::NotFound)
 		{
-			DXGI_OUTPUT_DESC oDesc;
-			pOutput->GetDesc(&oDesc);
+			DXGI_OUTPUT_DESC output_desc;
+			output->GetDesc(&output_desc);
 			++ai;
 
-			Log::get() << "// Output: " << oDesc.DeviceName << Log::endl;
+			Log::get() << "// Output: " << output_desc.DeviceName << Log::endl;
 
-			pOutput->Release();
+			output->Release();
 		}
 	}
 

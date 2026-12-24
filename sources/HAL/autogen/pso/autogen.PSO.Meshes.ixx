@@ -60,9 +60,9 @@ export namespace PSOS
 				mpso.amplification.entry_point = "AS";
 				mpso.amplification.flags = HAL::ShaderOptions::None;
 			
-				HiZOcclusion.Apply(mpso, key);
-				ClusterLod.Apply(mpso, key);
-				Quanta.Apply(mpso, key);
+				HiZOcclusion.apply(mpso, key);
+				ClusterLod.apply(mpso, key);
+				Quanta.apply(mpso, key);
 
 				mpso.rtv_formats = {  };	
 				mpso.blend = {  };
@@ -171,10 +171,10 @@ export namespace PSOS
 				mpso.amplification.entry_point = "AS";
 				mpso.amplification.flags = HAL::ShaderOptions::None;
 			
-				HiZOcclusion.Apply(mpso, key);
-				CaptureMeshlets.Apply(mpso, key);
-				ClusterLod.Apply(mpso, key);
-				Quanta.Apply(mpso, key);
+				HiZOcclusion.apply(mpso, key);
+				CaptureMeshlets.apply(mpso, key);
+				ClusterLod.apply(mpso, key);
+				Quanta.apply(mpso, key);
 
 				mpso.rtv_formats = { HAL::Format::R8G8B8A8_UNORM, HAL::Format::R8G8B8A8_UNORM, HAL::Format::R8G8B8A8_UNORM, HAL::Format::R16G16_FLOAT, HAL::Format::R32_UINT, HAL::Format::R8G8B8A8_UNORM };	
 				mpso.blend = {  };
@@ -273,7 +273,7 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS_boxes";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				CheckFrustum.Apply(mpso, key);
+				CheckFrustum.apply(mpso, key);
 				return mpso;
 			}
 
@@ -319,7 +319,7 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS_meshes_from_boxes";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				Invisible.Apply(mpso, key);
+				Invisible.apply(mpso, key);
 				return mpso;
 			}
 
@@ -377,10 +377,10 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				CheckFrustum.Apply(mpso, key);
-				CaptureVisibility.Apply(mpso, key);
-				ClusterLod.Apply(mpso, key);
-				Quanta.Apply(mpso, key);
+				CheckFrustum.apply(mpso, key);
+				CaptureVisibility.apply(mpso, key);
+				ClusterLod.apply(mpso, key);
+				Quanta.apply(mpso, key);
 				return mpso;
 			}
 
@@ -426,7 +426,7 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				CheckFrustum.Apply(mpso, key);
+				CheckFrustum.apply(mpso, key);
 				return mpso;
 			}
 

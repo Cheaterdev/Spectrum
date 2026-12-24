@@ -18,59 +18,59 @@ export namespace HAL
 		{
 			struct Texture1D
 			{
-				uint MipSlice;
+				uint mip_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
+					ar& NVP(mip_slice);
 				}
 			};
 
 			struct Texture1DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Texture2D
 			{
-				uint MipSlice;
+				uint mip_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
+					ar& NVP(mip_slice);
 				}
 			};
 
 			struct Texture2DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Texture2DMS
 			{
-				uint UnusedField_NothingToDefine;
+				uint unused;
 
 			private:
 				SERIALIZE()
@@ -81,14 +81,14 @@ export namespace HAL
 
 			struct Texture2DMSArray
 			{
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
@@ -100,19 +100,19 @@ export namespace HAL
 			};
 			friend void enum_flags(Flags);
 
-			std::shared_ptr<Resource> Resource;
-			Format Format;
-			Flags Flags;
+			std::shared_ptr<Resource> resource;
+			Format format;
+			Flags flags;
 
-			std::variant<Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture2DMS, Texture2DMSArray> View;
+			std::variant<Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture2DMS, Texture2DMSArray> view;
 
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Resource);
-				ar& NVP(Format);
-				ar& NVP(Flags);
-				ar& NVP(View);
+				ar& NVP(resource);
+				ar& NVP(format);
+				ar& NVP(flags);
+				ar& NVP(view);
 			}
 		};
 
@@ -120,144 +120,144 @@ export namespace HAL
 		{
 			struct Buffer
 			{
-				uint64 FirstElement;
-				uint NumElements;
-				uint StructureByteStride;
-				bool Raw;
+				uint64 first_element;
+				uint num_elements;
+				uint structure_byte_stride;
+				bool raw;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstElement);
-					ar& NVP(NumElements);
-					ar& NVP(StructureByteStride);
-					ar& NVP(Raw);
+					ar& NVP(first_element);
+					ar& NVP(num_elements);
+					ar& NVP(structure_byte_stride);
+					ar& NVP(raw);
 				}
 			};
 
 			struct Texture1D
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Texture1DArray
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				uint FirstArraySlice;
-				uint ArraySize;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				uint first_array_slice;
+				uint array_size;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Texture2D
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				uint PlaneSlice;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				uint plane_slice;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Texture2DArray
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				uint FirstArraySlice;
-				uint ArraySize;
-				uint PlaneSlice;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				uint first_array_slice;
+				uint array_size;
+				uint plane_slice;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
-					ar& NVP(PlaneSlice);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
+					ar& NVP(plane_slice);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Texture3D
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Cube
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct CubeArray
 			{
-				uint MostDetailedMip;
-				uint MipLevels;
-				uint First2DArrayFace;
-				uint NumCubes;
-				float ResourceMinLODClamp;
+				uint most_detailed_mip;
+				uint mip_levels;
+				uint first_2d_array_face;
+				uint num_cubes;
+				float resource_min_lod_clamp;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MostDetailedMip);
-					ar& NVP(MipLevels);
-					ar& NVP(First2DArrayFace);
-					ar& NVP(NumCubes);
-					ar& NVP(ResourceMinLODClamp);
+					ar& NVP(most_detailed_mip);
+					ar& NVP(mip_levels);
+					ar& NVP(first_2d_array_face);
+					ar& NVP(num_cubes);
+					ar& NVP(resource_min_lod_clamp);
 				}
 			};
 
 			struct Texture2DMS
 			{
-				uint UnusedField_NothingToDefine;
+				uint unused;
 
 			private:
 				SERIALIZE()
@@ -267,38 +267,38 @@ export namespace HAL
 
 			struct Texture2DMSArray
 			{
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Raytracing
 			{
-				uint OffsetInBytes;
+				uint offset_in_bytes;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(OffsetInBytes);
+					ar& NVP(offset_in_bytes);
 				}
 			};
 
-			std::shared_ptr<Resource> Resource;
-			Format Format;
+			std::shared_ptr<Resource> resource;
+			Format format;
 			//uint Shader4ComponentMapping;
-			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, Texture2DMS, Texture2DMSArray, Cube, CubeArray, Raytracing> View;
+			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, Texture2DMS, Texture2DMSArray, Cube, CubeArray, Raytracing> view;
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Resource);
-				ar& NVP(Format);
-				ar& NVP(View);
+				ar& NVP(resource);
+				ar& NVP(format);
+				ar& NVP(view);
 			}
 
 		};
@@ -310,59 +310,59 @@ export namespace HAL
 
 			struct Buffer
 			{
-				uint64 FirstElement;
-				uint NumElements;
+				uint64 first_element;
+				uint num_elements;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstElement);
-					ar& NVP(NumElements);
+					ar& NVP(first_element);
+					ar& NVP(num_elements);
 				}
 			};
 
 			struct Texture1D
 			{
-				uint MipSlice;
+				uint mip_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
+					ar& NVP(mip_slice);
 				}
 			};
 
 			struct Texture1DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Texture2D
 			{
-				uint MipSlice;
-				uint PlaneSlice;
+				uint mip_slice;
+				uint plane_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(PlaneSlice);
+					ar& NVP(mip_slice);
+					ar& NVP(plane_slice);
 				}
 			};
 
 			struct Texture2DMS
 			{
-				uint UnusedField_NothingToDefine;
+				uint unused;
 
 			private:
 				SERIALIZE()
@@ -372,74 +372,74 @@ export namespace HAL
 
 			struct Texture2DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
-				uint PlaneSlice;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
+				uint plane_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
-					ar& NVP(PlaneSlice);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
+					ar& NVP(plane_slice);
 				}
 			};
 
 			struct Texture2DMSArray
 			{
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Texture3D
 			{
-				uint MipSlice;
-				uint FirstWSlice;
-				uint WSize;
+				uint mip_slice;
+				uint first_w_slice;
+				uint w_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstWSlice);
-					ar& NVP(WSize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_w_slice);
+					ar& NVP(w_size);
 				}
 			};
 
-			std::shared_ptr<Resource> Resource;
-			Format Format;
-			std::variant < Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture2DMS, Texture2DMSArray, Texture3D > View;
+			std::shared_ptr<Resource> resource;
+			Format format;
+			std::variant < Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture2DMS, Texture2DMSArray, Texture3D > view;
 
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Resource);
-				ar& NVP(Format);
-				ar& NVP(View);
+				ar& NVP(resource);
+				ar& NVP(format);
+				ar& NVP(view);
 			}
 		};
 
 		struct ConstantBuffer
 		{
-			std::shared_ptr<Resource> Resource;
-			uint64 OffsetInBytes;
-			uint SizeInBytes;
+			std::shared_ptr<Resource> resource;
+			uint64 offset_in_bytes;
+			uint size_in_bytes;
 
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Resource);
-				ar& NVP(OffsetInBytes);
-				ar& NVP(SizeInBytes);
+				ar& NVP(resource);
+				ar& NVP(offset_in_bytes);
+				ar& NVP(size_in_bytes);
 			}
 		};
 
@@ -447,137 +447,137 @@ export namespace HAL
 		{
 			struct Buffer
 			{
-				uint FirstElement;
-				uint NumElements;
-				uint StructureByteStride;
-				bool Raw;
-				uint64 CounterOffsetInBytes;
-				std::shared_ptr<Resource> CounterResource;
+				uint first_element;
+				uint num_elements;
+				uint structure_byte_stride;
+				bool raw;
+				uint64 counter_offset_in_bytes;
+				std::shared_ptr<Resource> counter_resource;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(FirstElement);
-					ar& NVP(NumElements);
-					ar& NVP(StructureByteStride);
-					ar& NVP(Raw);
-					ar& NVP(CounterOffsetInBytes);
-					ar& NVP(CounterResource);
+					ar& NVP(first_element);
+					ar& NVP(num_elements);
+					ar& NVP(structure_byte_stride);
+					ar& NVP(raw);
+					ar& NVP(counter_offset_in_bytes);
+					ar& NVP(counter_resource);
 				}
 			};
 
 			struct Texture1D
 			{
-				uint MipSlice;
+				uint mip_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
+					ar& NVP(mip_slice);
 				}
 			};
 
 			struct Texture1DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
 				}
 			};
 
 			struct Texture2D
 			{
-				uint MipSlice;
-				uint PlaneSlice;
+				uint mip_slice;
+				uint plane_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(PlaneSlice);
+					ar& NVP(mip_slice);
+					ar& NVP(plane_slice);
 				}
 			};
 
 			struct Texture2DArray
 			{
-				uint MipSlice;
-				uint FirstArraySlice;
-				uint ArraySize;
-				uint PlaneSlice;
+				uint mip_slice;
+				uint first_array_slice;
+				uint array_size;
+				uint plane_slice;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstArraySlice);
-					ar& NVP(ArraySize);
-					ar& NVP(PlaneSlice);
+					ar& NVP(mip_slice);
+					ar& NVP(first_array_slice);
+					ar& NVP(array_size);
+					ar& NVP(plane_slice);
 				}
 			};
 
 			struct Texture3D
 			{
-				uint MipSlice;
-				uint FirstWSlice;
-				uint WSize;
+				uint mip_slice;
+				uint first_w_slice;
+				uint w_size;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(MipSlice);
-					ar& NVP(FirstWSlice);
-					ar& NVP(WSize);
+					ar& NVP(mip_slice);
+					ar& NVP(first_w_slice);
+					ar& NVP(w_size);
 				}
 			};
 
 			struct TextureFeedback
 			{
-				std::shared_ptr<Resource> PairedResource;
+				std::shared_ptr<Resource> paired_resource;
 
 			private:
 				SERIALIZE()
 				{
-					ar& NVP(PairedResource);
+					ar& NVP(paired_resource);
 				}
 			};
 
 
-			std::shared_ptr<Resource> Resource;
-			Format Format;
-			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, TextureFeedback> View;
+			std::shared_ptr<Resource> resource;
+			Format format;
+			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, TextureFeedback> view;
 
 
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Resource);
-				ar& NVP(Format);
-				ar& NVP(View);
+				ar& NVP(resource);
+				ar& NVP(format);
+				ar& NVP(view);
 			}
 
 		};
 
 		struct IndexBuffer
 		{
-			Format Format;
-			uint64	SizeInBytes =0;
-			uint64 OffsetInBytes=0;
-			std::shared_ptr<Buffer> Resource = nullptr;
+			Format format;
+			uint64	size_in_bytes =0;
+			uint64 offset_in_bytes=0;
+			std::shared_ptr<Buffer> resource = nullptr;
 		private:
 			SERIALIZE()
 			{
-				ar& NVP(Format);
-				ar& NVP(SizeInBytes);
-				ar& NVP(OffsetInBytes);
+				ar& NVP(format);
+				ar& NVP(size_in_bytes);
+				ar& NVP(offset_in_bytes);
 
-				ar& NVP(Resource);
+				ar& NVP(resource);
 			}
 		};
 	

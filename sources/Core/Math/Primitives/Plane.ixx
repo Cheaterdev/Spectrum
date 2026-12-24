@@ -8,17 +8,17 @@ import :Serialization;
 
 export
 {
-	class Plane
+	class plane
 	{
 	public:
-		Plane() = default;
-		Plane(vec3 n, vec3 p);
-		Plane(vec3 n, float d);
-		Plane(vec3 a, vec3 b, vec3 c);
+		plane() = default;
+		plane(vec3 n, vec3 p);
+		plane(vec3 n, float d);
+		plane(vec3 a, vec3 b, vec3 c);
 
 		void normalize();
 		float operator()(const vec3& p) const;
-		void ApplyTransform(const mat4x4& m);
+		void apply_transform(const mat4x4& m);
 
 		operator vec4() const;
 		vec3 n;

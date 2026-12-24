@@ -3,11 +3,11 @@ module Core:Math.Ray;
 import :Math.Vectors;
 import :Math.Plane;
 
-Ray::Ray(vec3 p, vec3 r) : pos(p), dir(r)
+ray::ray(vec3 p, vec3 r) : pos(p), dir(r)
 {
 }
 
-bool Ray::intersect(Plane& p, vec3& res)
+bool ray::intersect(plane& p, vec3& res)
 {
 	float denom = vec3::dot(p.n, dir);
 
@@ -21,4 +21,4 @@ bool Ray::intersect(Plane& p, vec3& res)
 	return false;
 }
 
-Ray::Ray() = default;
+ray::ray() = default;

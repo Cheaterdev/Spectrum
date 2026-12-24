@@ -13,7 +13,7 @@ export
 
 
 struct Nullable {
-	static const bool Value = true;
+	static const bool value = true;
 
 		SERIALIZE()
 			{
@@ -23,7 +23,7 @@ struct Nullable {
 
 struct NonNullable {
 
-	static const bool Value = false;
+	static const bool value = false;
 		SERIALIZE()
 			{
 				
@@ -51,9 +51,9 @@ struct KeyValue
 	static inline const std::array<T, sizeof...(Args)> values = { Args... };
 
 	template <class Wrapper = T>
-	static std::vector<Wrapper> Aval()
+	static std::vector<Wrapper> available()
 	{
-		if constexpr (N::Value)
+		if constexpr (N::value)
 		{
 			if constexpr (sizeof...(Args) == 0)
 			{
@@ -130,23 +130,23 @@ struct KeyPair
 	};
 
 
-	Keys GetKey()
+	Keys get_key()
 	{
 		return keys;
 	}
 };
 
 template <class C, typename T>
-T getPointerType(T C::* v);
+T get_pointer_type(T C::* v);
 
 template <class C, typename T>
-C getMemberType(T C::* v);
+C get_member_type(T C::* v);
 
 
 template<auto Member>
 struct Key {
-	using KeyType = decltype(getPointerType(Member));
-	using KeysType = decltype(getMemberType(Member));
+	using KeyType = decltype(get_pointer_type(Member));
+	using KeysType = decltype(get_member_type(Member));
 	using Type = typename KeyType::Type;
 	using KeyPairType = KeyPair<KeysType>;
 
@@ -173,8 +173,8 @@ struct Key {
 template<auto Member, bool direct = true>
 struct KeyGenerator
 {
-	using KeyType = decltype(getPointerType(Member));
-	using KeysType = decltype(getMemberType(Member));
+	using KeyType = decltype(get_pointer_type(Member));
+	using KeysType = decltype(get_member_type(Member));
 	using Type = typename KeyType::Type;
 	using KeyPairType = KeyPair<KeysType>;
 
@@ -183,14 +183,14 @@ struct KeyGenerator
 
 	}
 
-	Key<Member> Use(bool v) const
+	Key<Member> use(bool v) const
 	{
 		return Key<Member>(v);
 	}
 
-	auto Aval() const
+	auto available() const
 	{
-		return KeyType::template  Aval<Key<Member>>();
+		return KeyType::template  available<Key<Member>>();
 	}
 
 	Key<Member> operator()(Type v = Type(), bool use = true) const { 
@@ -238,11 +238,11 @@ requires (T t) {
 // create() returns null for a PSO the device can't run -- a mesh/amplification
 // stage without mesh shaders, or requires_raytracing (inline RayQuery; set from
 // the .prism's [Requires = Raytracing]) without raytracing. Passes using such a
-// PSO must be gated on the same feature; GetPSO() asserts on the null entry
+// PSO must be gated on the same feature; get_pso() asserts on the null entry
 // of an eager set (a lazy one returns null, see PSOVariantMap).
 struct SimpleComputePSO {
 	Layouts root_signature;
-	HAL::shader_header compute;
+	HAL::ShaderHeader compute;
 	std::string name;
 	bool requires_raytracing = false;
 	bool requires_tiled_depth = false;   // [Requires = TiledDepth]
@@ -260,13 +260,13 @@ struct SimpleComputePSO {
 
 struct  SimpleGraphicsPSO {
 	Layouts root_signature;
-	HAL::shader_header pixel;
-	HAL::shader_header vertex;
-	HAL::shader_header geometry;
-	HAL::shader_header hull;
-	HAL::shader_header domain;
-	HAL::shader_header mesh;
-	HAL::shader_header amplification;
+	HAL::ShaderHeader pixel;
+	HAL::ShaderHeader vertex;
+	HAL::ShaderHeader geometry;
+	HAL::ShaderHeader hull;
+	HAL::ShaderHeader domain;
+	HAL::ShaderHeader mesh;
+	HAL::ShaderHeader amplification;
 
 
 	std::vector<HAL::Format> rtv_formats;
@@ -342,7 +342,7 @@ struct PSOBuildObserver
 
 // Eager: every key variant's pipeline is created in the constructor (engine sets, tools, tests).
 // Lazy: the constructor only prepares each variant's description; a variant's pipeline is created on the thread pool
-// the first time GetPSO() asks for it, and GetPSO() returns null until it is built.
+// the first time get_pso() asks for it, and get_pso() returns null until it is built.
 // A set constructed while PSOBuildObserver::graphics() is set is eager either way, so the tool sees every variant.
 enum class PSOCreation
 {
@@ -476,7 +476,7 @@ struct PSOVariantEntry
 };
 
 // The key variants of one graphics PSO set (`psos` of GEN_GRAPHICS_PSO). An eager map holds created pipelines and
-// GetPSO() asserts on a missing one, as before. A lazy map holds a PSOVariant per key.
+// get_pso() asserts on a missing one, as before. A lazy map holds a PSOVariant per key.
 //
 // Threading: the map's structure is filled by the constructor or the deserializer, before the set is shared, and
 // never changes after; everything a draw thread touches afterwards is the variants' atomics.
@@ -611,8 +611,8 @@ public:
 		IF_LOAD()
 		{
 			HAL::Device* dev = nullptr;
-			if constexpr (requires { cereal::get_user_data<UniversalContext>(ar); })
-				dev = cereal::get_user_data<UniversalContext>(ar).template get_context<HAL::Device*>();
+			if constexpr (requires { cereal::get_user_data<universal_context>(ar); })
+				dev = cereal::get_user_data<universal_context>(ar).template get_context<HAL::Device*>();
 			ASSERT(dev);
 
 			entries.clear();
@@ -680,7 +680,7 @@ struct ShaderDefine
 
 	}
 	template<class PSO, auto Shader>
-	void ApplyOne(PSO& pso, HAL::shader_macro& m) const
+	void apply_one(PSO& pso, HAL::ShaderMacro& m) const
 	{
 		(pso.*Shader).macros.emplace_back(m);
 	}
@@ -690,17 +690,17 @@ struct ShaderDefine
 		return (keys.*Member).value;
 	}
 	template<class PSO, class K>
-	void Apply(PSO& pso, K& keys) const
+	void apply(PSO& pso, K& keys) const
 	{
 		if ((keys.*Member).use)
 		{
-			HAL::shader_macro m;
+			HAL::ShaderMacro m;
 
 
 			using KeyType = std::remove_cvref_t<decltype(keys.*Member)>;
 			using ValueType = std::remove_cvref_t<decltype((keys.*Member).value)>;
 
-			// A key that lists no values is an on/off switch: Use(true) leaves its value at the default 0, which would define
+			// A key that lists no values is an on/off switch: use(true) leaves its value at the default 0, which would define
 			// the macro as 0 and make a plain `#if X` false while `#ifdef X` is true. On defines it as 1; off defines nothing.
 			if constexpr (std::is_integral_v<ValueType> && KeyType::values.size() == 0)
 				m = { std::string(str), (keys.*Member).value ? std::to_string((keys.*Member).value) : std::string("1") };
@@ -714,7 +714,7 @@ struct ShaderDefine
 				m = { std::string(str), "1" };
 
 			//(apply<PSO,Args>(pso, m),...);
-			(ApplyOne<PSO, Args>(pso, m), ...);
+			(apply_one<PSO, Args>(pso, m), ...);
 
 			pso.name += std::string("_") + m.name + "_" + m.value;
 		}
@@ -727,10 +727,10 @@ class PSOBase;
 // filled in when the PSOSet listing the type is made.
 struct PSOIndex
 {
-	static constexpr uint Unregistered = ~0u;
+	static constexpr uint unregistered = ~0u;
 
-	uint set = Unregistered;
-	uint item = Unregistered;
+	uint set = unregistered;
+	uint item = unregistered;
 };
 
 // One PSO of a set on one device.
@@ -749,7 +749,7 @@ protected:
 	template<class F, class K, class T>
 	static void gen_pairs(const F& f, K& k, const T& t)
 	{
-		for (auto e : t.Aval())
+		for (auto e : t.available())
 		{
 			k |= e;
 			f(k);
@@ -769,7 +769,7 @@ protected:
 	{
 		typename T::KeyPairType keys;
 		gen_pairs([f](auto k) {
-			auto key = k.GetKey();
+			auto key = k.get_key();
 			f(key);
 			}, keys, t, args...);
 	}
@@ -798,7 +798,7 @@ public:
 				}
 				catch (const std::exception& e)
 				{
-					Log::get() << Log::LEVEL_ERROR << "PSO " << typeid(T).name() << " creation threw: " << e.what() << Log::endl;
+					Log::get() << Log::level_error << "PSO " << typeid(T).name() << " creation threw: " << e.what() << Log::endl;
 					throw;
 				}
 		});
@@ -853,7 +853,7 @@ class EngineRootLayoutHolder
 public:
 	void init(HAL::Device& device);
 
-	HAL::RootLayout::ptr GetSignature(Layouts l)
+	HAL::RootLayout::ptr get_signature(Layouts l)
 	{
 		return signatures[l];
 	}
@@ -862,11 +862,11 @@ public:
 class EnginePSOHolder
 {
 public:
-	static constexpr uint MaxSets = 64;
+	static constexpr uint max_sets = 64;
 
 private:
 	// Fixed size: a set can be added while another thread gets PSOs from the ones already there.
-	std::array<std::unique_ptr<PSOSetBuild>, MaxSets> sets;
+	std::array<std::unique_ptr<PSOSetBuild>, max_sets> sets;
 	enum_array<IndirectCommands, HAL::IndirectCommand> commands;
 
 public:
@@ -876,13 +876,13 @@ public:
 	PSOSetBuild& add(HAL::Device& device, const PSOSet& set);
 
 	template<class T>
-	typename T::PSOState::ptr GetPSO(KeyPair<typename T::Keys> k = KeyPair<typename T::Keys>())
+	typename T::PSOState::ptr get_pso(KeyPair<typename T::Keys> k = KeyPair<typename T::Keys>())
 	{
-		ASSERT(T::index.set != PSOIndex::Unregistered && sets[T::index.set]);
-		return static_cast<T&>(sets[T::index.set]->get(T::index.item)).GetPSO(k);
+		ASSERT(T::index.set != PSOIndex::unregistered && sets[T::index.set]);
+		return static_cast<T&>(sets[T::index.set]->get(T::index.item)).get_pso(k);
 	}
 
-	HAL::IndirectCommand& GetCommand(IndirectCommands command)
+	HAL::IndirectCommand& get_command(IndirectCommands command)
 	{
 		return commands[command];
 	}

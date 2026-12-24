@@ -135,7 +135,7 @@ export namespace PSOS
 					mpso.compute.entry_point = "CS";
 					mpso.compute.flags = HAL::ShaderOptions::None;
 			
-					cas.Apply(mpso, key);
+					cas.apply(mpso, key);
 					return mpso;
 				}
 

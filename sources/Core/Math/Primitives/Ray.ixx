@@ -8,18 +8,18 @@ import :Serialization;
 
 export
 {
-	class Ray
+	class ray
 	{
 	public:
 		vec3 pos;
 		vec3 dir;
 
-		Ray(vec3 p, vec3 r);
+		ray(vec3 p, vec3 r);
 
-		bool intersect(Plane& p, vec3& res);
+		bool intersect(plane& p, vec3& res);
 
 	private:
-		Ray();
+		ray();
 
 		SERIALIZE()
 		{

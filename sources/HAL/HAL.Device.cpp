@@ -62,17 +62,17 @@ namespace HAL
 			// asked for is the resting layout, so the group's return-to-rest then
 			// has nothing left to do.
 			//
-			// Per-subresource, not ALL_SUBRESOURCES: this is the resource's first
+			// Per-subresource, not all_subresources: this is the resource's first
 			// ever touch through the Transitions state tracker (its subresources
 			// were written via DirectStorage, which bypasses Transitions entirely),
-			// so an ALL_SUBRESOURCES call here hits the virgin/non_tracked_resources
+			// so an all_subresources call here hits the virgin/non_tracked_resources
 			// fallback in compile_transitions() and drops the promotion for some
 			// subresources (observed: subresource 0, the largest mip, left black).
 			auto desired = check(layout & TextureLayout::SHADER_RESOURCE)
 				? ResourceStates::SHADER_RESOURCE
 				: ResourceStates::UNORDERED_ACCESS;
 
-			for (uint s = 0; s < r->get_desc().as_texture().Subresources(); s++)
+			for (uint s = 0; s < r->get_desc().as_texture().subresources(); s++)
 				list->add_resource_usage(r.get(), desired, s);
 		}
 
@@ -120,9 +120,9 @@ namespace HAL
 				Log::get() << feature << " disabled by " << var << Log::endl;
 			return off;
 		};
-		rtx = !Debug::RunForPix && get_properties().rtx && !forced_off("SPECTRUM_DISABLE_RTX", "Raytracing");
+		rtx = !Debug::run_for_pix && get_properties().rtx && !forced_off("SPECTRUM_DISABLE_RTX", "Raytracing");
 		// Everything RTX needs from acceleration structures, so RTX implies it.
-		ray_query = rtx || (!Debug::RunForPix && get_properties().ray_query && !forced_off("SPECTRUM_DISABLE_RAY_QUERY", "Ray queries"));
+		ray_query = rtx || (!Debug::run_for_pix && get_properties().ray_query && !forced_off("SPECTRUM_DISABLE_RAY_QUERY", "Ray queries"));
 		mesh_shader = get_properties().mesh_shader && !forced_off("SPECTRUM_DISABLE_MESH_SHADERS", "Mesh shaders");
 		tiled_3d = get_properties().tiled_3d && !forced_off("SPECTRUM_DISABLE_TILED_3D", "Tiled 3D textures");
 		tiled_depth = get_properties().tiled_depth && !forced_off("SPECTRUM_DISABLE_TILED_DEPTH", "Tiled depth textures");

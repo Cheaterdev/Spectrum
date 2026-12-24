@@ -66,7 +66,7 @@ namespace HAL
             if (words[0] != 0x07230203u) return reads;   // SPIR-V magic
 
             constexpr uint32_t OpConstant            = 43;
-            constexpr uint32_t OpFunction            = 54;
+            constexpr uint32_t op_function            = 54;
             constexpr uint32_t OpFunctionEnd         = 56;
             constexpr uint32_t OpFunctionCall        = 57;
             constexpr uint32_t OpVariable            = 59;
@@ -98,7 +98,7 @@ namespace HAL
                     }
                     else
                     {
-                        if (op == OpFunction && len >= 3) function = w[2];
+                        if (op == op_function && len >= 3) function = w[2];
                         if (op == OpFunctionEnd)          function = 0;
                         if (op == OpFunctionCall && len >= 4) reads.callees[function].insert(w[3]);
 
@@ -119,7 +119,7 @@ namespace HAL
         }
     }
 
-    void reflect_shader(IDxcUtils* /*library*/, const DxcBuffer& /*reflectionBuffer*/,
+    void reflect_shader(IDxcUtils* /*library*/, const DxcBuffer& /*reflection_buffer*/,
                         const std::string& entry_point, const std::set<std::string>& included_names,
                         CompiledShader& blob_str)
     {

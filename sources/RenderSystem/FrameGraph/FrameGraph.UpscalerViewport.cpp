@@ -6,7 +6,7 @@ namespace FrameGraph
 {
 	namespace
 	{
-		IdGenerator<Thread::Lockable> g_ids;
+		id_generator<thread::lockable> g_ids;
 	}
 
 	UpscalerViewport::UpscalerViewport()

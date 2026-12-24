@@ -20,7 +20,7 @@ import Demo;
 
 namespace
 {
-	struct Win32Window : HAL::window_provider
+	struct Win32Window : HAL::WindowProvider
 	{
 		HWND hwnd = nullptr;
 		void* get_native_window() const override { return hwnd; }
@@ -277,7 +277,7 @@ int command_demo(const CommandArgs& args)
 
 	auto make_surface = [&]
 	{
-		HAL::swap_chain_desc desc{};
+		HAL::SwapChainDesc desc{};
 		desc.format = HAL::Format::R8G8B8A8_UNORM;   // the phone's surface: SDR, the scene rendered FP16 and converted
 		desc.window = &window;
 		desc.fullscreen = nullptr;

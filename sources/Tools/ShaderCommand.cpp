@@ -18,7 +18,7 @@ namespace
 	struct StageRecord
 	{
 		std::string stage;
-		HAL::shader_header header;
+		HAL::ShaderHeader header;
 		std::string hash;
 	};
 
@@ -97,11 +97,11 @@ namespace
 		}
 	}
 
-	void add_stage(PSORecord& pso, const char* stage, const HAL::shader_header& header)
+	void add_stage(PSORecord& pso, const char* stage, const HAL::ShaderHeader& header)
 	{
 		if (header.entry_point.empty())
 			return;
-		pso.stages.push_back({ stage, header, Hasher::file_name(header) });
+		pso.stages.push_back({ stage, header, hasher::file_name(header) });
 	}
 }
 
@@ -215,7 +215,7 @@ int command_shaders(const CommandArgs& args)
 				const auto name = s.hash + ".bin";
 				if (!std::filesystem::exists(cache_dir / name))
 				{
-					Log::get() << Log::LEVEL_ERROR << "shaders: " << pso.name << " " << s.stage << " compiled but " << (cache_dir / name).string() << " is missing" << Log::endl;
+					Log::get() << Log::level_error << "shaders: " << pso.name << " " << s.stage << " compiled but " << (cache_dir / name).string() << " is missing" << Log::endl;
 					++missing;
 					continue;
 				}

@@ -9,9 +9,9 @@ import :TextureStreaming;
 export{
 
 	class TextureAsset;
-	class TextureAssetRenderer : public Singleton<TextureAssetRenderer>
+	class TextureAssetRenderer : public singleton<TextureAssetRenderer>
 	{
-		friend class Singleton<TextureAssetRenderer>;
+		friend class singleton<TextureAssetRenderer>;
 
 		TextureAssetRenderer();
 		virtual ~TextureAssetRenderer();
@@ -35,11 +35,11 @@ export{
 
 		// A streamable texture is saved as its tiles (TextureStreaming::TileFile: one range of the file each, in the GPU's
 		// layout) and, for a device that cannot map tiles and for anything that wants the whole texture, its texels
-		// (HAL::texture_data); the main archive then holds no texture and a load puts nothing but the roots in memory.
+		// (HAL::TextureData); the main archive then holds no texture and a load puts nothing but the roots in memory.
 		// Partitions: "texflags" always, "textiles" and "texdata" when tiled. A file without "texflags" is an older asset:
 		// the whole texture in the main archive.
 		std::shared_ptr<TextureStreaming::TileFile> tiles;
-		HAL::texture_data::ptr saving_data;
+		HAL::TextureData::ptr saving_data;
 		bool saving_tiled = false;
 		std::mutex texture_mutex;
 
@@ -61,7 +61,7 @@ export{
 		using ref = AssetReference<TextureAsset>;
 
 		TextureAsset(std::filesystem::path file_name);
-		TextureAsset(HAL::texture_data::ptr data, std::wstring name);
+		TextureAsset(HAL::TextureData::ptr data, std::wstring name);
 		TextureAsset();
 
 		// The whole texture. For an asset loaded from its tiles this reads the texels from the file the first time (and keeps
@@ -92,7 +92,7 @@ export{
 		virtual void save_partitions(FileDataStorage& storage) override;
 		virtual void before_replace() override;
 		virtual void after_save(FileDataStorage& storage) override;
-		virtual void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
+		virtual void load_partitions(FileDataStorage& storage, universal_context* context) override;
 
 	private:
 		SERIALIZE_DECL();

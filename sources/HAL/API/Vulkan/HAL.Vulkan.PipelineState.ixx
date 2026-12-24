@@ -8,7 +8,7 @@ export namespace HAL
 {
     namespace API
     {
-        class TrackedPipeline : public TrackedObject
+        class TrackedPipeline : public tracked_object
         {
         public:
             VkPipeline           vk_pipeline  = VK_NULL_HANDLE;
@@ -38,7 +38,7 @@ export namespace HAL
         {
         protected:
             std::map<std::wstring, uint32_t> group_indices;
-            std::vector<std::byte>           group_handles;   // shader_identifier-sized, per group
+            std::vector<std::byte>           group_handles;   // ShaderIdentifier-sized, per group
         };
     }
 }

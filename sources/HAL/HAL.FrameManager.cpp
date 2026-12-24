@@ -8,14 +8,14 @@ namespace HAL {
 
 	// GPUEntityStorageInterface
 
-	UploadInfo GPUEntityStorageInterface::place_data(uint64 uploadBufferSize, unsigned int alignment)
+	UploadInfo GPUEntityStorageInterface::place_data(uint64 upload_buffer_size, unsigned int alignment)
 	{
-		return aquire_data(uploadBufferSize, HeapType::UPLOAD, alignment);
+		return aquire_data(upload_buffer_size, HeapType::UPLOAD, alignment);
 	}
 
-	UploadInfo GPUEntityStorageInterface::read_data(uint64 uploadBufferSize, unsigned int alignment, unsigned int offset)
+	UploadInfo GPUEntityStorageInterface::read_data(uint64 upload_buffer_size, unsigned int alignment, unsigned int offset)
 	{
-		return aquire_data(uploadBufferSize, HeapType::READBACK, alignment, offset);
+		return aquire_data(upload_buffer_size, HeapType::READBACK, alignment, offset);
 	}
 
 	void GPUEntityStorageInterface::write(UploadInfo& info, size_t offset, void* data, size_t size)
@@ -23,22 +23,22 @@ namespace HAL {
 		if (size > 0) std::memcpy(info.get_cpu_data() + offset, data, size);
 	}
 
-	UploadInfo GPUEntityStorageInterface::aquire_data(uint64 uploadBufferSize, HeapType heap_type, unsigned int alignment, unsigned int offset)
+	UploadInfo GPUEntityStorageInterface::aquire_data(uint64 upload_buffer_size, HeapType heap_type, unsigned int alignment, unsigned int offset)
 	{
-		const auto AlignedSize = static_cast<uint>(Math::roundUp(uploadBufferSize, alignment));
+		const auto aligned_size = static_cast<uint>(math::round_up(upload_buffer_size, alignment));
 
-		HeapIndex index = { HAL::MemoryType::COMMITED , heap_type, offset };
-		auto handle = alloc_memory(AlignedSize, alignment, index);
+		HeapIndex index = { HAL::MemoryType::Committed , heap_type, offset };
+		auto handle = alloc_memory(aligned_size, alignment, index);
 
-		return  { handle.get_heap()->as_buffer()->get_resource_address().offset(handle.get_offset()), uint(uploadBufferSize) };
+		return  { handle.get_heap()->as_buffer()->get_resource_address().offset(handle.get_offset()), uint(upload_buffer_size) };
 	}
 
 	TileHeapPosition GPUEntityStorageInterface::create_tile(HeapType type, uint count)
 	{
-		static const size_t TileSize = 64 * 1024;
-		HeapIndex index = { HAL::MemoryType::COMMITED , type };
+		static const size_t tile_size = 64 * 1024;
+		HeapIndex index = { HAL::MemoryType::Committed , type };
 
-		auto handle = alloc_memory(count * TileSize, TileSize, index);
+		auto handle = alloc_memory(count * tile_size, tile_size, index);
 
 		TileHeapPosition result;
 
@@ -115,9 +115,9 @@ namespace HAL {
 	{
 		auto h = DescriptorHeapPageManager<AllocationPolicy>::alloc(size, 1, options);
 
-		// LinearAllocator-backed (per-frame) storages defer their GPU-visible heap
+		// linear_allocator-backed (per-frame) storages defer their GPU-visible heap
 		// write to a single batched CopyDescriptors done at collect_descriptor_ranges().
-		constexpr bool deferred_gpu_write = std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator>;
+		constexpr bool deferred_gpu_write = std::is_same_v<typename AllocationPolicy::AllocatorType, linear_allocator>;
 
 		if constexpr (deferred_gpu_write)
 			if (check(options.flags & DescriptorHeapFlags::ShaderVisible))

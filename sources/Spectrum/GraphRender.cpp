@@ -20,17 +20,17 @@ std::shared_ptr<HAL::TextureResource> GraphRender::frame_target()
 {
 	auto frame = swap_chain->get_current_frame();
 	const auto& desc = frame->get_desc().as_texture();
-	if (desc.Format == HAL::Format::R16G16B16A16_FLOAT)
+	if (desc.format == HAL::Format::R16G16B16A16_FLOAT)
 	{
 		ui_target.reset();
 		return frame;
 	}
 
-	if (!ui_target || ui_target->get_desc().as_texture().Dimensions.x != desc.Dimensions.x
-	               || ui_target->get_desc().as_texture().Dimensions.y != desc.Dimensions.y)
+	if (!ui_target || ui_target->get_desc().as_texture().dimensions.x != desc.dimensions.x
+	               || ui_target->get_desc().as_texture().dimensions.y != desc.dimensions.y)
 	{
 		ui_target = std::make_shared<HAL::TextureResource>(RenderSystem::get().device(),
-			HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT, { (uint)desc.Dimensions.x, (uint)desc.Dimensions.y }, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { (uint)desc.dimensions.x, (uint)desc.dimensions.y }, 1, 1,
 				HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
 			HAL::HeapType::DEFAULT);
 	}
@@ -51,7 +51,7 @@ void GraphRender::copy_ui_target_to_swapchain()
 
 	HAL::Texture2DView src_view(ui_target, *list);
 	HAL::Texture2DView sc_view(target, *list);
-	HAL::Format sc_format = target->get_desc().as_texture().Format;
+	HAL::Format sc_format = target->get_desc().as_texture().format;
 
 	gfx.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(sc_format));
 	gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
@@ -59,11 +59,11 @@ void GraphRender::copy_ui_target_to_swapchain()
 	gfx.set_scissor(sc_view.get_scissor());
 
 	Slots::Utility::CopyTexture copy;
-	copy.GetSrcTex() = src_view.texture2D;
+	copy.GetSrcTex() = src_view.texture_2d;
 	gfx.set(copy);
 
 	RT::Frame::SingleColor rt;
-	rt.GetColor() = sc_view.renderTarget;
+	rt.GetColor() = sc_view.render_target;
 	gfx.set_rtv(rt);
 	gfx.draw(4);
 
@@ -99,23 +99,23 @@ void GraphRender::render()
 //				//	RenderSystem::get().device().get_queue(HAL::CommandListType::COPY)->signal_and_wait();
 //
 //				//   AssetManager::get().reload_resources();
-//				HAL::pixel_shader::reload_all();
-//				HAL::vertex_shader::reload_all();
-//				HAL::geometry_shader::reload_all();
-//				HAL::hull_shader::reload_all();
-//				HAL::domain_shader::reload_all();
-//				HAL::compute_shader::reload_all();
-//				HAL::library_shader::reload_all();
-//				HAL::mesh_shader::reload_all();
-//				HAL::amplification_shader::reload_all();
+//				HAL::PixelShader::reload_all();
+//				HAL::VertexShader::reload_all();
+//				HAL::GeometryShader::reload_all();
+//				HAL::HullShader::reload_all();
+//				HAL::DomainShader::reload_all();
+//				HAL::ComputeShader::reload_all();
+//				HAL::LibraryShader::reload_all();
+//				HAL::MeshShader::reload_all();
+//				HAL::AmplificationShader::reload_all();
 //
 ////				HAL::Texture::reload_all();
 //			}
 
-		auto f_gc = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
+		auto f_gc = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
 		{
 			PROFILE(L"GarbageCollect");
-			RenderSystem::get().device().get_heap_factory().GarbageCollect();
+			RenderSystem::get().device().get_heap_factory().garbage_collect();
 		});
 
 		Profiler::get().on_frame(frame_counter++);
@@ -144,13 +144,13 @@ void GraphRender::render()
 		float frame_dt = (float)main_timer.tick();
 
 		// fire independent work onto thread pool
-		auto f_asset = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
+		auto f_asset = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
 		{
 			PROFILE(L"AssetManager");
 			AssetManager::get().tact();
 		});
 
-		auto f_rtx = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, []()
+		auto f_rtx = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
 		{
 			PROFILE(L"RTX update");
 			// RTX::get() lazily constructs the singleton, which builds the DXR state object.
@@ -158,7 +158,7 @@ void GraphRender::render()
 				RTX::get().update();
 		});
 
-		auto f_times = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, frame_dt]()
+		auto f_times = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, frame_dt]()
 		{
 			PROFILE(L"push_times");
 			stats_panels.push(frame_dt);
@@ -263,7 +263,7 @@ void GraphRender::render()
 			graph.DumpGraph(graph_key);
 		}
 
-		graph.compile(swap_chain->m_frameIndex);
+		graph.compile(swap_chain->frame_index);
 			  if (!replayed)	   	graph.DumpGraph(graph_key);
 		graph.render();
 
@@ -295,7 +295,7 @@ void GraphRender::render()
 	if (alive)
 	{
 
-		task_future = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this]()
+		task_future = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this]()
 			{
 				render();
 			});
@@ -357,10 +357,10 @@ void GraphRender::stop()
 	// have run under the GUI scope. The UI thread has stopped, so this thread owns the UI now; without the
 	// scope add_child's thread check asserts.
 	THREAD_SCOPE(GUI);
-	while (Events::Runner::has_tasks())
+	while (events::runner::has_tasks())
 	{
 		PROFILE(L"process_tasks");
-		Events::Runner::process_tasks();
+		events::runner::process_tasks();
 	}
 }
 

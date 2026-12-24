@@ -61,7 +61,7 @@ static bool format_likely_has_real_alpha(HAL::Format format)
 // fix for a concrete case of this). A material with a link that silently
 // failed imports "successfully" but with a slot quietly left unset, so
 // material-graph wiring in this file throws instead of ignoring the result.
-static void link_or_throw(const FlowGraph::parameter::ptr& from, const FlowGraph::parameter::ptr& to, const char* description)
+static void link_or_throw(const FlowGraph::Parameter::ptr& from, const FlowGraph::Parameter::ptr& to, const char* description)
 {
     if (!from->link(to))
         throw std::runtime_error(std::string("AssimpLoader: failed to link ") + description + " -- incompatible or already-connected graph parameter");
@@ -337,7 +337,7 @@ class MyIOStream : public Assimp::IOStream
 // Fisher Price - My First Filesystem
 class MyIOSystem : public Assimp::IOSystem
 {
-        resource_file_depender& files;
+        ResourceFileDepender& files;
 
 		std::filesystem::path path;
         // Check whether a specific file exists
@@ -368,7 +368,7 @@ class MyIOSystem : public Assimp::IOSystem
         }
 
     public:
-        MyIOSystem(std::filesystem::path path, resource_file_depender& _files) : files(_files)
+        MyIOSystem(std::filesystem::path path, ResourceFileDepender& _files) : files(_files)
         {
             this->path = path;
         }
@@ -376,7 +376,7 @@ class MyIOSystem : public Assimp::IOSystem
 
 class MyProgressHandler :public Assimp::ProgressHandler
 {
-	Task::ptr loading_task;
+	task_info::ptr loading_task;
 public:
 	explicit MyProgressHandler(AssetLoadingContext::ptr & context):loading_task(context->loading_task)
 	{
@@ -412,18 +412,18 @@ static std::filesystem::path resolve_texture_path(const std::filesystem::path& d
 // Embedded textures (FBX/glTF pack them inside the model file) come as either a
 // compressed image blob (mHeight == 0, achFormatHint = extension) or a raw aiTexel
 // array (b,g,r,a byte order == B8G8R8A8).
-static HAL::texture_data::ptr texture_data_from_embedded(const aiTexture* tex)
+static HAL::TextureData::ptr texture_data_from_embedded(const aiTexture* tex)
 {
 	if (tex->mHeight == 0)
-		return HAL::texture_data::load_from_memory(tex->pcData, tex->mWidth, tex->achFormatHint, HAL::texture_data::GENERATE_MIPS);
+		return HAL::TextureData::load_from_memory(tex->pcData, tex->mWidth, tex->achFormatHint, HAL::TextureData::GenerateMips);
 
-	auto data = std::make_shared<HAL::texture_data>(1, 1, tex->mWidth, tex->mHeight, 1, HAL::Format::B8G8R8A8_UNORM);
+	auto data = std::make_shared<HAL::TextureData>(1, 1, tex->mWidth, tex->mHeight, 1, HAL::Format::B8G8R8A8_UNORM);
 	auto& mip = data->array[0]->mips[0];
 	std::memcpy(mip->data.data(), tex->pcData, mip->data.size());
 	return data;
 }
 
-std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, resource_file_depender& files, AssetLoadingContext::ptr & context)
+std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, ResourceFileDepender& files, AssetLoadingContext::ptr & context)
 {
     Assimp::Importer importer;
 	std::filesystem::path directory = to_path(file_name).parent_path();
@@ -460,7 +460,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
 
     catch (const std::exception &e)
     {
-        Log::get() << Log::LEVEL_ERROR  << "Mesh [" << file_name << "] loading error : " << e.what() << Log::endl;
+        Log::get() << Log::level_error  << "Mesh [" << file_name << "] loading error : " << e.what() << Log::endl;
         return nullptr;
     }
 
@@ -468,7 +468,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
     std::string str = importer.GetErrorString();
 
     if (!scene)
-        Log::get() << Log::LEVEL_ERROR << "Mesh [" << file_name << "] loading error : " << str << Log::endl;
+        Log::get() << Log::level_error << "Mesh [" << file_name << "] loading error : " << str << Log::endl;
 
 	if (scene)
 	{
@@ -653,7 +653,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                                     : !tex                  ? "asset found but isn't a TextureAsset"
                                     :                          "file exists but failed to decode (empty GPU resource)";
 
-                Log::get() << Log::LEVEL_WARNING << "AssimpLoader: texture \"" << name.string()
+                Log::get() << Log::level_warning << "AssimpLoader: texture \"" << name.string()
                     << "\" could not be loaded (" << reason << ") -- using missing_texture placeholder" << Log::endl;
 
                 tex = EngineAssets::missing_texture.get_asset();
@@ -721,7 +721,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                 // already provide coverage.
                 bool use_specgloss = !has_metal_tex && !has_rough_tex && (use_specular_texture_as_color || use_scalar_specular_color);
 
-                FlowGraph::output::ptr albedo_source;
+                FlowGraph::Output::ptr albedo_source;
 
                 if (aiReturn_SUCCESS == native_material->GetTexture(aiTextureType_DIFFUSE, 0, &path)
                  || aiReturn_SUCCESS == native_material->GetTexture(aiTextureType_BASE_COLOR, 0, &path))
@@ -754,7 +754,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                 {
                     auto tex_node = make_sampling_node(graph.get(), diff);
 
-                    if (is_two_channel_normal_format(diff->get_texture()->get_desc().as_texture().Format))
+                    if (is_two_channel_normal_format(diff->get_texture()->get_desc().as_texture().format))
                     {
                         auto recon = std::make_shared<ReconstructNormalZNode>();
                         graph->register_node(recon);
@@ -879,7 +879,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                 // diffuse+specular jointly to separate them.
                 if (use_specgloss)
                 {
-                    FlowGraph::output::ptr specular_source;
+                    FlowGraph::Output::ptr specular_source;
 
                     // A 1x1 "texture" is never real per-pixel data -- some DCC
                     // exporters bake a "read channel X of some other texture"
@@ -901,12 +901,12 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                     {
                         spec_tex = get_texture(resolve_texture_path(directory, spec_path.C_Str()));
                         auto desc = spec_tex->get_texture()->get_desc().as_texture();
-                        spec_tex_is_degenerate = desc.Dimensions.x <= 1 && desc.Dimensions.y <= 1;
-                        spec_tex_is_scalar = is_scalar_mask_format(desc.Format);
+                        spec_tex_is_degenerate = desc.dimensions.x <= 1 && desc.dimensions.y <= 1;
+                        spec_tex_is_scalar = is_scalar_mask_format(desc.format);
 
                         if (spec_tex_is_degenerate || spec_tex_is_scalar)
-                            Log::get() << Log::LEVEL_WARNING << "AssimpLoader: specular texture \"" << spec_path.C_Str()
-                                << "\" is " << desc.Dimensions.x << "x" << desc.Dimensions.y << ", format " << desc.Format.to_string()
+                            Log::get() << Log::level_warning << "AssimpLoader: specular texture \"" << spec_path.C_Str()
+                                << "\" is " << desc.dimensions.x << "x" << desc.dimensions.y << ", format " << desc.format.to_string()
                                 << (spec_tex_is_degenerate ? " (degenerate)" : "")
                                 << (spec_tex_is_scalar ? " (1-2 channel -- treating as scalar, not color)" : "")
                                 << (spec_tex_is_degenerate && has_spec_color ? " -- using AI_MATKEY_COLOR_SPECULAR instead" : "")
@@ -1042,14 +1042,14 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                     // (see format_likely_has_real_alpha's own comment), so a
                     // plain opaque color texture doesn't get needlessly wired
                     // into the transparent render path.
-                    if (albedo_tex && format_likely_has_real_alpha(albedo_tex->get_texture()->get_desc().as_texture().Format))
+                    if (albedo_tex && format_likely_has_real_alpha(albedo_tex->get_texture()->get_desc().as_texture().format))
                     {
                         link_or_throw(tex_node->get_output(4), graph->get_opacity(), "base color alpha -> opacity");
                     }
                 }
 
-                //  m->shader = HAL::pixel_shader::get_resource({ "material.hlsl", "PS", 0, {} });
-                //  m->shader_color = HAL::pixel_shader::get_resource({ "material.hlsl", "PS_Color", 0, {} });
+                //  m->shader = HAL::PixelShader::get_resource({ "material.hlsl", "PS", 0, {} });
+                //  m->shader_color = HAL::PixelShader::get_resource({ "material.hlsl", "PS_Color", 0, {} });
                 //   m->compile();
                 aiString mat_name;
                 //if (aiGetMaterialString(native_material, AI_MATKEY_NAME, &mat_name) == aiReturn_SUCCESS)
@@ -1074,7 +1074,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
                   // materials[i] stays null (its default from materials.
                   // resize() above) -- better one material missing than the
                   // whole import crashing or silently losing the error.
-                  Log::get() << Log::LEVEL_ERROR << "AssimpLoader: material [" << i << "] in mesh ["
+                  Log::get() << Log::level_error << "AssimpLoader: material [" << i << "] in mesh ["
                       << directory.string() << "] failed to build: " << e.what() << Log::endl;
                   return false;
               }

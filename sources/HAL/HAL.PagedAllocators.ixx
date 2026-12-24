@@ -18,7 +18,7 @@ export namespace Allocators
 
 
 		PagedAllocation() = default;
-		PagedAllocation(const AllocatorHandle& handle, std::shared_ptr<AllocatorPage<HeapPageType>> page) :handle(handle), page(page)
+		PagedAllocation(const allocator_handle& handle, std::shared_ptr<AllocatorPage<HeapPageType>> page) :handle(handle), page(page)
 		{
 			offset = handle.get_offset();
 			size = handle.get_size();
@@ -39,9 +39,9 @@ export namespace Allocators
 		inline uint64 get_offset() const { return offset; }
 		inline uint64 get_size() const { return size; }
 
-		void Free();
+		void free();
 
-		bool CanFree() const;
+		bool can_free() const;
 		bool operator<(const PagedAllocation& other)const
 		{
 			if (get_heap() != other.get_heap()) return get_heap() < other.get_heap();
@@ -64,7 +64,7 @@ export namespace Allocators
 		}
 		//private:
 
-		AllocatorHandle handle;
+		allocator_handle handle;
 		std::weak_ptr<AllocatorPage<HeapPageType>>page;
 		uint64 offset = 0;
 		uint64 size = 0;
@@ -74,19 +74,19 @@ export namespace Allocators
 	class PageOwnerInterface
 	{
 	public:
-		virtual PagedAllocation<HeapPageType> alloc(size_t size, size_t alignment, const AllocSyncTag* constraint = nullptr) = 0;
+		virtual PagedAllocation<HeapPageType> alloc(size_t size, size_t alignment, const alloc_sync_tag* constraint = nullptr) = 0;
 		virtual void free(PagedAllocation<HeapPageType>& handle) = 0;
 
-		virtual bool CanFree() = 0;
+		virtual bool can_free() = 0;
 	};
 	template<class Context>
 	class PageSourceInterface
 	{
 	public:
-		using ptr_type = std::shared_ptr<typename Context::HeapPageType>;
-		using page_type = std::shared_ptr < AllocatorPage<typename Context::HeapPageType>>;
-		virtual page_type AllocatePage(Context::HeapMemoryOptions index, size_t size, PageOwnerInterface<typename Context::HeapPageType>& owner) = 0;
-		virtual void Free(Context::HeapMemoryOptions index, page_type page) = 0;
+		using PtrType = std::shared_ptr<typename Context::HeapPageType>;
+		using PageType = std::shared_ptr < AllocatorPage<typename Context::HeapPageType>>;
+		virtual PageType allocate_page(Context::HeapMemoryOptions index, size_t size, PageOwnerInterface<typename Context::HeapPageType>& owner) = 0;
+		virtual void free(Context::HeapMemoryOptions index, PageType page) = 0;
 	};
 
 	template<class HeapPageType>
@@ -97,11 +97,11 @@ export namespace Allocators
 		std::shared_ptr<HeapPageType> heap;
 		PageOwnerInterface<HeapPageType>& owner;
 
-		std::unique_ptr<Allocator> allocator;
-		AllocatorHandle inner_heap_page_handle;
+		std::unique_ptr<::allocator> allocator;
+		allocator_handle inner_heap_page_handle;
 		uint64 offset = 0;
 
-		AllocatorPage(std::shared_ptr<HeapPageType> heap, PageOwnerInterface<HeapPageType>& owner, AllocatorHandle handle) : owner(owner), heap(heap), inner_heap_page_handle(handle)
+		AllocatorPage(std::shared_ptr<HeapPageType> heap, PageOwnerInterface<HeapPageType>& owner, allocator_handle handle) : owner(owner), heap(heap), inner_heap_page_handle(handle)
 		{
 
 			//	ASSERT(allocator->get_size()==handle.get_size());
@@ -128,9 +128,9 @@ export namespace Allocators
 			return offset;
 		}
 
-		bool CanFree() const
+		bool can_free() const
 		{
-			return owner.CanFree();
+			return owner.can_free();
 		}
 	};
 	// Defined and instantiated for every context in HAL.PagedAllocators.cpp: with the bodies here, every file that
@@ -139,30 +139,30 @@ export namespace Allocators
 	class PageCache : public PageSourceInterface<Context>
 	{
 	protected:
-		using typename PageSourceInterface<Context>::ptr_type;
-		using typename PageSourceInterface<Context>::page_type;
+		using typename PageSourceInterface<Context>::PtrType;
+		using typename PageSourceInterface<Context>::PageType;
 
-		struct page_allocator
+		struct PageAllocator
 		{
-			ptr_type heap;
-			BlockAllocator allocator;
+			PtrType heap;
+			block_allocator allocator;
 			uint free_counter = 0;
-			page_allocator(ptr_type heap, size_t size) :heap(heap), allocator(size) {}
+			PageAllocator(PtrType heap, size_t size) :heap(heap), allocator(size) {}
 		};
 
-		using heap_list = std::list< page_allocator>;
-		std::map<typename Context::HeapMemoryOptions, heap_list> all_heaps;
+		using HeapList = std::list< PageAllocator>;
+		std::map<typename Context::HeapMemoryOptions, HeapList> all_heaps;
 
 		typename AllocationPolicy::LockPolicy::mutex m;
 
-		virtual ptr_type make_heap(Context::HeapMemoryOptions index, size_t size) = 0;
+		virtual PtrType make_heap(Context::HeapMemoryOptions index, size_t size) = 0;
 	public:
 		PageCache();
 		~PageCache();
 
-		void GarbageCollect();
-		page_type AllocatePage(Context::HeapMemoryOptions index, size_t size, PageOwnerInterface<typename Context::HeapPageType>& owner) override;
-		void Free(Context::HeapMemoryOptions index, page_type page) override;
+		void garbage_collect();
+		PageType allocate_page(Context::HeapMemoryOptions index, size_t size, PageOwnerInterface<typename Context::HeapPageType>& owner) override;
+		void free(Context::HeapMemoryOptions index, PageType page) override;
 	};
 
 
@@ -170,11 +170,11 @@ export namespace Allocators
 	class PagePool :public PageOwnerInterface<typename Context::HeapPageType>
 	{
 		const typename Context::HeapMemoryOptions creation_info;
-		using page_list = std::set<typename  AllocatorPage<typename Context::HeapPageType>::ptr>;
+		using PageList = std::set<typename  AllocatorPage<typename Context::HeapPageType>::ptr>;
 
 
 		typename AllocationPolicy::LockPolicy::mutex m;
-		page_list all_pages;
+		PageList all_pages;
 
 		bool del_heaps;
 
@@ -188,14 +188,14 @@ export namespace Allocators
 		}
 
 
-		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, const AllocSyncTag* constraint = nullptr) override
+		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, const alloc_sync_tag* constraint = nullptr) override
 		{
 			typename AllocationPolicy::LockPolicy::guard g(m);
 
 
 			for (auto& page : all_pages)
 			{
-				auto handle = page->allocator->TryAllocate(size, alignment, constraint);
+				auto handle = page->allocator->try_allocate(size, alignment, constraint);
 
 				if (handle)
 				{
@@ -204,13 +204,13 @@ export namespace Allocators
 					return { *handle, page };
 				}
 			}
-			auto pagesize = std::max(Math::roundUp(size, Context::PageAlignment), Context::PageAlignment);
+			auto pagesize = std::max(math::round_up(size, Context::page_alignment), Context::page_alignment);
 
 
-			auto page = factory.AllocatePage(creation_info, pagesize, *this);
+			auto page = factory.allocate_page(creation_info, pagesize, *this);
 			page->allocator.reset(new typename AllocationPolicy::AllocatorType(page->inner_heap_page_handle.get_offset(), page->inner_heap_page_handle.get_offset() + pagesize));
 			all_pages.insert(page);
-			auto handle = page->allocator->Allocate(size, alignment);
+			auto handle = page->allocator->allocate(size, alignment);
 			ASSERT(handle.get_offset() + size <= page->get_offset() + page->get_size());
 			return { handle, page };
 
@@ -221,20 +221,20 @@ export namespace Allocators
 			typename AllocationPolicy::LockPolicy::guard g(m);
 
 			auto page = handle.page.lock();
-			handle.handle.FreeAndClear();
+			handle.handle.free_and_clear();
 
 			//uint t = heap.use_count();
-			if (del_heaps && page->allocator->isEmpty())
+			if (del_heaps && page->allocator->is_empty())
 			{
 				//				ASSERT(all_pages.count(page) == 1);
 				all_pages.erase(page);
-				factory.Free(creation_info, page);
+				factory.free(creation_info, page);
 			}
 		}
 
-		bool CanFree()override
+		bool can_free()override
 		{
-			return  !(std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator>);
+			return  !(std::is_same_v<typename AllocationPolicy::AllocatorType, linear_allocator>);
 		}
 		void for_each(std::function<void(const typename Context::HeapMemoryOptions& options, uint64, uint64, std::shared_ptr<typename Context::HeapPageType>)> f)
 		{
@@ -250,8 +250,8 @@ export namespace Allocators
 			typename AllocationPolicy::LockPolicy::guard g(m);
 			for (auto& page : all_pages)
 			{
-				page->allocator->Reset();
-				factory.Free(creation_info, page);
+				page->allocator->reset();
+				factory.free(creation_info, page);
 			}
 
 			all_pages.clear();
@@ -265,10 +265,10 @@ export namespace Allocators
 	template<class Context, class AllocationPolicy>
 	class PagedAllocator
 	{
-		using flags_map = std::map<typename Context::HeapMemoryOptions, std::shared_ptr<PagePool<Context, AllocationPolicy>>>;
+		using FlagsMap = std::map<typename Context::HeapMemoryOptions, std::shared_ptr<PagePool<Context, AllocationPolicy>>>;
 
 		typename AllocationPolicy::LockPolicy::mutex m;
-		flags_map creators;
+		FlagsMap creators;
 		bool del_heaps;
 		PageSourceInterface<Context>& factory;
 	public:
@@ -278,7 +278,7 @@ export namespace Allocators
 		{
 
 		}
-		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, typename Context::HeapMemoryOptions options, const AllocSyncTag* constraint = nullptr)
+		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, typename Context::HeapMemoryOptions options, const alloc_sync_tag* constraint = nullptr)
 		{
 			ASSERT(size > 0);
 			typename AllocationPolicy::LockPolicy::guard g(m);
@@ -316,7 +316,7 @@ export namespace Allocators
 
 
 	template<class HeapPageType>
-	void PagedAllocation<HeapPageType>::Free()
+	void PagedAllocation<HeapPageType>::free()
 	{
 		if (!handle) return;
 
@@ -327,11 +327,11 @@ export namespace Allocators
 
 
 	template<class HeapPageType>
-	bool PagedAllocation<HeapPageType>::CanFree() const
+	bool PagedAllocation<HeapPageType>::can_free() const
 	{
 		auto p = page.lock();
 		if (p)
-			return p->CanFree();
+			return p->can_free();
 
 		return false;
 	}

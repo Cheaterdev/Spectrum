@@ -114,13 +114,13 @@ void PassDefault<Passes::Dev::QuantaSplat>::render(
 				auto resident = residency.pin(asset_quanta[mesh_id]);
 
 				Slots::Dev::QuantaSplatData params;
-				params.GetPages() = residency.pages.buffer.structuredBuffer;
-				params.GetGroups() = residency.groups.buffer.structuredBuffer;
-				params.GetNodes() = residency.nodes.buffer.structuredBuffer;
-				params.GetPage_slots() = residency.page_slots.buffer.structuredBuffer;
+				params.GetPages() = residency.pages.buffer.structured_buffer;
+				params.GetGroups() = residency.groups.buffer.structured_buffer;
+				params.GetNodes() = residency.nodes.buffer.structured_buffer;
+				params.GetPage_slots() = residency.page_slots.buffer.structured_buffer;
 				params.GetGroup_offset() = static_cast<uint>(resident->group_offset());
-				params.GetDepth() = data.GBuffer_DepthMips->texture2D;
-				params.GetTarget() = data.ResultTexture->rwTexture2D;
+				params.GetDepth() = data.GBuffer_DepthMips->texture_2d;
+				params.GetTarget() = data.ResultTexture->rw_texture_2d;
 				params.GetWorld() = instance->rendering[i].global_mat;
 				params.GetNode_offset() = static_cast<uint>(resident->node_offset());
 				params.GetNode_count() = static_cast<uint>(resident->mesh->nodes.size());

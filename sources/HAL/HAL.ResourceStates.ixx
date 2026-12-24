@@ -26,8 +26,8 @@ export
 		// parallel store.
 		//
 		// reset() runs whenever a command list is reused for a new frame (see
-		// ObjectState::get_state) -- it must chain to the base explicitly, since
-		// declaring reset() here hides TrackedObjectState::reset().
+		// object_state::get_state) -- it must chain to the base explicitly, since
+		// declaring reset() here hides tracked_object_state::reset().
 		// One place a resource was used inside a single operation. A resource can
 		// be bound several times within one operation (several views, several
 		// copy regions), so an operation holds a list of these rather than a
@@ -42,7 +42,7 @@ export
 		struct OperationUsage
 		{
 			const ResourceInfo* info = nullptr;
-			uint subres = ALL_SUBRESOURCES;
+			uint subres = all_subresources;
 
 			// How the resource is used here. Kept even though the operation
 			// already carries a BarrierSync: the sync class alone does not
@@ -76,12 +76,12 @@ export
 			OperationUsage(uint subres, ResourceState state) : subres(subres), state(state) {}
 		};
 
-		struct TrackedResourceState : TrackedObjectState
+		struct TrackedResourceState : tracked_object_state
 		{
 			// True once this resource has been added to the list's
 			// used_resources, i.e. the barrier pass will visit it.
 			//
-			// Deliberately NOT TrackedObjectState::used, which means "added to
+			// Deliberately NOT tracked_object_state::used, which means "added to
 			// tracked_resources" (kept alive for the list's lifetime) and is set
 			// by CommandListBase::track_object. A resource now carries ONE state
 			// object for both, so a single flag cannot serve both: track_object
@@ -117,7 +117,7 @@ export
 
 			void reset()
 			{
-				TrackedObjectState::reset();
+				tracked_object_state::reset();
 				listed = false;
 				has_entry_state = false;
 				operations.clear();
@@ -144,19 +144,19 @@ export
 		ResourceState state_at_rest(TextureLayout layout);
 
 
-		bool IsCompatible(CommandListType a, CommandListType b);
-		bool IsFullySupport(CommandListType type, const ResourceState& states);
-		CommandListType Merge(CommandListType a, CommandListType b);
+		bool is_compatible(CommandListType a, CommandListType b);
+		bool is_fully_supported(CommandListType type, const ResourceState& states);
+		CommandListType merge(CommandListType a, CommandListType b);
 		std::optional<ResourceState> merge_state(const ResourceState& source, const ResourceState& need);
 		std::optional<TextureLayout> merge_layout(const TextureLayout& source, const TextureLayout& need);
 
 		enum class BarrierFlags : uint
 		{
-			NONE = 0,
-			BEGIN = 1,
-			END = 2,
-			SINGLE = BEGIN | END,
-			DISCARD = 4
+			None = 0,
+			Begin = 1,
+			End = 2,
+			Single = Begin | End,
+			Discard = 4
 		};
 		void enum_flags(BarrierFlags);
 
@@ -171,19 +171,19 @@ export
 		// ignores the other fields.
 		struct SubresRange
 		{
-			uint first_mip   = ALL_SUBRESOURCES;   // sentinel == whole resource
+			uint first_mip   = all_subresources;   // sentinel == whole resource
 			uint num_mips    = 0;
 			uint first_slice = 0;
 			uint num_slices  = 0;
 			uint first_plane = 0;
 			uint num_planes  = 0;
 
-			bool is_all() const { return first_mip == ALL_SUBRESOURCES; }
+			bool is_all() const { return first_mip == all_subresources; }
 
 			static SubresRange all() { return {}; }
 
 			// One flat subresource index, decomposed. Flat indexing is
-			// mip-major within a slice (mip + slice*MipLevels + plane*...), so
+			// mip-major within a slice (mip + slice*mip_levels + plane*...), so
 			// CONSECUTIVE indices are consecutive mips of one slice -- which is
 			// what makes the incremental merge in Barriers::transition work.
 			static SubresRange single(uint mip, uint slice, uint plane)
@@ -205,7 +205,7 @@ export
 		// A single flat subresource index standing in for a range, for consumers
 		// that key on one (breakpoints, the debugger's per-subresource
 		// continuity tracking). Exact when the range is one subresource;
-		// ALL_SUBRESOURCES otherwise, which is how those consumers already treat
+		// all_subresources otherwise, which is how those consumers already treat
 		// "covers more than one".
 		uint representative_subres(const Resource* resource, const SubresRange& range);
 
@@ -233,12 +233,12 @@ export
 			uint get_buffer_count() const { return buffer_count; }
 			uint get_texture_count() const { return texture_count; }
 
-			// Flat subresource index (or ALL_SUBRESOURCES). Decomposes into a
+			// Flat subresource index (or all_subresources). Decomposes into a
 			// range and merges with the previous barrier where possible.
-			void transition(const Resource* resource, ResourceState before, ResourceState after, uint subres, BarrierFlags flags = BarrierFlags::SINGLE);
+			void transition(const Resource* resource, ResourceState before, ResourceState after, uint subres, BarrierFlags flags = BarrierFlags::Single);
 
 			// Explicit range. Same merging.
-			void transition(const Resource* resource, ResourceState before, ResourceState after, SubresRange range, BarrierFlags flags = BarrierFlags::SINGLE);
+			void transition(const Resource* resource, ResourceState before, ResourceState after, SubresRange range, BarrierFlags flags = BarrierFlags::Single);
 
 		};
 

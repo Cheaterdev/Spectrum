@@ -19,7 +19,7 @@ export
 			StructuredBufferView<std::byte> scratch_buffer;
 			StructuredBufferView<std::byte> prev_buffer;   // BLAS storage
 
-			virtual_gpu_buffer<std::byte>::ptr scratchInfo;
+			VirtualGPUBuffer<std::byte>::ptr scratch_info;
 
 			// TLAS storage, alternating per build so one frame's build never
 			// overwrites a TLAS an earlier frame may still trace. Ordinary

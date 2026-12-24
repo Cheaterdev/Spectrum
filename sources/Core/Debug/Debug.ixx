@@ -10,18 +10,18 @@ export
 {
 	struct BuildOptions
 	{
-		static constexpr bool Debug = true;
-		static constexpr bool Release = false;
+		static constexpr bool debug = true;
+		static constexpr bool release = false;
 #ifdef LEAK_TEST_ENABLE
-		static constexpr bool ObjectTracking = true;
+		static constexpr bool object_tracking = true;
 #else
-		static constexpr bool ObjectTracking = false;
+		static constexpr bool object_tracking = false;
 #endif
 
 #ifdef DEV
-		static constexpr bool Dev = true;
+		static constexpr bool dev = true;
 #else
-		static constexpr bool Dev = false;
+		static constexpr bool dev = false;
 #endif
 	};
 
@@ -30,7 +30,7 @@ export
 	class Object
 	{
 		std::string object_name;
-		Exceptions::stack_trace creation_stack;   // empty unless BuildOptions::Dev: taking one is slow
+		Exceptions::StackTrace creation_stack;   // empty unless BuildOptions::dev: taking one is slow
 	protected:
 		Object();
 	public:
@@ -38,7 +38,7 @@ export
 		virtual void set_name(std::string_view str);
 
 		std::string_view get_name() const { return object_name; }
-		Exceptions::stack_trace get_creation_stack() const { return creation_stack; }
+		Exceptions::StackTrace get_creation_stack() const { return creation_stack; }
 	};
 
 	class ObjectTracker
@@ -70,7 +70,7 @@ export
 	protected:
 		TypedObject()
 		{
-			if constexpr (BuildOptions::ObjectTracking)
+			if constexpr (BuildOptions::object_tracking)
 			{
 				if (ObjectTracker::alive)
 					tracker().track(this);
@@ -79,7 +79,7 @@ export
 
 		~TypedObject()
 		{
-			if constexpr (BuildOptions::ObjectTracking)
+			if constexpr (BuildOptions::object_tracking)
 			{
 				if (ObjectTracker::alive)
 					tracker().untrack(this);
@@ -92,7 +92,7 @@ export
 	template<class T>
 	class Counter;
 
-	class CounterManager : public Singleton<CounterManager>
+	class CounterManager : public singleton<CounterManager>
 	{
 	public:
 		std::vector<std::function<void()>> print_functions;

@@ -12,7 +12,7 @@ namespace HLSL
 {
 	void RaytracingAccelerationStructure::create(const Resource::ptr& resource)
 	{
-		ASSERT(check(resource->get_desc().Flags & ResFlags::Raytracing));
+		ASSERT(check(resource->get_desc().flags & ResFlags::Raytracing));
 		HAL::Views::ShaderResource desc = { resource, HAL::Format::UNKNOWN, HAL::Views::ShaderResource::Raytracing {0} };
 		Handle::operator=(desc);
 	}
@@ -26,7 +26,7 @@ namespace HLSL
 	void ByteAddressBuffer::create(const Resource::ptr& resource, uint64 offset, uint64 size)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (size == 0) size = static_cast<uint>(buffer_desc.SizeInBytes);
+		if (size == 0) size = static_cast<uint>(buffer_desc.size_in_bytes);
 		HAL::Views::ShaderResource desc = { resource, Format::R32_TYPELESS, HAL::Views::ShaderResource::Buffer {(uint)offset / 4, (uint)size / 4, 0, true} };
 		Handle::operator=(desc);
 	}
@@ -34,7 +34,7 @@ namespace HLSL
 	void RWByteAddressBuffer::create(const Resource::ptr& resource, uint64 offset, uint64 size)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (size == 0) size = static_cast<uint64>(buffer_desc.SizeInBytes);
+		if (size == 0) size = static_cast<uint64>(buffer_desc.size_in_bytes);
 		HAL::Views::UnorderedAccess desc = { resource, Format::R32_TYPELESS, HAL::Views::UnorderedAccess::Buffer {(uint)offset / 4, (uint)size / 4, 0, true, 0, nullptr} };
 		Handle::operator=(desc);
 	}

@@ -15,7 +15,7 @@ namespace
 	}
 }
 
-AABB::AABB(Primitive* other) : min(other->get_min()), max(other->get_max())
+AABB::AABB(primitive* other) : min(other->get_min()), max(other->get_max())
 {
 }
 
@@ -40,13 +40,13 @@ float AABB::get_volume() const
 	return size.x * size.y * size.z;
 }
 
-void AABB::set(Primitive* other)
+void AABB::set(primitive* other)
 {
 	min = other->get_min();
 	max = other->get_max();
 }
 
-void AABB::set(Primitive* other, mat4x4& m)
+void AABB::set(primitive* other, mat4x4& m)
 {
 	const AABB box = transformed(other->get_min(), other->get_max(), m);
 	min = box.min;
@@ -63,13 +63,13 @@ vec3 AABB::get_max()
 	return max;
 }
 
-void AABB::combine(Primitive* other)
+void AABB::combine(primitive* other)
 {
 	min = vec3::min(min, other->get_min());
 	max = vec3::max(max, other->get_max());
 }
 
-void AABB::combine(Primitive* other, mat4x4& m)
+void AABB::combine(primitive* other, mat4x4& m)
 {
 	const AABB box = transformed(other->get_min(), other->get_max(), m);
 	min = vec3::min(min, box.min);
@@ -81,12 +81,12 @@ void AABB::apply_transform(ptr primitive, mat4x4& mi)
 	set(primitive.get(), mi);
 }
 
-std::shared_ptr<Primitive> AABB::clone()
+std::shared_ptr<primitive> AABB::clone()
 {
 	return std::make_shared<AABB>(*this);
 }
 
 REGISTER_TYPE(AABB)
-CEREAL_REGISTER_POLYMORPHIC_RELATION(Primitive, AABB)
+CEREAL_REGISTER_POLYMORPHIC_RELATION(primitive, AABB)
 CEREAL_FORCE_REGISTER(AABB);
-CEREAL_FORCE_REGISTER_RELATION(Primitive, AABB);
+CEREAL_FORCE_REGISTER_RELATION(primitive, AABB);

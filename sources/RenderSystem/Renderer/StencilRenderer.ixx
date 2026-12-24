@@ -8,9 +8,9 @@ import :FrameGraphContext;
 import FrameGraph;
 import HAL;
 import GUI;
-import Core;   // Plane; MSVC leaks it through the other partitions' imports
+import Core;   // plane; MSVC leaks it through the other partitions' imports
 
-export class stencil_renderer : public GUI::base, public Events::Runner, public VariableContext
+export class stencil_renderer : public GUI::base, public events::runner, public VariableContext
 {
         camera cam;
 
@@ -78,7 +78,7 @@ export class stencil_renderer : public GUI::base, public Events::Runner, public 
         virtual void on_drop_move(GUI::drag_n_drop_package::ptr p, vec2) override;
         virtual bool on_drop(GUI::drag_n_drop_package::ptr p, vec2 m) override;
 
-        Plane current_plane;
+        plane current_plane;
 
     public:
         Scene::ptr debug_scene;

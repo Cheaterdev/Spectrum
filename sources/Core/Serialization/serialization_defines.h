@@ -22,7 +22,7 @@
 	template<class Archive> void serialize(Archive& ar)
 #  define SERIALIZE_PRETTY() \
 	friend class cereal::access; \
-	template<PrettyArchive Archive> void serialize(Archive& ar)
+	template<pretty_archive Archive> void serialize(Archive& ar)
 #endif
 
 // ---- Serialization compiled once, in the class's .cpp ---
@@ -79,6 +79,15 @@
 	} } \
 	CEREAL_BIND_TO_ARCHIVES(__VA_ARGS__)
 #  define REGISTER_TYPE(...)  CEREAL_REGISTER_TYPE(__VA_ARGS__)
+// For a renamed class: saved files hold the name, so it keeps the one they were written with.
+#  define REGISTER_TYPE_AS(Type, saved_name) \
+	namespace cereal { namespace detail { \
+	template <> \
+	struct binding_name<Type> { \
+		static constexpr char const * name() { return saved_name; } \
+	}; \
+	} } \
+	CEREAL_BIND_TO_ARCHIVES(Type)
 #endif
 
 // ---- Polymorphic base-derived caster registration ---

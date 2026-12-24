@@ -22,7 +22,7 @@ export namespace Slots
 	{
 		struct TextureRenderer :public DataHolder<TextureRenderer, SlotID::TextureRenderer, Table::Editor::TextureRenderer, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			TextureRenderer() = default;
 		};
 	}
@@ -33,7 +33,7 @@ export namespace Slots
 	{
 		struct PreviewDiffParams :public DataHolder<PreviewDiffParams, SlotID::PreviewDiffParams, Table::Editor::PreviewDiffParams, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			PreviewDiffParams() = default;
 		};
 	}
@@ -44,7 +44,7 @@ export namespace Slots
 	{
 		struct BloomDownsample :public DataHolder<BloomDownsample, SlotID::BloomDownsample, Table::Post::BloomDownsample, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BloomDownsample() = default;
 		};
 	}
@@ -55,7 +55,7 @@ export namespace Slots
 	{
 		struct BloomUpsample :public DataHolder<BloomUpsample, SlotID::BloomUpsample, Table::Post::BloomUpsample, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BloomUpsample() = default;
 		};
 	}
@@ -66,7 +66,7 @@ export namespace Slots
 	{
 		struct BloomComposite :public DataHolder<BloomComposite, SlotID::BloomComposite, Table::Post::BloomComposite, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BloomComposite() = default;
 		};
 	}
@@ -77,7 +77,7 @@ export namespace Slots
 	{
 		struct BloomTemporal :public DataHolder<BloomTemporal, SlotID::BloomTemporal, Table::Post::BloomTemporal, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BloomTemporal() = default;
 		};
 	}
@@ -88,7 +88,7 @@ export namespace Slots
 	{
 		struct BloomCopy :public DataHolder<BloomCopy, SlotID::BloomCopy, Table::Post::BloomCopy, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BloomCopy() = default;
 		};
 	}
@@ -99,7 +99,7 @@ export namespace Slots
 	{
 		struct BlueNoise :public DataHolder<BlueNoise, SlotID::BlueNoise, Table::Utility::BlueNoise, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BlueNoise() = default;
 		};
 	}
@@ -110,7 +110,7 @@ export namespace Slots
 	{
 		struct BRDF :public DataHolder<BRDF, SlotID::BRDF, Table::Environment::BRDF, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BRDF() = default;
 		};
 	}
@@ -123,7 +123,7 @@ export namespace Slots
 		{
 			struct DDGIInfo :public DataHolder<DDGIInfo, SlotID::DDGIInfo, Table::GI::DDGI::DDGIInfo, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DDGIInfo() = default;
 			};
 		}
@@ -137,7 +137,7 @@ export namespace Slots
 		{
 			struct DDGIProbeSelectData :public DataHolder<DDGIProbeSelectData, SlotID::DDGIProbeSelectData, Table::GI::DDGI::DDGIProbeSelectData, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DDGIProbeSelectData() = default;
 			};
 		}
@@ -151,7 +151,7 @@ export namespace Slots
 		{
 			struct DDGIProbeTraceData :public DataHolder<DDGIProbeTraceData, SlotID::DDGIProbeTraceData, Table::GI::DDGI::DDGIProbeTraceData, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DDGIProbeTraceData() = default;
 			};
 		}
@@ -165,7 +165,7 @@ export namespace Slots
 		{
 			struct DDGIProbeConvolveData :public DataHolder<DDGIProbeConvolveData, SlotID::DDGIProbeConvolveData, Table::GI::DDGI::DDGIProbeConvolveData, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DDGIProbeConvolveData() = default;
 			};
 		}
@@ -179,7 +179,7 @@ export namespace Slots
 		{
 			struct DDGIProbeResidencyMarkData :public DataHolder<DDGIProbeResidencyMarkData, SlotID::DDGIProbeResidencyMarkData, Table::GI::DDGI::DDGIProbeResidencyMarkData, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DDGIProbeResidencyMarkData() = default;
 			};
 		}
@@ -195,7 +195,7 @@ export namespace Slots
 			{
 				struct DDGIDebugData :public DataHolder<DDGIDebugData, SlotID::DDGIDebugData, Table::GI::DDGI::Dev::DDGIDebugData, ::Frame::DefaultLayout::Instance0>
 				{
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+					static constexpr SigType TYPE = SigType::Slot;
 					DDGIDebugData() = default;
 				};
 			}
@@ -212,7 +212,7 @@ export namespace Slots
 			{
 				struct DDGIIndirectDebugData :public DataHolder<DDGIIndirectDebugData, SlotID::DDGIIndirectDebugData, Table::GI::DDGI::Dev::DDGIIndirectDebugData, ::Frame::DefaultLayout::Instance0>
 				{
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+					static constexpr SigType TYPE = SigType::Slot;
 					DDGIIndirectDebugData() = default;
 				};
 			}
@@ -225,7 +225,7 @@ export namespace Slots
 	{
 		struct DebugLines :public DataHolder<DebugLines, SlotID::DebugLines, Table::Dev::DebugLines, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DebugLines() = default;
 		};
 	}
@@ -236,7 +236,7 @@ export namespace Slots
 	{
 		struct DebugViewGather :public DataHolder<DebugViewGather, SlotID::DebugViewGather, Table::Dev::DebugViewGather, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DebugViewGather() = default;
 		};
 	}
@@ -247,7 +247,7 @@ export namespace Slots
 	{
 		struct DebugViewDraw :public DataHolder<DebugViewDraw, SlotID::DebugViewDraw, Table::Dev::DebugViewDraw, ::Frame::DefaultLayout::Instance3>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DebugViewDraw() = default;
 		};
 	}
@@ -258,7 +258,7 @@ export namespace Slots
 	{
 		struct DebugViewFrustum :public DataHolder<DebugViewFrustum, SlotID::DebugViewFrustum, Table::Dev::DebugViewFrustum, ::Frame::DefaultLayout::Instance4>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DebugViewFrustum() = default;
 		};
 	}
@@ -269,7 +269,7 @@ export namespace Slots
 	{
 		struct DebugInfo :public DataHolder<DebugInfo, SlotID::DebugInfo, Table::Dev::DebugInfo, ::Frame::FrameLayout::DebugInfo>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DebugInfo() = default;
 		};
 	}
@@ -282,7 +282,7 @@ export namespace Slots
 		{
 			struct DenoiserShadow_Prepare :public DataHolder<DenoiserShadow_Prepare, SlotID::DenoiserShadow_Prepare, Table::Shadows::Denoise::DenoiserShadow_Prepare, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DenoiserShadow_Prepare() = default;
 			};
 		}
@@ -296,7 +296,7 @@ export namespace Slots
 		{
 			struct DenoiserShadow_TileClassification :public DataHolder<DenoiserShadow_TileClassification, SlotID::DenoiserShadow_TileClassification, Table::Shadows::Denoise::DenoiserShadow_TileClassification, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DenoiserShadow_TileClassification() = default;
 			};
 		}
@@ -310,7 +310,7 @@ export namespace Slots
 		{
 			struct DenoiserShadow_Filter :public DataHolder<DenoiserShadow_Filter, SlotID::DenoiserShadow_Filter, Table::Shadows::Denoise::DenoiserShadow_Filter, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DenoiserShadow_Filter() = default;
 			};
 		}
@@ -324,7 +324,7 @@ export namespace Slots
 		{
 			struct DenoiserShadow_FilterLocal :public DataHolder<DenoiserShadow_FilterLocal, SlotID::DenoiserShadow_FilterLocal, Table::Shadows::Denoise::DenoiserShadow_FilterLocal, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DenoiserShadow_FilterLocal() = default;
 			};
 		}
@@ -338,7 +338,7 @@ export namespace Slots
 		{
 			struct DenoiserShadow_FilterLast :public DataHolder<DenoiserShadow_FilterLast, SlotID::DenoiserShadow_FilterLast, Table::Shadows::Denoise::DenoiserShadow_FilterLast, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DenoiserShadow_FilterLast() = default;
 			};
 		}
@@ -352,7 +352,7 @@ export namespace Slots
 		{
 			struct GlyphRender :public DataHolder<GlyphRender, SlotID::GlyphRender, Table::UI::Text::GlyphRender, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				GlyphRender() = default;
 			};
 		}
@@ -364,7 +364,7 @@ export namespace Slots
 	{
 		struct FrameInfo :public DataHolder<FrameInfo, SlotID::FrameInfo, Table::Frame::FrameInfo, ::Frame::FrameLayout::CameraData>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameInfo() = default;
 		};
 	}
@@ -375,7 +375,7 @@ export namespace Slots
 	{
 		struct FGTRayQuery :public DataHolder<FGTRayQuery, SlotID::FGTRayQuery, Table::FrameGraphTests::FGTRayQuery, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FGTRayQuery() = default;
 		};
 	}
@@ -386,7 +386,7 @@ export namespace Slots
 	{
 		struct FGTSamplerProbe :public DataHolder<FGTSamplerProbe, SlotID::FGTSamplerProbe, Table::FrameGraphTests::FGTSamplerProbe, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FGTSamplerProbe() = default;
 		};
 	}
@@ -397,7 +397,7 @@ export namespace Slots
 	{
 		struct FGTAppendTiles :public DataHolder<FGTAppendTiles, SlotID::FGTAppendTiles, Table::FrameGraphTests::FGTAppendTiles, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FGTAppendTiles() = default;
 		};
 	}
@@ -410,7 +410,7 @@ export namespace Slots
 		{
 			struct FSR :public DataHolder<FSR, SlotID::FSR, Table::Post::Upscale::FSR, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				FSR() = default;
 			};
 		}
@@ -422,7 +422,7 @@ export namespace Slots
 	{
 		struct TestAppendData :public DataHolder<TestAppendData, SlotID::TestAppendData, Table::Tests::TestAppendData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			TestAppendData() = default;
 		};
 	}
@@ -433,7 +433,7 @@ export namespace Slots
 	{
 		struct LensFlareGhosts :public DataHolder<LensFlareGhosts, SlotID::LensFlareGhosts, Table::Post::LensFlareGhosts, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			LensFlareGhosts() = default;
 		};
 	}
@@ -444,7 +444,7 @@ export namespace Slots
 	{
 		struct LensFlareStreak :public DataHolder<LensFlareStreak, SlotID::LensFlareStreak, Table::Post::LensFlareStreak, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			LensFlareStreak() = default;
 		};
 	}
@@ -455,7 +455,7 @@ export namespace Slots
 	{
 		struct MaterialInfo :public DataHolder<MaterialInfo, SlotID::MaterialInfo, Table::Meshes::MaterialInfo, ::Frame::DefaultLayout::MaterialData>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MaterialInfo() = default;
 		};
 	}
@@ -466,7 +466,7 @@ export namespace Slots
 	{
 		struct MaterialPreviewInfo :public DataHolder<MaterialPreviewInfo, SlotID::MaterialPreviewInfo, Table::Editor::MaterialPreviewInfo, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MaterialPreviewInfo() = default;
 		};
 	}
@@ -477,7 +477,7 @@ export namespace Slots
 	{
 		struct MeshInstanceInfo :public DataHolder<MeshInstanceInfo, SlotID::MeshInstanceInfo, Table::Meshes::MeshInstanceInfo, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MeshInstanceInfo() = default;
 		};
 	}
@@ -488,7 +488,7 @@ export namespace Slots
 	{
 		struct MeshInfo :public DataHolder<MeshInfo, SlotID::MeshInfo, Table::Meshes::MeshInfo, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MeshInfo() = default;
 		};
 	}
@@ -499,7 +499,7 @@ export namespace Slots
 	{
 		struct MeshletCaptureWrite :public DataHolder<MeshletCaptureWrite, SlotID::MeshletCaptureWrite, Table::Meshes::MeshletCaptureWrite, ::Frame::DefaultLayout::Instance5>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MeshletCaptureWrite() = default;
 		};
 	}
@@ -510,7 +510,7 @@ export namespace Slots
 	{
 		struct QuantaFeedback :public DataHolder<QuantaFeedback, SlotID::QuantaFeedback, Table::Meshes::QuantaFeedback, ::Frame::DefaultLayout::Instance4>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			QuantaFeedback() = default;
 		};
 	}
@@ -521,7 +521,7 @@ export namespace Slots
 	{
 		struct QuantaShadowFeedback :public DataHolder<QuantaShadowFeedback, SlotID::QuantaShadowFeedback, Table::Meshes::QuantaShadowFeedback, ::Frame::DefaultLayout::Instance5>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			QuantaShadowFeedback() = default;
 		};
 	}
@@ -532,7 +532,7 @@ export namespace Slots
 	{
 		struct IndirectDraw :public DataHolder<IndirectDraw, SlotID::IndirectDraw, Table::Meshes::IndirectDraw, ::Frame::DefaultLayout::DrawId>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			IndirectDraw() = default;
 		};
 	}
@@ -543,7 +543,7 @@ export namespace Slots
 	{
 		struct GatherPipelineGlobal :public DataHolder<GatherPipelineGlobal, SlotID::GatherPipelineGlobal, Table::Meshes::GatherPipelineGlobal, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GatherPipelineGlobal() = default;
 		};
 	}
@@ -554,7 +554,7 @@ export namespace Slots
 	{
 		struct GatherPipeline :public DataHolder<GatherPipeline, SlotID::GatherPipeline, Table::Meshes::GatherPipeline, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GatherPipeline() = default;
 		};
 	}
@@ -565,7 +565,7 @@ export namespace Slots
 	{
 		struct CullCaptureWrite :public DataHolder<CullCaptureWrite, SlotID::CullCaptureWrite, Table::Meshes::CullCaptureWrite, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			CullCaptureWrite() = default;
 		};
 	}
@@ -576,7 +576,7 @@ export namespace Slots
 	{
 		struct GatherBoxes :public DataHolder<GatherBoxes, SlotID::GatherBoxes, Table::Meshes::GatherBoxes, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GatherBoxes() = default;
 		};
 	}
@@ -587,7 +587,7 @@ export namespace Slots
 	{
 		struct SceneBvhCull :public DataHolder<SceneBvhCull, SlotID::SceneBvhCull, Table::Meshes::SceneBvhCull, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SceneBvhCull() = default;
 		};
 	}
@@ -598,7 +598,7 @@ export namespace Slots
 	{
 		struct DrawBoxes :public DataHolder<DrawBoxes, SlotID::DrawBoxes, Table::Meshes::DrawBoxes, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DrawBoxes() = default;
 		};
 	}
@@ -609,7 +609,7 @@ export namespace Slots
 	{
 		struct InitDispatch :public DataHolder<InitDispatch, SlotID::InitDispatch, Table::Meshes::InitDispatch, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			InitDispatch() = default;
 		};
 	}
@@ -620,7 +620,7 @@ export namespace Slots
 	{
 		struct GatherMeshesBoxes :public DataHolder<GatherMeshesBoxes, SlotID::GatherMeshesBoxes, Table::Meshes::GatherMeshesBoxes, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GatherMeshesBoxes() = default;
 		};
 	}
@@ -631,7 +631,7 @@ export namespace Slots
 	{
 		struct MipMapping :public DataHolder<MipMapping, SlotID::MipMapping, Table::Utility::MipMapping, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MipMapping() = default;
 		};
 	}
@@ -642,7 +642,7 @@ export namespace Slots
 	{
 		struct CopyTexture :public DataHolder<CopyTexture, SlotID::CopyTexture, Table::Utility::CopyTexture, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			CopyTexture() = default;
 		};
 	}
@@ -653,7 +653,7 @@ export namespace Slots
 	{
 		struct DownsampleDepth :public DataHolder<DownsampleDepth, SlotID::DownsampleDepth, Table::Utility::DownsampleDepth, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DownsampleDepth() = default;
 		};
 	}
@@ -664,7 +664,7 @@ export namespace Slots
 	{
 		struct DownsampleDepthMip :public DataHolder<DownsampleDepthMip, SlotID::DownsampleDepthMip, Table::Utility::DownsampleDepthMip, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DownsampleDepthMip() = default;
 		};
 	}
@@ -677,7 +677,7 @@ export namespace Slots
 		{
 			struct Clear_Constants :public DataHolder<Clear_Constants, SlotID::Clear_Constants, Table::Denoise::NRD::Clear_Constants, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				Clear_Constants() = default;
 			};
 		}
@@ -691,7 +691,7 @@ export namespace Slots
 		{
 			struct SIGMA_ClassifyTilesResources :public DataHolder<SIGMA_ClassifyTilesResources, SlotID::SIGMA_ClassifyTilesResources, Table::Denoise::NRD::SIGMA_ClassifyTilesResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_ClassifyTilesResources() = default;
 			};
 		}
@@ -705,7 +705,7 @@ export namespace Slots
 		{
 			struct SIGMA_SmoothTilesResources :public DataHolder<SIGMA_SmoothTilesResources, SlotID::SIGMA_SmoothTilesResources, Table::Denoise::NRD::SIGMA_SmoothTilesResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_SmoothTilesResources() = default;
 			};
 		}
@@ -719,7 +719,7 @@ export namespace Slots
 		{
 			struct SIGMA_CopyResources :public DataHolder<SIGMA_CopyResources, SlotID::SIGMA_CopyResources, Table::Denoise::NRD::SIGMA_CopyResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_CopyResources() = default;
 			};
 		}
@@ -733,7 +733,7 @@ export namespace Slots
 		{
 			struct SIGMA_BlurFirstPass1Resources :public DataHolder<SIGMA_BlurFirstPass1Resources, SlotID::SIGMA_BlurFirstPass1Resources, Table::Denoise::NRD::SIGMA_BlurFirstPass1Resources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_BlurFirstPass1Resources() = default;
 			};
 		}
@@ -747,7 +747,7 @@ export namespace Slots
 		{
 			struct SIGMA_BlurFirstPass0Resources :public DataHolder<SIGMA_BlurFirstPass0Resources, SlotID::SIGMA_BlurFirstPass0Resources, Table::Denoise::NRD::SIGMA_BlurFirstPass0Resources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_BlurFirstPass0Resources() = default;
 			};
 		}
@@ -761,7 +761,7 @@ export namespace Slots
 		{
 			struct SIGMA_TemporalStabilizationResources :public DataHolder<SIGMA_TemporalStabilizationResources, SlotID::SIGMA_TemporalStabilizationResources, Table::Denoise::NRD::SIGMA_TemporalStabilizationResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_TemporalStabilizationResources() = default;
 			};
 		}
@@ -775,7 +775,7 @@ export namespace Slots
 		{
 			struct SIGMA_SplitScreenResources :public DataHolder<SIGMA_SplitScreenResources, SlotID::SIGMA_SplitScreenResources, Table::Denoise::NRD::SIGMA_SplitScreenResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SIGMA_SplitScreenResources() = default;
 			};
 		}
@@ -789,7 +789,7 @@ export namespace Slots
 		{
 			struct REBLUR_ClassifyTilesResources :public DataHolder<REBLUR_ClassifyTilesResources, SlotID::REBLUR_ClassifyTilesResources, Table::Denoise::NRD::REBLUR_ClassifyTilesResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_ClassifyTilesResources() = default;
 			};
 		}
@@ -803,7 +803,7 @@ export namespace Slots
 		{
 			struct REBLUR_HitDistReconstructionResources :public DataHolder<REBLUR_HitDistReconstructionResources, SlotID::REBLUR_HitDistReconstructionResources, Table::Denoise::NRD::REBLUR_HitDistReconstructionResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_HitDistReconstructionResources() = default;
 			};
 		}
@@ -817,7 +817,7 @@ export namespace Slots
 		{
 			struct REBLUR_HitDistReconstructionSpecularResources :public DataHolder<REBLUR_HitDistReconstructionSpecularResources, SlotID::REBLUR_HitDistReconstructionSpecularResources, Table::Denoise::NRD::REBLUR_HitDistReconstructionSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_HitDistReconstructionSpecularResources() = default;
 			};
 		}
@@ -831,7 +831,7 @@ export namespace Slots
 		{
 			struct REBLUR_PrePassResources :public DataHolder<REBLUR_PrePassResources, SlotID::REBLUR_PrePassResources, Table::Denoise::NRD::REBLUR_PrePassResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PrePassResources() = default;
 			};
 		}
@@ -845,7 +845,7 @@ export namespace Slots
 		{
 			struct REBLUR_PrePassSpecularResources :public DataHolder<REBLUR_PrePassSpecularResources, SlotID::REBLUR_PrePassSpecularResources, Table::Denoise::NRD::REBLUR_PrePassSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PrePassSpecularResources() = default;
 			};
 		}
@@ -859,7 +859,7 @@ export namespace Slots
 		{
 			struct REBLUR_TemporalAccumulationResources :public DataHolder<REBLUR_TemporalAccumulationResources, SlotID::REBLUR_TemporalAccumulationResources, Table::Denoise::NRD::REBLUR_TemporalAccumulationResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_TemporalAccumulationResources() = default;
 			};
 		}
@@ -873,7 +873,7 @@ export namespace Slots
 		{
 			struct REBLUR_TemporalAccumulationSpecularResources :public DataHolder<REBLUR_TemporalAccumulationSpecularResources, SlotID::REBLUR_TemporalAccumulationSpecularResources, Table::Denoise::NRD::REBLUR_TemporalAccumulationSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_TemporalAccumulationSpecularResources() = default;
 			};
 		}
@@ -887,7 +887,7 @@ export namespace Slots
 		{
 			struct REBLUR_HistoryFixResources :public DataHolder<REBLUR_HistoryFixResources, SlotID::REBLUR_HistoryFixResources, Table::Denoise::NRD::REBLUR_HistoryFixResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_HistoryFixResources() = default;
 			};
 		}
@@ -901,7 +901,7 @@ export namespace Slots
 		{
 			struct REBLUR_HistoryFixSpecularResources :public DataHolder<REBLUR_HistoryFixSpecularResources, SlotID::REBLUR_HistoryFixSpecularResources, Table::Denoise::NRD::REBLUR_HistoryFixSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_HistoryFixSpecularResources() = default;
 			};
 		}
@@ -915,7 +915,7 @@ export namespace Slots
 		{
 			struct REBLUR_BlurResources :public DataHolder<REBLUR_BlurResources, SlotID::REBLUR_BlurResources, Table::Denoise::NRD::REBLUR_BlurResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_BlurResources() = default;
 			};
 		}
@@ -929,7 +929,7 @@ export namespace Slots
 		{
 			struct REBLUR_BlurSpecularResources :public DataHolder<REBLUR_BlurSpecularResources, SlotID::REBLUR_BlurSpecularResources, Table::Denoise::NRD::REBLUR_BlurSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_BlurSpecularResources() = default;
 			};
 		}
@@ -943,7 +943,7 @@ export namespace Slots
 		{
 			struct REBLUR_PostBlurTS0Resources :public DataHolder<REBLUR_PostBlurTS0Resources, SlotID::REBLUR_PostBlurTS0Resources, Table::Denoise::NRD::REBLUR_PostBlurTS0Resources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PostBlurTS0Resources() = default;
 			};
 		}
@@ -957,7 +957,7 @@ export namespace Slots
 		{
 			struct REBLUR_PostBlurTS0SpecularResources :public DataHolder<REBLUR_PostBlurTS0SpecularResources, SlotID::REBLUR_PostBlurTS0SpecularResources, Table::Denoise::NRD::REBLUR_PostBlurTS0SpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PostBlurTS0SpecularResources() = default;
 			};
 		}
@@ -971,7 +971,7 @@ export namespace Slots
 		{
 			struct REBLUR_PostBlurTS1Resources :public DataHolder<REBLUR_PostBlurTS1Resources, SlotID::REBLUR_PostBlurTS1Resources, Table::Denoise::NRD::REBLUR_PostBlurTS1Resources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PostBlurTS1Resources() = default;
 			};
 		}
@@ -985,7 +985,7 @@ export namespace Slots
 		{
 			struct REBLUR_PostBlurTS1SpecularResources :public DataHolder<REBLUR_PostBlurTS1SpecularResources, SlotID::REBLUR_PostBlurTS1SpecularResources, Table::Denoise::NRD::REBLUR_PostBlurTS1SpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_PostBlurTS1SpecularResources() = default;
 			};
 		}
@@ -999,7 +999,7 @@ export namespace Slots
 		{
 			struct REBLUR_TemporalStabilizationResources :public DataHolder<REBLUR_TemporalStabilizationResources, SlotID::REBLUR_TemporalStabilizationResources, Table::Denoise::NRD::REBLUR_TemporalStabilizationResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_TemporalStabilizationResources() = default;
 			};
 		}
@@ -1013,7 +1013,7 @@ export namespace Slots
 		{
 			struct REBLUR_TemporalStabilizationSpecularResources :public DataHolder<REBLUR_TemporalStabilizationSpecularResources, SlotID::REBLUR_TemporalStabilizationSpecularResources, Table::Denoise::NRD::REBLUR_TemporalStabilizationSpecularResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_TemporalStabilizationSpecularResources() = default;
 			};
 		}
@@ -1027,7 +1027,7 @@ export namespace Slots
 		{
 			struct REBLUR_SplitScreenResources :public DataHolder<REBLUR_SplitScreenResources, SlotID::REBLUR_SplitScreenResources, Table::Denoise::NRD::REBLUR_SplitScreenResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_SplitScreenResources() = default;
 			};
 		}
@@ -1041,7 +1041,7 @@ export namespace Slots
 		{
 			struct REBLUR_ValidationResources :public DataHolder<REBLUR_ValidationResources, SlotID::REBLUR_ValidationResources, Table::Denoise::NRD::REBLUR_ValidationResources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				REBLUR_ValidationResources() = default;
 			};
 		}
@@ -1055,7 +1055,7 @@ export namespace Slots
 		{
 			struct Clear_UInt4Resources :public DataHolder<Clear_UInt4Resources, SlotID::Clear_UInt4Resources, Table::Denoise::NRD::Clear_UInt4Resources, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				Clear_UInt4Resources() = default;
 			};
 		}
@@ -1069,7 +1069,7 @@ export namespace Slots
 		{
 			struct NRD_GBufferPackParams :public DataHolder<NRD_GBufferPackParams, SlotID::NRD_GBufferPackParams, Table::Denoise::NRD::NRD_GBufferPackParams, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				NRD_GBufferPackParams() = default;
 			};
 		}
@@ -1083,7 +1083,7 @@ export namespace Slots
 		{
 			struct NRD_UnpackDebugParams :public DataHolder<NRD_UnpackDebugParams, SlotID::NRD_UnpackDebugParams, Table::Denoise::NRD::NRD_UnpackDebugParams, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				NRD_UnpackDebugParams() = default;
 			};
 		}
@@ -1097,7 +1097,7 @@ export namespace Slots
 		{
 			struct NRD_IndirectCombineParams :public DataHolder<NRD_IndirectCombineParams, SlotID::NRD_IndirectCombineParams, Table::Denoise::NRD::NRD_IndirectCombineParams, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				NRD_IndirectCombineParams() = default;
 			};
 		}
@@ -1111,7 +1111,7 @@ export namespace Slots
 		{
 			struct NRD_ShadowCombineParams :public DataHolder<NRD_ShadowCombineParams, SlotID::NRD_ShadowCombineParams, Table::Denoise::NRD::NRD_ShadowCombineParams, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				NRD_ShadowCombineParams() = default;
 			};
 		}
@@ -1123,7 +1123,7 @@ export namespace Slots
 	{
 		struct TileClassifyData :public DataHolder<TileClassifyData, SlotID::TileClassifyData, Table::Meshes::TileClassifyData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			TileClassifyData() = default;
 		};
 	}
@@ -1134,7 +1134,7 @@ export namespace Slots
 	{
 		struct GBufferQuality :public DataHolder<GBufferQuality, SlotID::GBufferQuality, Table::Meshes::GBufferQuality, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GBufferQuality() = default;
 		};
 	}
@@ -1147,7 +1147,7 @@ export namespace Slots
 		{
 			struct PSSMConstants :public DataHolder<PSSMConstants, SlotID::PSSMConstants, Table::Shadows::PSSM::PSSMConstants, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				PSSMConstants() = default;
 			};
 		}
@@ -1161,7 +1161,7 @@ export namespace Slots
 		{
 			struct PSSMData :public DataHolder<PSSMData, SlotID::PSSMData, Table::Shadows::PSSM::PSSMData, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				PSSMData() = default;
 			};
 		}
@@ -1175,7 +1175,7 @@ export namespace Slots
 		{
 			struct PSSMDataGlobal :public DataHolder<PSSMDataGlobal, SlotID::PSSMDataGlobal, Table::Shadows::PSSM::PSSMDataGlobal, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				PSSMDataGlobal() = default;
 			};
 		}
@@ -1189,7 +1189,7 @@ export namespace Slots
 		{
 			struct PSSMLighting :public DataHolder<PSSMLighting, SlotID::PSSMLighting, Table::Shadows::PSSM::PSSMLighting, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				PSSMLighting() = default;
 			};
 		}
@@ -1201,7 +1201,7 @@ export namespace Slots
 	{
 		struct QuantaSplatData :public DataHolder<QuantaSplatData, SlotID::QuantaSplatData, Table::Dev::QuantaSplatData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			QuantaSplatData() = default;
 		};
 	}
@@ -1212,7 +1212,7 @@ export namespace Slots
 	{
 		struct DispatchRaysArgsBuildData :public DataHolder<DispatchRaysArgsBuildData, SlotID::DispatchRaysArgsBuildData, Table::Raytrace::DispatchRaysArgsBuildData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DispatchRaysArgsBuildData() = default;
 		};
 	}
@@ -1223,7 +1223,7 @@ export namespace Slots
 	{
 		struct RaytracingRays :public DataHolder<RaytracingRays, SlotID::RaytracingRays, Table::Raytrace::RaytracingRays, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			RaytracingRays() = default;
 		};
 	}
@@ -1234,7 +1234,7 @@ export namespace Slots
 	{
 		struct ColorRTXOutput :public DataHolder<ColorRTXOutput, SlotID::ColorRTXOutput, Table::Raytrace::ColorRTXOutput, ::Frame::DefaultLayout::Instance3>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			ColorRTXOutput() = default;
 		};
 	}
@@ -1245,7 +1245,7 @@ export namespace Slots
 	{
 		struct Raytracing :public DataHolder<Raytracing, SlotID::Raytracing, Table::Raytrace::Raytracing, ::Frame::DefaultLayout::Raytracing>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			Raytracing() = default;
 		};
 	}
@@ -1256,7 +1256,7 @@ export namespace Slots
 	{
 		struct RTXShadowReference :public DataHolder<RTXShadowReference, SlotID::RTXShadowReference, Table::Shadows::RTXShadowReference, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			RTXShadowReference() = default;
 		};
 	}
@@ -1267,7 +1267,7 @@ export namespace Slots
 	{
 		struct TranslucentRTXData :public DataHolder<TranslucentRTXData, SlotID::TranslucentRTXData, Table::Raytrace::TranslucentRTXData, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			TranslucentRTXData() = default;
 		};
 	}
@@ -1278,7 +1278,7 @@ export namespace Slots
 	{
 		struct SceneData :public DataHolder<SceneData, SlotID::SceneData, Table::Frame::SceneData, ::Frame::FrameLayout::SceneData>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SceneData() = default;
 		};
 	}
@@ -1289,7 +1289,7 @@ export namespace Slots
 	{
 		struct GBuffer :public DataHolder<GBuffer, SlotID::GBuffer, Table::Meshes::GBuffer, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GBuffer() = default;
 		};
 	}
@@ -1300,7 +1300,7 @@ export namespace Slots
 	{
 		struct SkyData :public DataHolder<SkyData, SlotID::SkyData, Table::Environment::SkyData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SkyData() = default;
 		};
 	}
@@ -1311,7 +1311,7 @@ export namespace Slots
 	{
 		struct SkyFace :public DataHolder<SkyFace, SlotID::SkyFace, Table::Environment::SkyFace, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SkyFace() = default;
 		};
 	}
@@ -1322,7 +1322,7 @@ export namespace Slots
 	{
 		struct EnvFilter :public DataHolder<EnvFilter, SlotID::EnvFilter, Table::Environment::EnvFilter, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			EnvFilter() = default;
 		};
 	}
@@ -1333,7 +1333,7 @@ export namespace Slots
 	{
 		struct EnvSource :public DataHolder<EnvSource, SlotID::EnvSource, Table::Environment::EnvSource, ::Frame::DefaultLayout::Instance2>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			EnvSource() = default;
 		};
 	}
@@ -1346,7 +1346,7 @@ export namespace Slots
 		{
 			struct SMAA_Global :public DataHolder<SMAA_Global, SlotID::SMAA_Global, Table::Post::AA::SMAA_Global, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SMAA_Global() = default;
 			};
 		}
@@ -1360,7 +1360,7 @@ export namespace Slots
 		{
 			struct SMAA_Weights :public DataHolder<SMAA_Weights, SlotID::SMAA_Weights, Table::Post::AA::SMAA_Weights, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SMAA_Weights() = default;
 			};
 		}
@@ -1374,7 +1374,7 @@ export namespace Slots
 		{
 			struct SMAA_Blend :public DataHolder<SMAA_Blend, SlotID::SMAA_Blend, Table::Post::AA::SMAA_Blend, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SMAA_Blend() = default;
 			};
 		}
@@ -1386,7 +1386,7 @@ export namespace Slots
 	{
 		struct SSSClassifyParams :public DataHolder<SSSClassifyParams, SlotID::SSSClassifyParams, Table::Subsurface::SSSClassifyParams, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SSSClassifyParams() = default;
 		};
 	}
@@ -1397,7 +1397,7 @@ export namespace Slots
 	{
 		struct SSSTilesAppend :public DataHolder<SSSTilesAppend, SlotID::SSSTilesAppend, Table::Subsurface::SSSTilesAppend, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SSSTilesAppend() = default;
 		};
 	}
@@ -1408,7 +1408,7 @@ export namespace Slots
 	{
 		struct SSSTilesRead :public DataHolder<SSSTilesRead, SlotID::SSSTilesRead, Table::Subsurface::SSSTilesRead, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SSSTilesRead() = default;
 		};
 	}
@@ -1419,7 +1419,7 @@ export namespace Slots
 	{
 		struct SSSBlurParams :public DataHolder<SSSBlurParams, SlotID::SSSBlurParams, Table::Subsurface::SSSBlurParams, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			SSSBlurParams() = default;
 		};
 	}
@@ -1432,7 +1432,7 @@ export namespace Slots
 		{
 			struct DispatchParameters :public DataHolder<DispatchParameters, SlotID::DispatchParameters, Table::Shadows::Screen::DispatchParameters, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				DispatchParameters() = default;
 			};
 		}
@@ -1444,7 +1444,7 @@ export namespace Slots
 	{
 		struct MaskDepth :public DataHolder<MaskDepth, SlotID::MaskDepth, Table::Editor::MaskDepth, ::Frame::DefaultLayout::Instance5>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			MaskDepth() = default;
 		};
 	}
@@ -1455,7 +1455,7 @@ export namespace Slots
 	{
 		struct DrawStencil :public DataHolder<DrawStencil, SlotID::DrawStencil, Table::Editor::DrawStencil, ::Frame::DefaultLayout::Instance5>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DrawStencil() = default;
 		};
 	}
@@ -1466,7 +1466,7 @@ export namespace Slots
 	{
 		struct PickerBuffer :public DataHolder<PickerBuffer, SlotID::PickerBuffer, Table::Editor::PickerBuffer, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			PickerBuffer() = default;
 		};
 	}
@@ -1477,7 +1477,7 @@ export namespace Slots
 	{
 		struct Instance :public DataHolder<Instance, SlotID::Instance, Table::Editor::Instance, ::Frame::DefaultLayout::Instance3>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			Instance() = default;
 		};
 	}
@@ -1488,7 +1488,7 @@ export namespace Slots
 	{
 		struct Color :public DataHolder<Color, SlotID::Color, Table::Editor::Color, ::Frame::DefaultLayout::Instance4>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			Color() = default;
 		};
 	}
@@ -1499,7 +1499,7 @@ export namespace Slots
 	{
 		struct GizmoResolveData :public DataHolder<GizmoResolveData, SlotID::GizmoResolveData, Table::Editor::GizmoResolveData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			GizmoResolveData() = default;
 		};
 	}
@@ -1510,7 +1510,7 @@ export namespace Slots
 	{
 		struct OutlineData :public DataHolder<OutlineData, SlotID::OutlineData, Table::Editor::OutlineData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			OutlineData() = default;
 		};
 	}
@@ -1521,7 +1521,7 @@ export namespace Slots
 	{
 		struct OutlineCopy :public DataHolder<OutlineCopy, SlotID::OutlineCopy, Table::Editor::OutlineCopy, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			OutlineCopy() = default;
 		};
 	}
@@ -1532,7 +1532,7 @@ export namespace Slots
 	{
 		struct StreamCompact :public DataHolder<StreamCompact, SlotID::StreamCompact, Table::StreamGpu::StreamCompact, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			StreamCompact() = default;
 		};
 	}
@@ -1543,7 +1543,7 @@ export namespace Slots
 	{
 		struct Test :public DataHolder<Test, SlotID::Test, Table::Dev::Test, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			Test() = default;
 		};
 	}
@@ -1554,7 +1554,7 @@ export namespace Slots
 	{
 		struct StreamClampProbe :public DataHolder<StreamClampProbe, SlotID::StreamClampProbe, Table::TextureStreamingTests::StreamClampProbe, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			StreamClampProbe() = default;
 		};
 	}
@@ -1565,7 +1565,7 @@ export namespace Slots
 	{
 		struct TonemapData :public DataHolder<TonemapData, SlotID::TonemapData, Table::Post::TonemapData, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			TonemapData() = default;
 		};
 	}
@@ -1576,7 +1576,7 @@ export namespace Slots
 	{
 		struct DisplayOutput :public DataHolder<DisplayOutput, SlotID::DisplayOutput, Table::UI::DisplayOutput, ::Frame::FrameLayout::PassData>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			DisplayOutput() = default;
 		};
 	}
@@ -1587,7 +1587,7 @@ export namespace Slots
 	{
 		struct NinePatch :public DataHolder<NinePatch, SlotID::NinePatch, Table::UI::NinePatch, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			NinePatch() = default;
 		};
 	}
@@ -1598,7 +1598,7 @@ export namespace Slots
 	{
 		struct ColorRect :public DataHolder<ColorRect, SlotID::ColorRect, Table::UI::ColorRect, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			ColorRect() = default;
 		};
 	}
@@ -1609,7 +1609,7 @@ export namespace Slots
 	{
 		struct FlowGraph :public DataHolder<FlowGraph, SlotID::FlowGraph, Table::UI::FlowGraph, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FlowGraph() = default;
 		};
 	}
@@ -1620,7 +1620,7 @@ export namespace Slots
 	{
 		struct BackdropBlur :public DataHolder<BackdropBlur, SlotID::BackdropBlur, Table::UI::BackdropBlur, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BackdropBlur() = default;
 		};
 	}
@@ -1631,7 +1631,7 @@ export namespace Slots
 	{
 		struct BackdropDraw :public DataHolder<BackdropDraw, SlotID::BackdropDraw, Table::UI::BackdropDraw, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			BackdropDraw() = default;
 		};
 	}
@@ -1642,7 +1642,7 @@ export namespace Slots
 	{
 		struct UIShadow :public DataHolder<UIShadow, SlotID::UIShadow, Table::UI::UIShadow, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			UIShadow() = default;
 		};
 	}
@@ -1653,7 +1653,7 @@ export namespace Slots
 	{
 		struct UIFx :public DataHolder<UIFx, SlotID::UIFx, Table::UI::UIFx, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			UIFx() = default;
 		};
 	}
@@ -1664,7 +1664,7 @@ export namespace Slots
 	{
 		struct UILayerRestore :public DataHolder<UILayerRestore, SlotID::UILayerRestore, Table::UI::UILayerRestore, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			UILayerRestore() = default;
 		};
 	}
@@ -1675,7 +1675,7 @@ export namespace Slots
 	{
 		struct LineRender :public DataHolder<LineRender, SlotID::LineRender, Table::UI::LineRender, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			LineRender() = default;
 		};
 	}
@@ -1686,7 +1686,7 @@ export namespace Slots
 	{
 		struct FrameGraph_Debug_Common :public DataHolder<FrameGraph_Debug_Common, SlotID::FrameGraph_Debug_Common, Table::Dev::FrameGraph_Debug_Common, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameGraph_Debug_Common() = default;
 		};
 	}
@@ -1697,7 +1697,7 @@ export namespace Slots
 	{
 		struct FrameGraph_Debug_Texture2D :public DataHolder<FrameGraph_Debug_Texture2D, SlotID::FrameGraph_Debug_Texture2D, Table::Dev::FrameGraph_Debug_Texture2D, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameGraph_Debug_Texture2D() = default;
 		};
 	}
@@ -1708,7 +1708,7 @@ export namespace Slots
 	{
 		struct FrameGraph_Debug_Texture2DArray :public DataHolder<FrameGraph_Debug_Texture2DArray, SlotID::FrameGraph_Debug_Texture2DArray, Table::Dev::FrameGraph_Debug_Texture2DArray, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameGraph_Debug_Texture2DArray() = default;
 		};
 	}
@@ -1719,7 +1719,7 @@ export namespace Slots
 	{
 		struct FrameGraph_Debug_Texture3D :public DataHolder<FrameGraph_Debug_Texture3D, SlotID::FrameGraph_Debug_Texture3D, Table::Dev::FrameGraph_Debug_Texture3D, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameGraph_Debug_Texture3D() = default;
 		};
 	}
@@ -1730,7 +1730,7 @@ export namespace Slots
 	{
 		struct FrameGraph_Debug_TextureCube :public DataHolder<FrameGraph_Debug_TextureCube, SlotID::FrameGraph_Debug_TextureCube, Table::Dev::FrameGraph_Debug_TextureCube, ::Frame::DefaultLayout::Instance1>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			FrameGraph_Debug_TextureCube() = default;
 		};
 	}
@@ -1741,7 +1741,7 @@ export namespace Slots
 	{
 		struct StatGraph :public DataHolder<StatGraph, SlotID::StatGraph, Table::Dev::StatGraph, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			StatGraph() = default;
 		};
 	}
@@ -1752,7 +1752,7 @@ export namespace Slots
 	{
 		struct StatGraphLine :public DataHolder<StatGraphLine, SlotID::StatGraphLine, Table::Dev::StatGraphLine, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			StatGraphLine() = default;
 		};
 	}
@@ -1765,7 +1765,7 @@ export namespace Slots
 		{
 			struct NormalRoughnessRepackParams :public DataHolder<NormalRoughnessRepackParams, SlotID::NormalRoughnessRepackParams, Table::Post::Upscale::NormalRoughnessRepackParams, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				NormalRoughnessRepackParams() = default;
 			};
 		}
@@ -1779,7 +1779,7 @@ export namespace Slots
 		{
 			struct VoxelInfo :public DataHolder<VoxelInfo, SlotID::VoxelInfo, Table::GI::Voxel::VoxelInfo, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelInfo() = default;
 			};
 		}
@@ -1793,7 +1793,7 @@ export namespace Slots
 		{
 			struct Voxelization :public DataHolder<Voxelization, SlotID::Voxelization, Table::GI::Voxel::Voxelization, ::Frame::DefaultLayout::Instance3>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				Voxelization() = default;
 			};
 		}
@@ -1807,7 +1807,7 @@ export namespace Slots
 		{
 			struct VoxelScreen :public DataHolder<VoxelScreen, SlotID::VoxelScreen, Table::GI::Voxel::VoxelScreen, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelScreen() = default;
 			};
 		}
@@ -1821,7 +1821,7 @@ export namespace Slots
 		{
 			struct VoxelOutput :public DataHolder<VoxelOutput, SlotID::VoxelOutput, Table::GI::Voxel::VoxelOutput, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelOutput() = default;
 			};
 		}
@@ -1833,7 +1833,7 @@ export namespace Slots
 	{
 		struct IndirectRTXHalfGBuffer :public DataHolder<IndirectRTXHalfGBuffer, SlotID::IndirectRTXHalfGBuffer, Table::GI::IndirectRTXHalfGBuffer, ::Frame::DefaultLayout::Instance4>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			IndirectRTXHalfGBuffer() = default;
 		};
 	}
@@ -1844,7 +1844,7 @@ export namespace Slots
 	{
 		struct IndirectRTXUpscale :public DataHolder<IndirectRTXUpscale, SlotID::IndirectRTXUpscale, Table::GI::IndirectRTXUpscale, ::Frame::DefaultLayout::Instance3>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			IndirectRTXUpscale() = default;
 		};
 	}
@@ -1855,7 +1855,7 @@ export namespace Slots
 	{
 		struct ReflectionRTXUpscale :public DataHolder<ReflectionRTXUpscale, SlotID::ReflectionRTXUpscale, Table::Reflections::ReflectionRTXUpscale, ::Frame::DefaultLayout::Instance5>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			ReflectionRTXUpscale() = default;
 		};
 	}
@@ -1868,7 +1868,7 @@ export namespace Slots
 		{
 			struct VoxelUpscale :public DataHolder<VoxelUpscale, SlotID::VoxelUpscale, Table::GI::Voxel::VoxelUpscale, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelUpscale() = default;
 			};
 		}
@@ -1882,7 +1882,7 @@ export namespace Slots
 		{
 			struct VoxelVisibility :public DataHolder<VoxelVisibility, SlotID::VoxelVisibility, Table::GI::Voxel::VoxelVisibility, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelVisibility() = default;
 			};
 		}
@@ -1896,7 +1896,7 @@ export namespace Slots
 		{
 			struct VoxelMipMap :public DataHolder<VoxelMipMap, SlotID::VoxelMipMap, Table::GI::Voxel::VoxelMipMap, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelMipMap() = default;
 			};
 		}
@@ -1910,7 +1910,7 @@ export namespace Slots
 		{
 			struct VoxelCopy :public DataHolder<VoxelCopy, SlotID::VoxelCopy, Table::GI::Voxel::VoxelCopy, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelCopy() = default;
 			};
 		}
@@ -1924,7 +1924,7 @@ export namespace Slots
 		{
 			struct VoxelZero :public DataHolder<VoxelZero, SlotID::VoxelZero, Table::GI::Voxel::VoxelZero, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelZero() = default;
 			};
 		}
@@ -1938,7 +1938,7 @@ export namespace Slots
 		{
 			struct VoxelLighting :public DataHolder<VoxelLighting, SlotID::VoxelLighting, Table::GI::Voxel::VoxelLighting, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VoxelLighting() = default;
 			};
 		}
@@ -1954,7 +1954,7 @@ export namespace Slots
 			{
 				struct VoxelDebug :public DataHolder<VoxelDebug, SlotID::VoxelDebug, Table::GI::Voxel::Dev::VoxelDebug, ::Frame::DefaultLayout::Instance1>
 				{
-					static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+					static constexpr SigType TYPE = SigType::Slot;
 					VoxelDebug() = default;
 				};
 			}
@@ -1967,7 +1967,7 @@ export namespace Slots
 	{
 		struct ReflectionCombine :public DataHolder<ReflectionCombine, SlotID::ReflectionCombine, Table::Reflections::ReflectionCombine, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			ReflectionCombine() = default;
 		};
 	}
@@ -1978,7 +1978,7 @@ export namespace Slots
 	{
 		struct RTXCombine :public DataHolder<RTXCombine, SlotID::RTXCombine, Table::GI::RTXCombine, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			RTXCombine() = default;
 		};
 	}
@@ -1991,7 +1991,7 @@ export namespace Slots
 		{
 			struct VSMConstants :public DataHolder<VSMConstants, SlotID::VSMConstants, Table::Shadows::VSM::VSMConstants, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMConstants() = default;
 			};
 		}
@@ -2005,7 +2005,7 @@ export namespace Slots
 		{
 			struct VSMShadowLookupData :public DataHolder<VSMShadowLookupData, SlotID::VSMShadowLookupData, Table::Shadows::VSM::VSMShadowLookupData, ::Frame::DefaultLayout::VSMShadow>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMShadowLookupData() = default;
 			};
 		}
@@ -2019,7 +2019,7 @@ export namespace Slots
 		{
 			struct VSMPageTableData :public DataHolder<VSMPageTableData, SlotID::VSMPageTableData, Table::Shadows::VSM::VSMPageTableData, ::Frame::DefaultLayout::Instance3>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMPageTableData() = default;
 			};
 		}
@@ -2033,7 +2033,7 @@ export namespace Slots
 		{
 			struct VSMPageHiZ :public DataHolder<VSMPageHiZ, SlotID::VSMPageHiZ, Table::Shadows::VSM::VSMPageHiZ, ::Frame::DefaultLayout::Instance4>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMPageHiZ() = default;
 			};
 		}
@@ -2047,7 +2047,7 @@ export namespace Slots
 		{
 			struct VSMCopyPageDepth :public DataHolder<VSMCopyPageDepth, SlotID::VSMCopyPageDepth, Table::Shadows::VSM::VSMCopyPageDepth, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMCopyPageDepth() = default;
 			};
 		}
@@ -2061,7 +2061,7 @@ export namespace Slots
 		{
 			struct VSMCopyPageDepthBatch :public DataHolder<VSMCopyPageDepthBatch, SlotID::VSMCopyPageDepthBatch, Table::Shadows::VSM::VSMCopyPageDepthBatch, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMCopyPageDepthBatch() = default;
 			};
 		}
@@ -2075,7 +2075,7 @@ export namespace Slots
 		{
 			struct VSMDownsampleHiZBatch :public DataHolder<VSMDownsampleHiZBatch, SlotID::VSMDownsampleHiZBatch, Table::Shadows::VSM::VSMDownsampleHiZBatch, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMDownsampleHiZBatch() = default;
 			};
 		}
@@ -2089,7 +2089,7 @@ export namespace Slots
 		{
 			struct VSMPageBatch :public DataHolder<VSMPageBatch, SlotID::VSMPageBatch, Table::Shadows::VSM::VSMPageBatch, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMPageBatch() = default;
 			};
 		}
@@ -2103,7 +2103,7 @@ export namespace Slots
 		{
 			struct VSMLighting :public DataHolder<VSMLighting, SlotID::VSMLighting, Table::Shadows::VSM::VSMLighting, ::Frame::DefaultLayout::Instance2>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMLighting() = default;
 			};
 		}
@@ -2117,7 +2117,7 @@ export namespace Slots
 		{
 			struct VSMBlockerTilesAppend :public DataHolder<VSMBlockerTilesAppend, SlotID::VSMBlockerTilesAppend, Table::Shadows::VSM::VSMBlockerTilesAppend, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMBlockerTilesAppend() = default;
 			};
 		}
@@ -2131,7 +2131,7 @@ export namespace Slots
 		{
 			struct VSMTileListRead :public DataHolder<VSMTileListRead, SlotID::VSMTileListRead, Table::Shadows::VSM::VSMTileListRead, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMTileListRead() = default;
 			};
 		}
@@ -2145,7 +2145,7 @@ export namespace Slots
 		{
 			struct VSMSearchVerdictAppend :public DataHolder<VSMSearchVerdictAppend, SlotID::VSMSearchVerdictAppend, Table::Shadows::VSM::VSMSearchVerdictAppend, ::Frame::DefaultLayout::Instance5>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMSearchVerdictAppend() = default;
 			};
 		}
@@ -2159,7 +2159,7 @@ export namespace Slots
 		{
 			struct VSMBlockerSearchOutput :public DataHolder<VSMBlockerSearchOutput, SlotID::VSMBlockerSearchOutput, Table::Shadows::VSM::VSMBlockerSearchOutput, ::Frame::DefaultLayout::Instance3>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMBlockerSearchOutput() = default;
 			};
 		}
@@ -2173,7 +2173,7 @@ export namespace Slots
 		{
 			struct VSMShadowResolveIO :public DataHolder<VSMShadowResolveIO, SlotID::VSMShadowResolveIO, Table::Shadows::VSM::VSMShadowResolveIO, ::Frame::DefaultLayout::Instance3>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMShadowResolveIO() = default;
 			};
 		}
@@ -2187,7 +2187,7 @@ export namespace Slots
 		{
 			struct VSMGatherDispatchData :public DataHolder<VSMGatherDispatchData, SlotID::VSMGatherDispatchData, Table::Shadows::VSM::VSMGatherDispatchData, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMGatherDispatchData() = default;
 			};
 		}
@@ -2201,7 +2201,7 @@ export namespace Slots
 		{
 			struct VSMGatherDispatchMaterialData :public DataHolder<VSMGatherDispatchMaterialData, SlotID::VSMGatherDispatchMaterialData, Table::Shadows::VSM::VSMGatherDispatchMaterialData, ::Frame::DefaultLayout::Instance1>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMGatherDispatchMaterialData() = default;
 			};
 		}
@@ -2215,7 +2215,7 @@ export namespace Slots
 		{
 			struct VSMScreenSpaceShadowParams :public DataHolder<VSMScreenSpaceShadowParams, SlotID::VSMScreenSpaceShadowParams, Table::Shadows::VSM::VSMScreenSpaceShadowParams, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMScreenSpaceShadowParams() = default;
 			};
 		}
@@ -2229,7 +2229,7 @@ export namespace Slots
 		{
 			struct SkyAmbientData :public DataHolder<SkyAmbientData, SlotID::SkyAmbientData, Table::Shadows::VSM::SkyAmbientData, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				SkyAmbientData() = default;
 			};
 		}
@@ -2243,7 +2243,7 @@ export namespace Slots
 		{
 			struct VSMDepthAnalysis :public DataHolder<VSMDepthAnalysis, SlotID::VSMDepthAnalysis, Table::Shadows::VSM::VSMDepthAnalysis, ::Frame::DefaultLayout::Instance0>
 			{
-				static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+				static constexpr SigType TYPE = SigType::Slot;
 				VSMDepthAnalysis() = default;
 			};
 		}
@@ -2255,7 +2255,7 @@ export namespace Slots
 	{
 		struct WorkGraphTest :public DataHolder<WorkGraphTest, SlotID::WorkGraphTest, Table::Dev::WorkGraphTest, ::Frame::DefaultLayout::Instance0>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			WorkGraphTest() = default;
 		};
 	}
@@ -2266,7 +2266,7 @@ export namespace Slots
 	{
 		struct WorkGR_ClassifyPixels_NodeEmulation :public DataHolder<WorkGR_ClassifyPixels_NodeEmulation, SlotID::WorkGR_ClassifyPixels_NodeEmulation, Table::Dev::WorkGR_ClassifyPixels_NodeEmulation, ::Frame::DefaultLayout::WorkGR_ClassifyPixels_NodeEmulation>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			WorkGR_ClassifyPixels_NodeEmulation() = default;
 		};
 	}
@@ -2277,7 +2277,7 @@ export namespace Slots
 	{
 		struct WorkGR_Shadows_NodeEmulation :public DataHolder<WorkGR_Shadows_NodeEmulation, SlotID::WorkGR_Shadows_NodeEmulation, Table::Dev::WorkGR_Shadows_NodeEmulation, ::Frame::DefaultLayout::WorkGR_Shadows_NodeEmulation>
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::Slot;
+			static constexpr SigType TYPE = SigType::Slot;
 			WorkGR_Shadows_NodeEmulation() = default;
 		};
 	}

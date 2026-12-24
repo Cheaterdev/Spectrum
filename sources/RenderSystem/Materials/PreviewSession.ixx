@@ -78,16 +78,16 @@ export namespace materials
 		// The 3D preview draws with mesh shaders; without them it stays 2D.
 		void set_3d(bool value);
 
-		static void open(::FlowGraph::graph* g);
-		static void close(::FlowGraph::graph* g);
-		static MaterialPreviewSession* find(::FlowGraph::graph* g);
+		static void open(::FlowGraph::Graph* g);
+		static void close(::FlowGraph::Graph* g);
+		static MaterialPreviewSession* find(::FlowGraph::Graph* g);
 	};
 
 	// Filled by the app layer (main.cpp) -- builds the "Material Settings"
 	// side panel widget for a material graph's editor dock. Materials can't
 	// reference that class directly (it's app-layer GUI, same reason as
 	// MaterialGraph::create_preview_hook).
-	inline std::function<GUI::base::ptr(universal_material*, ::FlowGraph::graph*)> create_settings_panel_hook;
+	inline std::function<GUI::base::ptr(universal_material*, ::FlowGraph::Graph*)> create_settings_panel_hook;
 
 	// Builds the full material-graph editor content for g: the canvas, plus
 	// -- if g is an actual MaterialGraph with a live preview_material and
@@ -99,5 +99,5 @@ export namespace materials
 	// tab_button (see GUI::Elements::FlowGraph::manager::create_canvas/
 	// register_tab), since register_tab() now runs after the tab (and thus
 	// this canvas) is already attached.
-	GUI::base::ptr open_material_editor(::FlowGraph::graph::ptr g);
+	GUI::base::ptr open_material_editor(::FlowGraph::Graph::ptr g);
 }

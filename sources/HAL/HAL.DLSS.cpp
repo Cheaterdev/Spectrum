@@ -5,7 +5,7 @@ import streamline;
 import :Streamline;
 import :Types;
 
-namespace nvidia
+namespace Nvidia
 {
 	namespace
 	{
@@ -38,7 +38,7 @@ namespace nvidia
 		ivec2 texture_size(const HAL::Resource* res)
 		{
 			const auto& tex = std::get<HAL::TextureDesc>(res->get_desc().desc);
-			return { int(tex.Dimensions.x), int(tex.Dimensions.y) };
+			return { int(tex.dimensions.x), int(tex.dimensions.y) };
 		}
 	}
 
@@ -97,13 +97,13 @@ namespace nvidia
 		// requests NO_ACCESS ("handed to the OS"), which is wrong here and trips
 		// a DEV-only assert. Sync is COMPUTE_SHADING, not NONE, since these
 		// resources are used again downstream.
-		static const HAL::ResourceState kTagged{
+		static const HAL::ResourceState tagged{
 			HAL::BarrierSync::COMPUTE_SHADING, HAL::BarrierAccess::COMMON, HAL::TextureLayout::PRESENT };
 
 		// color_out is WRITTEN by SL's internal compute work, unlike the three
 		// read-only tags -- forcing it to COMMON tripped D3D12 #1334 on SL's own
 		// UAV clears, so it stays in UNORDERED_ACCESS.
-		static const HAL::ResourceState kWritten{
+		static const HAL::ResourceState written{
 			HAL::BarrierSync::COMPUTE_SHADING, HAL::BarrierAccess::UNORDERED_ACCESS, HAL::TextureLayout::UNORDERED_ACCESS };
 
 		// Declare the states HERE rather than at the call site: which resources
@@ -112,10 +112,10 @@ namespace nvidia
 		// land immediately before it instead of merging into whatever compute
 		// work happened to precede the pass.
 		list.begin_external_op(HAL::BarrierSync::COMPUTE_SHADING);
-		list.add_resource_usage(color_in,       kTagged);
-		list.add_resource_usage(depth,          kTagged);
-		list.add_resource_usage(motion_vectors, kTagged);
-		list.add_resource_usage(color_out,      kWritten);
+		list.add_resource_usage(color_in,       tagged);
+		list.add_resource_usage(depth,          tagged);
+		list.add_resource_usage(motion_vectors, tagged);
+		list.add_resource_usage(color_out,      written);
 
 		list.compiler.func(
 			[this, frame, constants, mode, hdr, viewport, color_in, depth, motion_vectors, color_out]

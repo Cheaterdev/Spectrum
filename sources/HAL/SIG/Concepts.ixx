@@ -89,27 +89,27 @@ export
 	concept CompilableClass = requires () { typename T::Compiled; };
 
 	template<class T>
-	struct _Underlying
+	struct UnderlyingOf
 	{
 		using TYPE = T;
 	};
 
 	template<IsEnumClass T>
-	struct _Underlying<T>
+	struct UnderlyingOf<T>
 	{
 		using TYPE = typename T::EnumClass;
 	};
 	template<CompilableClass T>
-	struct _Underlying<T>
+	struct UnderlyingOf<T>
 	{
 		using TYPE = typename T::Compiled;
 	};
 
 	template<class T>
-	using Underlying = typename _Underlying<T>::TYPE;
+	using Underlying = typename UnderlyingOf<T>::TYPE;
 
 
-	enum class SIG_TYPE :uint
+	enum class SigType :uint
 	{
 		Slot,
 		RT,
@@ -119,7 +119,7 @@ export
 		Table
 	};
 
-	enum class SIG_TYPE_COMPILED :uint
+	enum class SigTypeCompiled :uint
 	{
 		Slot,
 		RT,
@@ -129,18 +129,18 @@ export
 		Table
 	};
 
-	namespace SIG_TYPES
+	namespace SigTypes
 	{
-		template<typename T> concept Slot = T::TYPE == SIG_TYPE::Slot;
-		template<typename T> concept RT = T::TYPE == SIG_TYPE::RT;
-		template<typename T> concept Table = T::TYPE == SIG_TYPE::Table;
+		template<typename T> concept Slot = T::TYPE == SigType::Slot;
+		template<typename T> concept RT = T::TYPE == SigType::RT;
+		template<typename T> concept Table = T::TYPE == SigType::Table;
 	}
 
-	namespace SIG_TYPES_COMPILED
+	namespace SigTypesCompiled
 	{
-		template<typename T> concept Slot = T::TYPE == SIG_TYPE_COMPILED::Slot;
-		template<typename T> concept RT = T::TYPE == SIG_TYPE_COMPILED::RT;
-		template<typename T> concept Table = T::TYPE == SIG_TYPE_COMPILED::Table;
+		template<typename T> concept Slot = T::TYPE == SigTypeCompiled::Slot;
+		template<typename T> concept RT = T::TYPE == SigTypeCompiled::RT;
+		template<typename T> concept Table = T::TYPE == SigTypeCompiled::Table;
 	}
 
 }

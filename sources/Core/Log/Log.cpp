@@ -6,30 +6,30 @@ import windows;
 
 static auto start_time = std::chrono::high_resolution_clock::now();
 
-void EVENT(std::string_view s)
+void log_event(std::string_view s)
 {
 	Log::get() << "EVENT: " << s << " time: " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - start_time).count() << Log::endl;
 }
 
-template<> const std::string LogLevel<log_level_internal::level_none>::NAME    = "NONE";
-template<> const std::string LogLevel<log_level_internal::level_error>::NAME   = "ERROR";
-template<> const std::string LogLevel<log_level_internal::level_warning>::NAME = "WARNING";
-template<> const std::string LogLevel<log_level_internal::level_info>::NAME    = "INFO";
-template<> const std::string LogLevel<log_level_internal::level_debug>::NAME   = "DEBUG";
-template<> const std::string LogLevel<log_level_internal::level_all>::NAME     = "ALL";
+template<> const std::string LogLevel<LogLevelInternal::None>::name    = "NONE";
+template<> const std::string LogLevel<LogLevelInternal::Error>::name   = "ERROR";
+template<> const std::string LogLevel<LogLevelInternal::Warning>::name = "WARNING";
+template<> const std::string LogLevel<LogLevelInternal::Info>::name    = "INFO";
+template<> const std::string LogLevel<LogLevelInternal::Debug>::name   = "DEBUG";
+template<> const std::string LogLevel<LogLevelInternal::All>::name     = "ALL";
 
-const LogLevel<log_level_internal::level_none>    Log::LEVEL_NONE;
-const LogLevel<log_level_internal::level_error>   Log::LEVEL_ERROR;
-const LogLevel<log_level_internal::level_warning> Log::LEVEL_WARNING;
-const LogLevel<log_level_internal::level_info>    Log::LEVEL_INFO;
-const LogLevel<log_level_internal::level_debug>   Log::LEVEL_DEBUG;
-const LogLevel<log_level_internal::level_all>     Log::LEVEL_ALL;
+const LogLevel<LogLevelInternal::None>    Log::level_none;
+const LogLevel<LogLevelInternal::Error>   Log::level_error;
+const LogLevel<LogLevelInternal::Warning> Log::level_warning;
+const LogLevel<LogLevelInternal::Info>    Log::level_info;
+const LogLevel<LogLevelInternal::Debug>   Log::level_debug;
+const LogLevel<LogLevelInternal::All>     Log::level_all;
 
-Log::endline Log::endl;
+Log::EndLine Log::endl;
 
 Log::Log()
 {
-	logging_level = log_level_internal::level_none;
+	logging_level = LogLevelInternal::None;
 }
 
 Log::~Log()
@@ -51,13 +51,13 @@ Log& Log::operator<<(const LogBlock& log)
 
 void Log::crash_error(std::string message, std::string_view at)
 {
-	(*this) << LEVEL_ERROR << message << " at: " << at << endl;
+	(*this) << level_error << message << " at: " << at << endl;
 }
 
 void Log::crash_error(HRESULT hr, std::string_view at)
 {
 	std::string message = std::system_category().message(hr);
-	(*this) << LEVEL_ERROR << message << " at: " << at << endl;
+	(*this) << level_error << message << " at: " << at << endl;
 }
 
 std::string LogBlock::get_string() const
@@ -65,7 +65,7 @@ std::string LogBlock::get_string() const
 	return "[" + current_level_name + "] : " + data->s.str();
 }
 
-Log& LogBlock::operator<<(const Log::endline&)
+Log& LogBlock::operator<<(const Log::EndLine&)
 {
 	return log << *this;
 }
@@ -86,24 +86,24 @@ LogBlock& LogBlock::operator<<(std::wstring_view smth)
 	return (*this);
 }
 
-shared_data::shared_data() : archive(s)
+SharedData::SharedData() : archive(s)
 {
 }
 
-LogBlock::LogBlock(Log& output, log_level_internal level) : log(output)
+LogBlock::LogBlock(Log& output, LogLevelInternal level) : log(output)
 {
 	log_level = level;
-	current_level = log_level_internal::level_info;
-	current_level_name = LogLevel<log_level_internal::level_info>::NAME;
+	current_level = LogLevelInternal::Info;
+	current_level_name = LogLevel<LogLevelInternal::Info>::name;
 
-	data = std::make_shared<shared_data>();
+	data = std::make_shared<SharedData>();
 	auto delta = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - start_time).count();
 	data->s << delta << ' ';
 }
 
 LogListener::LogListener()
 {
-	typename Events::Event<const LogBlock*>::func_type f = [this](const LogBlock* v) { on_log(*v); };
+	typename events::event<const LogBlock*>::func_type f = [this](const LogBlock* v) { on_log(*v); };
 	Log::get().on_log.register_handler(this, f);
 }
 
@@ -165,31 +165,31 @@ void ConsoleLogger::on_log(const LogBlock& log)
 		prev_log_level = log.get_level_internal();
 	}
 
-	HANDLE hConsole = GetStdHandle(Windows::StdOutput);
+	HANDLE console = GetStdHandle(Windows::StdOutput);
 
-	if (hConsole != Windows::InvalidHandle)
+	if (console != Windows::InvalidHandle)
 	{
 		ConsoleColor color;
 
 		switch (log.get_level_internal())
 		{
-		case log_level_internal::level_error:
+		case LogLevelInternal::Error:
 			color = ConsoleColor::Red | ConsoleColor::Intensity;
 			break;
 
-		case log_level_internal::level_warning:
+		case LogLevelInternal::Warning:
 			color = ConsoleColor::Yellow;
 			break;
 
-		case log_level_internal::level_info:
+		case LogLevelInternal::Info:
 			color = ConsoleColor::White;
 			break;
 
-		case log_level_internal::level_debug:
+		case LogLevelInternal::Debug:
 			color = ConsoleColor::Green;
 			break;
 
-		case log_level_internal::level_none:
+		case LogLevelInternal::None:
 		default:
 			color = ConsoleColor::White;
 			break;
@@ -198,9 +198,9 @@ void ConsoleLogger::on_log(const LogBlock& log)
 		if (even)
 			color |= ConsoleColor::Intensity;
 
-		SetConsoleTextAttribute(hConsole, std::to_underlying(color));
+		SetConsoleTextAttribute(console, std::to_underlying(color));
 
 		auto str = log.get_string() + "\n";
-		WriteConsoleA(hConsole, str.c_str(), static_cast<DWORD>(str.length()), nullptr, nullptr);
+		WriteConsoleA(console, str.c_str(), static_cast<DWORD>(str.length()), nullptr, nullptr);
 	}
 }

@@ -4,8 +4,8 @@ import stl.core;
 
 export
 {
-	void SetThreadName(const std::string& threadName);
-	void SetThreadName(std::thread* thread, const char* threadName);
+	void set_thread_name(const std::string& name);
+	void set_thread_name(std::thread* thread, const char* name);
 
 	struct thread_tester
 	{
@@ -24,52 +24,52 @@ export
 		}
 	};
 
-	namespace Thread
+	namespace thread
 	{
-		struct Lockable
+		struct lockable
 		{
 			using guard = std::lock_guard<std::mutex>;
 			using mutex = std::mutex;
 		};
 
-		struct Free
+		struct free
 		{
 			using guard = thread_tester;
 			using mutex = std::atomic<std::thread::id>;
 		};
 	}
 
-	enum class ThreadType : int
+	enum class thread_type : int
 	{
-		NONE,
-		GRAPHICS,
+		None,
+		Graphics,
 		GUI
 	};
 
-	struct ThreadScope
+	struct thread_scope
 	{
-		thread_local static ThreadType thread_type;
+		thread_local static thread_type current_type;
 
-		ThreadType prev_type;
+		thread_type prev_type;
 
-		ThreadScope(ThreadType type)
+		thread_scope(thread_type type)
 		{
-			prev_type = thread_type;
-			thread_type = type;
+			prev_type = current_type;
+			current_type = type;
 		}
 
-		virtual ~ThreadScope()
+		virtual ~thread_scope()
 		{
-			thread_type = prev_type;
+			current_type = prev_type;
 		}
 
-		static void check_type(ThreadType type)
+		static void check_type(thread_type type)
 		{
-			ASSERT(thread_type == type);
+			ASSERT(current_type == type);
 		}
 	};
 
-	class SpinLock
+	class spin_lock
 	{
 	public:
 		void lock()
@@ -84,9 +84,9 @@ export
 			lck.clear(std::memory_order_release);
 		}
 
-		SpinLock() = default;
-		SpinLock(const SpinLock&) {}
-		void operator=(const SpinLock&) {}
+		spin_lock() = default;
+		spin_lock(const spin_lock&) {}
+		void operator=(const spin_lock&) {}
 	private:
 		std::atomic_flag lck = {};
 	};

@@ -71,7 +71,7 @@ HAL::Texture::ptr TextureAsset::get_texture()
 	if ((!texture || texture == HAL::Texture::null) && tiles && !tiles->path.empty() && RenderSystem::is_good())
 	{
 		FileDataStorage storage(tiles->path);
-		auto data = std::make_shared<HAL::texture_data>();
+		auto data = std::make_shared<HAL::TextureData>();
 		if (storage.has("texdata") && storage.get("texdata", *data))
 		{
 			texture = HAL::Texture::create(RenderSystem::get().device(), data);
@@ -126,12 +126,12 @@ bool TextureAsset::can_stream(const HAL::Texture::ptr& candidate) const
 		return false;
 
 	const auto& desc = candidate->get_desc();
-	if (!desc.is_texture() || desc.is_virtual() || check(desc.Flags & HAL::ResFlags::RenderTarget))
+	if (!desc.is_texture() || desc.is_virtual() || check(desc.flags & HAL::ResFlags::RenderTarget))
 		return false;
 
 	const auto texture_desc = desc.as_texture();
-	return texture_desc.is2D() && texture_desc.ArraySize == 1 && std::max(texture_desc.Dimensions.x, texture_desc.Dimensions.y) >= MinStreamedSize
-		&& std::max(texture_desc.Dimensions.x, texture_desc.Dimensions.y) > static_cast<uint>(std::max(TextureStreaming::Manager::resident_size(), 0));
+	return texture_desc.is_2d() && texture_desc.array_size == 1 && std::max(texture_desc.dimensions.x, texture_desc.dimensions.y) >= MinStreamedSize
+		&& std::max(texture_desc.dimensions.x, texture_desc.dimensions.y) > static_cast<uint>(std::max(TextureStreaming::Manager::resident_size(), 0));
 }
 
 HAL::Texture::ptr TextureAsset::get_render_texture()
@@ -157,7 +157,7 @@ HAL::Texture::ptr TextureAsset::get_render_texture()
 			{
 				streamed = candidate;
 				const auto texture_desc = whole->get_desc().as_texture();
-				Log::get() << L"Streaming texture " << name << L" (" << texture_desc.Dimensions.x << L"x" << texture_desc.Dimensions.y
+				Log::get() << L"Streaming texture " << name << L" (" << texture_desc.dimensions.x << L"x" << texture_desc.dimensions.y
 					<< L", " << candidate->standard_mips() << L" streamed mips)" << Log::endl;
 			}
 		}
@@ -183,7 +183,7 @@ void TextureAsset::before_save()
 	{
 		// Loaded from a file: its texels are read here, its tiles stay where they are and are copied from that file
 		// while the new one is written (TileFile's save).
-		saving_data = std::make_shared<HAL::texture_data>();
+		saving_data = std::make_shared<HAL::TextureData>();
 		FileDataStorage storage(tiles->path);
 		if (!storage.has("texdata") || !storage.get("texdata", *saving_data))
 			throw std::runtime_error("texture asset " + convert(name) + ": cannot read its tiles back to save them");
@@ -247,7 +247,7 @@ void TextureAsset::after_save(FileDataStorage& storage)
 	saving_tiled = false;
 }
 
-void TextureAsset::load_partitions(FileDataStorage& storage, UniversalContext* context)
+void TextureAsset::load_partitions(FileDataStorage& storage, universal_context* context)
 {
 	if (!storage.has("texflags"))
 		return;
@@ -275,7 +275,7 @@ void TextureAsset::load_partitions(FileDataStorage& storage, UniversalContext* c
 
 TextureAsset::TextureAsset(std::filesystem::path file_name)
 {
-	auto task = TaskInfoManager::get().create_task(file_name.generic_wstring());
+	auto task = task_info_manager::get().create_task(file_name.generic_wstring());
 	texture = HAL::Texture::get_resource(HAL::texure_header(file_name, true));
 
 	if (!texture)
@@ -285,9 +285,9 @@ TextureAsset::TextureAsset(std::filesystem::path file_name)
 	mark_changed();
 }
 
-TextureAsset::TextureAsset(HAL::texture_data::ptr data, std::wstring name)
+TextureAsset::TextureAsset(HAL::TextureData::ptr data, std::wstring name)
 {
-	auto task = TaskInfoManager::get().create_task(name);
+	auto task = task_info_manager::get().create_task(name);
 
 	if (data)
 		texture = HAL::Texture::create(RenderSystem::get().device(), data);
@@ -317,7 +317,7 @@ TextureAsset::TextureAsset()
 void TextureAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"TextureAsset", HAL::CommandListType::DIRECT, true));
 
@@ -328,7 +328,7 @@ void TextureAsset::update_preview(HAL::Texture::ptr preview)
 bool TextureAsset::compress()
 {
 
-	auto task = TaskInfoManager::get().create_task(std::wstring(L"compressing") + name);
+	auto task = task_info_manager::get().create_task(std::wstring(L"compressing") + name);
 	Log::get() << std::wstring(L"compressing") + name << Log::endl;
 	auto new_texture = get_texture()->compress();
 

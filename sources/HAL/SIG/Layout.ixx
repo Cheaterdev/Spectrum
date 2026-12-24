@@ -78,10 +78,10 @@ export
 		std::optional<Layouts> layout;
 
 
-		template<SIG_TYPES::Slot U>
+		template<SigTypes::Slot U>
 		void process_one()
 		{
-			//if constexpr (SIG_TYPES::SLOT<T>)
+			//if constexpr (SigTypes::SLOT<T>)
 				layout = Layouts::DefaultLayout;  // TODO: make command per each supported layout
 		}
 
@@ -89,7 +89,7 @@ export
 		template<class U>
 		void process_one()
 		{
-			//if constexpr (SIG_TYPES::SLOT<T>)
+			//if constexpr (SigTypes::SLOT<T>)
 			//	layout = Layouts::DefaultLayout;  // TODO: make command per each supported layout
 		}
 

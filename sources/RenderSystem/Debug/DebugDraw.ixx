@@ -7,9 +7,9 @@ import HAL;
 // Callable from any thread; everything submitted is drawn once, by the next
 // debug_view render, then dropped -- resubmit every frame to keep a shape up.
 // Matrices follow the CPU convention (row vectors: p * m).
-export class DebugDraw : public Singleton<DebugDraw>
+export class DebugDraw : public singleton<DebugDraw>
 {
-	friend class Singleton<DebugDraw>;
+	friend class singleton<DebugDraw>;
 
 public:
 	using Segment = Table::Dev::DebugLineSegment;

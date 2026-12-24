@@ -101,9 +101,9 @@ export namespace Text
         float  blur   = 0.0f;
     };
 
-    class Engine : public Singleton<Engine>
+    class Engine : public singleton<Engine>
     {
-        friend class Singleton<Engine>;
+        friend class singleton<Engine>;
         friend class Editor;
 
         struct Impl;

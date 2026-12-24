@@ -6,7 +6,7 @@ import :Math.AABB;
 import :Math.Frustum;
 import :Math.Sphere;
 
-INTERSECT_TYPE intersect(const Frustum& f, const Sphere& s, const mat4x4* mat)
+intersect_type intersect(const frustum& f, const sphere& s, const mat4x4* mat)
 {
 	vec3 pos = s.pos;
 	float radius = s.radius;
@@ -23,16 +23,16 @@ INTERSECT_TYPE intersect(const Frustum& f, const Sphere& s, const mat4x4* mat)
 	}
 
 	// The planes point inwards.
-	for (int i = 0; i < Frustum::planes::COUNT; ++i)
+	for (int i = 0; i < frustum::planes::Count; ++i)
 	{
-		if (f.GetFrustumPlane(Frustum::planes(i))(pos) + radius <= 0)
-			return INTERSECT_TYPE::FULL_OUT;
+		if (f.get_frustum_plane(frustum::planes(i))(pos) + radius <= 0)
+			return intersect_type::FullOut;
 	}
 
-	return INTERSECT_TYPE::FULL_IN;
+	return intersect_type::FullIn;
 }
 
-INTERSECT_TYPE intersect(const Frustum& f, const AABB& aabb, const mat4x4* mat)
+intersect_type intersect(const frustum& f, const AABB& aabb, const mat4x4* mat)
 {
 	vec3 p[8];
 	p[0] = vec3(aabb.max.x, aabb.max.y, aabb.max.z);
@@ -50,44 +50,44 @@ INTERSECT_TYPE intersect(const Frustum& f, const AABB& aabb, const mat4x4* mat)
 
 	bool out_near = false;
 
-	for (int i = 0; i < Frustum::planes::COUNT; ++i)
+	for (int i = 0; i < frustum::planes::Count; ++i)
 	{
-		bool bFullyOut = true;
+		bool fully_out = true;
 
 		for (int j = 0; j < 8; ++j)
 		{
-			float d = f.GetFrustumPlane(Frustum::planes(i))(p[j]);
+			float d = f.get_frustum_plane(frustum::planes(i))(p[j]);
 
 			if (d > 0)
-				bFullyOut = false;
+				fully_out = false;
 			else if (i == 0)
 				out_near = true;
 		}
 
-		if (bFullyOut)
-			return INTERSECT_TYPE::FULL_OUT;
+		if (fully_out)
+			return intersect_type::FullOut;
 	}
 
-	return out_near ? INTERSECT_TYPE::IN_NEAR : INTERSECT_TYPE::FULL_IN;
+	return out_near ? intersect_type::Near : intersect_type::FullIn;
 }
 
-INTERSECT_TYPE intersect(const AABB& aabb1, const AABB& aabb2, float threshold)
+intersect_type intersect(const AABB& aabb1, const AABB& aabb2, float threshold)
 {
-	if (aabb1.max.x < aabb2.min.x - threshold || aabb2.max.x < aabb1.min.x - threshold) return INTERSECT_TYPE::FULL_OUT;
+	if (aabb1.max.x < aabb2.min.x - threshold || aabb2.max.x < aabb1.min.x - threshold) return intersect_type::FullOut;
 
-	if (aabb1.max.y < aabb2.min.y - threshold || aabb2.max.y < aabb1.min.y - threshold) return INTERSECT_TYPE::FULL_OUT;
+	if (aabb1.max.y < aabb2.min.y - threshold || aabb2.max.y < aabb1.min.y - threshold) return intersect_type::FullOut;
 
-	if (aabb1.max.z < aabb2.min.z - threshold || aabb2.max.z < aabb1.min.z - threshold) return INTERSECT_TYPE::FULL_OUT;
-	else return INTERSECT_TYPE::FULL_IN;
+	if (aabb1.max.z < aabb2.min.z - threshold || aabb2.max.z < aabb1.min.z - threshold) return intersect_type::FullOut;
+	else return intersect_type::FullIn;
 }
 
-INTERSECT_TYPE intersect(const Frustum& f, const Primitive* primitive, const mat4x4* mat)
+intersect_type intersect(const frustum& f, const primitive* primitive, const mat4x4* mat)
 {
 	switch (primitive->get_type())
 	{
 	case primitive_types::sphere:
 	{
-		return intersect(f, *static_cast<const Sphere*>(primitive), mat);
+		return intersect(f, *static_cast<const sphere*>(primitive), mat);
 	}
 
 	case primitive_types::aabb:
@@ -96,5 +96,5 @@ INTERSECT_TYPE intersect(const Frustum& f, const Primitive* primitive, const mat
 	}
 	}
 
-	return INTERSECT_TYPE::FULL_OUT;
+	return intersect_type::FullOut;
 }

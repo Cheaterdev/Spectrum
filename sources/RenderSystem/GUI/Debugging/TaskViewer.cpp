@@ -13,7 +13,7 @@ namespace GUI
             TaskViewer::TaskViewer()
             {
                 draw_helper = true;
-                TaskInfoManager::get().on_start_task.register_handler(this, [this](Task * task)
+                task_info_manager::get().on_start_task.register_handler(this, [this](task_info * task)
                 {
 					GUI::base::ptr row(new GUI::base);
 
@@ -65,7 +65,7 @@ namespace GUI
 						contents->add_child(elem);
 					});
                 });
-                TaskInfoManager::get().on_end_task.register_handler(this, [this](Task * task)
+                task_info_manager::get().on_end_task.register_handler(this, [this](task_info * task)
                 {
                     run_on_ui([this, task]()
                     {

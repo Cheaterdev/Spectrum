@@ -16,7 +16,7 @@ class GPUBinaryData
 
 public:
 
-	struct save
+	struct Save
 	{
 		std::vector<std::byte> binary_data;
 		uint64 size;
@@ -31,13 +31,13 @@ public:
 		uint64 written_at = 0;
 		bool written_to_storage = false;
 
-		save(std::span<std::byte> uncompressed, HAL::Device& device)
+		Save(std::span<std::byte> uncompressed, HAL::Device& device)
 		{
 			binary_data = device.compress(uncompressed);
 			size = binary_data.size();
 		}
 
-		save(std::filesystem::path file, uint64 offset, uint64 stored_size) : size(stored_size), source(std::move(file)), source_offset(offset)
+		Save(std::filesystem::path file, uint64 offset, uint64 stored_size) : size(stored_size), source(std::move(file)), source_offset(offset)
 		{
 		}
 
@@ -76,7 +76,7 @@ public:
 
 	};
 
-	struct load
+	struct Load
 	{
 		uint64 size;
 		uint64 file_offset;
@@ -87,7 +87,7 @@ public:
 			size = 0;
 			ar& size;
 
-			UniversalContext& context = cereal::get_user_data<UniversalContext>(ar);
+			universal_context& context = cereal::get_user_data<universal_context>(ar);
 			file_offset = context.get_context<std::fstream*>()->tellg();
 			path = context.get_context<std::filesystem::path>();
 
@@ -126,8 +126,8 @@ public:
 
 	std::variant<Buffer, Texture > desc;
 
-	using operation_type = std::conditional<is_load, load, save>::type;
-	operation_type operation;
+	using OperationType = std::conditional<is_load, Load, Save>::type;
+	OperationType operation;
 
 	uint64 get_size() const
 	{
@@ -172,7 +172,7 @@ export{
 	{
 
 
-		class Resource :public SharedObject<Resource>, public ObjectState<TrackedResourceState>, public TrackedObject, public API::Resource, public TypedObject<Resource>
+		class Resource :public shared_object<Resource>, public object_state<TrackedResourceState>, public tracked_object, public API::Resource, public TypedObject<Resource>
 		{
 					protected:
 						bool serialize_from_derived = false;
@@ -180,12 +180,12 @@ export{
 			friend class API::Resource;
 			HeapType heap_type = HeapType::RESERVED; // safe sentinel; _init() always overwrites
 			ResourceDesc desc;
-			Device* m_device = nullptr;
+			Device* device = nullptr;
 			vec4 baked_clear_value = vec4(0, 0, 0, 0); // see get_clear_value()
 
 		protected:
 			TiledResourceManager tiled_manager;
-			void _init(Device& device, const ResourceDesc& desc, HeapType heap_type = HeapType::DEFAULT, TextureLayout initialLayout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
+			void _init(Device& device, const ResourceDesc& desc, HeapType heap_type = HeapType::DEFAULT, TextureLayout initial_layout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
 
 
 			// wait = false only queues the read: several blobs of one resource then load side by side, and
@@ -194,7 +194,7 @@ export{
 			void finish_writes();
 
 		public:
-			Device& get_device() const { ASSERT(m_device); return *m_device; }
+			Device& get_device() const { ASSERT(device); return *device; }
 
 			FenceWaiter load_waiter;
 
@@ -251,8 +251,8 @@ export{
 
 			using ptr = std::shared_ptr<Resource>;
 	protected:
-			Resource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initialLayout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
-			Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initialLayout);
+			Resource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initial_layout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
+			Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initial_layout);
 			Resource(Device& device, const ResourceDesc& desc, PlacementAddress handle, vec4 clear_value = vec4(0, 0, 0, 0));
 
 			Resource(Device& device, const ResourceDesc& desc, ResourceHandle handle, bool own = false);

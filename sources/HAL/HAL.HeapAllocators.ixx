@@ -26,9 +26,9 @@ export namespace HAL
 		using HeapPageType = HAL::Heap;
 		using HeapMemoryOptions = HeapIndex;
 
-		static constexpr size_t PageAlignment = 1_mb;
+		static constexpr size_t page_alignment = 1_mb;
 
-		static const size_t GarbageCount = 10;
+		static const size_t garbage_count = 10;
 	};
 
 
@@ -48,8 +48,8 @@ export namespace HAL
 	{
 		ivec3 pos = ivec3(0, 0, 0);
 
-		// The real D3D12 subresource (MipSlice + ArraySlice*MipLevels +
-		// PlaneSlice*MipLevels*ArraySize) -- meaningful ONLY to the actual
+		// The real D3D12 subresource (mip_slice + array_slice*mip_levels +
+		// plane_slice*mip_levels*array_size) -- meaningful ONLY to the actual
 		// D3D12 API call (D3D12_TILED_RESOURCE_COORDINATE::Subresource in
 		// UpdateTileMappings). Never use this to index tiles[]/gpu_tiles[].
 		uint subresource;
@@ -58,8 +58,8 @@ export namespace HAL
 		// tiles[]/gpu_tiles[] (mip + array_slice*unpacked_mip_count, mip
 		// varies fastest -- see TiledResourceManager::flat_index()).
 		// Deliberately a SEPARATE field from `subresource` above: the two
-		// coincide only when the resource has no packed mips (MipLevels ==
-		// unpacked_mip_count) and PlaneSlice==0 -- conflating them (as this
+		// coincide only when the resource has no packed mips (mip_levels ==
+		// unpacked_mip_count) and plane_slice==0 -- conflating them (as this
 		// code used to, indexing gpu_tiles[] by the real subresource) is
 		// silently wrong whenever that's not true, and forced every caller of
 		// the higher-level load_tiles()/zero_tiles()/is_mapped() API to
@@ -77,7 +77,7 @@ export namespace HAL
 		using Base = Allocators::PageCache<ResourceContext, GlobalAllocationPolicy>;
 
 		Device& device;
-		virtual ptr_type make_heap(HeapIndex index, size_t size) override;
+		virtual PtrType make_heap(HeapIndex index, size_t size) override;
 
 		std::atomic<size_t> _upload_bytes   = 0;
 		std::atomic<size_t> _readback_bytes = 0;
@@ -88,8 +88,8 @@ export namespace HAL
 	public:
 		HeapFactory(Device& device);
 
-		page_type AllocatePage(HeapIndex index, size_t size, Allocators::PageOwnerInterface<HAL::Heap>& owner) override;
-		void      Free(HeapIndex index, page_type page) override;
+		PageType allocate_page(HeapIndex index, size_t size, Allocators::PageOwnerInterface<HAL::Heap>& owner) override;
+		void      free(HeapIndex index, PageType page) override;
 
 		size_t get_upload_bytes()   const { return _upload_bytes.load(std::memory_order_relaxed); }
 		size_t get_readback_bytes() const { return _readback_bytes.load(std::memory_order_relaxed); }
@@ -108,7 +108,7 @@ export namespace HAL
 	public:
 		using Allocators::PagedAllocator<ResourceContext, AllocationPolicy>::alloc;
 
-		static constexpr uint DEFAULT_ALIGN = 256;
+		static constexpr uint default_align = 256;
 
 		GPUMemoryAllocator(Device&device):Allocators::PagedAllocator<ResourceContext, AllocationPolicy>(device.get_heap_factory())
 		{

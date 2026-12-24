@@ -5,18 +5,18 @@ import Core;
 export namespace FlowGraph
 {
 
-    class FlowSystem : public Singleton<FlowSystem>
+    class FlowSystem : public singleton<FlowSystem>
     {
-            friend class Singleton<FlowSystem>;
+            friend class singleton<FlowSystem>;
             class desc
             {
                     friend class FlowSystem;
 
-                    std::function<::FlowGraph::window::ptr()> create_func;
+                    std::function<::FlowGraph::Window::ptr()> create_func;
                 public:
                     std::string name;
 
-                    ::FlowGraph::window::ptr create();
+                    ::FlowGraph::Window::ptr create();
             };
 
             std::vector<desc> creators;
@@ -29,7 +29,7 @@ export namespace FlowGraph
             {
                 desc d;
                 d.name = name;
-                d.create_func = [name]()->::FlowGraph::window::ptr
+                d.create_func = [name]()->::FlowGraph::Window::ptr
                 {
                     auto res = T::create_default();
                     res->name = name;

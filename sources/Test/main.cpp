@@ -9,7 +9,7 @@ void SetupLogging()
 	FileTXTLogger::create();
 	VSOutputLogger::create();
 	StdoutLogger::create();
-	Log::get().set_logging_level(Log::LEVEL_ALL);
+	Log::get().set_logging_level(Log::level_all);
 }
 
 // CrashHandler.cpp

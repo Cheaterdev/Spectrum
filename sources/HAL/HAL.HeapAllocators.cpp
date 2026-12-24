@@ -5,7 +5,7 @@ import :Types;
 namespace HAL
 {
 
-	HeapFactory::ptr_type HeapFactory::make_heap(HeapIndex index, size_t size)
+	HeapFactory::PtrType HeapFactory::make_heap(HeapIndex index, size_t size)
 	{
 		HeapDesc desc = { size, index.type, index.memory, HeapFlags::NONE };
 		return std::make_shared<HAL::Heap>(device, desc);
@@ -23,17 +23,17 @@ namespace HAL
 		else if (index.type == HeapType::READBACK) _readback_bytes -= n;
 	}
 
-	HeapFactory::page_type HeapFactory::AllocatePage(HeapIndex index, size_t size, Allocators::PageOwnerInterface<HAL::Heap>& owner)
+	HeapFactory::PageType HeapFactory::allocate_page(HeapIndex index, size_t size, Allocators::PageOwnerInterface<HAL::Heap>& owner)
 	{
-		auto page = Base::AllocatePage(index, size, owner);
+		auto page = Base::allocate_page(index, size, owner);
 		_add(index, page->inner_heap_page_handle.get_size());
 		return page;
 	}
 
-	void HeapFactory::Free(HeapIndex index, page_type page)
+	void HeapFactory::free(HeapIndex index, PageType page)
 	{
 		_sub(index, page->inner_heap_page_handle.get_size());
-		Base::Free(index, page);
+		Base::free(index, page);
 	}
 
 	HeapFactory::HeapFactory(Device& device) : device(device) {}

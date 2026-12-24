@@ -9,7 +9,7 @@ import :Types;
 export namespace HAL
 {
 
-	class texture_data_header
+	class TextureDataHeader
 	{
 	public:
 		uint width = 0;
@@ -20,7 +20,7 @@ export namespace HAL
 		uint mip_maps = 0;
 		Format format;
 
-		virtual~texture_data_header() = default;
+		virtual~TextureDataHeader() = default;
 
 	private:
 		SERIALIZE()
@@ -35,12 +35,12 @@ export namespace HAL
 	};
 
 
-	struct texture_mip_data
+	struct TextureMipData
 	{
 
-		using ptr = std::shared_ptr<texture_mip_data>;
-		texture_mip_data() {}
-		texture_mip_data(uint w, uint h, uint d, Format format);
+		using ptr = std::shared_ptr<TextureMipData>;
+		TextureMipData() {}
+		TextureMipData(uint w, uint h, uint d, Format format);
 		std::vector<unsigned char> data;
 		uint width;
 		uint height;
@@ -63,13 +63,13 @@ export namespace HAL
 
 	};
 
-	struct mip
+	struct Mip
 	{
-		using ptr = std::shared_ptr<mip>;
+		using ptr = std::shared_ptr<Mip>;
 
-		std::vector<texture_mip_data::ptr> mips;
-		mip() = default;
-		mip(uint count, uint width, uint height, uint depth, Format format);
+		std::vector<TextureMipData::ptr> mips;
+		Mip() = default;
+		Mip(uint count, uint width, uint height, uint depth, Format format);
 
 		SERIALIZE()
 		{
@@ -77,31 +77,31 @@ export namespace HAL
 		}
 	};
 
-	class texture_data : public texture_data_header
+	class TextureData : public TextureDataHeader
 	{
 	public:
-		using ptr = std::shared_ptr<texture_data>;
+		using ptr = std::shared_ptr<TextureData>;
 
 
-		std::vector<mip::ptr> array;
+		std::vector<Mip::ptr> array;
 
 		enum  LoadFlags
 		{
-			MAKE_LINEAR = 1,
-			GENERATE_MIPS = 2,
-			COMPRESS = 4
+			MakeLinear = 1,
+			GenerateMips = 2,
+			Compress = 4
 		};
 
 
 		SERIALIZE()
 		{
-			SAVE_PARENT(texture_data_header);
+			SAVE_PARENT(TextureDataHeader);
 			ar& NVP(array);
 		}
-		texture_data() = default;
-		texture_data(uint array_count, uint num_mips, uint width, uint height, uint depth, Format format);
+		TextureData() = default;
+		TextureData(uint array_count, uint num_mips, uint width, uint height, uint depth, Format format);
 
-		static ptr load_texture(std::shared_ptr<file> file, int flags);
+		static ptr load_texture(std::shared_ptr<File> file, int flags);
 
 		// Decode an in-memory image blob (PNG/JPG/TGA/DDS/...).
 		// format_hint is an extension with or without the leading dot ("png", ".dds");
@@ -113,12 +113,12 @@ export namespace HAL
 		// Build from GPU readback data: strips row padding (layout.row_stride → width_stride)
 		static ptr from_readback(uint width, uint height, Format fmt,
 		                         std::span<const std::byte> gpu_data,
-		                         const texture_layout& layout);
+		                         const TextureFootprint& layout);
 
 		// Encode mip[0] as PNG bytes (converts to R8G8B8A8_UNORM if needed)
 		std::vector<uint8_t> to_png() const;
 
-		// Decode PNG bytes into texture_data
+		// Decode PNG bytes into TextureData
 		static ptr from_png(const void* data, size_t size);
 
 	};
@@ -128,5 +128,5 @@ export namespace HAL
 
 //module:private;
 
-REGISTER_TYPE(HAL::texture_data);
-CEREAL_FORCE_REGISTER(HAL::texture_data);
+REGISTER_TYPE_AS(HAL::TextureData, "HAL::texture_data");
+CEREAL_FORCE_REGISTER(HAL::TextureData);

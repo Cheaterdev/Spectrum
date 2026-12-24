@@ -17,12 +17,12 @@ export
 	{
 		static bool& enabled() { static bool v = false; return v; }
 
-		static std::filesystem::path cache_file(const HAL::shader_header& header)
+		static std::filesystem::path cache_file(const HAL::ShaderHeader& header)
 		{
-			return std::filesystem::path("cache") / get_backend_name() / (Hasher::file_name(header) + ".bin");
+			return std::filesystem::path("cache") / get_backend_name() / (hasher::file_name(header) + ".bin");
 		}
 
-		static std::string read(const HAL::shader_header& header)
+		static std::string read(const HAL::ShaderHeader& header)
 		{
 			std::ifstream file(cache_file(header), std::ios::binary);
 			if (!file.is_open())
@@ -30,7 +30,7 @@ export
 			return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 		}
 
-		static void restore(const HAL::shader_header& header, const std::string& blob)
+		static void restore(const HAL::ShaderHeader& header, const std::string& blob)
 		{
 			if (blob.empty())
 				return;
@@ -64,11 +64,11 @@ export
 	// of what a material saves (its lazy PSO variants) is never created. It is resolved on first access instead,
 	// once for all copies of this handle, and the shader resource map still gives one object per header.
 	template<class T>
-	class shader_with_id
+	class ShaderWithId
 	{
 		struct Pending
 		{
-			HAL::shader_header header;
+			HAL::ShaderHeader header;
 			std::string compiled;
 			std::once_flag once;
 			std::shared_ptr<T> shader;   // written only inside `once`
@@ -92,24 +92,24 @@ export
 			return pending->shader.get();
 		}
 
-		const HAL::shader_header& header() const
+		const HAL::ShaderHeader& header() const
 		{
 			return shader ? shader->get_header() : pending->header;
 		}
 	public:
 		using ShaderType = T;
-		shader_with_id() = default;
-		shader_with_id(const std::shared_ptr<T>& o) :shader(o)
+		ShaderWithId() = default;
+		ShaderWithId(const std::shared_ptr<T>& o) :shader(o)
 		{
 
 		}
 
-		shader_with_id(T* o) :shader(o)
+		ShaderWithId(T* o) :shader(o)
 		{
 
 		}
 
-		shader_with_id(std::nullptr_t) :shader(nullptr)
+		ShaderWithId(std::nullptr_t) :shader(nullptr)
 		{
 
 		}
@@ -129,7 +129,7 @@ export
 			return shader || pending;
 		}
 
-		bool operator==(const shader_with_id<T>& r) const
+		bool operator==(const ShaderWithId<T>& r) const
 		{
 			auto a = get();
 			auto b = r.get();
@@ -138,7 +138,7 @@ export
 
 			return my == other;
 		}
-		std::strong_ordering  operator<=>(const  shader_with_id<T>& r)  const
+		std::strong_ordering  operator<=>(const  ShaderWithId<T>& r)  const
 		{
 			auto a = get();
 			auto b = r.get();
@@ -161,7 +161,7 @@ export
 						if (has_header)
 						{
 							// From the handle, so saving a variant that was never created does not resolve its shaders.
-							const HAL::shader_header& header = this->header();
+							const HAL::ShaderHeader& header = this->header();
 							ar& NP("shader->get_header()", header);   // the name it was always saved under
 
 							std::string compiled;
@@ -185,7 +185,7 @@ export
 						if (has_header)
 						{
 							PROFILE(L"shader_ser_load");
-							HAL::shader_header header;
+							HAL::ShaderHeader header;
 							ar& NVP(header);
 
 							std::string compiled;
@@ -213,9 +213,9 @@ export
 
 
 		template<class _shader_type>
-		class Shader : public resource_manager<_shader_type, shader_header>
+		class Shader : public ResourceManager<_shader_type, ShaderHeader>
 		{
-			using Manager = resource_manager<_shader_type, shader_header>;
+			using Manager = ResourceManager<_shader_type, ShaderHeader>;
 
 			friend Manager;
 		protected:
@@ -252,13 +252,13 @@ export
 			// → cache/<backend>/<hash>.bin
 			static std::string cache_subfolder() { return get_backend_name(); }
 
-			static Cache<unsigned int, size_t> shader_ids;
+			static cache<unsigned int, size_t> shader_ids;
 			// Not the size of shader_ids: two shaders created at once would both see the same one.
 			inline static std::atomic<size_t> last_shader_id = 0;
 					CompiledShader blob;
 		
 			UsedSlots slots_usage;
-			Events::Event<> on_change;
+			events::event<> on_change;
 			const unsigned int& get_hash() const
 			{
 				return hash;
@@ -271,19 +271,19 @@ export
 				return blob.blob;
 			}
 
-			const HAL::shader_header& get_header() const
+			const HAL::ShaderHeader& get_header() const
 			{
 				return Manager::header;
 			}
 
-			static std::shared_ptr<_shader_type> load_native(const HAL::shader_header& header, resource_file_depender& depender);
+			static std::shared_ptr<_shader_type> load_native(const HAL::ShaderHeader& header, ResourceFileDepender& depender);
 		private:
 			// Defined in HAL.Shader.cpp, for the fixed set of shader types like load_native().
 			SERIALIZE_DECL();
 		};
 
 		template<class _shader_type>
-		Cache<unsigned int, size_t> Shader<_shader_type>::shader_ids([](unsigned int)
+		cache<unsigned int, size_t> Shader<_shader_type>::shader_ids([](unsigned int)
 			{
 				return ++Shader<_shader_type>::last_shader_id;
 			});
@@ -294,26 +294,26 @@ export
 
 
 
-		class pixel_shader : public Shader<pixel_shader>
+		class PixelShader : public Shader<PixelShader>
 		{
-			friend class Shader<pixel_shader>;
+			friend class Shader<PixelShader>;
 			void init();
 		public:
 
-			using ptr = shader_with_id<pixel_shader>;
+			using ptr = ShaderWithId<PixelShader>;
 
 			static const ptr null;
 		};
 
 
-		class geometry_shader : public Shader<geometry_shader>
+		class GeometryShader : public Shader<GeometryShader>
 		{
-			friend class Shader<geometry_shader>;
+			friend class Shader<GeometryShader>;
 			void init();
 
 		public:
 
-			using ptr = shader_with_id<geometry_shader>;
+			using ptr = ShaderWithId<GeometryShader>;
 
 			static const ptr null;
 		protected:
@@ -324,14 +324,14 @@ export
 
 
 
-		class vertex_shader : public Shader<vertex_shader>
+		class VertexShader : public Shader<VertexShader>
 		{
-			friend class Shader<vertex_shader>;
+			friend class Shader<VertexShader>;
 			void init();
 
 		public:
 
-			using ptr = shader_with_id<vertex_shader>;
+			using ptr = ShaderWithId<VertexShader>;
 
 			static const ptr null;
 
@@ -340,72 +340,72 @@ export
 
 
 
-		class hull_shader : public Shader<hull_shader>
+		class HullShader : public Shader<HullShader>
 		{
-			friend class Shader<hull_shader>;
+			friend class Shader<HullShader>;
 			void init();
 		public:
-			using ptr = shader_with_id<hull_shader>;
+			using ptr = ShaderWithId<HullShader>;
 			static const ptr null;
 		};
 
 
 
 
-		class domain_shader : public Shader<domain_shader>
+		class DomainShader : public Shader<DomainShader>
 		{
-			friend class Shader<domain_shader>;
+			friend class Shader<DomainShader>;
 			void init();
 		public:
 
-			using ptr = shader_with_id<domain_shader>;
+			using ptr = ShaderWithId<DomainShader>;
 
 			static const ptr null;
 		};
 
-		class compute_shader : public Shader<compute_shader>
+		class ComputeShader : public Shader<ComputeShader>
 		{
-			friend class Shader<compute_shader>;
+			friend class Shader<ComputeShader>;
 			void init();
 		public:
 
-			using ptr = shader_with_id<compute_shader>;
-
-			static const ptr null;
-		};
-
-
-		class mesh_shader : public Shader<mesh_shader>
-		{
-			friend class Shader<mesh_shader>;
-			void init();
-		public:
-
-			using ptr = shader_with_id<mesh_shader>;
-
-			static const ptr null;
-		};
-
-		class amplification_shader : public Shader<amplification_shader>
-		{
-			friend class Shader<amplification_shader>;
-			void init();
-		public:
-
-			using ptr = shader_with_id<amplification_shader>;
+			using ptr = ShaderWithId<ComputeShader>;
 
 			static const ptr null;
 		};
 
 
-		class library_shader : public Shader<library_shader>
+		class MeshShader : public Shader<MeshShader>
 		{
-			friend class Shader<library_shader>;
+			friend class Shader<MeshShader>;
+			void init();
+		public:
+
+			using ptr = ShaderWithId<MeshShader>;
+
+			static const ptr null;
+		};
+
+		class AmplificationShader : public Shader<AmplificationShader>
+		{
+			friend class Shader<AmplificationShader>;
+			void init();
+		public:
+
+			using ptr = ShaderWithId<AmplificationShader>;
+
+			static const ptr null;
+		};
+
+
+		class LibraryShader : public Shader<LibraryShader>
+		{
+			friend class Shader<LibraryShader>;
 
 			void init();
 		public:
 
-			using ptr = shader_with_id<library_shader>;
+			using ptr = ShaderWithId<LibraryShader>;
 
 			static const ptr null;
 

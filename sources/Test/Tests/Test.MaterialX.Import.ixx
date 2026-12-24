@@ -77,7 +77,7 @@ export namespace Test
 				"<surfacematerial name=\"mat\" type=\"material\"><input name=\"surfaceshader\" type=\"surfaceshader\" nodename=\"shader\" /></surfacematerial>";
 		}
 
-		inline ::FlowGraph::Node* source(const ::FlowGraph::parameter::ptr& port)
+		inline ::FlowGraph::Node* source(const ::FlowGraph::Parameter::ptr& port)
 		{
 			if (!port || port->input_connections.empty())
 				return nullptr;
@@ -86,7 +86,7 @@ export namespace Test
 		}
 
 		template<class T>
-		T* source_as(const ::FlowGraph::parameter::ptr& port)
+		T* source_as(const ::FlowGraph::Parameter::ptr& port)
 		{
 			return dynamic_cast<T*>(source(port));
 		}
@@ -341,7 +341,7 @@ export namespace Test
 			material->register_new(L"preview_sky_light");
 
 			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().device(),
-				HAL::ResourceDesc::Tex2D(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
+				HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 			update_preview_when_ready(*material->get_ptr<MaterialAsset>(), preview);
@@ -403,7 +403,7 @@ export namespace Test
 			material->register_new(L"preview_subsurface");
 
 			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().device(),
-				HAL::ResourceDesc::Tex2D(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
+				HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 			update_preview_when_ready(*material->get_ptr<MaterialAsset>(), preview);
@@ -459,7 +459,7 @@ export namespace Test
 		inline std::vector<float> render(SceneTextureRenderer& renderer, MaterialAsset::ptr material)
 		{
 			HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
-				HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
+				HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 			// The first draw creates the material's pipeline; its shaders compile in the background.
@@ -518,7 +518,7 @@ export namespace Test
 		auto mesh = EngineAssets::preview_rounded_cube.get_asset();
 
 		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 		mx_import::update_preview_when_ready(*mesh, target);
@@ -556,7 +556,7 @@ export namespace Test
 			std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
 		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 		// One draw, the first of the process.
@@ -832,7 +832,7 @@ export namespace Test
 		auto make = [&](HAL::Format format, uint w, uint h, HAL::ResFlags flags)
 		{
 			return std::make_shared<HAL::TextureResource>(device,
-				HAL::ResourceDesc::Tex2D(format, { w, h }, 1, 1, flags), HAL::HeapType::DEFAULT);
+				HAL::ResourceDesc::tex2d(format, { w, h }, 1, 1, flags), HAL::HeapType::DEFAULT);
 		};
 
 		auto albedo_tex   = make(HAL::Format::R8G8B8A8_UNORM, W, H, HAL::ResFlags::ShaderResource);
@@ -892,10 +892,10 @@ export namespace Test
 
 		const auto counted = HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess;
 		const uint tiles = T * T;
-		HAL::StructuredBufferView<uint2> hi(device, tiles, HAL::counterType::SELF, counted);
-		HAL::StructuredBufferView<uint2> low(device, tiles, HAL::counterType::SELF, counted);
-		HAL::StructuredBufferView<uint2> rough_hi(device, tiles, HAL::counterType::SELF, counted);
-		HAL::StructuredBufferView<uint2> rough_low(device, tiles, HAL::counterType::SELF, counted);
+		HAL::StructuredBufferView<uint2> hi(device, tiles, HAL::CounterType::Self, counted);
+		HAL::StructuredBufferView<uint2> low(device, tiles, HAL::CounterType::Self, counted);
+		HAL::StructuredBufferView<uint2> rough_hi(device, tiles, HAL::CounterType::Self, counted);
+		HAL::StructuredBufferView<uint2> rough_low(device, tiles, HAL::CounterType::Self, counted);
 
 		{
 			auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
@@ -916,21 +916,21 @@ export namespace Test
 			compute.set_signature(Layouts::DefaultLayout);
 
 			Slots::Meshes::TileClassifyData params;
-			params.GetGbuffer().GetAlbedo()   = albedo_view.texture2D;
-			params.GetGbuffer().GetNormals()  = normals_view.texture2D;
-			params.GetGbuffer().GetMaterial() = material_view.texture2D;
-			params.GetGbuffer().GetSpecular() = albedo_view.texture2D;
-			params.GetGbuffer().GetMotion()   = albedo_view.texture2D;
-			params.GetGbuffer().GetDepth()    = depth_view.texture2D;
-			params.GetHalf_depth()   = half_depth_view.rwTexture2D;
-			params.GetHalf_normals() = half_normals_view.rwTexture2D;
-			params.GetTile_hi()      = hi.appendStructuredBuffer;
-			params.GetTile_low()     = low.appendStructuredBuffer;
-			params.GetTile_mask()    = mask_view.rwTexture2D;
-			params.GetTile_flags()   = flags_view.rwTexture2D;
-			params.GetTile_roughness_hi()    = rough_hi.appendStructuredBuffer;
-			params.GetTile_roughness_low()   = rough_low.appendStructuredBuffer;
-			params.GetTile_roughness_flags() = rough_flags_view.rwTexture2D;
+			params.GetGbuffer().GetAlbedo()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetNormals()  = normals_view.texture_2d;
+			params.GetGbuffer().GetMaterial() = material_view.texture_2d;
+			params.GetGbuffer().GetSpecular() = albedo_view.texture_2d;
+			params.GetGbuffer().GetMotion()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetDepth()    = depth_view.texture_2d;
+			params.GetHalf_depth()   = half_depth_view.rw_texture_2d;
+			params.GetHalf_normals() = half_normals_view.rw_texture_2d;
+			params.GetTile_hi()      = hi.append_structured_buffer;
+			params.GetTile_low()     = low.append_structured_buffer;
+			params.GetTile_mask()    = mask_view.rw_texture_2d;
+			params.GetTile_flags()   = flags_view.rw_texture_2d;
+			params.GetTile_roughness_hi()    = rough_hi.append_structured_buffer;
+			params.GetTile_roughness_low()   = rough_low.append_structured_buffer;
+			params.GetTile_roughness_flags() = rough_flags_view.rw_texture_2d;
 			params.GetRoughness_threshold()  = 0.5f;
 			params.GetMetallic_threshold()   = 0.05f;
 			compute.set(params);

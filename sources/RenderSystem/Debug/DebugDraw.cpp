@@ -88,8 +88,8 @@ void DebugDraw::circle(vec3 center, vec3 normal, float radius, float4 color, flo
 	vec3 prev = center + u * radius;
 	for (int i = 1; i <= segments; i++)
 	{
-		float angle = Math::m_2_pi * float(i) / float(segments);
-		vec3 p = center + (u * Math::cos(angle) + v * Math::sin(angle)) * radius;
+		float angle = math::two_pi * float(i) / float(segments);
+		vec3 p = center + (u * math::cos(angle) + v * math::sin(angle)) * radius;
 		line(prev, p, color, thickness);
 		prev = p;
 	}

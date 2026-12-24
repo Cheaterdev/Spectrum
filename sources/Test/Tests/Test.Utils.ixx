@@ -41,18 +41,18 @@ export namespace Test
 
 	TEST(Core.Utils, CacheFileNames)
 	{
-		const std::string name = Hasher::file_name(1);
+		const std::string name = hasher::file_name(1);
 		ASSERT_EQ(name.size(), static_cast<size_t>(16));
-		ASSERT_EQ(name, Hasher::file_name(1));
-		ASSERT_NE(name, Hasher::file_name(2));
+		ASSERT_EQ(name, hasher::file_name(1));
+		ASSERT_NE(name, hasher::file_name(2));
 	}
 
 	TEST(Core.Utils, VariantAssignment)
 	{
-		MyVariant empty, value;
+		my_variant empty, value;
 		value = 42;
 
-		MyVariant copy;
+		my_variant copy;
 		copy = value;
 		ASSERT_EQ(copy.get<int>(), 42);
 		ASSERT_EQ(value.get<int>(), 42);

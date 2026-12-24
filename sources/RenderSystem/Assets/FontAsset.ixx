@@ -9,7 +9,7 @@ export class FontAsset : public Asset
 {
         std::string data;
         std::wstring file_name;
-        resource_file_depender file_depends;
+        ResourceFileDepender file_depends;
 
         std::shared_ptr<bool> tester;
         Text::FontId font = 0;   // registered with the engine on first use, see get_font()
@@ -59,7 +59,7 @@ export class FontAsset : public Asset
             {
                 reload_resource();
                 std::weak_ptr<bool> r = tester;
-                FileSystem::get().get_provider<native_file_provider>()->on_change(to_path(file_name), [this, r]()
+                FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
                 {
                     if (r.lock())
                         reload_resource();

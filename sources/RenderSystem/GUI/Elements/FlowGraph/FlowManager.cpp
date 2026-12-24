@@ -10,7 +10,7 @@ namespace GUI::Elements::FlowGraph
 		visible = false;
 	}
 
-	std::map<::FlowGraph::graph::ptr, tab_button::ptr> manager::get_all()
+	std::map<::FlowGraph::Graph::ptr, tab_button::ptr> manager::get_all()
 	{
 		return canvases;
 	}
@@ -31,7 +31,7 @@ namespace GUI::Elements::FlowGraph
 		edit = item;
 	}
 
-	void manager::add_graph(::FlowGraph::graph::ptr from, ::FlowGraph::graph::ptr g)
+	void manager::add_graph(::FlowGraph::Graph::ptr from, ::FlowGraph::Graph::ptr g)
 	{
 		auto owner_tab = canvases[from];
 		if (!owner_tab) return;
@@ -45,7 +45,7 @@ namespace GUI::Elements::FlowGraph
 		canvases[g] = tabs->add_page(g->name, canva);
 	}
 
-	canvas::ptr manager::create_canvas(::FlowGraph::graph::ptr g)
+	canvas::ptr manager::create_canvas(::FlowGraph::Graph::ptr g)
 	{
 		if (!g) return nullptr;
 
@@ -55,7 +55,7 @@ namespace GUI::Elements::FlowGraph
 		return canva;
 	}
 
-	void manager::register_tab(::FlowGraph::graph::ptr g, tab_button::ptr tab)
+	void manager::register_tab(::FlowGraph::Graph::ptr g, tab_button::ptr tab)
 	{
 		canvases[g] = tab;
 	}

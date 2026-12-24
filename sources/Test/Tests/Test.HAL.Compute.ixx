@@ -30,13 +30,13 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 		constexpr uint N = 3000;
 
-		HAL::StructuredBufferView<uint2> out(device, N, HAL::counterType::SELF,
+		HAL::StructuredBufferView<uint2> out(device, N, HAL::CounterType::Self,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		HAL::StructuredBufferView<uint> plain(device, N, HAL::counterType::NONE,
+		HAL::StructuredBufferView<uint> plain(device, N, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		HAL::StructuredBufferView<uint> atomic_buffer(device, 1, HAL::counterType::NONE,
+		HAL::StructuredBufferView<uint> atomic_buffer(device, 1, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		HAL::StructuredBufferView<uint> counter_copy(device, 1, HAL::counterType::NONE,
+		HAL::StructuredBufferView<uint> counter_copy(device, 1, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 		auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
@@ -47,15 +47,15 @@ export namespace Test
 		compute.set_signature(Layouts::DefaultLayout);
 
 		// Everything starts zero: a never-written element can't pass for a real one.
-		list->clear_uav(plain.rwRAW, vec4(0, 0, 0, 0));
-		list->clear_uav(atomic_buffer.rwRAW, vec4(0, 0, 0, 0));
+		list->clear_uav(plain.rw_raw, vec4(0, 0, 0, 0));
+		list->clear_uav(atomic_buffer.rw_raw, vec4(0, 0, 0, 0));
 		compute.clear(out);
 		compute.clear_counter(out);
 
 		Slots::Tests::TestAppendData data;
-		data.GetItems() = out.appendStructuredBuffer;
-		data.GetPlain() = plain.rwStructuredBuffer;
-		data.GetAtomic_counter() = atomic_buffer.rwStructuredBuffer;
+		data.GetItems() = out.append_structured_buffer;
+		data.GetPlain() = plain.rw_structured_buffer;
+		data.GetAtomic_counter() = atomic_buffer.rw_structured_buffer;
 		data.GetCount() = N;
 		compute.set(data);
 

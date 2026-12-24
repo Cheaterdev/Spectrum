@@ -15,7 +15,7 @@ void install_asset_hooks(GUI::user_interface* window)
 		auto texture = texture_asset ? texture_asset->get_texture() : nullptr;
 		if (!texture) return false;
 
-		const auto dimensions = texture->get_desc().as_texture().Dimensions;
+		const auto dimensions = texture->get_desc().as_texture().dimensions;
 		image.view  = texture->texture_2d();
 		image.owner = texture_asset;
 		image.size  = vec2(float(dimensions.x), float(dimensions.y));
@@ -62,7 +62,7 @@ void install_asset_hooks(GUI::user_interface* window)
 	// graph gets opened, e.g. AssetExplorer's "Edit").
 	// Materials can't build it directly (it's app-layer GUI),
 	// hence the hook.
-	materials::create_settings_panel_hook = [](materials::universal_material* mat, ::FlowGraph::graph* g) -> GUI::base::ptr
+	materials::create_settings_panel_hook = [](materials::universal_material* mat, ::FlowGraph::Graph* g) -> GUI::base::ptr
 	{
 		return create_material_settings(mat, g);
 	};

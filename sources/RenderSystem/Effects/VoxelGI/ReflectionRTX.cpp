@@ -23,14 +23,14 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	auto& sceneinfo   = context.graph->get_context<SceneInfo>();
 	auto& compute     = context.get_list()->get_compute();
 
-	compute.set_signature(RTX::get().rtx.m_root_sig);
+	compute.set_signature(RTX::get().rtx.root_sig);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 	context.graph->set_slot(SlotID::SceneData, compute);
 
 	{
 		Slots::GI::IndirectRTXHalfGBuffer half_gbuffer;
-		half_gbuffer.GetDepth()   = data.GBuffer_HalfDepth->texture2D;
-		half_gbuffer.GetNormals() = data.GBuffer_HalfNormals->texture2D;
+		half_gbuffer.GetDepth()   = data.GBuffer_HalfDepth->texture_2d;
+		half_gbuffer.GetNormals() = data.GBuffer_HalfNormals->texture_2d;
 		compute.set(half_gbuffer);
 	}
 
@@ -38,9 +38,9 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 		PROFILE_GPU(L"reflection_rtx_half");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
-			output.GetNoise()     = noisy_output.rwTexture2D;
-			output.GetDirAndPdf() = dir_and_pdf.rwTexture2D;
-			output.GetBlueNoise() = data.BlueNoise->texture2D;
+			output.GetNoise()     = noisy_output.rw_texture_2d;
+			output.GetDirAndPdf() = dir_and_pdf.rw_texture_2d;
+			output.GetBlueNoise() = data.BlueNoise->texture_2d;
 			// DDGI probe-volume feedback term, sampled by TraceReflection
 			// (raytracing.hlsl) -- see IndirectRTX.cpp's own comment on the
 			// same binding block.
@@ -75,7 +75,7 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-	command_list->get_compute().set_signature(RTX::get().rtx.m_root_sig);
+	command_list->get_compute().set_signature(RTX::get().rtx.root_sig);
 
 	auto& compute = command_list->get_compute();
 
@@ -96,10 +96,10 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 
 	{
 		Slots::Reflections::ReflectionRTXUpscale upscale;
-		upscale.GetNoiseHalf()          = data.RTXReflectionNoiseHalf->texture2D;
-		upscale.GetDirPdfHalf()         = data.RTXReflectionDirPdfHalf->texture2D;
-		upscale.GetTileFlags()          = data.TileClassifyTiles->texture2D;
-		upscale.GetRoughnessTileFlags() = data.TileRoughnessTiles->texture2D;
+		upscale.GetNoiseHalf()          = data.RTXReflectionNoiseHalf->texture_2d;
+		upscale.GetDirPdfHalf()         = data.RTXReflectionDirPdfHalf->texture_2d;
+		upscale.GetTileFlags()          = data.TileClassifyTiles->texture_2d;
+		upscale.GetRoughnessTileFlags() = data.TileRoughnessTiles->texture_2d;
 		compute.set(upscale);
 	}
 
@@ -107,10 +107,10 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 		PROFILE_GPU(L"reflection_rtx_only");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
-			output.GetNoise()     = noisy_output.rwTexture2D;
-			output.GetDirAndPdf() = dir_and_pdf.rwTexture2D;
-			output.GetCoat()      = data.RTXReflectionCoat->rwTexture2D;
-			output.GetBlueNoise() = data.BlueNoise->texture2D;
+			output.GetNoise()     = noisy_output.rw_texture_2d;
+			output.GetDirAndPdf() = dir_and_pdf.rw_texture_2d;
+			output.GetCoat()      = data.RTXReflectionCoat->rw_texture_2d;
+			output.GetBlueNoise() = data.BlueNoise->texture_2d;
 			// See ReflectionRTXHalf's own comment on the same binding block.
 			{
 				float3 cam_pos = context.graph->get_context<CameraInfo>().cam->position;

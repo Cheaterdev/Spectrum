@@ -11,7 +11,7 @@ export
 	template<typename matrix_type>
 	class matrix : public matrix_type
 	{
-		using Format = typename matrix_type::Format;
+		using format = typename matrix_type::format;
 		using matrix_type::rows;
 		using matrix_type::N;
 		using matrix_type::M;
@@ -19,7 +19,7 @@ export
 		template<class T2>
 		int set_internal(int i, T2 d) requires(std::is_scalar_v<T2>)
 		{
-			matrix_type::elems[i++] = static_cast<typename matrix_type::Format>(d);
+			matrix_type::elems[i++] = static_cast<typename matrix_type::format>(d);
 			return i;
 		}
 
@@ -46,7 +46,7 @@ export
 			set_internal(0, args...);
 		}
 
-		matrix& ZeroMatrix()
+		matrix& zero_matrix()
 		{
 			for (int i = 0; i < matrix_type::elems.size(); i++)
 				matrix_type::elems[i] = 0;
@@ -54,19 +54,19 @@ export
 			return *this;
 		}
 
-		Format* raw()
+		format* raw()
 		{
 			return &rows[0][0];
 		}
 
-		typename matrix_type::RowFormat& operator[](unsigned int i) { return rows[i]; }
-		const typename matrix_type::RowFormat& operator[](unsigned int i) const { return rows[i]; }
+		typename matrix_type::row_format& operator[](unsigned int i) { return rows[i]; }
+		const typename matrix_type::row_format& operator[](unsigned int i) const { return rows[i]; }
 
-		typename matrix_type::RowFormat GetRow(unsigned int i) const { return rows[i]; }
+		typename matrix_type::row_format get_row(unsigned int i) const { return rows[i]; }
 
-		typename matrix_type::ColumnFormat GetColumn(unsigned int j) const
+		typename matrix_type::column_format get_column(unsigned int j) const
 		{
-			typename matrix_type::ColumnFormat v;
+			typename matrix_type::column_format v;
 
 			for (int i = 0; i < M; ++i)
 				v[i] = rows[i][j];
@@ -74,12 +74,12 @@ export
 			return v;
 		}
 
-		const Format& operator()(unsigned int i, unsigned int j) const
+		const format& operator()(unsigned int i, unsigned int j) const
 		{
 			return rows[i][j];
 		}
 
-		Format& operator()(unsigned int i, unsigned int j)
+		format& operator()(unsigned int i, unsigned int j)
 		{
 			return rows[i][j];
 		}
@@ -133,7 +133,7 @@ export
 		inline matrix operator*(const matrix& m) const requires(matrix_type::N == matrix_type::M)
 		{
 			matrix r;
-			r.ZeroMatrix();
+			r.zero_matrix();
 
 			for (int i = 0; i < N; i++)
 				for (int j = 0; j < N; j++)
@@ -146,7 +146,7 @@ export
 		inline matrix& operator*=(const matrix& m) requires(matrix_type::N == matrix_type::M)
 		{
 			matrix r;
-			r.ZeroMatrix();
+			r.zero_matrix();
 
 			for (int i = 0; i < N; i++)
 				for (int j = 0; j < N; j++)
@@ -210,19 +210,19 @@ export
 	public:
 		static constexpr int N = _N;
 		static constexpr int M = _M;
-		typedef data_type Format;
-		typedef Vector<vector_data_t<Format, N>> RowFormat;
-		typedef Vector<vector_data_t<Format, M>> ColumnFormat;
+		typedef data_type format;
+		typedef vector_t<vector_data_t<format, N>> row_format;
+		typedef vector_t<vector_data_t<format, M>> column_format;
 
 		union
 		{
 			struct
 			{
-				Vector<vector_data_t<Format, N>> rows[M];
+				vector_t<vector_data_t<format, N>> rows[M];
 			};
 			struct
 			{
-				std::array<Format, N * M> elems;
+				std::array<format, N * M> elems;
 			};
 		};
 
@@ -242,9 +242,9 @@ export
 	public:
 		static constexpr int N = 4;
 		static constexpr int M = 4;
-		typedef data_type Format;
-		typedef Vector<vector_data_t<Format, 4>> RowFormat;
-		typedef Vector<vector_data_t<Format, 4>> ColumnFormat;
+		typedef data_type format;
+		typedef vector_t<vector_data_t<format, 4>> row_format;
+		typedef vector_t<vector_data_t<format, 4>> column_format;
 
 		matrix_data_4x4_t() {};
 
@@ -252,18 +252,18 @@ export
 		{
 			struct
 			{
-				RowFormat rows[M];
+				row_format rows[M];
 			};
 			struct
 			{
-				Format a11, a12, a13, a14,
+				format a11, a12, a13, a14,
 					a21, a22, a23, a24,
 					a31, a32, a33, a34,
 					a41, a42, a43, a44;
 			};
 			struct
 			{
-				std::array<Format, N * M> elems;
+				std::array<format, N * M> elems;
 			};
 		};
 
@@ -281,12 +281,12 @@ export
 	using float4x4 = mat4x4;
 
 	template<typename VectorFormatIn, typename MatrixFormat>
-	auto operator*(const Vector<VectorFormatIn>& v, const matrix<MatrixFormat>& m) requires(VectorFormatIn::N == MatrixFormat::M)
+	auto operator*(const vector_t<VectorFormatIn>& v, const matrix<MatrixFormat>& m) requires(VectorFormatIn::N == MatrixFormat::M)
 	{
 		const int N = MatrixFormat::N;
 		const int M = MatrixFormat::M;
-		typedef typename MatrixFormat::Format Format;
-		Vector<vector_data_t<Format, N>> result;
+		typedef typename MatrixFormat::format format;
+		vector_t<vector_data_t<format, N>> result;
 
 		for (int i = 0; i < N; ++i)
 		{
@@ -300,10 +300,10 @@ export
 	}
 
 	template<typename T, typename T2>
-	Vector<vector_data_t<T, 3>> operator*(Vector<vector_data_t<T, 3>> v, matrix<matrix_data_4x4_t<T2>> m)
+	vector_t<vector_data_t<T, 3>> operator*(vector_t<vector_data_t<T, 3>> v, matrix<matrix_data_4x4_t<T2>> m)
 	{
-		Vector<vector_data_t<T, 4>> data(v, 1);
+		vector_t<vector_data_t<T, 4>> data(v, 1);
 		data = data * m;
-		return Vector<vector_data_t<T, 3>>(data.xyz) / data[3];
+		return vector_t<vector_data_t<T, 3>>(data.xyz) / data[3];
 	}
 }

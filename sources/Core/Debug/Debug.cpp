@@ -7,7 +7,7 @@ bool ObjectTracker::alive = true;
 
 Object::Object()
 {
-	if constexpr (BuildOptions::Dev)
+	if constexpr (BuildOptions::dev)
 		creation_stack = Exceptions::get_stack_trace();
 }
 

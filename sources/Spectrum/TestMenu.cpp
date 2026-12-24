@@ -57,7 +57,7 @@ void open_code_editor(GUI::Elements::dock_base& docker, std::string file_name, i
 			if (!code) return;
 
 			std::string errors;
-			auto result = HAL::ShaderCompiler::get().Compile_Shader(code->get_text(), { HAL::shader_macro("BUILD_FUNC_PS") },
+			auto result = HAL::ShaderCompiler::get().compile_shader(code->get_text(), { HAL::ShaderMacro("BUILD_FUNC_PS") },
 				"ps_6_8", "PS", HAL::ShaderOptions::None, nullptr, file_name, &errors);
 
 			// DXC (clang-style): "file:line:col: error: message"; the lines in

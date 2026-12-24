@@ -20,7 +20,7 @@ export namespace GUI
 		
 			//virtual void draw(Context& c) override;
 			circle_selector();
-			Events::Event<float2> on_change;
+			events::event<float2> on_change;
 
 			virtual bool on_mouse_move(vec2 pos) override;
 

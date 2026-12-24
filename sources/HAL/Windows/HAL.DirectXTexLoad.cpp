@@ -1,5 +1,5 @@
 // Non-module TU: texture file decoding through DirectXTex, shared by both
-// backends' texture_data::load_from_memory -- TGA/DDS/WIC by extension,
+// backends' TextureData::load_from_memory -- TGA/DDS/WIC by extension,
 // GenerateMipMaps on request, the block-compressed base-size clamp -- so
 // D3D12 and Vulkan hand the GPU the same texels and mips.
 //

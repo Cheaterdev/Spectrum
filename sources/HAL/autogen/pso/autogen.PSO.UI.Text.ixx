@@ -51,7 +51,7 @@ export namespace PSOS
 					mpso.pixel.entry_point = "PS";
 					mpso.pixel.flags = HAL::ShaderOptions::None;
 			
-					Format.Apply(mpso, key);
+					Format.apply(mpso, key);
 
 					mpso.rtv_formats = { Format.get_value(mpso, key) };	
 					mpso.blend = { HAL::Blends::AlphaBlend };

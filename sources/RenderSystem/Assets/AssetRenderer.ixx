@@ -52,12 +52,12 @@ public:
     Variable<PreviewLobes>       lobes         = { PreviewLobes::All, "Lobes", this };
 };
 
-export  class AssetRenderer : public Singleton<AssetRenderer>
+export  class AssetRenderer : public singleton<AssetRenderer>
 {
     FrameGraph::Graph graph;
     uint frame = 0;
 
-        friend class Singleton<AssetRenderer>;
+        friend class singleton<AssetRenderer>;
         main_renderer::ptr scene_renderer;
      //   HAL::FrameResourceManager frames;
 
@@ -100,7 +100,7 @@ export  class AssetRenderer : public Singleton<AssetRenderer>
 // Generic offscreen "render a scene into a target texture" engine. Owns its own
 // FrameGraph so it can run alongside the main UI graph (which only fits one main
 // pipeline). Copied from AssetRenderer's implementation; AssetRenderer will later
-// be rewritten to build on this. Not a Singleton — each user owns an instance
+// be rewritten to build on this. Not a singleton — each user owns an instance
 // (own graph / scene / camera).
 export class SceneTextureRenderer
 {

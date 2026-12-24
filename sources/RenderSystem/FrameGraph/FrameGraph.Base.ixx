@@ -457,7 +457,7 @@ public:
 		const char* name() const;
 		// desc
 		//ResourceType type;
-		//MyVariant desc;
+		//my_variant desc;
 		ResourceFlags flags;
 
 
@@ -532,7 +532,7 @@ public:
 		bool desc_from_prev = false;
 
 
-				Events::Event<Pass*, FrameContext*>	process_debug_resource;
+				events::event<Pass*, FrameContext*>	process_debug_resource;
 
 
 
@@ -664,29 +664,29 @@ public:
 				auto* v = static_cast<View*>(info->view.get());
 				if (!v) return;
 
-				if constexpr (requires { v->rwRAW; v->counter_view; })
+				if constexpr (requires { v->rw_raw; v->counter_view; })
 				{
-					diag_poison_uav(list, v->rwRAW);
-					diag_poison_uav(list, v->counter_view.rwRAW);
+					diag_poison_uav(list, v->rw_raw);
+					diag_poison_uav(list, v->counter_view.rw_raw);
 				}
-				if constexpr (requires { v->rwbyteBuffer; })
-					diag_poison_uav(list, v->rwbyteBuffer);
-				if constexpr (requires { v->rwBuffer; })
-					diag_poison_uav(list, v->rwBuffer);
-				if constexpr (requires { v->rwTexture2DArray; v->rwTexture2D; v->depthStencil; })
+				if constexpr (requires { v->rw_byte_buffer; })
+					diag_poison_uav(list, v->rw_byte_buffer);
+				if constexpr (requires { v->rw_buffer; })
+					diag_poison_uav(list, v->rw_buffer);
+				if constexpr (requires { v->rw_texture_2d_array; v->rw_texture_2d; v->depth_stencil; })
 				{
-					if (v->rwTexture2DArray.is_valid())
-						diag_poison_uav(list, v->rwTexture2DArray);
+					if (v->rw_texture_2d_array.is_valid())
+						diag_poison_uav(list, v->rw_texture_2d_array);
 					else
-						diag_poison_uav(list, v->rwTexture2D);
-					diag_poison_dsv(list, v->depthStencil);
+						diag_poison_uav(list, v->rw_texture_2d);
+					diag_poison_dsv(list, v->depth_stencil);
 				}
-				if constexpr (requires { v->mips[0].rwTexture3D; })
+				if constexpr (requires { v->mips[0].rw_texture_3d; })
 					for (auto& m : v->mips)
-						diag_poison_uav(list, m.rwTexture3D);
-				if constexpr (requires { v->faces[0].rwTexture2D; })
+						diag_poison_uav(list, m.rw_texture_3d);
+				if constexpr (requires { v->faces[0].rw_texture_2d; })
 					for (auto& f : v->faces)
-						diag_poison_uav(list, f.rwTexture2D);
+						diag_poison_uav(list, f.rw_texture_2d);
 			}
 		};
 
@@ -717,7 +717,7 @@ public:
 				{
 					flags |= HAL::ResFlags::UnorderedAccess;
 				}
-				return HAL::ResourceDesc::Buffer(count * sizeof(Underlying<T>), flags);
+				return HAL::ResourceDesc::buffer(count * sizeof(Underlying<T>), flags);
 			}
 
 
@@ -756,14 +756,14 @@ public:
 				if (counted)
 					size += counter_prefix();
 
-				return HAL::ResourceDesc::Buffer(size, flags);
+				return HAL::ResourceDesc::buffer(size, flags);
 			}
 
 
 			HAL::StructuredBufferViewDesc as_view(uint64 offset,ResourceFlags resflags)
 			{
 				// Must mirror create_resource_desc()'s own padding exactly:
-				// StructuredBufferView::init() (for counterType::SELF) does
+				// StructuredBufferView::init() (for CounterType::Self) does
 				// `size -= local_offset` on whatever size this desc reports,
 				// on the assumption that it already includes the counter's
 				// padding -- true for the resource this same struct just
@@ -779,7 +779,7 @@ public:
 				uint64 size = count * sizeof(Underlying<T>);
 				if (counted)
 					size += counter_prefix();
-				return { offset, size, counted?counterType::SELF:counterType::NONE };
+				return { offset, size, counted?CounterType::Self:CounterType::None };
 			}
 		};
 
@@ -876,12 +876,12 @@ public:
 	struct TaskBuilderResourceAllocationContext
 	{
 		// Transient memory is recycled within a frame, and a range may be handed to a
-		// consumer on a different queue than its previous owner. BlockAllocator
+		// consumer on a different queue than its previous owner. block_allocator
 		// tags each free block with the point its previous owner finished and refuses
 		// to hand it to a requester that is not ordered after that, relocating the
 		// allocation instead of needing a cross-queue barrier.
-		using AllocatorType = BlockAllocator;
-		using LockPolicy = Thread::Free;
+		using AllocatorType = block_allocator;
+		using LockPolicy = thread::free;
 	};
 
 	struct ResourceChain
@@ -1736,7 +1736,7 @@ public:
 
 
 
-			render_task = thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [this, &frame, graph](){
+			render_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &frame, graph](){
 				context.begin(const_cast<Graph*>(graph), this, frame);
 				// A throw must still close the list: a begun list that reaches the pool is
 				// handed to the next pass still begun, and if it is executed the GPU runs a
@@ -1948,7 +1948,7 @@ public:
 	};
 
 	
-	class Graph: public UniversalContext, public VariableContext, public SlotContext
+	class Graph: public universal_context, public VariableContext, public SlotContext
 	{
 	public:
 
@@ -1962,7 +1962,7 @@ public:
 		// commit_command_lists).
 		enum_array<HAL::CommandListType, HAL::FenceWaiter> prev_frame_end_fence;
 
-		Events::Event<const Graph&> on_compile;
+		events::event<const Graph&> on_compile;
 
 		Variable<bool> optimize = { true, "optimize", this };
 

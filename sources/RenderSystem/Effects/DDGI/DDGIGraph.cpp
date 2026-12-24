@@ -351,8 +351,8 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 	{
 		auto& list = *context.get_list();
 		compute.clear(*data.DDGI_Probes);
-		list.clear_uav(data.DDGI_ProbeIrradiance->rwTexture2DArray, vec4(0, 0, 0, 0));
-		list.clear_uav(data.DDGI_ProbeVisibility->rwTexture2DArray, vec4(0, 0, 0, 0));
+		list.clear_uav(data.DDGI_ProbeIrradiance->rw_texture_2d_array, vec4(0, 0, 0, 0));
+		list.clear_uav(data.DDGI_ProbeVisibility->rw_texture_2d_array, vec4(0, 0, 0, 0));
 		compute.clear(*data.DDGI_ProbeResidency);
 		compute.clear(*data.DDGI_DispatchRaysArgs);
 		compute.clear(*data.DDGI_CompactedProbeList);
@@ -411,7 +411,7 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 		Slots::GI::DDGI::DDGIProbeSelectData params;
 		params.GetInfo() = info;
 		params.GetProbes().GetProbe_counts() = info.GetProbe_counts();
-		params.GetProbes().GetProbes()       = data.DDGI_Probes->rwStructuredBuffer;
+		params.GetProbes().GetProbes()       = data.DDGI_Probes->rw_structured_buffer;
 		compute.set(params);
 	}
 
@@ -440,13 +440,13 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 	{
 		Slots::GI::DDGI::DDGIProbeResidencyMarkData params;
 		params.GetInfo() = info;
-		params.GetProbe_residency()  = data.DDGI_ProbeResidency->rwStructuredBuffer;
-		params.GetCompacted_list()   = data.DDGI_CompactedProbeList->rwStructuredBuffer;
-		params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->rwStructuredBuffer;
-		params.GetPending()          = data.DDGI_ProbeResidencyPending->rwStructuredBuffer;
-		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rwStructuredBuffer;
-		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rwTexture2DArray;
-		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rwTexture2DArray;
+		params.GetProbe_residency()  = data.DDGI_ProbeResidency->rw_structured_buffer;
+		params.GetCompacted_list()   = data.DDGI_CompactedProbeList->rw_structured_buffer;
+		params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->rw_structured_buffer;
+		params.GetPending()          = data.DDGI_ProbeResidencyPending->rw_structured_buffer;
+		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rw_structured_buffer;
+		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rw_texture_2d_array;
+		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rw_texture_2d_array;
 		params.GetScroll_lo()    = g_ddgi_scroll_lo[cascade];
 		params.GetScroll_count() = g_ddgi_scroll_count[cascade];
 		params.GetReset_only() = 1;
@@ -460,13 +460,13 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 	{
 		Slots::GI::DDGI::DDGIProbeResidencyMarkData params;
 		params.GetInfo() = info;
-		params.GetProbe_residency()  = data.DDGI_ProbeResidency->rwStructuredBuffer;
-		params.GetCompacted_list()   = data.DDGI_CompactedProbeList->rwStructuredBuffer;
-		params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->rwStructuredBuffer;
-		params.GetPending()          = data.DDGI_ProbeResidencyPending->rwStructuredBuffer;
-		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rwStructuredBuffer;
-		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rwTexture2DArray;
-		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rwTexture2DArray;
+		params.GetProbe_residency()  = data.DDGI_ProbeResidency->rw_structured_buffer;
+		params.GetCompacted_list()   = data.DDGI_CompactedProbeList->rw_structured_buffer;
+		params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->rw_structured_buffer;
+		params.GetPending()          = data.DDGI_ProbeResidencyPending->rw_structured_buffer;
+		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rw_structured_buffer;
+		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rw_texture_2d_array;
+		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rw_texture_2d_array;
 		params.GetScroll_lo()    = g_ddgi_scroll_lo[cascade];
 		params.GetScroll_count() = g_ddgi_scroll_count[cascade];
 		params.GetReset_only() = 0;
@@ -499,16 +499,16 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 
 	Slots::Raytrace::DispatchRaysArgsBuildData params;
 	params.GetHit_addr()    = split_address(rtx.hitgroup_ids->buffer.get_resource_address().get_ptr());
-	params.GetHit_stride()  = static_cast<uint>(sizeof(std::remove_cvref_t<decltype(rtx)>::hit_type));
+	params.GetHit_stride()  = static_cast<uint>(sizeof(std::remove_cvref_t<decltype(rtx)>::HitType));
 	params.GetHit_count()   = static_cast<uint>(rtx.hitgroup_ids->max_size());
 	params.GetMiss_addr()   = split_address(rtx.miss_ids.get_resource_address().get_ptr());
-	params.GetMiss_stride() = static_cast<uint>(sizeof(HAL::shader_identifier));
+	params.GetMiss_stride() = static_cast<uint>(sizeof(HAL::ShaderIdentifier));
 	params.GetMiss_count()  = static_cast<uint>(rtx.miss_ids.get_count());
 	// DDGIProbeTrace here names the RaytraceRaygen<> tag type (raytracing.prism),
 	// the same unqualified name RTX::get().render<DDGIProbeTrace>() below uses
 	// -- not the Passes::GI::DDGI::DDGIProbeTrace FrameGraph PassNode type.
 	params.GetRaygen_addr() = split_address(rtx.raygen_address<GI::DDGI::DDGIProbeTrace>().get_ptr());
-	params.GetRaygen_size() = static_cast<uint>(sizeof(HAL::shader_identifier));
+	params.GetRaygen_size() = static_cast<uint>(sizeof(HAL::ShaderIdentifier));
 	// Width = DDGI_CompactedProbeCount[cascade] * rays/probe -- a real
 	// GPU-computed launch size (DDGIProbeResidencyMark's own stream
 	// compaction). Unconditional: staggering no longer zeroes a whole
@@ -521,9 +521,9 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 	// decoupling.
 	params.GetWidth_multiplier() = Constants::GI::DDGI::DDGI_ProbeRayCount;
 	params.GetCount_index()      = cascade;
-	params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->structuredBuffer;
+	params.GetCompacted_count()  = data.DDGI_CompactedProbeCount->structured_buffer;
 	params.GetDest_index()  = cascade;
-	params.GetArgs()        = data.DDGI_DispatchRaysArgs->rwStructuredBuffer;
+	params.GetArgs()        = data.DDGI_DispatchRaysArgs->rw_structured_buffer;
 	compute.set(params);
 
 	compute.set_pipeline<PSOS::Raytrace::DispatchRaysArgsBuild>();
@@ -550,7 +550,7 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 	auto& compute   = context.get_list()->get_compute();
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-	compute.set_signature(RTX::get().rtx.m_root_sig);
+	compute.set_signature(RTX::get().rtx.root_sig);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 	context.graph->set_slot(SlotID::SceneData, compute);
 
@@ -560,13 +560,13 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 		Slots::GI::DDGI::DDGIProbeTraceData params;
 		params.GetInfo() = info;
 		params.GetProbes().GetProbe_counts() = info.GetProbe_counts();
-		params.GetProbes().GetProbes()       = data.DDGI_Probes->rwStructuredBuffer;
-		params.GetProbe_ray_radiance() = data.DDGI_ProbeRayRadiance->rwStructuredBuffer;
-		params.GetPrev_irradiance() = data.DDGI_ProbeIrradiance->texture2DArray;
-		params.GetPrev_visibility() = data.DDGI_ProbeVisibility->texture2DArray;
-		params.GetProbe_residency() = data.DDGI_ProbeResidency->structuredBuffer;
-		params.GetCompacted_list()  = data.DDGI_CompactedProbeList->structuredBuffer;
-		params.GetResidency_pending() = data.DDGI_ProbeResidencyPending->rwStructuredBuffer;
+		params.GetProbes().GetProbes()       = data.DDGI_Probes->rw_structured_buffer;
+		params.GetProbe_ray_radiance() = data.DDGI_ProbeRayRadiance->rw_structured_buffer;
+		params.GetPrev_irradiance() = data.DDGI_ProbeIrradiance->texture_2d_array;
+		params.GetPrev_visibility() = data.DDGI_ProbeVisibility->texture_2d_array;
+		params.GetProbe_residency() = data.DDGI_ProbeResidency->structured_buffer;
+		params.GetCompacted_list()  = data.DDGI_CompactedProbeList->structured_buffer;
+		params.GetResidency_pending() = data.DDGI_ProbeResidencyPending->rw_structured_buffer;
 		compute.set(params);
 	}
 
@@ -575,9 +575,9 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 		Slots::Shadows::VSM::VSMShadowLookupData vsm_data;
 		auto& lookup = vsm_data.GetLookup();
 		vsm.fill_shadow_lookup_constants(lookup, ddgi_camera_pos(context));
-		lookup.GetVsm_atlas()    = data.VSM_Atlas->texture2DArray;
-		lookup.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-		lookup.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
+		lookup.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
+		lookup.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+		lookup.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
 		compute.set(vsm_data);
 	}
 
@@ -620,7 +620,7 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 		raytracing.GetScene() = sceneinfo.scene->raytrace_scene->get_handle();
 		compute.set(raytracing);
 
-		compute.set_pipeline(RTX::get().rtx.m_dxrStateObject);
+		compute.set_pipeline(RTX::get().rtx.dxr_state_object);
 		// `offset` (element index into DDGI_DispatchRaysArgs, one record per
 		// cascade -- ddgi.prism's own comment) -- missing this made every
 		// cascade read element 0 regardless of which cascade was actually
@@ -668,10 +668,10 @@ void ddgi_probe_convolve_render(Passes::GI::DDGI::DDGIProbeConvolve::Context& da
 		uint32_t cascade = data.pass_index;
 		Slots::GI::DDGI::DDGIProbeConvolveData params;
 		params.GetInfo() = ddgi_make_info(ddgi_camera_pos(context), cascade);
-		params.GetProbe_ray_radiance() = data.DDGI_ProbeRayRadiance->structuredBuffer;
-		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rwTexture2DArray;
-		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rwTexture2DArray;
-		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structuredBuffer;
+		params.GetProbe_ray_radiance() = data.DDGI_ProbeRayRadiance->structured_buffer;
+		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rw_texture_2d_array;
+		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rw_texture_2d_array;
+		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structured_buffer;
 		compute.set(params);
 	}
 
@@ -707,11 +707,11 @@ void PassDefault<Passes::GI::DDGI::Dev::DDGIDebug>::render(
 		params.GetCascade3() = ddgi_make_info(cam_pos, 3);
 		params.GetCascade4() = ddgi_make_info(cam_pos, 4);
 		params.GetProbes().GetProbe_counts()  = info0.GetProbe_counts();
-		params.GetProbes().GetProbes()        = data.DDGI_Probes->rwStructuredBuffer;
-		params.GetDepth()            = data.GBuffer_DepthMips->texture2D;
-		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->texture2DArray;
-		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structuredBuffer;
-		params.GetTarget()           = data.ResultTexture->rwTexture2D;
+		params.GetProbes().GetProbes()        = data.DDGI_Probes->rw_structured_buffer;
+		params.GetDepth()            = data.GBuffer_DepthMips->texture_2d;
+		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->texture_2d_array;
+		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structured_buffer;
+		params.GetTarget()           = data.ResultTexture->rw_texture_2d;
 		compute.set(params);
 	}
 
@@ -736,7 +736,7 @@ void PassDefault<Passes::GI::DDGI::Dev::DDGIIndirectDebug>::render(
 	// binding, see ddgi_sample.hlsl's ddgi_sample_irradiance_cascaded_inline_traced)
 	// -- explicitly bound here rather than relying on the RTX-signature
 	// passes earlier in the pipeline having left it set, since this pass
-	// uses the plain Frame::DefaultLayout signature, not RTX::get().rtx.m_root_sig.
+	// uses the plain Frame::DefaultLayout signature, not RTX::get().rtx.root_sig.
 	{
 		Slots::Raytrace::Raytracing raytracing;
 		raytracing.GetScene() = sceneinfo.scene->raytrace_scene->get_handle();
@@ -752,13 +752,13 @@ void PassDefault<Passes::GI::DDGI::Dev::DDGIIndirectDebug>::render(
 		params.GetCascade2()         = ddgi_make_info(cam_pos, 2);
 		params.GetCascade3()         = ddgi_make_info(cam_pos, 3);
 		params.GetCascade4()         = ddgi_make_info(cam_pos, 4);
-		params.GetDepth()            = data.GBuffer_DepthMips->texture2D;
-		params.GetNormals()          = data.GBuffer_Normals->texture2D;
-		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->texture2DArray;
-		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->texture2DArray;
-		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structuredBuffer;
-		params.GetResidency_pending() = data.DDGI_ProbeResidencyPending->rwStructuredBuffer;
-		params.GetTarget()           = data.DDGIIndirectDebug->rwTexture2D;
+		params.GetDepth()            = data.GBuffer_DepthMips->texture_2d;
+		params.GetNormals()          = data.GBuffer_Normals->texture_2d;
+		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->texture_2d_array;
+		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->texture_2d_array;
+		params.GetProbe_residency()  = data.DDGI_ProbeResidency->structured_buffer;
+		params.GetResidency_pending() = data.DDGI_ProbeResidencyPending->rw_structured_buffer;
+		params.GetTarget()           = data.DDGIIndirectDebug->rw_texture_2d;
 		compute.set(params);
 	}
 

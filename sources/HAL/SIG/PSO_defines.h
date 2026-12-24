@@ -15,8 +15,8 @@
        static inline PSOIndex index;                                                  \
        using Modifier = PSOModifier<SimplePSO, Keys>;                                 \
        PSOComputeMap<Keys> psos;                                                      \
-       PSOState::ptr GetPSO(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
-           ASSERT(psos[key.GetKey()]); return psos[key.GetKey()];                     \
+       PSOState::ptr get_pso(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
+           ASSERT(psos[key.get_key()]); return psos[key.get_key()];                   \
        };                                                                             \
        name(HAL::Device& device, Modifier modifier = nullptr)                         \
        {                                                                              \
@@ -37,8 +37,8 @@
        static inline PSOIndex index;                                                  \
        using Modifier = PSOModifier<SimplePSO, Keys>;                                 \
        PSOVariantMap<Keys> psos;                                                      \
-       PSOState::ptr GetPSO(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
-           return psos.get(key.GetKey());                                             \
+       PSOState::ptr get_pso(KeyPair<Keys> key = KeyPair<Keys>()) {                    \
+           return psos.get(key.get_key());                                             \
        };                                                                             \
        name(HAL::Device& device, Modifier modifier = nullptr)                         \
            : name(device, PSOCreation::Eager, modifier)                               \

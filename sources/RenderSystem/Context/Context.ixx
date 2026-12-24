@@ -23,7 +23,7 @@ export{
 	{
 
 
-		struct EyeInfo :public Holder
+		struct EyeInfo :public holder
 		{
 			HAL::Texture::ptr color_buffer;
 			quat dir;
@@ -95,7 +95,7 @@ export{
 		camera* cam = nullptr;
 		RENDER_TYPE render_type = RENDER_TYPE::PIXEL;
 		MESH_TYPE render_mesh = MESH_TYPE::ALL;
-		TaskPriority priority = TaskPriority::NORMAL;
+		task_priority priority = task_priority::Normal;
 		// A depth pass (the shadow cascades) draws Quanta's cluster cut when this is above 0: the error, as a fraction
 		// of the view's height, the cut stops refining at. It is also what the pass writes to FrameInfo::lodThreshold.
 		float lod_threshold = 0;

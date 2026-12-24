@@ -5,7 +5,7 @@ import Core;
 import :Utils;
 import streamline;
 
-namespace nvidia::API
+namespace Nvidia::API
 {
 	bool Streamline::resolve_api(void* library)
 	{

@@ -75,7 +75,7 @@ namespace GUI
                     auto make = [&](const char* name)
                     {
                         auto tex = std::make_shared<HAL::Texture>(device,
-                            HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT,
+                            HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT,
                                 { (uint)width, (uint)height }, 1, s.levels + 1,
                                 HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess),
                             HAL::TextureLayout::UNDEFINED);
@@ -146,7 +146,7 @@ namespace GUI
                     s.width = width;
                     s.height = height;
                     s.tex = std::make_shared<HAL::Texture>(device,
-                        HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT,
+                        HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT,
                             { (uint)width, (uint)height }, 1, 1, HAL::ResFlags::ShaderResource),
                         HAL::TextureLayout::UNDEFINED);
                     s.tex->resource->set_name("ui_layer::snapshot");
@@ -254,7 +254,7 @@ namespace GUI
         auto& graphics = c.command_list->get_graphics();
 
         Slots::UI::UILayerRestore data;
-        data.GetSnapshot()    = record.view.texture2D;
+        data.GetSnapshot()    = record.view.texture_2d;
         data.GetQuad()        = float4(quad_lt.x, quad_lt.y, quad_rb.x - quad_lt.x, quad_rb.y - quad_lt.y);
         data.GetWindow_size() = float2(c.window_size.x, c.window_size.y);
         data.GetOrigin()      = float2(float(record.left), float(record.top));
@@ -372,11 +372,11 @@ namespace GUI
             auto step = [&](const HAL::Texture2DView& src, int src_w, int src_h,
                             const HAL::Texture2DView& dst, int dst_w, int dst_h, bool up)
             {
-                compute.set_pipeline<PSOS::UI::BackdropBlur>(PSOS::UI::BackdropBlur::Up.Use(up));
+                compute.set_pipeline<PSOS::UI::BackdropBlur>(PSOS::UI::BackdropBlur::Up.use(up));
 
                 Slots::UI::BackdropBlur data;
-                data.GetSrc() = src.texture2D;
-                data.GetDst() = dst.rwTexture2D;
+                data.GetSrc() = src.texture_2d;
+                data.GetDst() = dst.rw_texture_2d;
                 data.GetDst_size() = uint2(dst_w, dst_h);
                 data.GetSrc_texel() = float2(1.0f / src_w, 1.0f / src_h);
                 data.GetOffset() = offset;
@@ -410,7 +410,7 @@ namespace GUI
         {
             PROFILE(L"backdrop_rebind");
             RT::Frame::SingleColor rt;
-            rt.GetColor() = c.target.renderTarget;
+            rt.GetColor() = c.target.render_target;
             graphics.set_rtv(rt, HAL::RTOptions::Default);
             if (c.target_visible.x > 0 && c.target_visible.y > 0)
             {
@@ -431,7 +431,7 @@ namespace GUI
         {
             PROFILE(L"backdrop_composite");
             Slots::UI::BackdropDraw data;
-            data.GetBlurred() = blurred.texture2D;
+            data.GetBlurred() = blurred.texture_2d;
             data.GetRect() = float4(visible_lt.x, visible_lt.y, visible_rb.x - visible_lt.x, visible_rb.y - visible_lt.y);
             data.GetMap() = float4(k / region_w, k / region_h, -float(region_left) / region_w, -float(region_top) / region_h);
             data.GetWindow_size() = float2(c.window_size.x, c.window_size.y);
@@ -443,7 +443,7 @@ namespace GUI
             data.GetDirect() = float4(1.0f / region_w, 1.0f / region_h, std::max(radius_px * 0.5f, 0.25f), 0.0f);
             graphics.set(data);
 
-            graphics.set_pipeline<PSOS::UI::BackdropDraw>(PSOS::UI::BackdropDraw::Direct.Use(direct));
+            graphics.set_pipeline<PSOS::UI::BackdropDraw>(PSOS::UI::BackdropDraw::Direct.use(direct));
             graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
             graphics.draw(4);
         }

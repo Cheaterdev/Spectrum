@@ -21,19 +21,19 @@ namespace HAL
         gpu_handle = { static_cast<uint64_t>(offset) };
     }
 
-    // StructuredBuffers are sub-ranges (FirstElement..NumElements) of shared
+    // StructuredBuffers are sub-ranges (first_element..num_elements) of shared
     // buffers; honour them or the shader reads the wrong elements.
-    // Elements are StructureByteStride bytes, or the view format's size for raw
+    // Elements are structure_byte_stride bytes, or the view format's size for raw
     // (R32_TYPELESS) and typed views, as in D3D12.
     template<class BufferView>
     static VkDescriptorBufferInfo buffer_range(const API::Resource& res, const BufferView& b, Format format)
     {
-        VkDeviceSize stride = b.StructureByteStride;
+        VkDeviceSize stride = b.structure_byte_stride;
         if (!stride) stride = format != Format::UNKNOWN ? format.size() / 8 : 1u;   // size() is in bits
         if (!stride) stride = 1u;
         VkDescriptorBufferInfo info{ res.get_vk_buffer() };
-        info.offset = res.get_vk_buffer_offset() + static_cast<VkDeviceSize>(b.FirstElement) * stride;
-        info.range  = b.NumElements ? static_cast<VkDeviceSize>(b.NumElements) * stride : VK_WHOLE_SIZE;
+        info.offset = res.get_vk_buffer_offset() + static_cast<VkDeviceSize>(b.first_element) * stride;
+        info.range  = b.num_elements ? static_cast<VkDeviceSize>(b.num_elements) * stride : VK_WHOLE_SIZE;
         return info;
     }
 
@@ -58,66 +58,66 @@ namespace HAL
     void Descriptor::place(const Views::ShaderResource& v, bool /*skip_gpu_write*/)
     {
         auto& api_heap = static_cast<API::DescriptorHeap&>(heap);
-        if (!v.Resource)
+        if (!v.resource)
         {
-            place_null(api_heap, offset, std::holds_alternative<Views::ShaderResource::Buffer>(v.View)
+            place_null(api_heap, offset, std::holds_alternative<Views::ShaderResource::Buffer>(v.view)
                 ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE);
             return;
         }
-        auto& api_res = static_cast<const API::Resource&>(*v.Resource);
+        auto& api_res = static_cast<const API::Resource&>(*v.resource);
 
         API::DescriptorRecord rec;
         if (api_res.get_vk_image() != VK_NULL_HANDLE)
         {
             // GENERAL matches to_native(SHADER_RESOURCE), so SRV and UAV slots for
             // the same image agree on its layout.
-            // D3D12 MipLevels/ArraySize of -1 (or 0) mean "the rest".
+            // D3D12 mip_levels/array_size of -1 (or 0) mean "the rest".
             auto count = [](uint32_t n, uint32_t remaining) { return (n == 0 || n == uint32_t(-1)) ? remaining : n; };
-            constexpr uint32_t ALL_MIPS = VK_REMAINING_MIP_LEVELS, ALL_LAYERS = VK_REMAINING_ARRAY_LAYERS;
+            constexpr uint32_t all_mips = VK_REMAINING_MIP_LEVELS, all_layers = VK_REMAINING_ARRAY_LAYERS;
 
             VkImageViewType type = VK_IMAGE_VIEW_TYPE_MAX_ENUM;
-            uint32_t first_mip = 0, mips = ALL_MIPS, first_layer = 0, layers = ALL_LAYERS;
+            uint32_t first_mip = 0, mips = all_mips, first_layer = 0, layers = all_layers;
             std::visit(overloaded{
                 [&](const Views::ShaderResource::Texture2D& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_2D;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS); layers = 1;
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips); layers = 1;
                 },
                 [&](const Views::ShaderResource::Texture2DArray& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS);
-                    first_layer = t.FirstArraySlice; layers = count(t.ArraySize, ALL_LAYERS);
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips);
+                    first_layer = t.first_array_slice; layers = count(t.array_size, all_layers);
                 },
                 [&](const Views::ShaderResource::Texture3D& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_3D;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS);
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips);
                 },
                 [&](const Views::ShaderResource::Cube& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_CUBE;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS); layers = 6;
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips); layers = 6;
                 },
                 [&](const Views::ShaderResource::CubeArray& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS);
-                    first_layer = t.First2DArrayFace;
-                    layers = (t.NumCubes == 0 || t.NumCubes == uint32_t(-1)) ? ALL_LAYERS : t.NumCubes * 6;
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips);
+                    first_layer = t.first_2d_array_face;
+                    layers = (t.num_cubes == 0 || t.num_cubes == uint32_t(-1)) ? all_layers : t.num_cubes * 6;
                 },
                 [&](const Views::ShaderResource::Texture1DArray& t)
                 {
                     type = VK_IMAGE_VIEW_TYPE_1D_ARRAY;
-                    first_mip = t.MostDetailedMip; mips = count(t.MipLevels, ALL_MIPS);
-                    first_layer = t.FirstArraySlice; layers = count(t.ArraySize, ALL_LAYERS);
+                    first_mip = t.most_detailed_mip; mips = count(t.mip_levels, all_mips);
+                    first_layer = t.first_array_slice; layers = count(t.array_size, all_layers);
                 },
                 [](auto&&) {}
-            }, v.View);
+            }, v.view);
 
-            const HAL::Format res_format = v.Resource->get_desc().as_texture().Format;
-            const VkFormat view_format = v.Format != res_format && v.Format == res_format.to_srgb()
-                ? to_native(v.Format) : VK_FORMAT_UNDEFINED;
+            const HAL::Format res_format = v.resource->get_desc().as_texture().format;
+            const VkFormat view_format = v.format != res_format && v.format == res_format.to_srgb()
+                ? to_native(v.format) : VK_FORMAT_UNDEFINED;
             VkImageView view = type == VK_IMAGE_VIEW_TYPE_MAX_ENUM
                 ? api_res.get_vk_image_view()
                 : api_res.get_vk_srv_view(heap.device.get_native_device(), type, first_mip, mips, first_layer, layers, view_format);
@@ -126,25 +126,25 @@ namespace HAL
             rec.type  = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
             rec.image = { VK_NULL_HANDLE, view, VK_IMAGE_LAYOUT_GENERAL };
         }
-        else if (auto* rt = std::get_if<Views::ShaderResource::Raytracing>(&v.View))
+        else if (auto* rt = std::get_if<Views::ShaderResource::Raytracing>(&v.view))
         {
             // A TLAS: the acceleration-structure object over the buffer range,
             // created here if no build has created it yet.
             const VkDeviceSize base = api_res.get_vk_buffer_offset();
             rec.type = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
             rec.acceleration_structure = heap.device.get_acceleration_structure(api_res.get_vk_buffer(),
-                base + rt->OffsetInBytes, base + v.Resource->get_desc().as_buffer().SizeInBytes,
+                base + rt->offset_in_bytes, base + v.resource->get_desc().as_buffer().size_in_bytes,
                 VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR);
             ASSERT(rec.acceleration_structure != VK_NULL_HANDLE && "SRV: TLAS view without acceleration-structure support");
             if (rec.acceleration_structure == VK_NULL_HANDLE) return;
         }
         else if (api_res.get_vk_buffer() != VK_NULL_HANDLE)
         {
-            auto* b = std::get_if<Views::ShaderResource::Buffer>(&v.View);
+            auto* b = std::get_if<Views::ShaderResource::Buffer>(&v.view);
             ASSERT(b && "SRV: buffer resource with a non-buffer view");
             if (!b) return;
             rec.type   = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            rec.buffer = buffer_range(api_res, *b, v.Format);
+            rec.buffer = buffer_range(api_res, *b, v.format);
         }
         else
         {
@@ -158,35 +158,35 @@ namespace HAL
     void Descriptor::place(const Views::UnorderedAccess& v, bool /*skip_gpu_write*/)
     {
         auto& api_heap = static_cast<API::DescriptorHeap&>(heap);
-        if (!v.Resource)
+        if (!v.resource)
         {
-            place_null(api_heap, offset, std::holds_alternative<Views::UnorderedAccess::Buffer>(v.View)
+            place_null(api_heap, offset, std::holds_alternative<Views::UnorderedAccess::Buffer>(v.view)
                 ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
             return;
         }
-        auto& api_res = static_cast<const API::Resource&>(*v.Resource);
+        auto& api_res = static_cast<const API::Resource&>(*v.resource);
 
         API::DescriptorRecord rec;
         if (api_res.get_vk_image() != VK_NULL_HANDLE)
         {
-            // Array UAVs cover ArraySize slices like RWTexture2DArray; a single-layer
+            // Array UAVs cover array_size slices like RWTexture2DArray; a single-layer
             // 2D view would leave every slice but the first unreachable.
             const VkDevice vk_dev = heap.device.get_native_device();
             VkImageView view = VK_NULL_HANDLE;
             auto layers = [](uint n) { return (n == 0 || n == uint(-1)) ? VK_REMAINING_ARRAY_LAYERS : n; };
             std::visit(overloaded{
-                [&](const Views::UnorderedAccess::Texture2D& t)      { view = api_res.get_vk_uav_view(vk_dev, t.MipSlice, 0); },
-                [&](const Views::UnorderedAccess::Texture3D& t)      { view = api_res.get_vk_uav_view(vk_dev, t.MipSlice, 0); },
+                [&](const Views::UnorderedAccess::Texture2D& t)      { view = api_res.get_vk_uav_view(vk_dev, t.mip_slice, 0); },
+                [&](const Views::UnorderedAccess::Texture3D& t)      { view = api_res.get_vk_uav_view(vk_dev, t.mip_slice, 0); },
                 [&](const Views::UnorderedAccess::Texture2DArray& t)
                 {
-                    view = api_res.get_vk_srv_view(vk_dev, VK_IMAGE_VIEW_TYPE_2D_ARRAY, t.MipSlice, 1, t.FirstArraySlice, layers(t.ArraySize));
+                    view = api_res.get_vk_srv_view(vk_dev, VK_IMAGE_VIEW_TYPE_2D_ARRAY, t.mip_slice, 1, t.first_array_slice, layers(t.array_size));
                 },
                 [&](const Views::UnorderedAccess::Texture1DArray& t)
                 {
-                    view = api_res.get_vk_srv_view(vk_dev, VK_IMAGE_VIEW_TYPE_1D_ARRAY, t.MipSlice, 1, t.FirstArraySlice, layers(t.ArraySize));
+                    view = api_res.get_vk_srv_view(vk_dev, VK_IMAGE_VIEW_TYPE_1D_ARRAY, t.mip_slice, 1, t.first_array_slice, layers(t.array_size));
                 },
                 [&](auto&&) { view = api_res.get_vk_uav_view(vk_dev, 0, 0); }
-            }, v.View);
+            }, v.view);
             ASSERT(view != VK_NULL_HANDLE && "UAV: storage image view creation failed");
             if (view == VK_NULL_HANDLE) return;
             rec.type  = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
@@ -195,13 +195,13 @@ namespace HAL
         else if (api_res.get_vk_buffer() != VK_NULL_HANDLE)
         {
             rec.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            if (auto* b = std::get_if<Views::UnorderedAccess::Buffer>(&v.View))
+            if (auto* b = std::get_if<Views::UnorderedAccess::Buffer>(&v.view))
             {
-                rec.buffer = buffer_range(api_res, *b, v.Format);
-                if (b->CounterResource)
+                rec.buffer = buffer_range(api_res, *b, v.format);
+                if (b->counter_resource)
                 {
-                    auto& counter = static_cast<const API::Resource&>(*b->CounterResource);
-                    rec.counter = { counter.get_vk_buffer(), counter.get_vk_buffer_offset() + b->CounterOffsetInBytes, sizeof(uint32_t) };
+                    auto& counter = static_cast<const API::Resource&>(*b->counter_resource);
+                    rec.counter = { counter.get_vk_buffer(), counter.get_vk_buffer_offset() + b->counter_offset_in_bytes, sizeof(uint32_t) };
                 }
             }
             else
@@ -219,21 +219,21 @@ namespace HAL
     void Descriptor::place(const Views::ConstantBuffer& v, bool /*skip_gpu_write*/)
     {
         auto& api_heap = static_cast<API::DescriptorHeap&>(heap);
-        if (!v.Resource)
+        if (!v.resource)
         {
             place_null(api_heap, offset, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
             return;
         }
-        auto& api_res = static_cast<const API::Resource&>(*v.Resource);
+        auto& api_res = static_cast<const API::Resource&>(*v.resource);
         ASSERT(api_res.get_vk_buffer() != VK_NULL_HANDLE && "CBV: resource has no VkBuffer");
         if (api_res.get_vk_buffer() == VK_NULL_HANDLE) return;
 
         // CBVs are sub-allocated inside larger shared buffers; honour
-        // OffsetInBytes/SizeInBytes or the shader reads the wrong sub-region.
+        // offset_in_bytes/size_in_bytes or the shader reads the wrong sub-region.
         API::DescriptorRecord rec;
         rec.type   = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-        rec.buffer = { api_res.get_vk_buffer(), api_res.get_vk_buffer_offset() + v.OffsetInBytes,
-                       v.SizeInBytes > 0 ? VkDeviceSize(v.SizeInBytes) : VK_WHOLE_SIZE };
+        rec.buffer = { api_res.get_vk_buffer(), api_res.get_vk_buffer_offset() + v.offset_in_bytes,
+                       v.size_in_bytes > 0 ? VkDeviceSize(v.size_in_bytes) : VK_WHOLE_SIZE };
         api_heap.store(offset, rec);
     }
 
@@ -265,14 +265,14 @@ namespace HAL
         DescriptorHeap::DescriptorHeap(Device& dev, const DescriptorHeapDesc& d)
             : device(dev), desc(d)
         {
-            capacity = d.Count;
+            capacity = d.count;
 
             // RTV / DSV heaps have no descriptors (dynamic rendering).
-            if (d.HeapType == DescriptorHeapType::RTV || d.HeapType == DescriptorHeapType::DSV)
+            if (d.heap_type == DescriptorHeapType::RTV || d.heap_type == DescriptorHeapType::DSV)
                 return;
 
-            const bool is_sampler = d.HeapType == DescriptorHeapType::SAMPLER;
-            if (check(d.Flags & DescriptorHeapFlags::ShaderVisible))
+            const bool is_sampler = d.heap_type == DescriptorHeapType::SAMPLER;
+            if (check(d.flags & DescriptorHeapFlags::ShaderVisible))
             {
                 VkDevice vk_dev = dev.get_native_device();
 
@@ -280,7 +280,7 @@ namespace HAL
                 // the device capacities -- the heap can only address up to those.
                 const uint32_t layout_count = is_sampler ? dev.get_sampler_heap_capacity()
                                                          : dev.get_resource_heap_capacity();
-                capacity = std::min(d.Count, layout_count);
+                capacity = std::min(d.count, layout_count);
 
                 std::vector<VkDescriptorPoolSize>           sizes;
                 std::vector<VkMutableDescriptorTypeListEXT> lists;
@@ -387,8 +387,8 @@ namespace HAL
 
         HAL::Descriptor DescriptorHeap::operator[](uint i)
         {
-            auto THIS = static_cast<HAL::DescriptorHeap*>(this);
-            return HAL::Descriptor{ *THIS, i };
+            auto self = static_cast<HAL::DescriptorHeap*>(this);
+            return HAL::Descriptor{ *self, i };
         }
     }
 }

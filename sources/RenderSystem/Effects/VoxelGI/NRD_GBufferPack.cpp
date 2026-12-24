@@ -54,17 +54,17 @@ void PassDefault<Passes::Denoise::NRD::NRD_GBufferPack>::render(
 	auto& selectors = context.graph->get_context<Table::Denoise::NRD::IndirectGISelectors>();
 	bool useVctIndirect   = selectors.indirect_source   == GI::IndirectSource::MyVCT;
 	bool useVctReflection = selectors.reflection_source == Reflections::ReflectionSource::MyReflection;
-	if (useVctIndirect)   params.GetVoxelIndirectNoiseRaw()   = data.VoxelIndirectNoiseRaw->texture2D;
-	else                  params.GetRTXIndirectNoise()        = data.RTXIndirectNoise->texture2D;
-	if (useVctReflection) params.GetVoxelReflectionNoiseRaw() = data.VoxelReflectionNoiseRaw->texture2D;
-	else                  params.GetRTXReflectionNoise()      = data.RTXReflectionNoise->texture2D;
+	if (useVctIndirect)   params.GetVoxelIndirectNoiseRaw()   = data.VoxelIndirectNoiseRaw->texture_2d;
+	else                  params.GetRTXIndirectNoise()        = data.RTXIndirectNoise->texture_2d;
+	if (useVctReflection) params.GetVoxelReflectionNoiseRaw() = data.VoxelReflectionNoiseRaw->texture_2d;
+	else                  params.GetRTXReflectionNoise()      = data.RTXReflectionNoise->texture_2d;
 	params.GetIndirect_use_vct()   = useVctIndirect;
 	params.GetReflection_use_vct() = useVctReflection;
-	params.GetNRD_ViewZ() = data.NRD_ViewZ->rwTexture2D;
-	params.GetNRD_NormalRoughness() = data.NRD_NormalRoughness->rwTexture2D;
-	params.GetNRD_Mv() = data.NRD_Mv->rwTexture2D;
-	params.GetNRD_DiffuseRadianceHitDist()  = data.NRD_DiffuseRadianceHitDist->rwTexture2D;
-	params.GetNRD_SpecularRadianceHitDist() = data.NRD_SpecularRadianceHitDist->rwTexture2D;
+	params.GetNRD_ViewZ() = data.NRD_ViewZ->rw_texture_2d;
+	params.GetNRD_NormalRoughness() = data.NRD_NormalRoughness->rw_texture_2d;
+	params.GetNRD_Mv() = data.NRD_Mv->rw_texture_2d;
+	params.GetNRD_DiffuseRadianceHitDist()  = data.NRD_DiffuseRadianceHitDist->rw_texture_2d;
+	params.GetNRD_SpecularRadianceHitDist() = data.NRD_SpecularRadianceHitDist->rw_texture_2d;
 	compute.set(params);
 
 	// dispatch(a, b) takes the full pixel size and divides by the group size

@@ -20,25 +20,25 @@ namespace HAL
         void* Resource::get_cpu_mapping() { return mapped_data; }
 
         void Resource::init(Device& device, const ResourceDesc& _desc,
-                            const PlacementAddress& placement, TextureLayout initialLayout)
+                            const PlacementAddress& placement, TextureLayout initial_layout)
         {
-            auto THIS = static_cast<HAL::Resource*>(this);
-            THIS->m_device = static_cast<HAL::Device*>(&device);
-            THIS->desc = _desc;
+            auto self = static_cast<HAL::Resource*>(this);
+            self->device = static_cast<HAL::Device*>(&device);
+            self->desc = _desc;
 
-            // Resolve MipLevels=0 → full mip chain.
+            // Resolve mip_levels=0 → full mip chain.
             // D3D12 handles this natively inside CreateCommittedResource;
             // Vulkan requires mipLevels >= 1 and we must compute the count
             // ourselves before init_subres or vmaCreateImage sees the descriptor.
-            if (THIS->desc.is_texture())
+            if (self->desc.is_texture())
             {
-                auto& t = THIS->desc.as_texture();
-                if (t.MipLevels == 0)
+                auto& t = self->desc.as_texture();
+                if (t.mip_levels == 0)
                 {
-                    uint max_dim = std::max({ t.Dimensions.x,
-                                              t.is1D() ? 1u : t.Dimensions.y,
-                                              t.is3D() ? t.Dimensions.z : 1u });
-                    t.MipLevels = max_dim > 0u
+                    uint max_dim = std::max({ t.dimensions.x,
+                                              t.is_1d() ? 1u : t.dimensions.y,
+                                              t.is_3d() ? t.dimensions.z : 1u });
+                    t.mip_levels = max_dim > 0u
                         ? static_cast<uint>(std::floor(std::log2(
                               static_cast<float>(max_dim)))) + 1u
                         : 1u;
@@ -53,7 +53,7 @@ namespace HAL
             //      was the root bug — it caused every regular non-placed resource
             //      to take the tiled/reserved early-return path with no VkBuffer/Image.
             if (placement.heap)
-                THIS->heap_type = placement.heap->get_type();
+                self->heap_type = placement.heap->get_type();
             // else: keep heap_type as set by caller (_init always pre-sets it)
 
             // Mirror D3D12's initialLayout defaulting logic: when the caller
@@ -63,26 +63,26 @@ namespace HAL
             // oldLayout values in Vulkan barriers.
             if (_desc.is_texture())
             {
-                if (THIS->heap_type == HeapType::UPLOAD)
+                if (self->heap_type == HeapType::UPLOAD)
                 {
-                    initialLayout = TextureLayout::SHADER_RESOURCE | TextureLayout::COPY_SOURCE;
+                    initial_layout = TextureLayout::SHADER_RESOURCE | TextureLayout::COPY_SOURCE;
                 }
-                else if (THIS->heap_type == HeapType::READBACK)
+                else if (self->heap_type == HeapType::READBACK)
                 {
-                    initialLayout = TextureLayout::COPY_DEST;
+                    initial_layout = TextureLayout::COPY_DEST;
                 }
-                else if (initialLayout == TextureLayout::UNDEFINED)
+                else if (initial_layout == TextureLayout::UNDEFINED)
                 {
-                    if (check(_desc.Flags & ResFlags::ShaderResource))
-                        initialLayout = TextureLayout::SHADER_RESOURCE;
-                    else if (check(_desc.Flags & ResFlags::UnorderedAccess))
-                        initialLayout = TextureLayout::UNORDERED_ACCESS;
-                    else if (check(_desc.Flags & ResFlags::DepthStencil))
-                        initialLayout = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::DEPTH_STENCIL_READ;
-                    else if (check(_desc.Flags & ResFlags::RenderTarget))
-                        initialLayout = TextureLayout::RENDER_TARGET;
+                    if (check(_desc.flags & ResFlags::ShaderResource))
+                        initial_layout = TextureLayout::SHADER_RESOURCE;
+                    else if (check(_desc.flags & ResFlags::UnorderedAccess))
+                        initial_layout = TextureLayout::UNORDERED_ACCESS;
+                    else if (check(_desc.flags & ResFlags::DepthStencil))
+                        initial_layout = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::DEPTH_STENCIL_READ;
+                    else if (check(_desc.flags & ResFlags::RenderTarget))
+                        initial_layout = TextureLayout::RENDER_TARGET;
                     else
-                        initialLayout = TextureLayout::COPY_DEST;
+                        initial_layout = TextureLayout::COPY_DEST;
                 }
 
                 // (See the D3D12 path: the DisableStateTracking override is gone
@@ -91,7 +91,7 @@ namespace HAL
 
 
             // Reserved resources are sparse: created without memory, tiles bound later.
-            sparse = THIS->heap_type == HeapType::RESERVED;
+            sparse = self->heap_type == HeapType::RESERVED;
 
             // Placed resources — two cases:
             //
@@ -118,7 +118,7 @@ namespace HAL
                     vk_buffer   = api_heap->get_vk_buffer();
                     vk_buffer_offset = placement.offset;
                     if (_desc.is_buffer() && address)
-                        track_buffer_address(THIS, address, _desc.as_buffer().SizeInBytes, false, THIS->name);
+                        track_buffer_address(self, address, _desc.as_buffer().size_in_bytes, false, self->name);
                     return;
                 }
                 // Case B: DEFAULT heap — bound into the heap's memory below
@@ -134,7 +134,7 @@ namespace HAL
             {
                 if (!placement.heap || sparse) return false;
                 auto* heap = static_cast<API::Heap*>(placement.heap);
-                if (heap->cpu_address || THIS->heap_type != HeapType::DEFAULT) return false;
+                if (heap->cpu_address || self->heap_type != HeapType::DEFAULT) return false;
 
                 const uint32_t type = heap->get_memory_type();
                 const VkDeviceSize reserved = device.get_alloc_info(_desc).size;
@@ -145,7 +145,7 @@ namespace HAL
                 if (!fits)
                 {
                     static bool warned = false;
-                    if (!warned) { warned = true; Log::get() << Log::LEVEL_WARNING << "[Vulkan] placed resource '" << _desc.is_texture()
+                    if (!warned) { warned = true; Log::get() << Log::level_warning << "[Vulkan] placed resource '" << _desc.is_texture()
                         << "' doesn't fit its heap slot (size " << req.size << " vs " << reserved << "), allocating standalone" << Log::endl; }
                     return false;
                 }
@@ -165,10 +165,10 @@ namespace HAL
                 auto& buf = _desc.as_buffer();
 
                 VkBufferCreateInfo bci{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
-                bci.size  = buf.SizeInBytes;
+                bci.size  = buf.size_in_bytes;
                 bci.usage = device.buffer_usage;
 
-                if (THIS->heap_type == HeapType::UPLOAD || THIS->heap_type == HeapType::READBACK)
+                if (self->heap_type == HeapType::UPLOAD || self->heap_type == HeapType::READBACK)
                 {
                     vma_ci.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
                                  | VMA_ALLOCATION_CREATE_MAPPED_BIT;
@@ -183,7 +183,7 @@ namespace HAL
                 {
                     // Whole tiles: the last tile's bind must not run past the buffer.
                     bci.flags = VK_BUFFER_CREATE_SPARSE_BINDING_BIT | VK_BUFFER_CREATE_SPARSE_RESIDENCY_BIT;
-                    bci.size  = Math::roundUp(bci.size, Device::SPARSE_TILE_SIZE);
+                    bci.size  = math::round_up(bci.size, Device::sparse_tile_size);
                     VkResult r = vkCreateBuffer(device.get_native_device(), &bci, nullptr, &vk_buffer);
                     ASSERT(r == VK_SUCCESS && "sparse vkCreateBuffer failed");
 
@@ -210,7 +210,7 @@ namespace HAL
                         VmaAllocationInfo alloc_info{};
                         vmaCreateBuffer(allocator, &bci, &vma_ci, &vk_buffer, &vma_alloc, &alloc_info);
 
-                        if (THIS->heap_type == HeapType::UPLOAD || THIS->heap_type == HeapType::READBACK)
+                        if (self->heap_type == HeapType::UPLOAD || self->heap_type == HeapType::READBACK)
                             mapped_data = alloc_info.pMappedData;
                     }
                 }
@@ -221,26 +221,26 @@ namespace HAL
                     dai.buffer = vk_buffer;
                     address = vkGetBufferDeviceAddress(device.get_native_device(), &dai);
                     if (address)
-                        track_buffer_address(THIS, address, bci.size, sparse, THIS->name);
+                        track_buffer_address(self, address, bci.size, sparse, self->name);
                 }
             }
             else if (_desc.is_texture())
             {
-                // Read from THIS->desc, not _desc: the MipLevels=0 → full-chain
+                // Read from self->desc, not _desc: the mip_levels=0 → full-chain
                 // resolution above mutated the stored copy only.  vkCreateImage
                 // requires mipLevels >= 1, so using the raw parameter here made
-                // every MipLevels=0 texture silently fail creation.
-                auto& tex = THIS->desc.as_texture();
+                // every mip_levels=0 texture silently fail creation.
+                auto& tex = self->desc.as_texture();
 
                 VkImageCreateInfo ici{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
-                ici.imageType   = tex.is3D() ? VK_IMAGE_TYPE_3D :
-                                  tex.is1D() ? VK_IMAGE_TYPE_1D : VK_IMAGE_TYPE_2D;
-                ici.format      = to_native(tex.Format);
+                ici.imageType   = tex.is_3d() ? VK_IMAGE_TYPE_3D :
+                                  tex.is_1d() ? VK_IMAGE_TYPE_1D : VK_IMAGE_TYPE_2D;
+                ici.format      = to_native(tex.format);
                 // A depth resource may declare a typeless/color format (R32_TYPELESS,
                 // R32_FLOAT) because it is also sampled.  Vulkan requires the image to
                 // carry a genuine depth format so it matches the pipeline's
                 // depthAttachmentFormat (mismatch = draw-time crash on the depth pass).
-                if (check(_desc.Flags & ResFlags::DepthStencil))
+                if (check(_desc.flags & ResFlags::DepthStencil))
                 {
                     switch (ici.format)
                     {
@@ -250,11 +250,11 @@ namespace HAL
                     default: break; // already a depth format (D16/D24S8/D32/D32S8)
                     }
                 }
-                ici.extent      = { tex.Dimensions.x,
-                                    tex.is1D() ? 1u : tex.Dimensions.y,
-                                    tex.is3D() ? tex.Dimensions.z : 1u };
-                ici.mipLevels   = tex.MipLevels;
-                ici.arrayLayers = tex.ArraySize;
+                ici.extent      = { tex.dimensions.x,
+                                    tex.is_1d() ? 1u : tex.dimensions.y,
+                                    tex.is_3d() ? tex.dimensions.z : 1u };
+                ici.mipLevels   = tex.mip_levels;
+                ici.arrayLayers = tex.array_size;
                 ici.samples     = VK_SAMPLE_COUNT_1_BIT;
                 ici.tiling      = VK_IMAGE_TILING_OPTIMAL;
                 ici.usage       = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
@@ -264,11 +264,11 @@ namespace HAL
                 // Forcing it on every image breaks formats without storage-image
                 // support (e.g. B8G8R8A8_UNORM on NVIDIA): vkCreateImage fails and
                 // the resource silently becomes a null no-op.
-                if (check(_desc.Flags & ResFlags::UnorderedAccess))
+                if (check(_desc.flags & ResFlags::UnorderedAccess))
                     ici.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
-                if (check(_desc.Flags & ResFlags::RenderTarget))
+                if (check(_desc.flags & ResFlags::RenderTarget))
                     ici.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-                if (check(_desc.Flags & ResFlags::DepthStencil))
+                if (check(_desc.flags & ResFlags::DepthStencil))
                     ici.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
                 // D3D12 accepts a Cube SRV on any square 2D array of 6N layers;
@@ -280,7 +280,7 @@ namespace HAL
 
                 // D3D12 reinterprets a UNORM/TYPELESS texture through an _SRGB SRV
                 // (Texture::texture_2d_srgb); Vulkan needs the flag to view it so.
-                if (tex.Format.to_srgb() != tex.Format)
+                if (tex.format.to_srgb() != tex.format)
                     ici.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
 
                 vma_ci.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
@@ -291,7 +291,7 @@ namespace HAL
                     ici.flags |= VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
                     img_res = vkCreateImage(device.get_native_device(), &ici, nullptr, &vk_image);
                     if (img_res == VK_SUCCESS)
-                        init_sparse_layout(device, check(_desc.Flags & ResFlags::DepthStencil)
+                        init_sparse_layout(device, check(_desc.flags & ResFlags::DepthStencil)
                             ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT);
                 }
                 else
@@ -327,15 +327,15 @@ namespace HAL
                     imported_extent = { ici.extent.width, ici.extent.height };
 
                     // Create a full-resource image view.
-                    bool is_depth = check(_desc.Flags & ResFlags::DepthStencil);
+                    bool is_depth = check(_desc.flags & ResFlags::DepthStencil);
                     vk_image_format = ici.format;
                     vk_image_aspect = is_depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
 
                     VkImageViewCreateInfo ivci{ VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO };
                     ivci.image    = vk_image;
-                    ivci.viewType = tex.is3D()            ? VK_IMAGE_VIEW_TYPE_3D
-                                  : tex.is1D()            ? VK_IMAGE_VIEW_TYPE_1D
-                                  : tex.ArraySize > 1     ? VK_IMAGE_VIEW_TYPE_2D_ARRAY
+                    ivci.viewType = tex.is_3d()            ? VK_IMAGE_VIEW_TYPE_3D
+                                  : tex.is_1d()            ? VK_IMAGE_VIEW_TYPE_1D
+                                  : tex.array_size > 1     ? VK_IMAGE_VIEW_TYPE_2D_ARRAY
                                                           : VK_IMAGE_VIEW_TYPE_2D;
                     ivci.format   = ici.format;
                     ivci.subresourceRange.aspectMask     = vk_image_aspect;
@@ -348,13 +348,13 @@ namespace HAL
                     // image rests in between command lists, but a fresh VkImage is
                     // actually UNDEFINED.  Queue the one-time transition that makes
                     // the assumption true (flushed before the next queue submit).
-                    device.queue_initial_transition(vk_image, to_native(initialLayout),
+                    device.queue_initial_transition(vk_image, to_native(initial_layout),
                         is_depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT);
                 }
             }
 
             if (sparse)
-                THIS->tiled_manager.init_tilings();
+                self->tiled_manager.init_tilings();
         }
 
         void Resource::init_sparse_layout(Device& device, VkImageAspectFlags aspect)
@@ -386,8 +386,8 @@ namespace HAL
 
         void Resource::init(const NativeImportHandle& handle, TextureLayout layout, Device& device)
         {
-            auto THIS = static_cast<HAL::Resource*>(this);
-            THIS->m_device = static_cast<HAL::Device*>(&device);
+            auto self = static_cast<HAL::Resource*>(this);
+            self->device = static_cast<HAL::Device*>(&device);
 
             import_handle   = handle;
             vk_image        = handle.image;
@@ -396,42 +396,42 @@ namespace HAL
             // Build a proper 2D TextureDesc so as_texture() works in common code.
             // Mirrors D3D12's Resource::init(NativeImportHandle) which calls extract().
             auto fmt = from_native(handle.format);
-            THIS->desc = ResourceDesc::Tex2D(
+            self->desc = ResourceDesc::tex2d(
                 fmt,
                 uint2(handle.extent.width, handle.extent.height),
-                1,   // ArraySize
-                1    // MipLevels
+                1,   // array_size
+                1    // mip_levels
             );
-            THIS->desc.Flags |= ResFlags::RenderTarget;
+            self->desc.flags |= ResFlags::RenderTarget;
             if (layout == TextureLayout::PRESENT)
-                THIS->desc.Flags |= ResFlags::Swapchain;
+                self->desc.flags |= ResFlags::Swapchain;
 
         }
     }
 
     void Resource::_init(Device& device, const ResourceDesc& desc, HeapType heap_type,
-                         TextureLayout initialLayout, vec4 clear_value)
+                         TextureLayout initial_layout, vec4 clear_value)
     {
-        m_device = &device;
+        this->device = &device;
         baked_clear_value = clear_value; // Vulkan has no optimized clear value, but clears still default to it
         this->heap_type = heap_type;
         alloc_info = device.get_alloc_info(desc);
 
         PlacementAddress address = {};
-        init(device, desc, address, initialLayout);
+        init(device, desc, address, initial_layout);
     }
 
     Resource::Resource(Device& device, const ResourceDesc& desc, HeapType heap_type,
-                       TextureLayout initialLayout, vec4 clear_value)
+                       TextureLayout initial_layout, vec4 clear_value)
         : tiled_manager(this)
     {
-        _init(device, desc, heap_type, initialLayout, clear_value);
+        _init(device, desc, heap_type, initial_layout, clear_value);
     }
 
     Resource::Resource(Device& device, const ResourceDesc& desc, ResourceHandle handle, bool own)
         : tiled_manager(this)
     {
-        m_device = &device;
+        this->device = &device;
         PlacementAddress address = { handle.get_heap().get(), handle.get_offset() };
         init(device, desc, address, TextureLayout::UNDEFINED);
         if (own)
@@ -441,16 +441,16 @@ namespace HAL
     Resource::Resource(Device& device, const ResourceDesc& desc, PlacementAddress address, vec4 clear_value)
         : tiled_manager(this)
     {
-        m_device = &device;
+        this->device = &device;
         baked_clear_value = clear_value;
         init(device, desc, address, TextureLayout::UNDEFINED);
     }
 
-    Resource::Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initialLayout)
+    Resource::Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initial_layout)
         : tiled_manager(this)
     {
-        m_device = &device;
-        init(handle, initialLayout, device);
+        this->device = &device;
+        init(handle, initial_layout, device);
     }
 
     void Resource::set_name(std::string name)
@@ -459,8 +459,8 @@ namespace HAL
         this->name = name;
         if (get_address())
             API::name_buffer_address(this, this->name);
-        if (!m_device) return;
-        auto& api_dev = static_cast<API::Device&>(*m_device);
+        if (!device) return;
+        auto& api_dev = static_cast<API::Device&>(*device);
         VkDevice vk_dev = api_dev.get_native_device();
         if (vk_dev == VK_NULL_HANDLE) return;
 
@@ -595,11 +595,11 @@ namespace HAL
     {
         if (get_address())
             API::untrack_buffer_address(this);
-        alloc_handle.Free();
+        alloc_handle.free();
 
         if (vma_alloc || sparse || placed)
         {
-            auto& api_dev = static_cast<API::Device&>(*m_device);
+            auto& api_dev = static_cast<API::Device&>(*device);
             VkDevice vk_dev = api_dev.get_native_device();
 
             // Cancel any pending UNDEFINED→initial transition queued at creation

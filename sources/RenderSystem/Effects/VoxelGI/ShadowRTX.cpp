@@ -30,7 +30,7 @@ void PassDefault<Passes::Shadows::ShadowRTX>::render(
 
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-	command_list->get_compute().set_signature(RTX::get().rtx.m_root_sig);
+	command_list->get_compute().set_signature(RTX::get().rtx.root_sig);
 
 	auto& compute = command_list->get_compute();
 
@@ -51,8 +51,8 @@ void PassDefault<Passes::Shadows::ShadowRTX>::render(
 		PROFILE_GPU(L"shadow_rtx_only");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
-			output.GetNoise() = noisy_output.rwTexture2D;
-			output.GetShadow_noise() = data.VSM_ShadowNoise->rwTexture2D;
+			output.GetNoise() = noisy_output.rw_texture_2d;
+			output.GetShadow_noise() = data.VSM_ShadowNoise->rw_texture_2d;
 			compute.set(output);
 		}
 		RTX::get().render<Shadows::ShadowRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());

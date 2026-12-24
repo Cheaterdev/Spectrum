@@ -68,7 +68,7 @@ export namespace Test
 		camera cam;
 		cam.position = vec3(30, 10, 30).normalize() * 10.0f;
 		cam.target   = vec3(0, 0, 0);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.5f, 200.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.5f, 200.0f);
 		cam.update();
 
 		// FrameGraph setup.
@@ -106,8 +106,8 @@ export namespace Test
 			fi.GetTime()       = {ti.time, ti.totalTime, 0, 0};
 			fi.GetCamera()     = ci.cam->camera_cb.current;
 			fi.GetPrevCamera() = ci.cam->camera_cb.prev;
-			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			g.register_slot_setter(fi.compile(*g.builder.current_frame));
 		});
 
@@ -145,14 +145,14 @@ export namespace Test
 				auto& scene_info = ctx.graph->get_context<SceneInfo>();
 
 				// Switch to the RTX root signature for the dispatch.
-				compute.set_signature(RTX::get().rtx.m_root_sig);
+				compute.set_signature(RTX::get().rtx.root_sig);
 
 				ctx.graph->set_slot(SlotID::FrameInfo, compute);
 				ctx.graph->set_slot(SlotID::SceneData,  compute);
 
 				// Bind the output UAV through the dedicated ColorRTXOutput slot.
 				Slots::Raytrace::ColorRTXOutput output;
-				output.GetOutput() = data.ColorOutput->rwTexture2D;
+				output.GetOutput() = data.ColorOutput->rw_texture_2d;
 				compute.set(output);
 
 				if (!indirect)
@@ -164,23 +164,23 @@ export namespace Test
 
 				auto& rtx = RTX::get().rtx;
 				DispatchRaysArguments args{};
-				args.RayGenStartAddress    = rtx.raygen_address<Raytrace::Dev::ColorRTX>().get_ptr();
-				args.RayGenSizeInBytes     = sizeof(HAL::shader_identifier);
-				args.MissStartAddress      = rtx.miss_ids.get_resource_address().get_ptr();
-				args.MissStrideInBytes     = sizeof(HAL::shader_identifier);
-				args.MissSizeInBytes       = args.MissStrideInBytes * rtx.miss_ids.get_count();
-				args.HitGroupStartAddress  = rtx.hitgroup_ids->buffer.get_resource_address().get_ptr();
-				args.HitGroupStrideInBytes = sizeof(std::remove_cvref_t<decltype(rtx)>::hit_type);
-				args.HitGroupSizeInBytes   = args.HitGroupStrideInBytes * rtx.hitgroup_ids->max_size();
-				args.Width  = rtx_size.x;
-				args.Height = rtx_size.y;
-				args.Depth  = 1;
+				args.ray_gen_start_address    = rtx.raygen_address<Raytrace::Dev::ColorRTX>().get_ptr();
+				args.ray_gen_size_in_bytes     = sizeof(HAL::ShaderIdentifier);
+				args.miss_start_address      = rtx.miss_ids.get_resource_address().get_ptr();
+				args.miss_stride_in_bytes     = sizeof(HAL::ShaderIdentifier);
+				args.miss_size_in_bytes       = args.miss_stride_in_bytes * rtx.miss_ids.get_count();
+				args.hit_group_start_address  = rtx.hitgroup_ids->buffer.get_resource_address().get_ptr();
+				args.hit_group_stride_in_bytes = sizeof(std::remove_cvref_t<decltype(rtx)>::HitType);
+				args.hit_group_size_in_bytes   = args.hit_group_stride_in_bytes * rtx.hitgroup_ids->max_size();
+				args.width  = rtx_size.x;
+				args.height = rtx_size.y;
+				args.depth  = 1;
 				ctx.get_list()->get_copy().update<DispatchRaysArguments>(*dispatch_args, 0, std::span(&args, 1));
 
 				Slots::Raytrace::Raytracing raytracing;
 				raytracing.GetScene() = scene_info.scene->raytrace_scene->get_handle();
 				compute.set(raytracing);
-				compute.set_pipeline(rtx.m_dxrStateObject);
+				compute.set_pipeline(rtx.dxr_state_object);
 				compute.exec_indirect<DispatchRaysArguments>(*dispatch_args, 1, 0,
 					&rtx.raygen_slots<Raytrace::Dev::ColorRTX>());			},
 			FrameGraph::PassFlags::Compute | FrameGraph::PassFlags::Required);
@@ -189,7 +189,7 @@ export namespace Test
 		// chain, which this graph doesn't have. FrameInfo.Sky is left unset
 		// above, so the miss shader never samples it -- it only has to exist.
 		auto sky_stub = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R11G11B10_FLOAT, {1, 1}, 6, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R11G11B10_FLOAT, {1, 1}, 6, 1),
 			HAL::HeapType::DEFAULT);
 		graph.builder.pass_texture(FrameGraph::ResourceID::sky_cubemap_filtered, sky_stub);
 
@@ -261,15 +261,15 @@ export namespace Test
 		blas_list->get_copy().update(ib, 0, std::span<uint>(const_cast<uint*>(indices), 3));
 
 		HAL::GeometryDesc geom = {};
-		geom.Type                = HAL::GeometryType::TRIANGLES;
-		geom.Flags               = HAL::GeometryFlags::OPAQUE;
-		geom.IndexBuffer         = ib.get_resource_address();
-		geom.IndexCount          = 3;
-		geom.IndexFormat         = HAL::Format::R32_UINT;
-		geom.VertexBuffer        = vb.get_resource_address();
-		geom.VertexCount         = 3;
-		geom.VertexFormat        = HAL::Format::R32G32B32_FLOAT;
-		geom.VertexStrideInBytes = sizeof(float3);
+		geom.type                = HAL::GeometryType::TRIANGLES;
+		geom.flags               = HAL::GeometryFlags::OPAQUE;
+		geom.index_buffer         = ib.get_resource_address();
+		geom.index_count          = 3;
+		geom.index_format         = HAL::Format::R32_UINT;
+		geom.vertex_buffer        = vb.get_resource_address();
+		geom.vertex_count         = 3;
+		geom.vertex_format        = HAL::Format::R32G32B32_FLOAT;
+		geom.vertex_stride_in_bytes = sizeof(float3);
 		HAL::RaytracingAccelerationStructure blas(device, { geom }, blas_list);
 		blas_list->execute_and_wait();
 
@@ -290,7 +290,7 @@ export namespace Test
 		HAL::RaytracingAccelerationStructure tlas(device, instances);   // builds and waits
 
 		auto output = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R32_FLOAT, { size, size }, 1, 1, HAL::ResFlags::UnorderedAccess),
+			HAL::ResourceDesc::tex2d(HAL::Format::R32_FLOAT, { size, size }, 1, 1, HAL::ResFlags::UnorderedAccess),
 			HAL::HeapType::DEFAULT);
 
 		auto list = queue->get_free_list();
@@ -302,7 +302,7 @@ export namespace Test
 			Slots::FrameGraphTests::FGTRayQuery rq;
 			rq.GetSize()   = uint2(size, size);
 			rq.GetScene()  = tlas.get_handle();
-			rq.GetOutput() = output_view.rwTexture2D;
+			rq.GetOutput() = output_view.rw_texture_2d;
 			compute.set(rq);
 		}
 		compute.set_pipeline<PSOS::FrameGraphTests::FGTRayQuery>();

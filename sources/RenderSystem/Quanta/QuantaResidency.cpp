@@ -307,7 +307,7 @@ namespace Quanta
 			std::vector<std::future<void>> tasks;
 			tasks.reserve(chunks.size());
 			for (auto& chunk : chunks)
-				tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [&chunk]()
+				tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [&chunk]()
 				{
 					read_stored_pages(*chunk.file, chunk.fetches);
 				}));
@@ -331,7 +331,7 @@ namespace Quanta
 			tasks.clear();
 			for (auto& fetch : fetches)
 				if (fetch.ok && fetch.mesh->pages[fetch.page].file_size != fetch.mesh->pages[fetch.page].size)
-					tasks.emplace_back(thread_pool::get().enqueue(TaskOptions{ TaskPriority::HIGH }, [&fetch]()
+					tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [&fetch]()
 					{
 						expand_page(fetch);
 					}));

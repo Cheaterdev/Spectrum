@@ -18,7 +18,7 @@ export namespace RT
 	{
 		struct _GBuffer
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::RT;
+			static constexpr SigType TYPE = SigType::RT;
 			HLSL::RenderTarget<float4> albedo;
 			HLSL::RenderTarget<float4> normals;
 			HLSL::RenderTarget<float4> specular;

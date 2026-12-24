@@ -61,7 +61,7 @@ namespace
 	{
 		constexpr uint TEX_W = 32, TEX_H = 32, CORNER = 8;
 		auto src = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {TEX_W, TEX_H}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {TEX_W, TEX_H}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		std::vector<uint8_t> px(TEX_W * TEX_H * 4);
@@ -93,7 +93,7 @@ namespace
 		auto src = make_ninepatch_src(device);
 
 		auto rt = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {RT_W, RT_H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {RT_W, RT_H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -294,7 +294,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -339,7 +339,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -392,7 +392,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 240;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -463,7 +463,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -559,7 +559,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -746,7 +746,7 @@ export namespace Test
 		// Build 32x32 source texture: RED corners, GREEN top/bottom edges,
 		// BLUE left/right edges, WHITE center.
 		auto src_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {TEX_W, TEX_H}, 1, 1),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {TEX_W, TEX_H}, 1, 1),
 			HAL::HeapType::DEFAULT);
 
 		constexpr uint ROW_STRIDE = TEX_W * 4;
@@ -774,7 +774,7 @@ export namespace Test
 		}
 
 		auto rt = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {RT_W, RT_H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {RT_W, RT_H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -880,7 +880,7 @@ export namespace Test
 		auto& device = RenderSystem::get().device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::B8G8R8A8_UNORM, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::B8G8R8A8_UNORM, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -894,7 +894,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 		list->get_graphics().set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0,
 			vec4(0.05f, 0.05f, 0.1f, 1.0f));
@@ -918,7 +918,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 128;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -1009,7 +1009,7 @@ export namespace Test
 		constexpr uint WIDTH = 256, HEIGHT = 128;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -1075,7 +1075,7 @@ export namespace Test
 		constexpr float seam = 256.0f;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -1235,7 +1235,7 @@ export namespace Test
 		constexpr float seam = 256.0f;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 

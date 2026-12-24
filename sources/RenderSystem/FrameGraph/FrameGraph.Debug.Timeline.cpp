@@ -80,7 +80,7 @@ class FrameGraphTimelineCanvas : public dock_base
         label::ptr                     state_lbl;
         std::shared_ptr<Texture>       thumb_tex;
         FrameGraph::ResourceAllocInfo* alloc         = nullptr;
-        Events::prop_helper*           debug_handler = nullptr;
+        events::prop_helper*           debug_handler = nullptr;
         std::string                    state_str;
     };
 
@@ -538,8 +538,8 @@ class FrameGraphTimelineCanvas : public dock_base
             float cw = LABEL_W + (owner.m_max_call_id + 2) * owner.col_w();
             float ch = LANE_COUNT * LANE_H + 6.0f + (float)owner.m_resources.size() * ROW_H;
             owner.m_scroll->contents->pos = vec2(
-                Math::clamp(-cx, std::min(0.0f, -(cw - vp.w)), 0.0f),
-                Math::clamp(-cy, std::min(0.0f, -(ch - vp.h)), 0.0f)
+                math::clamp(-cx, std::min(0.0f, -(cw - vp.w)), 0.0f),
+                math::clamp(-cy, std::min(0.0f, -(ch - vp.h)), 0.0f)
             );
             owner.apply_pan();
         }
@@ -807,7 +807,7 @@ class FrameGraphTimelineCanvas : public dock_base
                 for (auto& line : info.enablement_chain)
                     add_row("  " + line);
 
-            if constexpr (!BuildOptions::Dev)
+            if constexpr (!BuildOptions::dev)
             {
                 y += 6.0f;
                 add_row("-- Commands (Dev=false, not recorded)", col_dim);
@@ -961,9 +961,9 @@ class FrameGraphTimelineCanvas : public dock_base
             //
             // Subresource granularity is NOT uniform across barriers: the engine
             // tracks state per command list, and a resource can be uniform on one
-            // list (emitting a single ALL_SUBRESOURCES barrier — e.g. alias_end on
+            // list (emitting a single all_subresources barrier — e.g. alias_end on
             // a list that only frees it) yet expanded on another (per-subres
-            // barriers, sub=N). So ALL_SUBRESOURCES must reconcile with the
+            // barriers, sub=N). So all_subresources must reconcile with the
             // per-subres slots rather than be treated as its own separate lane.
             {
 
@@ -977,9 +977,9 @@ class FrameGraphTimelineCanvas : public dock_base
                     auto&       e           = entries[i];
                     const auto& bd          = *e.detail;
                     const uint  sr          = bd.subres;
-                    const bool  is_all      = (sr == HAL::ALL_SUBRESOURCES);
+                    const bool  is_all      = (sr == HAL::all_subresources);
                     const bool  has_discard = (static_cast<uint>(bd.flags) &
-                                               static_cast<uint>(HAL::BarrierFlags::DISCARD)) != 0;
+                                               static_cast<uint>(HAL::BarrierFlags::Discard)) != 0;
 
                     // A recreate() makes a new Resource instance under the same name.
                     // Its lifetime is independent — reset continuity so the new
@@ -1077,7 +1077,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
             if (entries.empty())
             {
-                if constexpr (!BuildOptions::Dev)
+                if constexpr (!BuildOptions::dev)
                     add_row("(Dev=false, transitions not recorded)", 0.0f, col_dim);
                 else
                     add_row("(no transitions recorded)", 0.0f, col_dim);
@@ -1165,11 +1165,11 @@ class FrameGraphTimelineCanvas : public dock_base
                     std::string flag_str;
                     using BF = HAL::BarrierFlags;
                     auto bf = static_cast<uint>(bd.flags);
-                    if      ((bf & static_cast<uint>(BF::BEGIN)) && !(bf & static_cast<uint>(BF::END)))
+                    if      ((bf & static_cast<uint>(BF::Begin)) && !(bf & static_cast<uint>(BF::End)))
                         flag_str = "  [begin]";
-                    else if ((bf & static_cast<uint>(BF::END))   && !(bf & static_cast<uint>(BF::BEGIN)))
+                    else if ((bf & static_cast<uint>(BF::End))   && !(bf & static_cast<uint>(BF::Begin)))
                         flag_str = "  [end]";
-                    else if (bf & static_cast<uint>(BF::DISCARD))
+                    else if (bf & static_cast<uint>(BF::Discard))
                         flag_str = "  [discard]";
 
                     const HAL::Debug::BreakKey bp_key{ bd.resource_name, bd.subres, bd.before, bd.after };
@@ -1224,7 +1224,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
         FrameGraph::ResourceAllocInfo* m_alloc   = nullptr;
         uint                           m_call_id = 0;
-        Events::prop_helper*           m_handler = nullptr;
+        events::prop_helper*           m_handler = nullptr;
         resource_preview::ptr          m_preview;
 
         ResourcePreviewContent(FrameGraph::ResourceAllocInfo* alloc, uint call_id,
@@ -1503,7 +1503,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
     // The compiler's spelling of an element type, made short enough to read in a cell:
     //   "struct HAL::Table::Dev::DrawMeshCommand[HAL]"            -> "DrawMeshCommand"
-    //   "struct Vector<struct vector_data_t<float,4> >"           -> "float4"
+    //   "struct vector_t<struct vector_data_t<float,4> >"           -> "float4"
     //   "unsigned int"                                            -> "uint"
     static std::string friendly_type_name(std::string type)
     {
@@ -1543,10 +1543,10 @@ class FrameGraphTimelineCanvas : public dock_base
         replace_all(type, "unsigned short",   "ushort");
         replace_all(type, "unsigned int",     "uint");
 
-        // Vector<vector_data_t<float,4>> -> float4
-        for (size_t at; (at = type.find("Vector<vector_data_t<")) != std::string::npos; )
+        // vector_t<vector_data_t<float,4>> -> float4
+        for (size_t at; (at = type.find("vector_t<vector_data_t<")) != std::string::npos; )
         {
-            const size_t elem_begin = at + std::string_view("Vector<vector_data_t<").size();
+            const size_t elem_begin = at + std::string_view("vector_t<vector_data_t<").size();
             const size_t comma      = type.find(',', elem_begin);
             const size_t close      = comma == std::string::npos ? comma : type.find(">>", comma);
             if (close == std::string::npos) break;
@@ -1572,11 +1572,11 @@ class FrameGraphTimelineCanvas : public dock_base
         };
 
         BufferInfo info;
-        const uint64 total = alloc.resource->get_desc().as_buffer().SizeInBytes;
+        const uint64 total = alloc.resource->get_desc().as_buffer().size_in_bytes;
 
         if (auto* sb = dynamic_cast<HAL::StructuredBufferViewBase*>(alloc.view.get()))
         {
-            info.counted  = sb->get_counter_type() != HAL::counterType::NONE;
+            info.counted  = sb->get_counter_type() != HAL::CounterType::None;
             info.capacity = sb->get_count();
             info.stride   = sb->get_element_size();
             info.title    = friendly_type_name(sb->get_element_type_name());
@@ -1931,7 +1931,7 @@ private:
                 // State is tracked PER INSTANCE (keyed by resource_id): a recreate()
                 // makes a new Resource under the same name, and instances interleave
                 // in pass order, so a single running state would false-flag the
-                // hand-off. Within an instance, ALL_SUBRESOURCES reconciles with the
+                // hand-off. Within an instance, all_subresources reconciles with the
                 // per-subres slots (granularity is not uniform across lists — a
                 // resource can be uniform on one, expanded on another).
                 struct InstState
@@ -1957,8 +1957,8 @@ private:
                             InstState& st = insts[bd.resource_id];
 
                             auto bf = static_cast<uint>(bd.flags);
-                            bool has_discard = (bf & static_cast<uint>(HAL::BarrierFlags::DISCARD)) != 0;
-                            const bool is_all = (bd.subres == HAL::ALL_SUBRESOURCES);
+                            bool has_discard = (bf & static_cast<uint>(HAL::BarrierFlags::Discard)) != 0;
+                            const bool is_all = (bd.subres == HAL::all_subresources);
 
                             auto current = [&]() -> std::optional<HAL::ResourceState>
                             {
@@ -2069,7 +2069,7 @@ private:
                 {
                     if (cell.alloc->view && dynamic_cast<HAL::CubeView*>(cell.alloc->view.get()))
                         { type_str = "Cube"; emoji = resource_icons::cube; }
-                    else if (desc.as_texture().Dimensions.z > 1)
+                    else if (desc.as_texture().dimensions.z > 1)
                         { type_str = "3D";   emoji = resource_icons::texture_3d; }
                     else
                         { type_str = "2D";   emoji = resource_icons::texture_2d; }
@@ -2141,7 +2141,7 @@ private:
                             !!dynamic_cast<HAL::CubeView*>(cell.alloc->view.get());
                         // 3x2 face grid → 42x42 per face; 2D uses 128x64.
                         const uint2 thumb_dim = is_cube ? uint2{ 126, 84 } : uint2{ 128, 64 };
-                        HAL::ResourceDesc desc = HAL::ResourceDesc::Tex2D(
+                        HAL::ResourceDesc desc = HAL::ResourceDesc::tex2d(
                             HAL::Format::R8G8B8A8_UNORM, { thumb_dim }, 1, 1,
                             HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess);
                         last_write_thumb_tex = std::make_shared<Texture>(RenderSystem::get().device(), desc);
@@ -2341,7 +2341,7 @@ private:
                             icon_done         = true;
                             const bool is_tex = info->resource->get_desc().is_texture();
                             const bool is_3d  = is_tex &&
-                                info->resource->get_desc().as_texture().Dimensions.z > 1;
+                                info->resource->get_desc().as_texture().dimensions.z > 1;
                             run_on_ui([icon_img, is_tex, is_3d]()
                             {
                                 // TODO: assign icon_img->texture.texture to the appropriate icon.
@@ -2349,12 +2349,12 @@ private:
                             });
                         }
 
-                        uint2 preview_size = uint2(thumb_tex->get_desc().as_texture().Dimensions.xy);
+                        uint2 preview_size = uint2(thumb_tex->get_desc().as_texture().dimensions.xy);
 
                         auto& compute = context->get_list()->get_compute();
                         {
                             Slots::Dev::FrameGraph_Debug_Common common;
-                            common.GetTarget()      = thumb_tex->texture_2d().rwTexture2D;
+                            common.GetTarget()      = thumb_tex->texture_2d().rw_texture_2d;
                             common.GetTargetSize()  = preview_size;
                             common.GetSelectedMip() = 0;
                             common.GetSelectedArrayIndex() = 0;
@@ -2369,7 +2369,7 @@ private:
 
                         if (auto* source = dynamic_cast<HAL::Texture2DView*>(info->view.get()))
                         {
-                            uint2  src_dim   = info->resource->get_desc().as_texture().Dimensions.xy;
+                            uint2  src_dim   = info->resource->get_desc().as_texture().dimensions.xy;
                             float2 src_size  = float2(src_dim);
                             float2 dst_size  = float2(preview_size);
                             float  fit_scale = std::min(dst_size.x / src_size.x, dst_size.y / src_size.y);
@@ -2377,9 +2377,9 @@ private:
 
                             // Array textures MUST preview through the
                             // Texture2DArray path. Texture2DView::init() only
-                            // writes the non-array `texture2D` SRV when
+                            // writes the non-array `texture_2d` SRV when
                             // ArraySize == 1 -- for an array it writes
-                            // `texture2DArray` instead and leaves `texture2D` a
+                            // `texture_2d_array` instead and leaves `texture_2d` a
                             // valid-but-never-written descriptor slot. Binding
                             // that here sampled whatever unrelated resource last
                             // occupied the slot, so array resources (VSM_Atlas,
@@ -2396,9 +2396,9 @@ private:
                             // than binding an unwritten slot and displaying
                             // some unrelated resource's contents. The thumbnail
                             // just stays blank for those, which is honest.
-                            const bool is_array = info->resource->get_desc().as_texture().ArraySize > 1;
-                            const bool srv_ok   = is_array ? source->texture2DArray.is_written()
-                                                           : source->texture2D.is_written();
+                            const bool is_array = info->resource->get_desc().as_texture().array_size > 1;
+                            const bool srv_ok   = is_array ? source->texture_2d_array.is_written()
+                                                           : source->texture_2d.is_written();
 
                             if (srv_ok && is_array)
                             {
@@ -2429,34 +2429,34 @@ private:
                         {
                             // Same class of bug as the Texture2D srv_ok check above: a
                             // UAV-only volume (no ResFlags::ShaderResource, e.g. voxel GI
-                            // volumes) never has texture3D.create() called, so the slot is
+                            // volumes) never has texture_3d.create() called, so the slot is
                             // allocated but unwritten -- sampling it shows whatever
                             // unrelated resource last occupied that heap slot, a different
                             // one each frame, which is the flickering-garbage symptom.
-                            if (!source->texture3D.is_written())
+                            if (!source->texture_3d.is_written())
                                 return; // nothing sampleable -- leave the thumbnail blank
 
                             compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_Texture3D>();
-                            cam->set_projection_params(Math::pi / 4,
+                            cam->set_projection_params(math::pi / 4,
                                 float(preview_size.x) / float(preview_size.y), 1.0f, 1500.0f);
                             cam->frame_move(0.1f);
                             cam->update();
                             Slots::Dev::FrameGraph_Debug_Texture3D tex3d;
                             tex3d.GetSource()     = *source;
-                            tex3d.GetSourceSize() = info->resource->get_desc().as_texture().Dimensions;
+                            tex3d.GetSourceSize() = info->resource->get_desc().as_texture().dimensions;
                             tex3d.GetCamera()     = cam->camera_cb.current;
                             compute.set(tex3d);
                         }
                         else if (auto* source = dynamic_cast<HAL::CubeView*>(info->view.get()))
                         {
-                            // Same as above: textureCube is only created under ShaderResource.
-                            if (!source->textureCube.is_written())
+                            // Same as above: texture_cube is only created under ShaderResource.
+                            if (!source->texture_cube.is_written())
                                 return; // nothing sampleable -- leave the thumbnail blank
 
                             compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_TextureCube>();
                             Slots::Dev::FrameGraph_Debug_TextureCube cube;
-                            cube.GetSource()     = source->textureCube;
-                            cube.GetSourceSize() = info->resource->get_desc().as_texture().Dimensions.xy;
+                            cube.GetSource()     = source->texture_cube;
+                            cube.GetSourceSize() = info->resource->get_desc().as_texture().dimensions.xy;
                             compute.set(cube);
                         }
                         else
@@ -2652,7 +2652,7 @@ private:
         auto view = data.resource->create_view<HAL::StructuredBufferView<::Table::UI::VSLine>>(
             *c.command_list,
             StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,
-                                      counterType::NONE });
+                                      CounterType::None });
 
         Slots::UI::LineRender linedata;
         linedata.GetVb() = view;

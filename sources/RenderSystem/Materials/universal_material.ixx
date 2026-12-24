@@ -15,9 +15,9 @@ export namespace materials
 
 	struct render_pass
 	{
-		HAL::pixel_shader::ptr ps_shader;
-		HAL::domain_shader::ptr ds_shader;
-		HAL::hull_shader::ptr hs_shader;
+		HAL::PixelShader::ptr ps_shader;
+		HAL::DomainShader::ptr ds_shader;
+		HAL::HullShader::ptr hs_shader;
 
 		void init_pipeline_id();
 
@@ -43,10 +43,10 @@ export namespace materials
 
 	class PipelineSimple : public Pipeline
 	{
-		pixel_shader::ptr pixel;
+		PixelShader::ptr pixel;
 	public:
 		using ptr = std::shared_ptr<PipelineSimple>;
-		PipelineSimple(uint id, pixel_shader::ptr pixel = nullptr);
+		PipelineSimple(uint id, PixelShader::ptr pixel = nullptr);
 		PipelineSimple() = default;
 
 		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
@@ -87,7 +87,7 @@ export namespace materials
 		PipelinePasses() = default;
 		PipelinePasses(uint id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode);
 
-		HAL::library_shader::ptr  raytrace_lib;
+		HAL::LibraryShader::ptr  raytrace_lib;
 
 		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
 		// set() that says whether it bound anything: false while the variant this draw needs is not built (its
@@ -120,7 +120,7 @@ export namespace materials
 		SERIALIZE_DECL();
 	};
 
-	class PipelineManager :public Singleton<PipelineManager>, TypedObject<PipelineManager>
+	class PipelineManager :public singleton<PipelineManager>, TypedObject<PipelineManager>
 	{
 		std::map<unsigned int, Pipeline::ptr> pipelines;
 		std::mutex m;
@@ -136,20 +136,20 @@ export namespace materials
 
 	};
 
-	class universal_material : public MaterialAsset, ::FlowGraph::graph_listener, public Raytrace::MainRTX::material
+	class universal_material : public MaterialAsset, ::FlowGraph::GraphListener, public Raytrace::MainRTX::Material
 	{
 			/*----------------------------------------------------------*/
-			virtual	void on_register(::FlowGraph::window*)override;
-		virtual	void on_remove(::FlowGraph::window*)override;
+			virtual	void on_register(::FlowGraph::Window*)override;
+		virtual	void on_remove(::FlowGraph::Window*)override;
 
-		virtual	void on_add_input(::FlowGraph::parameter*)override;
-		virtual	void on_remove_input(::FlowGraph::parameter*)override;
+		virtual	void on_add_input(::FlowGraph::Parameter*)override;
+		virtual	void on_remove_input(::FlowGraph::Parameter*)override;
 
-		virtual	void on_add_output(::FlowGraph::parameter*)override;
-		virtual	void on_remove_output(::FlowGraph::parameter*)override;
+		virtual	void on_add_output(::FlowGraph::Parameter*)override;
+		virtual	void on_remove_output(::FlowGraph::Parameter*)override;
 
-		virtual	void on_link(::FlowGraph::parameter*, ::FlowGraph::parameter*)override;
-		virtual	void on_unlink(::FlowGraph::parameter*, ::FlowGraph::parameter*) override;
+		virtual	void on_link(::FlowGraph::Parameter*, ::FlowGraph::Parameter*)override;
+		virtual	void on_unlink(::FlowGraph::Parameter*, ::FlowGraph::Parameter*) override;
 		/*----------------------------------------------------------*/
 
 		std::vector<TextureAsset::ref> textures;
@@ -161,11 +161,11 @@ export namespace materials
 		std::vector<bool> texture_to_linear;
 
 		std::vector<Uniform::ptr> tess_uniforms;
-		std::list<Events::prop_handler> handlers;
+		std::list<events::prop_handler> handlers;
 
 		DynamicData pixel_data;
 
-		BinaryData<MaterialGraph> graph;
+		binary_data<MaterialGraph> graph;
 
 		MaterialContext::ptr context;
 
@@ -222,10 +222,10 @@ export namespace materials
 	public:
 		using ptr = s_ptr<universal_material>;
 		std::vector<Uniform::ptr> ps_uniforms;
-		//	Events::Event<void> on_change;
+		//	events::event<void> on_change;
 	//		const std::wstring wshader_name;
 
-	//		HAL::library_shader::ptr raytracing_lib;
+	//		HAL::LibraryShader::ptr raytracing_lib;
 		universal_material(MaterialGraph::ptr graph);
 		~universal_material() override;
 		Slots::Meshes::MaterialInfo::Compiled compiled_material_info;
@@ -233,7 +233,7 @@ export namespace materials
 		bool is_ready_to_draw() const override { return pipeline && pipeline->is_built(); }
 		bool has_pipeline() const override { return pipeline != nullptr; }
 
-		::TypedHandle<Table::Meshes::MaterialCommandData::Compiled> info_handle;
+		::typed_handle<Table::Meshes::MaterialCommandData::Compiled> info_handle;
 
 		void update_rtx();
 		void test();
@@ -243,7 +243,7 @@ export namespace materials
 		// The header hashes (see ps_header_hash). A file without the partition (saved before it existed) loads as
 		// before and regenerates once; saving it again writes the partition.
 		void save_partitions(FileDataStorage& storage) override;
-		void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
+		void load_partitions(FileDataStorage& storage, universal_context* context) override;
 
 		uint get_material_id();
 

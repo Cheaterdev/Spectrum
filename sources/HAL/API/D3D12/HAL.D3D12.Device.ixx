@@ -25,7 +25,7 @@ export namespace HAL {
         public:
             using ptr = std::shared_ptr<Device>;
 
-            ComPtr<IDStorageCompressionCodec> g_bufferCompression;
+            ComPtr<IDStorageCompressionCodec> buffer_compression;
             D3D::Device                       native_device;
             enum_array<DescriptorHeapType, uint> descriptor_sizes;
 
@@ -42,14 +42,14 @@ export namespace HAL {
             void wait_device_idle() {}
 
             ResourceAllocationInfo get_alloc_info(const ResourceDesc& desc);
-            uint Subresources(const ResourceDesc& desc) const;
+            uint subresources(const ResourceDesc& desc) const;
 
             size_t get_vram();
             size_t get_upload_heap();
             size_t get_readback_heap();
 
-            RaytracingPrebuildInfo calculateBuffers(const RaytracingBuildDescBottomInputs& desc);
-            RaytracingPrebuildInfo calculateBuffers(const RaytracingBuildDescTopInputs& desc);
+            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescBottomInputs& desc);
+            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescTopInputs& desc);
 
             // A BLAS is addressed by a plain GPU address, so several can share one buffer.
             static constexpr bool shares_blas_storage() noexcept { return true; }

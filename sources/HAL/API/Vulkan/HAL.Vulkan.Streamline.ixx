@@ -1,5 +1,5 @@
 // NVIDIA Streamline — Vulkan half, stubbed. resolve_api() reports failure, so
-// nvidia::Streamline never initializes and available() stays false: DLSS and
+// Nvidia::Streamline never initializes and available() stays false: DLSS and
 // DLSS-RR simply don't enable on this backend. A real port would resolve
 // slSetVulkanInfo here and bind the VkInstance/VkPhysicalDevice/VkDevice.
 export module HAL:API.Streamline;
@@ -7,7 +7,7 @@ export module HAL:API.Streamline;
 import :Utils;
 import vulkan;
 
-export namespace nvidia
+export namespace Nvidia
 {
 	namespace API
 	{

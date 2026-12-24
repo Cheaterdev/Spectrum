@@ -8,7 +8,7 @@ import TextEngine;
 import Core;
 void removeme2() // TODO: VS issue - make dummy unused func to compile entire cpp =[
 {
-	auto res = Serializer::deserialize<std::string>("");
+	auto res = serializer::deserialize<std::string>("");
 }
 
 SERIALIZE_IMPL(BinaryAsset)
@@ -22,7 +22,7 @@ SERIALIZE_IMPL(BinaryAsset)
 	{
 		reload_resource();
 		std::weak_ptr<bool> r = tester;
-		FileSystem::get().get_provider<native_file_provider>()->on_change(to_path(file_name), [this, r]()
+		FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
 		{
 			if (r.lock())
 				reload_resource();
@@ -60,7 +60,7 @@ BinaryAsset::BinaryAsset(std::wstring file_name)
 	this->file_name = file_name;
 	name = file_name.substr(file_name.find_last_of(L"\\") + 1);
 	mark_changed();
-	FileSystem::get().get_provider<native_file_provider>()->on_change(to_path(file_name), [this]()
+	FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this]()
 		{
 			reload_resource();
 		});
@@ -104,7 +104,7 @@ BinaryAsset::~BinaryAsset()
 void BinaryAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"BinaryAsset", HAL::CommandListType::DIRECT, true));
 
@@ -116,7 +116,7 @@ void BinaryAsset::update_preview(HAL::Texture::ptr preview)
 
 	{
 				RT::Frame::SingleColor rt;
-				rt.GetColor() =preview->texture_2d().renderTarget;
+				rt.GetColor() =preview->texture_2d().render_target;
 				list->get_graphics().set_rtv(rt, HAL::RTOptions::Default| HAL::RTOptions::ClearColor);
 	}
 

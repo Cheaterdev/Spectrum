@@ -130,8 +130,8 @@ void PassDefault<Passes::Post::MyEffect>::render(
 
     {
         Slots::Post::MyEffectData params;
-        params.GetDepthBuffer() = data.GBuffer_Depth->texture2D;
-        params.GetResult()      = data.ResultTexture->rwTexture2D;
+        params.GetDepthBuffer() = data.GBuffer_Depth->texture_2d;
+        params.GetResult()      = data.ResultTexture->rw_texture_2d;
         compute.set(params);
     }
 

@@ -6,9 +6,9 @@ import HAL;
 // Manages the lifecycle of all graphics singletons in the correct order.
 // Calls RenderSystem::create() internally to create the device.
 // Returns nullptr from create() if no suitable GPU is found.
-export class GraphicsSystem : public Singleton<GraphicsSystem>
+export class GraphicsSystem : public singleton<GraphicsSystem>
 {
-    friend class Singleton<GraphicsSystem>;
+    friend class singleton<GraphicsSystem>;
 
 public:
     static std::shared_ptr<GraphicsSystem> create_singleton();

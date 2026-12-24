@@ -10,41 +10,41 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 	CommandList::ptr list, BlasStorage* storage)
 {
 	HAL::RaytracingBuildDescBottomInputs inputs;
-	inputs.Flags = RaytracingBuildFlags::PREFER_FAST_TRACE;
+	inputs.flags = RaytracingBuildFlags::PREFER_FAST_TRACE;
 	inputs.geometry = desc;
 
-	auto bottomLevelPrebuildInfo = [&]
+	auto bottom_level_prebuild_info = [&]
 	{
 		PROFILE(L"blas_prebuild_info");
-		return device.calculateBuffers(inputs);
+		return device.calculate_buffers(inputs);
 	}();
 
-	HAL::RaytracingBuildDescStructure bottomLevelBuildDesc;
+	HAL::RaytracingBuildDescStructure bottom_level_build_desc;
 	{
 		PROFILE(L"blas_create_buffers");
 		if (storage && device.shares_blas_storage())
 		{
-			auto result = storage->allocate_result(bottomLevelPrebuildInfo.ResultDataMaxSizeInBytes);
-			auto scratch = storage->allocate_scratch(bottomLevelPrebuildInfo.ScratchDataSizeInBytes);
+			auto result = storage->allocate_result(bottom_level_prebuild_info.result_data_max_size_in_bytes);
+			auto scratch = storage->allocate_scratch(bottom_level_prebuild_info.scratch_data_size_in_bytes);
 			blas_result = result.buffer;
 			blas_scratch = scratch.buffer;
 			blas_address = blas_result->get_resource_address().offset(result.offset);
-			bottomLevelBuildDesc.DestAccelerationStructureData = blas_address;
-			bottomLevelBuildDesc.ScratchAccelerationStructureData = blas_scratch->get_resource_address().offset(scratch.offset);
+			bottom_level_build_desc.dest_acceleration_structure_data = blas_address;
+			bottom_level_build_desc.scratch_acceleration_structure_data = blas_scratch->get_resource_address().offset(scratch.offset);
 		}
 		else
 		{
-			scratch_buffer = StructuredBufferView<std::byte>(device, bottomLevelPrebuildInfo.ScratchDataSizeInBytes, counterType::NONE,  HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource, HeapType::DEFAULT);
-			prev_buffer = StructuredBufferView<std::byte>(device, bottomLevelPrebuildInfo.ResultDataMaxSizeInBytes, counterType::NONE,  HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource, HeapType::DEFAULT);
+			scratch_buffer = StructuredBufferView<std::byte>(device, bottom_level_prebuild_info.scratch_data_size_in_bytes, CounterType::None,  HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource, HeapType::DEFAULT);
+			prev_buffer = StructuredBufferView<std::byte>(device, bottom_level_prebuild_info.result_data_max_size_in_bytes, CounterType::None,  HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource, HeapType::DEFAULT);
 			cur_buffer = &prev_buffer;
-			bottomLevelBuildDesc.DestAccelerationStructureData = prev_buffer.get_resource_address();
-			bottomLevelBuildDesc.ScratchAccelerationStructureData = scratch_buffer.get_resource_address();
+			bottom_level_build_desc.dest_acceleration_structure_data = prev_buffer.get_resource_address();
+			bottom_level_build_desc.scratch_acceleration_structure_data = scratch_buffer.get_resource_address();
 		}
 	}
 
 	{
 		PROFILE(L"blas_build_record");
-		list->get_compute().build_ras(bottomLevelBuildDesc, inputs);
+		list->get_compute().build_ras(bottom_level_build_desc, inputs);
 	}
 }
 
@@ -58,50 +58,50 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 
 
 	HAL::RaytracingBuildDescTopInputs inputs;
-	inputs.Flags = RaytracingBuildFlags::ALLOW_UPDATE;
-	inputs.NumDescs = static_cast<uint>(instances.size());
+	inputs.flags = RaytracingBuildFlags::ALLOW_UPDATE;
+	inputs.num_descs = static_cast<uint>(instances.size());
 
 	if (instances.size())
 	{
 		inputs.instances = list->place_raw(instances);
 	}
 
-	auto topLevelPrebuildInfo = device.calculateBuffers(inputs);
+	auto top_level_prebuild_info = device.calculate_buffers(inputs);
 
 	handle_table = device.get_static_gpu_data().alloc_descriptor(2, DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible });
 	raytracing_handles[0] = HLSL::RaytracingAccelerationStructure(handle_table[0]);
 	raytracing_handles[1] = HLSL::RaytracingAccelerationStructure(handle_table[1]);
-	ensure_tlas_storage(device, 0, topLevelPrebuildInfo.ResultDataMaxSizeInBytes);
-	ensure_tlas_storage(device, 1, topLevelPrebuildInfo.ResultDataMaxSizeInBytes);
+	ensure_tlas_storage(device, 0, top_level_prebuild_info.result_data_max_size_in_bytes);
+	ensure_tlas_storage(device, 1, top_level_prebuild_info.result_data_max_size_in_bytes);
 
-	scratchInfo = std::make_shared<virtual_gpu_buffer<std::byte>>(device, 1024 * 1024 * 16, counterType::NONE, HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource);
-	scratchInfo->reserve(*list, topLevelPrebuildInfo.ScratchDataSizeInBytes);
+	scratch_info = std::make_shared<VirtualGPUBuffer<std::byte>>(device, 1024 * 1024 * 16, CounterType::None, HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource);
+	scratch_info->reserve(*list, top_level_prebuild_info.scratch_data_size_in_bytes);
 
-	RaytracingBuildDescStructure topLevelBuildDesc;
+	RaytracingBuildDescStructure top_level_build_desc;
 	{
-		topLevelBuildDesc.DestAccelerationStructureData = tlas_storage[0].get_resource_address();
-		topLevelBuildDesc.ScratchAccelerationStructureData = scratchInfo->buffer.get_resource_address();
+		top_level_build_desc.dest_acceleration_structure_data = tlas_storage[0].get_resource_address();
+		top_level_build_desc.scratch_acceleration_structure_data = scratch_info->buffer.get_resource_address();
 	}
 
-	list->get_compute().build_ras(topLevelBuildDesc, inputs);
+	list->get_compute().build_ras(top_level_build_desc, inputs);
 
 	list->execute_and_wait();
 
 	current = 0;
 
-	scratch_buffer = scratchInfo->buffer;
+	scratch_buffer = scratch_info->buffer;
 	cur_buffer = &tlas_storage[current];
 }
 
 void HAL::RaytracingAccelerationStructure::ensure_tlas_storage(Device& device, int index, uint64 size)
 {
 	auto& storage = tlas_storage[index];
-	const uint64 capacity = storage.resource ? storage.get_desc().as_buffer().SizeInBytes : 0;
+	const uint64 capacity = storage.resource ? storage.get_desc().as_buffer().size_in_bytes : 0;
 	if (capacity >= size && capacity) return;
 
 	// Grown buffers double, so a growing scene reallocates only a few times.
 	const uint64 new_size = std::max<uint64>({ size, capacity * 2, 64 * 1024 });
-	storage = StructuredBufferView<std::byte>(device, new_size, counterType::NONE,
+	storage = StructuredBufferView<std::byte>(device, new_size, CounterType::None,
 		HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource, HeapType::DEFAULT);
 	storage.resource->set_name("TLAS");
 	raytracing_handles[index].create(storage.resource);
@@ -119,33 +119,33 @@ void HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, uint si
 	const int prev = current ^ 1;
 
 	HAL::RaytracingBuildDescTopInputs inputs;
-	inputs.Flags = RaytracingBuildFlags::ALLOW_UPDATE;
-	inputs.NumDescs = size;
+	inputs.flags = RaytracingBuildFlags::ALLOW_UPDATE;
+	inputs.num_descs = size;
 	inputs.instances = address;
 
 	auto& device = tlas_storage[prev].resource->get_device();
-	auto topLevelPrebuildInfo = device.calculateBuffers(inputs);
+	auto top_level_prebuild_info = device.calculate_buffers(inputs);
 
-	uint64 max = topLevelPrebuildInfo.ScratchDataSizeInBytes;
+	uint64 max = top_level_prebuild_info.scratch_data_size_in_bytes;
 
-	if (!need_rebuild) max = topLevelPrebuildInfo.UpdateScratchDataSizeInBytes;
+	if (!need_rebuild) max = top_level_prebuild_info.update_scratch_data_size_in_bytes;
 
-	scratchInfo->reserve(*list, max);
-	ensure_tlas_storage(device, current, topLevelPrebuildInfo.ResultDataMaxSizeInBytes);
+	scratch_info->reserve(*list, max);
+	ensure_tlas_storage(device, current, top_level_prebuild_info.result_data_max_size_in_bytes);
 	cur_buffer = &tlas_storage[current];
 
-	HAL::RaytracingBuildDescStructure topLevelBuildDesc;
+	HAL::RaytracingBuildDescStructure top_level_build_desc;
 	{
-		topLevelBuildDesc.DestAccelerationStructureData = tlas_storage[current].get_resource_address();
-		topLevelBuildDesc.ScratchAccelerationStructureData = scratchInfo->buffer.get_resource_address();
+		top_level_build_desc.dest_acceleration_structure_data = tlas_storage[current].get_resource_address();
+		top_level_build_desc.scratch_acceleration_structure_data = scratch_info->buffer.get_resource_address();
 
 		if (!need_rebuild)
-			topLevelBuildDesc.SourceAccelerationStructureData = tlas_storage[prev].get_resource_address();
+			top_level_build_desc.source_acceleration_structure_data = tlas_storage[prev].get_resource_address();
 		else
-			topLevelBuildDesc.SourceAccelerationStructureData = ResourceAddress();
+			top_level_build_desc.source_acceleration_structure_data = ResourceAddress();
 
 	}
-	list->get_compute().build_ras(topLevelBuildDesc, inputs);
+	list->get_compute().build_ras(top_level_build_desc, inputs);
 }
 
 HAL::RaytracingAccelerationStructure::BlasStorage::Range HAL::RaytracingAccelerationStructure::BlasStorage::allocate(
@@ -158,7 +158,7 @@ HAL::RaytracingAccelerationStructure::BlasStorage::Range HAL::RaytracingAccelera
 	auto create = [&](uint64 bytes)
 	{
 		auto buffer = std::make_shared<HAL::Buffer>(device,
-			HAL::ResourceDesc::Buffer(bytes, HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource), HeapType::DEFAULT);
+			HAL::ResourceDesc::buffer(bytes, HAL::ResFlags::Raytracing | HAL::ResFlags::ShaderResource), HeapType::DEFAULT);
 		buffer->set_name(name);
 		return buffer;
 	};

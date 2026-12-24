@@ -28,40 +28,40 @@ export
 
 		template<typename T> concept HasStructuredBuffer =
 			requires (T t) {
-			t.structuredBuffer;
+			t.structured_buffer;
 		};
 
 
 		template<typename T> concept HasRWStructuredBuffer =
 			requires (T t) {
-			t.rwStructuredBuffer;
+			t.rw_structured_buffer;
 		};
 
 
 		template<typename T> concept HasAppendStructuredBuffer =
 			requires (T t) {
-			t.appendStructuredBuffer;
+			t.append_structured_buffer;
 		};
 
 		template<typename T> concept HasConsumeStructuredBuffer =
 			requires (T t) {
-			t.consumeStructuredBuffer;
+			t.consume_structured_buffer;
 		};
 		template<typename T> concept HasByteAddressBuffer =
 			requires (T t) {
-			t.byteAddressBuffer;
+			t.byte_address_buffer;
 		};
 
 
 		template<typename T> concept HasRWByteAddressBuffer =
 			requires (T t) {
-			t.rwByteAddressBuffer;
+			t.rw_byte_address_buffer;
 		};
 
 
 		template<typename T> concept HasConstantBuffer =
 			requires (T t) {
-			t.constantBuffer;
+			t.constant_buffer;
 		};
 
 		template<class T>
@@ -77,7 +77,7 @@ export
 			template<HasStructuredBuffer H>
 			StructuredBuffer& operator= (const H& h)
 			{
-				this->operator=(h.structuredBuffer);
+				this->operator=(h.structured_buffer);
 
 				return *this;
 			}
@@ -98,7 +98,7 @@ export
 			template<HasConstantBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.constantBuffer);
+				this->operator=(h.constant_buffer);
 
 				return *this;
 			}
@@ -119,7 +119,7 @@ export
 			template<HasRWStructuredBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.rwStructuredBuffer);
+				this->operator=(h.rw_structured_buffer);
 
 				return *this;
 			}
@@ -140,7 +140,7 @@ export
 			template<HasAppendStructuredBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.appendStructuredBuffer);
+				this->operator=(h.append_structured_buffer);
 
 				return *this;
 			}
@@ -160,7 +160,7 @@ export
 			template<HasConsumeStructuredBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.consumeStructuredBuffer);
+				this->operator=(h.consume_structured_buffer);
 				return *this;
 			}
 
@@ -193,7 +193,7 @@ export
 			template<HasByteAddressBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.byteAddressBuffer);
+				this->operator=(h.byte_address_buffer);
 
 				return *this;
 			}
@@ -212,7 +212,7 @@ export
 			template<HasRWByteAddressBuffer H>
 			auto operator= (const H& h)
 			{
-				this->operator=(h.rwByteAddressBuffer);
+				this->operator=(h.rw_byte_address_buffer);
 
 				return *this;
 			}
@@ -246,7 +246,7 @@ export
 
 		template<typename T> concept HasTexture2D =
 			requires (T t) {
-			t.texture2D;
+			t.texture_2d;
 		};
 
 
@@ -268,15 +268,15 @@ export
 			template<HasTexture2D H>
 			auto operator= (const H& h)
 			{
-				// h.texture2D pointing at a real descriptor slot but never
+				// h.texture_2d pointing at a real descriptor slot but never
 				// having been .create()'d means the shader would sample
 				// whatever unrelated resource's descriptor last occupied
 				// that heap slot -- no D3D12 validation error either way.
 				// Root-caused a real bug this way (VSM_Atlas created
 				// DepthStencil-only, silently sampling GUI text through its
 				// never-written SRV). See Handle::is_written()'s comment.
-				ASSERT(!h.texture2D.is_valid() || h.texture2D.is_written());
-				this->operator=(h.texture2D);
+				ASSERT(!h.texture_2d.is_valid() || h.texture_2d.is_written());
+				this->operator=(h.texture_2d);
 
 				return *this;
 			}
@@ -288,7 +288,7 @@ export
 
 		template<typename T> concept HasTexture2DArray =
 			requires (T t) {
-			t.texture2DArray;
+			t.texture_2d_array;
 		};
 
 
@@ -314,8 +314,8 @@ export
 			{
 				// See Texture2D::operator='s comment -- same check, this is
 				// the exact assignment pattern that caught VSM_Atlas's bug.
-				ASSERT(!h.texture2DArray.is_valid() || h.texture2DArray.is_written());
-				this->operator=(h.texture2DArray);
+				ASSERT(!h.texture_2d_array.is_valid() || h.texture_2d_array.is_written());
+				this->operator=(h.texture_2d_array);
 
 				return *this;
 			}
@@ -327,7 +327,7 @@ export
 
 		template<typename T> concept HasTexture3D =
 			requires (T t) {
-			t.texture3D;
+			t.texture_3d;
 		};
 
 
@@ -350,8 +350,8 @@ export
 			auto operator= (const H& h)
 			{
 				// See Texture2D::operator='s comment.
-				ASSERT(!h.texture3D.is_valid() || h.texture3D.is_written());
-				this->operator=(h.texture3D);
+				ASSERT(!h.texture_3d.is_valid() || h.texture_3d.is_written());
+				this->operator=(h.texture_3d);
 
 				return *this;
 			}
@@ -363,7 +363,7 @@ export
 
 		template<typename T> concept HasTextureCube =
 			requires (T t) {
-			t.textureCube;
+			t.texture_cube;
 		};
 
 
@@ -388,8 +388,8 @@ export
 			auto operator= (const H& h)
 			{
 				// See Texture2D::operator='s comment.
-				ASSERT(!h.textureCube.is_valid() || h.textureCube.is_written());
-				this->operator=(h.textureCube);
+				ASSERT(!h.texture_cube.is_valid() || h.texture_cube.is_written());
+				this->operator=(h.texture_cube);
 
 				return *this;
 			}
@@ -399,7 +399,7 @@ export
 		};
 		template<typename T> concept HasRWTexture2D =
 			requires (T t) {
-			t.rwTexture2D;
+			t.rw_texture_2d;
 		};
 
 		template<class T = float4>
@@ -423,8 +423,8 @@ export
 			{
 				// See Texture2D::operator='s comment (same class of bug,
 				// UnorderedAccess instead of ShaderResource).
-				ASSERT(!h.rwTexture2D.is_valid() || h.rwTexture2D.is_written());
-				this->operator=(h.rwTexture2D);
+				ASSERT(!h.rw_texture_2d.is_valid() || h.rw_texture_2d.is_written());
+				this->operator=(h.rw_texture_2d);
 
 				return *this;
 			}
@@ -434,7 +434,7 @@ export
 		};
 		template<typename T> concept HasRWTexture2DArray =
 			requires (T t) {
-			t.rwTexture2DArray;
+			t.rw_texture_2d_array;
 		};
 		template<class T = float4>
 		struct RWTexture2DArray : public Handles::UAV
@@ -456,8 +456,8 @@ export
 			auto operator= (const H& h)
 			{
 				// See Texture2D::operator='s comment.
-				ASSERT(!h.rwTexture2DArray.is_valid() || h.rwTexture2DArray.is_written());
-				this->operator=(h.rwTexture2DArray);
+				ASSERT(!h.rw_texture_2d_array.is_valid() || h.rw_texture_2d_array.is_written());
+				this->operator=(h.rw_texture_2d_array);
 
 				return *this;
 			}
@@ -466,7 +466,7 @@ export
 
 		template<typename T> concept HasRWTexture3D =
 			requires (T t) {
-			t.rwTexture3D;
+			t.rw_texture_3d;
 		};
 		template<class T = float4>
 		struct RWTexture3D : public Handles::UAV
@@ -485,8 +485,8 @@ export
 			auto operator= (const H& h)
 			{
 				// See Texture2D::operator='s comment.
-				ASSERT(!h.rwTexture3D.is_valid() || h.rwTexture3D.is_written());
-				this->operator=(h.rwTexture3D);
+				ASSERT(!h.rw_texture_3d.is_valid() || h.rw_texture_3d.is_written());
+				this->operator=(h.rw_texture_3d);
 
 				return *this;
 			}
@@ -510,8 +510,8 @@ export
 
 			}
 
-			void createFrom2D(const Resource::ptr& resource, uint mip_offset = 0);
-			void createFrom2DArray(const Resource::ptr& resource, uint mip_offset = 0, uint array_offset = 0, uint array_size = 1);
+			void create_from_2d(const Resource::ptr& resource, uint mip_offset = 0);
+			void create_from_2d_array(const Resource::ptr& resource, uint mip_offset = 0, uint array_offset = 0, uint array_size = 1);
 
 		};
 
@@ -530,8 +530,8 @@ export
 
 			}
 
-			void createFrom2D(const Resource::ptr& resource, uint mip_offset = 0);
-			void createFrom2DArray(const Resource::ptr& resource, uint mip_offset = 0, uint array_offset = 0, uint array_size = 1);
+			void create_from_2d(const Resource::ptr& resource, uint mip_offset = 0);
+			void create_from_2d_array(const Resource::ptr& resource, uint mip_offset = 0, uint array_offset = 0, uint array_size = 1);
 
 		};
 
@@ -563,7 +563,7 @@ namespace HLSL
 	void StructuredBuffer<T>::create(const Resource::ptr& resource, uint64 first_elem, uint64 count)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (count == 0) count = static_cast<uint>(buffer_desc.SizeInBytes / sizeof(Underlying<T>));
+		if (count == 0) count = static_cast<uint>(buffer_desc.size_in_bytes / sizeof(Underlying<T>));
 
 		HAL::Views::ShaderResource desc = { resource, Format::UNKNOWN, HAL::Views::ShaderResource::Buffer {first_elem, static_cast<uint>(count), sizeof(Underlying<T>), false} };
 		Handle::operator=(std::move(desc));
@@ -584,7 +584,7 @@ namespace HLSL
 	void RWStructuredBuffer<T>::create(const Resource::ptr& resource, uint64 first_elem, uint64 count)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (count == 0) count = static_cast<uint>(buffer_desc.SizeInBytes / sizeof(Underlying<T>));
+		if (count == 0) count = static_cast<uint>(buffer_desc.size_in_bytes / sizeof(Underlying<T>));
 
 		HAL::Views::UnorderedAccess desc = { resource, Format::UNKNOWN, HAL::Views::UnorderedAccess::Buffer {(uint)first_elem, static_cast<uint>(count), sizeof(Underlying<T>), false, 0, nullptr} };
 		Handle::operator=(std::move(desc));
@@ -608,7 +608,7 @@ namespace HLSL
 	void Buffer<T>::create(const Resource::ptr& resource, Format format, uint64 first_elem, uint64 count)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (count == 0) count = static_cast<uint64>(buffer_desc.SizeInBytes / sizeof(Underlying<T>));
+		if (count == 0) count = static_cast<uint64>(buffer_desc.size_in_bytes / sizeof(Underlying<T>));
 
 		HAL::Views::ShaderResource desc = { resource, format, HAL::Views::ShaderResource::Buffer {(uint)first_elem, static_cast<uint>(count), 0, false} };
 		Handle::operator= (std::move(desc));
@@ -619,7 +619,7 @@ namespace HLSL
 	void RWBuffer<T>::create(const Resource::ptr& resource, Format format, uint64 first_elem, uint64 count)
 	{
 		auto buffer_desc = resource->get_desc().as_buffer();
-		if (count == 0) count = static_cast<uint>(buffer_desc.SizeInBytes / sizeof(Underlying<T>));
+		if (count == 0) count = static_cast<uint>(buffer_desc.size_in_bytes / sizeof(Underlying<T>));
 
 
 		HAL::Views::UnorderedAccess desc = { resource, format, HAL::Views::UnorderedAccess::Buffer {(uint)first_elem, static_cast<uint>(count), 0, false, 0, nullptr} };
@@ -636,22 +636,22 @@ namespace HLSL
 		// UNKNOWN (the default) means "use the resource's own format" -- an
 		// explicit override lets a caller reinterpret the SRV as the format's
 		// _SRGB sibling (see Format::to_srgb()) without touching the resource.
-		Format format = (format_override == Format::UNKNOWN) ? texture_desc.Format.to_srv() : format_override;
+		Format format = (format_override == Format::UNKNOWN) ? texture_desc.format.to_srv() : format_override;
 
-		bool is_array = texture_desc.ArraySize > 1;
+		bool is_array = texture_desc.array_size > 1;
 		if (is_array)
 		{
 			auto desc = HAL::Views::ShaderResource{
-				.Resource = resource,
-				.Format = format,
-				.View = HAL::Views::ShaderResource::Texture2DArray
+				.resource = resource,
+				.format = format,
+				.view = HAL::Views::ShaderResource::Texture2DArray
 					{
-						.MostDetailedMip = first_mip,
-						.MipLevels = mip_levels,
-						.FirstArraySlice = array_offset,
-						.ArraySize = 1,
-						.PlaneSlice = 0,
-						.ResourceMinLODClamp = 0
+						.most_detailed_mip = first_mip,
+						.mip_levels = mip_levels,
+						.first_array_slice = array_offset,
+						.array_size = 1,
+						.plane_slice = 0,
+						.resource_min_lod_clamp = 0
 					}
 			};
 			Handle::operator= (std::move(desc));
@@ -659,13 +659,13 @@ namespace HLSL
 		else
 		{
 			auto desc = HAL::Views::ShaderResource{
-				.Resource = resource,
-				.Format = format,
-				.View = HAL::Views::ShaderResource::Texture2D
+				.resource = resource,
+				.format = format,
+				.view = HAL::Views::ShaderResource::Texture2D
 					{
-						.MostDetailedMip = first_mip,
-						.MipLevels = mip_levels,
-						.ResourceMinLODClamp = 0
+						.most_detailed_mip = first_mip,
+						.mip_levels = mip_levels,
+						.resource_min_lod_clamp = 0
 					}
 			};
 			Handle::operator= (std::move(desc));
@@ -677,18 +677,18 @@ namespace HLSL
 	void RWTexture2D<T>::create(const Resource::ptr& resource, uint first_mip, uint array_offset)
 	{
 		auto texture_desc = resource->get_desc().as_texture();
-		bool is_array = texture_desc.ArraySize > 1;
+		bool is_array = texture_desc.array_size > 1;
 
 
 		if (!is_array)
 		{
 			auto desc = HAL::Views::UnorderedAccess{
-			.Resource = resource,
-			.Format = resource->get_desc().as_texture().Format.to_srv(),
-			.View = HAL::Views::UnorderedAccess::Texture2D
+			.resource = resource,
+			.format = resource->get_desc().as_texture().format.to_srv(),
+			.view = HAL::Views::UnorderedAccess::Texture2D
 				{
-					.MipSlice = first_mip,
-					.PlaneSlice = 0
+					.mip_slice = first_mip,
+					.plane_slice = 0
 				}
 			};
 			Handle::operator= (std::move(desc));
@@ -697,14 +697,14 @@ namespace HLSL
 		{
 
 			auto desc = HAL::Views::UnorderedAccess{
-				.Resource = resource,
-				.Format = resource->get_desc().as_texture().Format.to_srv(),
-				.View = HAL::Views::UnorderedAccess::Texture2DArray
+				.resource = resource,
+				.format = resource->get_desc().as_texture().format.to_srv(),
+				.view = HAL::Views::UnorderedAccess::Texture2DArray
 					{
-						.MipSlice = first_mip,
-						.FirstArraySlice = array_offset,
-						.ArraySize = 1,
-						.PlaneSlice = 0
+						.mip_slice = first_mip,
+						.first_array_slice = array_offset,
+						.array_size = 1,
+						.plane_slice = 0
 					}
 			};
 			Handle::operator= (std::move(desc));
@@ -715,16 +715,16 @@ namespace HLSL
 	void Texture2DArray<T>::create(const Resource::ptr& resource, uint first_mip, uint mip_levels, uint array_offset, uint array_count)
 	{
 		auto desc = HAL::Views::ShaderResource{
-			.Resource = resource,
-			.Format = resource->get_desc().as_texture().Format.to_srv(),
-			.View = HAL::Views::ShaderResource::Texture2DArray
+			.resource = resource,
+			.format = resource->get_desc().as_texture().format.to_srv(),
+			.view = HAL::Views::ShaderResource::Texture2DArray
 					{
-						.MostDetailedMip = first_mip,
-						.MipLevels = mip_levels,
-						.FirstArraySlice = array_offset,
-						.ArraySize = array_count,
-						.PlaneSlice = 0,
-						.ResourceMinLODClamp = 0
+						.most_detailed_mip = first_mip,
+						.mip_levels = mip_levels,
+						.first_array_slice = array_offset,
+						.array_size = array_count,
+						.plane_slice = 0,
+						.resource_min_lod_clamp = 0
 					}
 		};
 		Handle::operator= (std::move(desc));
@@ -735,14 +735,14 @@ namespace HLSL
 	void RWTexture2DArray<T>::create(const Resource::ptr& resource, uint first_mip, uint mip_levels, uint array_offset, uint array_count)
 	{
 		auto desc = HAL::Views::UnorderedAccess{
-				.Resource = resource,
-				.Format = resource->get_desc().as_texture().Format.to_srv(),
-				.View = HAL::Views::UnorderedAccess::Texture2DArray
+				.resource = resource,
+				.format = resource->get_desc().as_texture().format.to_srv(),
+				.view = HAL::Views::UnorderedAccess::Texture2DArray
 					{
-						.MipSlice = first_mip,
-						.FirstArraySlice = array_offset,
-						.ArraySize = array_count,
-						.PlaneSlice = 0
+						.mip_slice = first_mip,
+						.first_array_slice = array_offset,
+						.array_size = array_count,
+						.plane_slice = 0
 					}
 		};
 		Handle::operator= (std::move(desc));
@@ -752,13 +752,13 @@ namespace HLSL
 	void Texture3D<T>::create(const Resource::ptr& resource, uint first_mip, uint mip_levels)
 	{
 		auto desc = HAL::Views::ShaderResource{
-				.Resource = resource,
-				.Format = resource->get_desc().as_texture().Format.to_srv(),
-				.View = HAL::Views::ShaderResource::Texture3D
+				.resource = resource,
+				.format = resource->get_desc().as_texture().format.to_srv(),
+				.view = HAL::Views::ShaderResource::Texture3D
 						{
-							.MostDetailedMip = first_mip,
-							.MipLevels = mip_levels,
-							.ResourceMinLODClamp = 0
+							.most_detailed_mip = first_mip,
+							.mip_levels = mip_levels,
+							.resource_min_lod_clamp = 0
 						}
 		};
 		Handle::operator= (std::move(desc));
@@ -768,13 +768,13 @@ namespace HLSL
 	void RWTexture3D<T>::create(const Resource::ptr& resource, uint first_mip)
 	{
 		auto desc = HAL::Views::UnorderedAccess{
-				.Resource = resource,
-				.Format = resource->get_desc().as_texture().Format.to_srv(),
-				.View = HAL::Views::UnorderedAccess::Texture3D
+				.resource = resource,
+				.format = resource->get_desc().as_texture().format.to_srv(),
+				.view = HAL::Views::UnorderedAccess::Texture3D
 						{
-							.MipSlice = uint(first_mip),
-							.FirstWSlice = 0,
-							.WSize = resource->get_desc().as_texture().Dimensions.z >> uint(first_mip)
+							.mip_slice = uint(first_mip),
+							.first_w_slice = 0,
+							.w_size = resource->get_desc().as_texture().dimensions.z >> uint(first_mip)
 						}
 		};
 		Handle::operator= (std::move(desc));
@@ -787,13 +787,13 @@ namespace HLSL
 		{
 			auto desc = HAL::Views::ShaderResource{
 			resource,
-			resource->get_desc().as_texture().Format.to_srv(),
+			resource->get_desc().as_texture().format.to_srv(),
 			HAL::Views::ShaderResource::CubeArray{
-				.MostDetailedMip = 0,
-				.MipLevels = resource->get_desc().as_texture().MipLevels,
-				.First2DArrayFace = cube_offset * 6,
-				.NumCubes = 1,
-				.ResourceMinLODClamp = 0
+				.most_detailed_mip = 0,
+				.mip_levels = resource->get_desc().as_texture().mip_levels,
+				.first_2d_array_face = cube_offset * 6,
+				.num_cubes = 1,
+				.resource_min_lod_clamp = 0
 			}
 			};
 			Handle::operator= (std::move(desc));
@@ -804,11 +804,11 @@ namespace HLSL
 
 			auto desc = HAL::Views::ShaderResource{
 				resource,
-				resource->get_desc().as_texture().Format.to_srv(),
+				resource->get_desc().as_texture().format.to_srv(),
 				HAL::Views::ShaderResource::Cube{
-					.MostDetailedMip = 0,
-					.MipLevels = resource->get_desc().as_texture().MipLevels,
-					.ResourceMinLODClamp = 0
+					.most_detailed_mip = 0,
+					.mip_levels = resource->get_desc().as_texture().mip_levels,
+					.resource_min_lod_clamp = 0
 				}
 			};
 			Handle::operator= (std::move(desc));
@@ -819,15 +819,15 @@ namespace HLSL
 
 
 	template<class T>
-	void RenderTarget<T>::createFrom2D(const Resource::ptr& resource, uint first_mip)
+	void RenderTarget<T>::create_from_2d(const Resource::ptr& resource, uint first_mip)
 	{
 		auto desc = HAL::Views::RenderTarget{
-			.Resource = resource,
-			.Format = resource->get_desc().as_texture().Format.to_srv(),
-			.View = HAL::Views::RenderTarget::Texture2D
+			.resource = resource,
+			.format = resource->get_desc().as_texture().format.to_srv(),
+			.view = HAL::Views::RenderTarget::Texture2D
 				{
-					.MipSlice = first_mip,
-					.PlaneSlice = 0
+					.mip_slice = first_mip,
+					.plane_slice = 0
 				}
 		};
 		Handle::operator= (std::move(desc));
@@ -839,17 +839,17 @@ namespace HLSL
 
 
 	template<class T>
-	void RenderTarget<T>::createFrom2DArray(const Resource::ptr& resource, uint first_mip, uint array_id, uint array_size)
+	void RenderTarget<T>::create_from_2d_array(const Resource::ptr& resource, uint first_mip, uint array_id, uint array_size)
 	{
 		auto desc = HAL::Views::RenderTarget{
-	.Resource = resource,
-	.Format = resource->get_desc().as_texture().Format.to_srv(),
-	.View = HAL::Views::RenderTarget::Texture2DArray
+	.resource = resource,
+	.format = resource->get_desc().as_texture().format.to_srv(),
+	.view = HAL::Views::RenderTarget::Texture2DArray
 		{
-			.MipSlice = first_mip,
-			.FirstArraySlice = uint(array_id),
-			.ArraySize = array_size,
-			.PlaneSlice = 0
+			.mip_slice = first_mip,
+			.first_array_slice = uint(array_id),
+			.array_size = array_size,
+			.plane_slice = 0
 		}
 		};
 		Handle::operator= (std::move(desc));
@@ -862,15 +862,15 @@ namespace HLSL
 
 
 	template<class T>
-	void DepthStencil<T>::createFrom2D(const Resource::ptr& resource, uint first_mip)
+	void DepthStencil<T>::create_from_2d(const Resource::ptr& resource, uint first_mip)
 	{
 		auto desc = HAL::Views::DepthStencil{
-		.Resource = resource,
-		.Format = resource->get_desc().as_texture().Format.to_dsv(),
-		.Flags = HAL::Views::DepthStencil::Flags::None,
-		.View = HAL::Views::DepthStencil::Texture2D
+		.resource = resource,
+		.format = resource->get_desc().as_texture().format.to_dsv(),
+		.flags = HAL::Views::DepthStencil::Flags::None,
+		.view = HAL::Views::DepthStencil::Texture2D
 			{
-				.MipSlice = first_mip
+				.mip_slice = first_mip
 			}
 		};
 		Handle::operator= (std::move(desc));
@@ -882,17 +882,17 @@ namespace HLSL
 
 
 	template<class T>
-	void DepthStencil<T>::createFrom2DArray(const Resource::ptr& resource, uint first_mip, uint array_id, uint array_size)
+	void DepthStencil<T>::create_from_2d_array(const Resource::ptr& resource, uint first_mip, uint array_id, uint array_size)
 	{
 		auto desc = HAL::Views::DepthStencil{
-		.Resource = resource,
-		.Format = resource->get_desc().as_texture().Format.to_dsv(),
-		.Flags = HAL::Views::DepthStencil::Flags::None,
-		.View = HAL::Views::DepthStencil::Texture2DArray
+		.resource = resource,
+		.format = resource->get_desc().as_texture().format.to_dsv(),
+		.flags = HAL::Views::DepthStencil::Flags::None,
+		.view = HAL::Views::DepthStencil::Texture2DArray
 			{
-				.MipSlice = first_mip,
-				.FirstArraySlice = array_id,
-				.ArraySize = array_size,
+				.mip_slice = first_mip,
+				.first_array_slice = array_id,
+				.array_size = array_size,
 			}
 		};
 		Handle::operator= (std::move(desc));

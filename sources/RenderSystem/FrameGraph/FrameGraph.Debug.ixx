@@ -161,7 +161,7 @@ export class resource_preview : public GUI::base
 	void select_array(int index);
 
 	// Pan / zoom / camera state — guarded by m_state_mutex.
-	mutable Thread::Lockable::mutex m_state_mutex;
+	mutable thread::lockable::mutex m_state_mutex;
 	float2              m_pan   = { 0.0f, 0.0f };
 	float               m_scale = 1.0f;
 	third_person_camera m_cam_3d;

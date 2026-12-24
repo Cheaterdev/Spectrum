@@ -27,7 +27,7 @@ struct AssetPreviewContext
 GUI::base::ptr create_node_preview(std::shared_ptr<Asset> asset, FlowGraph::Node* node);
 
 // The panel of a material graph's editor dock: a live preview and the generated shader.
-GUI::base::ptr create_material_settings(materials::universal_material* material, ::FlowGraph::graph* graph);
+GUI::base::ptr create_material_settings(materials::universal_material* material, ::FlowGraph::Graph* graph);
 
 // Any asset, drawn or printed by its type.
 GUI::base::ptr create_asset_preview(std::shared_ptr<Asset> asset);

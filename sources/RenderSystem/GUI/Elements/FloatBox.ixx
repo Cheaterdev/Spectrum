@@ -32,7 +32,7 @@ export namespace GUI
                 int   precision = 3;   // decimals shown; trailing zeros are trimmed
 
                 // Committed values only (not every keystroke). UI thread.
-                Events::Event<float> on_value_change;
+                events::event<float> on_value_change;
 
                 float_box();
 

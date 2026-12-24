@@ -30,9 +30,9 @@ namespace HAL
 	{
 	}
 
-	RootSignatureDesc::helper RootSignatureDesc::operator[](uint i)
+	RootSignatureDesc::Helper RootSignatureDesc::operator[](uint i)
 	{
-		return helper(i, parameters[i]);
+		return Helper(i, parameters[i]);
 	}
 
 	void RootSignatureDesc::remove(uint i) { parameters.erase(i); }
@@ -49,14 +49,14 @@ namespace HAL
 
 	void RootSignatureDesc::set_type(RootSignatureType type) { this->type = type; }
 
-	void RootSignatureDesc::helper::operator=(const DescriptorTable& table) { v = table; }
-	void RootSignatureDesc::helper::operator=(const DescriptorConstBuffer& table) { v = table; }
-	void RootSignatureDesc::helper::operator=(const DescriptorSRV& table) { v = table; }
-	void RootSignatureDesc::helper::operator=(const DescriptorUAV& table) { v = table; }
-	void RootSignatureDesc::helper::operator=(const DescriptorConstants& table) { v = table; }
+	void RootSignatureDesc::Helper::operator=(const DescriptorTable& table) { v = table; }
+	void RootSignatureDesc::Helper::operator=(const DescriptorConstBuffer& table) { v = table; }
+	void RootSignatureDesc::Helper::operator=(const DescriptorSRV& table) { v = table; }
+	void RootSignatureDesc::Helper::operator=(const DescriptorUAV& table) { v = table; }
+	void RootSignatureDesc::Helper::operator=(const DescriptorConstants& table) { v = table; }
 
-	RootSignatureDesc::helper::helper(uint index, ParameterType& v) : index(index), v(v) {}
-	RootSignatureDesc::helper::helper(const helper& h) : index(h.index), v(h.v) {}
+	RootSignatureDesc::Helper::Helper(uint index, ParameterType& v) : index(index), v(v) {}
+	RootSignatureDesc::Helper::Helper(const Helper& h) : index(h.index), v(h.v) {}
 
 	const RootSignatureDesc& RootSignature::get_desc() const { return desc; }
 	Device& RootSignature::get_device() { return device; }

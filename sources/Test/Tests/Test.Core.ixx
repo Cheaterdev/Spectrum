@@ -148,8 +148,8 @@ export namespace Test
 	TEST(Core.Matrices, NotEqualComparesAllElements)
 	{
 		mat4x3 a, b;
-		a.ZeroMatrix();
-		b.ZeroMatrix();
+		a.zero_matrix();
+		b.zero_matrix();
 		ASSERT_FALSE(a != b);
 		b.elems[11] = 1.0f;
 		ASSERT_TRUE(a != b);
@@ -186,10 +186,10 @@ export namespace Test
 
 		// Four rows of three: the last one is a translation.
 		mat4x3 m;
-		m.ZeroMatrix();
+		m.zero_matrix();
 		m[0][0] = m[1][1] = m[2][2] = 1.0f;
 		m[3][0] = 5.0f;
-		ASSERT_EQ(m.GetColumn(0)[3], 5.0f);
+		ASSERT_EQ(m.get_column(0)[3], 5.0f);
 
 		vec3 moved = vec4(1.0f, 2.0f, 3.0f, 1.0f) * m;
 		ASSERT_EQ(moved.x, 6.0f);
@@ -208,12 +208,12 @@ export namespace Test
 		};
 
 		mat4x4 m;
-		ASSERT_TRUE(same(m.rotationAxis(vec3(2.0f, 0.0f, 0.0f), 0.7f), mat4x4::rotationX(0.7f)));
-		ASSERT_TRUE(same(m.rotationAxis(vec3(0.0f, 1.0f, 0.0f), 0.7f), mat4x4::rotationY(0.7f)));
-		ASSERT_TRUE(same(m.rotationAxis(vec3(0.0f, 0.0f, 1.0f), 0.7f), mat4x4::rotationZ(0.7f)));
+		ASSERT_TRUE(same(m.rotation_axis(vec3(2.0f, 0.0f, 0.0f), 0.7f), mat4x4::rotation_x(0.7f)));
+		ASSERT_TRUE(same(m.rotation_axis(vec3(0.0f, 1.0f, 0.0f), 0.7f), mat4x4::rotation_y(0.7f)));
+		ASSERT_TRUE(same(m.rotation_axis(vec3(0.0f, 0.0f, 1.0f), 0.7f), mat4x4::rotation_z(0.7f)));
 	}
 
-	class core_test_node : public ::tree<core_test_node, my_unique_vector<std::shared_ptr<core_test_node>>>
+	class core_test_node : public ::Tree<core_test_node, my_unique_vector<std::shared_ptr<core_test_node>>>
 	{
 	public:
 		int removed = 0;
@@ -221,7 +221,7 @@ export namespace Test
 		void on_remove() override
 		{
 			removed++;
-			tree_base::on_remove();
+			TreeBase::on_remove();
 		}
 	};
 
@@ -243,7 +243,7 @@ export namespace Test
 
 	TEST(Core.FlowGraph, NullListenerIsIgnored)
 	{
-		FlowGraph::graph g;
+		FlowGraph::Graph g;
 		g.add_listener(nullptr, true);
 		ASSERT_TRUE(g.get_listeners().empty());
 	}
@@ -252,7 +252,7 @@ export namespace Test
 	{
 		mat4x4 m;
 		m.identity();
-		auto root = ObjectTreeSerializer::describe(m);
+		auto root = object_tree_serializer::describe(m);
 		ASSERT_EQ(root->get_child_count(), static_cast<size_t>(4));   // the rows, without an "elems" node around them
 	}
 }

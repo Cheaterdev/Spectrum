@@ -8,7 +8,7 @@ import :Math;
 
 namespace FlowGraph
 {
-	void graph::remove_node(std::shared_ptr<window> node)
+	void Graph::remove_node(std::shared_ptr<Window> node)
 	{
 		node->on_remove();
 
@@ -18,7 +18,7 @@ namespace FlowGraph
 			windows.erase(node);
 	}
 
-	void graph::clear()
+	void Graph::clear()
 	{
 		for (auto window : windows)
 			window->on_remove();
@@ -30,17 +30,17 @@ namespace FlowGraph
 		windows.clear();
 	}
 
-	graph::graph()
+	Graph::Graph()
 	{
 	}
 
-	graph::~graph()
+	Graph::~Graph()
 	{
 		connections.clear();
 		nodes.clear();
 	}
 
-	void graph::reset_for()
+	void Graph::reset_for()
 	{
 		Node::reset_for();
 
@@ -54,7 +54,7 @@ namespace FlowGraph
 			connected_outputs += o->input_connections.size();
 	}
 
-	void graph::start(GraphContext* context)
+	void Graph::start(GraphContext* context)
 	{
 		this->context = context;
 		reset_for();
@@ -62,7 +62,7 @@ namespace FlowGraph
 		if (start_child_nodes)
 			for (auto n : nodes)
 			{
-				graph* g = dynamic_cast<graph*>(n.get());
+				Graph* g = dynamic_cast<Graph*>(n.get());
 
 				if (g)
 					g->start(context);
@@ -82,18 +82,18 @@ namespace FlowGraph
 		}
 	}
 
-	void graph::set_start_if_output_recursive(bool v)
+	void Graph::set_start_if_output_recursive(bool v)
 	{
 		for (auto n : nodes)
 		{
 			n->start_if_output = v;
 
-			if (graph* g = dynamic_cast<graph*>(n.get()))
+			if (Graph* g = dynamic_cast<Graph*>(n.get()))
 				g->set_start_if_output_recursive(v);
 		}
 	}
 
-	void graph::register_node(std::shared_ptr<window> node)
+	void Graph::register_node(std::shared_ptr<Window> node)
 	{
 		if (node->owner && node->owner != this)
 			node->remove();
@@ -160,17 +160,17 @@ namespace FlowGraph
 		return res;
 	}
 
-	void Node::on_input(input* i)
+	void Node::on_input(Input* i)
 	{
 		received_inputs++;
 		test_start();
 	}
 
-	void Node::on_output(output* i)
+	void Node::on_output(Output* i)
 	{
 	}
 
-	void window::on_add(graph* g)
+	void Window::on_add(Graph* g)
 	{
 		this->owner = g;
 	}
@@ -183,15 +183,15 @@ namespace FlowGraph
 		for (auto i : input_parametres)
 			i->unlink_input();
 
-		window::on_remove();
+		Window::on_remove();
 	}
 
-	void window::remove()
+	void Window::remove()
 	{
 		owner->remove_node(get_ptr());
 	}
 
-	void window::on_remove()
+	void Window::on_remove()
 	{
 		for (auto listener : listeners)
 			listener->on_remove(this);
@@ -212,14 +212,14 @@ namespace FlowGraph
 	{
 	}
 
-	void window::on_tell(graph_listener* listener)
+	void Window::on_tell(GraphListener* listener)
 	{
 		listener->on_register(this);
 	}
 
-	void Node::on_tell(graph_listener* listener)
+	void Node::on_tell(GraphListener* listener)
 	{
-		window::on_tell(listener);
+		Window::on_tell(listener);
 
 		for (auto& i : input_parametres)
 			listener->on_add_input(i.get());
@@ -228,7 +228,7 @@ namespace FlowGraph
 			listener->on_add_output(p.get());
 	}
 
-	void Node::remove_input(input::ptr i)
+	void Node::remove_input(Input::ptr i)
 	{
 		i->unlink_input();
 		i->unlink_output();
@@ -238,7 +238,7 @@ namespace FlowGraph
 			listener->on_remove_input(i.get());
 	}
 
-	void Node::remove_output(output::ptr o)
+	void Node::remove_output(Output::ptr o)
 	{
 		o->unlink_input();
 		o->unlink_output();
@@ -248,17 +248,17 @@ namespace FlowGraph
 			listener->on_remove_output(o.get());
 	}
 
-	input::ptr Node::get_input(int i)
+	Input::ptr Node::get_input(int i)
 	{
 		return input_parametres[i];
 	}
 
-	output::ptr Node::get_output(int i)
+	Output::ptr Node::get_output(int i)
 	{
 		return output_parametres[i];
 	}
 
-	void graph::operator()(GraphContext* graph)
+	void Graph::operator()(GraphContext* graph)
 	{
 		context = graph;
 
@@ -269,7 +269,7 @@ namespace FlowGraph
 			i->send_next();
 	}
 
-	void graph::on_output(output* i)
+	void Graph::on_output(Output* i)
 	{
 		output_count++;
 
@@ -277,21 +277,21 @@ namespace FlowGraph
 			on_finish();
 	}
 
-	void graph::on_finish()
+	void Graph::on_finish()
 	{
 	}
 
-	void graph::add_task(Node* node)
+	void Graph::add_task(Node* node)
 	{
 		context->add_task(node);
 	}
 
-	std::list<Node::ptr> graph::on_drop(MyVariant value)
+	std::list<Node::ptr> Graph::on_drop(my_variant value)
 	{
 		return {};
 	}
 
-	void graph::add_listener(graph_listener* listener, bool tell_all)
+	void Graph::add_listener(GraphListener* listener, bool tell_all)
 	{
 		for (auto& n : nodes)
 			n->add_listener(listener, tell_all);
@@ -305,14 +305,14 @@ namespace FlowGraph
 			n->add_listener(listener, tell_all);
 	}
 
-	bool parameter::link(parameter::ptr i)
+	bool Parameter::link(Parameter::ptr i)
 	{
 		if (!i->can_link(this))
 			return false;
 
-		connection::ptr c(new connection());
+		Connection::ptr c(new Connection());
 
-		auto ptr = get_ptr<parameter>();
+		auto ptr = get_ptr<Parameter>();
 		c->register_connection(owner->get_graph(), ptr, i);
 
 		for (auto listener : owner->listeners)
@@ -321,10 +321,10 @@ namespace FlowGraph
 		return true;
 	}
 
-	bool parameter::unlink(parameter::ptr i)
+	bool Parameter::unlink(Parameter::ptr i)
 	{
-		auto t = get_ptr<parameter>();
-		auto it = std::find_if(output_connections.begin(), output_connections.end(), [t, i](const connection::ptr& c)
+		auto t = get_ptr<Parameter>();
+		auto it = std::find_if(output_connections.begin(), output_connections.end(), [t, i](const Connection::ptr& c)
 			{
 				return c->from == t && c->to == i;
 			});
@@ -335,41 +335,41 @@ namespace FlowGraph
 		return true;
 	}
 
-	output::~output()
+	Output::~Output()
 	{
 	}
 
-	void output::on_put()
+	void Output::on_put()
 	{
-		parameter::on_put();
+		Parameter::on_put();
 		owner->on_output(this);
 	}
 
-	void output::remove()
+	void Output::remove()
 	{
-		owner->remove_output(get_ptr<output>());
+		owner->remove_output(get_ptr<Output>());
 	}
 
-	void input::on_put()
+	void Input::on_put()
 	{
-		parameter::on_put();
+		Parameter::on_put();
 		owner->on_input(this);
 	}
 
-	void input::remove()
+	void Input::remove()
 	{
-		owner->remove_input(get_ptr<input>());
+		owner->remove_input(get_ptr<Input>());
 	}
 
-	bool graph_input::link(parameter::ptr i)
+	bool GraphInput::link(Parameter::ptr i)
 	{
 		if (!i->can_link(this))
 			return false;
 
-		connection::ptr c(new connection());
+		Connection::ptr c(new Connection());
 
-		auto ptr = get_ptr<parameter>();
-		c->register_connection(dynamic_cast<graph*>(owner), ptr, i);
+		auto ptr = get_ptr<Parameter>();
+		c->register_connection(dynamic_cast<Graph*>(owner), ptr, i);
 
 		for (auto listener : owner->get_listeners())
 			c->add_listener(listener);
@@ -377,42 +377,42 @@ namespace FlowGraph
 		return true;
 	}
 
-	bool graph_input::can_link(parameter* o)
+	bool GraphInput::can_link(Parameter* o)
 	{
-		if (!parameter::can_link(o))
+		if (!Parameter::can_link(o))
 			return false;
 
-		output* p = dynamic_cast<output*>(o);
+		Output* p = dynamic_cast<Output*>(o);
 
 		if (p)
 		{
-			if (p->owner->get_graph() == dynamic_cast<graph*>(owner))
+			if (p->owner->get_graph() == dynamic_cast<Graph*>(owner))
 				return false;
 
-			if (owner->get_graph() == dynamic_cast<graph*>(o->owner))
+			if (owner->get_graph() == dynamic_cast<Graph*>(o->owner))
 				return false;
 		}
 
 		return true;
 	}
 
-	void parameter::unlink_input()
+	void Parameter::unlink_input()
 	{
-		std::set<std::shared_ptr<connection>> i_c = input_connections;
+		std::set<std::shared_ptr<Connection>> i_c = input_connections;
 
 		for (auto c : i_c)
 			c->unlink();
 	}
 
-	void parameter::unlink_output()
+	void Parameter::unlink_output()
 	{
-		std::set<std::shared_ptr<connection>> o_c = output_connections;
+		std::set<std::shared_ptr<Connection>> o_c = output_connections;
 
 		for (auto c : o_c)
 			c->unlink();
 	}
 
-	void parameter::set_enabled(bool value, bool force)
+	void Parameter::set_enabled(bool value, bool force)
 	{
 		if (!value)
 		{
@@ -432,13 +432,13 @@ namespace FlowGraph
 			i->set_enabled(value || enabled);
 	}
 
-	void parameter::on_put()
+	void Parameter::on_put()
 	{
 		if (immediate_send_next)
 			send_next();
 	}
 
-	void parameter::send_next()
+	void Parameter::send_next()
 	{
 		if (value.exists())
 			for (auto c : output_connections)
@@ -448,7 +448,7 @@ namespace FlowGraph
 			value = nullptr;
 	}
 
-	bool parameter::can_link(parameter* p)
+	bool Parameter::can_link(Parameter* p)
 	{
 		if (!can_input) return false;
 
@@ -466,7 +466,7 @@ namespace FlowGraph
 		return true;
 	}
 
-	void connection::register_connection(graph* g, parameter::ptr& from, parameter::ptr& to)
+	void Connection::register_connection(Graph* g, Parameter::ptr& from, Parameter::ptr& to)
 	{
 		this->from = from;
 		this->to = to;
@@ -478,7 +478,7 @@ namespace FlowGraph
 		tell();
 	}
 
-	void connection::register_connection(graph* g)
+	void Connection::register_connection(Graph* g)
 	{
 		auto t = get_ptr();
 		from->output_connections.insert(t);
@@ -487,18 +487,18 @@ namespace FlowGraph
 		tell();
 	}
 
-	void connection::on_tell(graph_listener* listener)
+	void Connection::on_tell(GraphListener* listener)
 	{
 		listener->on_link(from.get(), to.get());
 	}
 
-	void connection::set_enabled(bool value)
+	void Connection::set_enabled(bool value)
 	{
 		enabled = value;
 		from->set_enabled(enabled, false);
 	}
 
-	void connection::unlink()
+	void Connection::unlink()
 	{
 		auto t = get_ptr();
 		from->output_connections.erase(t);
@@ -511,19 +511,19 @@ namespace FlowGraph
 			g->connections.erase(get_ptr());
 	}
 
-	bool graph_output::can_link(parameter* o)
+	bool GraphOutput::can_link(Parameter* o)
 	{
-		if (!parameter::can_link(o))
+		if (!Parameter::can_link(o))
 			return false;
 
-		output* p = dynamic_cast<output*>(o);
+		Output* p = dynamic_cast<Output*>(o);
 
 		if (!p) return false;
 
-		return p->owner->get_graph() == dynamic_cast<graph*>(owner);
+		return p->owner->get_graph() == dynamic_cast<Graph*>(owner);
 	}
 
-	graph_listener::~graph_listener()
+	GraphListener::~GraphListener()
 	{
 		auto c = owners;
 
@@ -536,9 +536,9 @@ namespace FlowGraph
 		(*node)(this);
 	}
 
-	graph* GraphContext::create_graph()
+	Graph* GraphContext::create_graph()
 	{
-		return new graph();
+		return new Graph();
 	}
 
 	void GraphContext::add_task(Node* node)
@@ -546,7 +546,7 @@ namespace FlowGraph
 		run(node);
 	}
 
-	void graph::auto_layout()
+	void Graph::auto_layout()
 	{
 		// ── 1. Index nodes ────────────────────────────────────────────────────
 		std::vector<Node*> verts;
@@ -561,7 +561,7 @@ namespace FlowGraph
 
 		// ── 2. Build adjacency lists ──────────────────────────────────────────
 		std::vector<std::vector<int>> succ(N), pred(N);
-		struct Edge { int from, to; bool back = false; connection::ptr conn; };
+		struct Edge { int from, to; bool back = false; Connection::ptr conn; };
 		std::vector<Edge> edges;
 
 		for (int u = 0; u < N; ++u)
@@ -577,21 +577,21 @@ namespace FlowGraph
 				}
 
 		// ── 3. Back-edge detection (DFS) ─────────────────────────────────────
-		enum class S : uint8_t { UNVISITED, ON_STACK, DONE };
-		std::vector<S> state(N, S::UNVISITED);
+		enum class S : uint8_t { Unvisited, OnStack, Done };
+		std::vector<S> state(N, S::Unvisited);
 		std::function<void(int)> dfs = [&](int u)
 		{
-			state[u] = S::ON_STACK;
+			state[u] = S::OnStack;
 			for (int ei : succ[u])
 			{
 				auto& e = edges[ei];
-				if      (state[e.to] == S::ON_STACK) e.back = true;
-				else if (state[e.to] == S::UNVISITED) dfs(e.to);
+				if      (state[e.to] == S::OnStack) e.back = true;
+				else if (state[e.to] == S::Unvisited) dfs(e.to);
 			}
-			state[u] = S::DONE;
+			state[u] = S::Done;
 		};
 		for (int i = 0; i < N; ++i)
-			if (state[i] == S::UNVISITED) dfs(i);
+			if (state[i] == S::Unvisited) dfs(i);
 
 		// ── 4. Layer assignment (Kahn BFS, longest path) ──────────────────────
 		std::vector<int> layer(N, 0), in_deg(N, 0);
@@ -630,7 +630,7 @@ namespace FlowGraph
 		// Port fraction: offset within [0,1) for which port of the neighbour
 		// node is connected, so two nodes linking different ports of the same
 		// neighbour get different barycenters and can be correctly ordered.
-		auto port_frac = [](parameter* p, bool use_inputs) -> float
+		auto port_frac = [](Parameter* p, bool use_inputs) -> float
 		{
 			auto* owner = p->owner;
 			if (use_inputs)
@@ -697,11 +697,11 @@ namespace FlowGraph
 		}
 
 		// ── 7. Coordinate assignment ──────────────────────────────────────────
-		constexpr float X_SPACING = 350.0f;
-		constexpr float Y_SPACING = 150.0f;
+		constexpr float x_spacing = 350.0f;
+		constexpr float y_spacing = 150.0f;
 
 		for (int i = 0; i < N; ++i)
-			verts[i]->pos = vec2(layer[i] * X_SPACING, rank[i] * Y_SPACING);
+			verts[i]->pos = vec2(layer[i] * x_spacing, rank[i] * y_spacing);
 
 		// Y relaxation — nudge each node toward average neighbour y, preserving rank order
 		for (int iter = 0; iter < 3; ++iter)
@@ -719,8 +719,8 @@ namespace FlowGraph
 				for (int r = 0; r < (int)lyr.size(); ++r)
 				{
 					int u = lyr[r];
-					float lo = r > 0                    ? verts[lyr[r-1]]->pos.y + Y_SPACING * 0.5f : -1e9f;
-					float hi = r < (int)lyr.size() - 1 ? verts[lyr[r+1]]->pos.y - Y_SPACING * 0.5f :  1e9f;
+					float lo = r > 0                    ? verts[lyr[r-1]]->pos.y + y_spacing * 0.5f : -1e9f;
+					float hi = r < (int)lyr.size() - 1 ? verts[lyr[r+1]]->pos.y - y_spacing * 0.5f :  1e9f;
 					verts[u]->pos = vec2(verts[u]->pos.x, std::clamp(new_y[u], lo, hi));
 				}
 			}
@@ -735,7 +735,7 @@ namespace FlowGraph
 					auto it = idx.find(c->to->owner);
 					if (it != idx.end()) { sum += verts[it->second]->pos.y; ++cnt; }
 				}
-			pos_in = vec2(-X_SPACING, cnt ? sum / cnt : 0.0f);
+			pos_in = vec2(-x_spacing, cnt ? sum / cnt : 0.0f);
 		}
 
 		// Position graph_out: layer max+1, vertically centred on the nodes feeding it
@@ -747,14 +747,14 @@ namespace FlowGraph
 					auto it = idx.find(c->from->owner);
 					if (it != idx.end()) { sum += verts[it->second]->pos.y; ++cnt; }
 				}
-			pos_out = vec2((max_layer + 1) * X_SPACING, cnt ? sum / cnt : 0.0f);
+			pos_out = vec2((max_layer + 1) * x_spacing, cnt ? sum / cnt : 0.0f);
 		}
 	}
 
-	void graph::place_node(Node* n)
+	void Graph::place_node(Node* n)
 	{
-		constexpr float X_SPACING = 350.0f;
-		constexpr float Y_SPACING = 150.0f;
+		constexpr float x_spacing = 350.0f;
+		constexpr float y_spacing = 150.0f;
 
 		// Layer = one past the deepest predecessor
 		int node_layer = 0;
@@ -763,7 +763,7 @@ namespace FlowGraph
 			{
 				auto* pred = c->from->owner;
 				if (pred == this) continue;
-				int pred_layer = (int)std::round(pred->pos.x / X_SPACING);
+				int pred_layer = (int)std::round(pred->pos.x / x_spacing);
 				node_layer = std::max(node_layer, pred_layer + 1);
 			}
 
@@ -772,27 +772,27 @@ namespace FlowGraph
 		for (auto& other : nodes)
 		{
 			if (other.get() == n) continue;
-			if ((int)std::round(other->pos.x / X_SPACING) == node_layer)
+			if ((int)std::round(other->pos.x / x_spacing) == node_layer)
 				++count;
 		}
 
-		n->pos = { node_layer * X_SPACING, count * Y_SPACING };
+		n->pos = { node_layer * x_spacing, count * y_spacing };
 	}
 
 	// ---- listenable -------------------------------------------------------------
 
-	void listenable::tell()
+	void Listenable::tell()
 	{
 		for (auto listener : listeners)
 			on_tell(listener);
 	}
 
-	std::set<graph_listener*> listenable::get_listeners()
+	std::set<GraphListener*> Listenable::get_listeners()
 	{
 		return listeners;
 	}
 
-	void listenable::add_listener(graph_listener* listener, bool send_all)
+	void Listenable::add_listener(GraphListener* listener, bool send_all)
 	{
 		if (!listener)
 			return;
@@ -804,13 +804,13 @@ namespace FlowGraph
 			on_tell(listener);
 	}
 
-	void listenable::remove_listener(graph_listener* listener)
+	void Listenable::remove_listener(GraphListener* listener)
 	{
 		listeners.erase(listener);
 		listener->owners.erase(this);
 	}
 
-	listenable::~listenable()
+	Listenable::~Listenable()
 	{
 		auto c = listeners;
 
@@ -820,48 +820,48 @@ namespace FlowGraph
 
 	// ---- strict_parameter -------------------------------------------------------
 
-	bool strict_parameter::can_cast(parameter_type* /*other*/)
+	bool StrictParameter::can_cast(ParameterType* /*other*/)
 	{
 		return true;
 	}
 
 	// ---- parameter --------------------------------------------------------------
 
-	void parameter::shutdown()
+	void Parameter::shutdown()
 	{
 		input_connections.clear();
 		output_connections.clear();
 	}
 
-	void parameter::clear()
+	void Parameter::clear()
 	{
 		value.clear();
 	}
 
-	bool parameter::has_value()
+	bool Parameter::has_value()
 	{
 		return value.exists();
 	}
 
-	bool parameter::has_default()
+	bool Parameter::has_default()
 	{
 		return default_value.exists();
 	}
 
-	bool parameter::has_input()
+	bool Parameter::has_input()
 	{
 		return !input_connections.empty();
 	}
 
 	// ---- connection -------------------------------------------------------------
 
-	void connection::pass(MyVariant value)
+	void Connection::pass(my_variant value)
 	{
 		if (enabled)
 			to->put(value);
 	}
 
-	connection::~connection()
+	Connection::~Connection()
 	{
 		from = nullptr;
 		to = nullptr;
@@ -869,25 +869,25 @@ namespace FlowGraph
 
 	// ---- input ------------------------------------------------------------------
 
-	input::input(Node* owner)
+	Input::Input(Node* owner)
 	{
 		this->owner = owner;
 		can_input = true;
 	}
 
-	input::input()
+	Input::Input()
 	{
 	}
 
 	// ---- output -----------------------------------------------------------------
 
-	output::output(Node* owner)
+	Output::Output(Node* owner)
 	{
 		this->owner = owner;
 		can_output = true;
 	}
 
-	output::output()
+	Output::Output()
 	{
 	}
 
@@ -905,13 +905,13 @@ namespace FlowGraph
 
 	// ---- graph_input ------------------------------------------------------------
 
-	graph_input::graph_input()
+	GraphInput::GraphInput()
 	{
 		immediate_send_next = false;
 		can_output = true;
 	}
 
-	graph_input::graph_input(Node* n) : input(n)
+	GraphInput::GraphInput(Node* n) : Input(n)
 	{
 		immediate_send_next = false;
 		can_output = true;
@@ -919,27 +919,27 @@ namespace FlowGraph
 
 	// ---- graph_output -----------------------------------------------------------
 
-	graph_output::graph_output()
+	GraphOutput::GraphOutput()
 	{
 		immediate_send_next = false;
 		can_input = true;
 	}
 
-	graph_output::graph_output(Node* n) : output(n)
+	GraphOutput::GraphOutput(Node* n) : Output(n)
 	{
 		immediate_send_next = false;
 		can_input = true;
 	}
 } // namespace FlowGraph
 
-SERIALIZE_IMPL(FlowGraph::parameter_type) {}
+SERIALIZE_IMPL(FlowGraph::ParameterType) {}
 
-SERIALIZE_IMPL(FlowGraph::strict_parameter)
+SERIALIZE_IMPL(FlowGraph::StrictParameter)
 {
-	SAVE_PARENT(parameter_type);
+	SAVE_PARENT(ParameterType);
 }
 
-SERIALIZE_IMPL(FlowGraph::parameter)
+SERIALIZE_IMPL(FlowGraph::Parameter)
 {
 	ar& NVP(type);
 	ar& NVP(name);
@@ -948,23 +948,23 @@ SERIALIZE_IMPL(FlowGraph::parameter)
 	ar& NVP(can_output);
 }
 
-SERIALIZE_IMPL(FlowGraph::connection)
+SERIALIZE_IMPL(FlowGraph::Connection)
 {
 	ar& NVP(from);
 	ar& NVP(to);
 }
 
-SERIALIZE_IMPL(FlowGraph::input)
+SERIALIZE_IMPL(FlowGraph::Input)
 {
-	SAVE_PARENT(parameter);
+	SAVE_PARENT(Parameter);
 }
 
-SERIALIZE_IMPL(FlowGraph::output)
+SERIALIZE_IMPL(FlowGraph::Output)
 {
-	SAVE_PARENT(parameter);
+	SAVE_PARENT(Parameter);
 }
 
-SERIALIZE_IMPL(FlowGraph::window)
+SERIALIZE_IMPL(FlowGraph::Window)
 {
 	ar& NVP(name);
 	ar& NVP(pos);
@@ -973,7 +973,7 @@ SERIALIZE_IMPL(FlowGraph::window)
 
 SERIALIZE_IMPL(FlowGraph::Node)
 {
-	SAVE_PARENT(window);
+	SAVE_PARENT(Window);
 
 	ar& NVP(input_parametres);
 	ar& NVP(output_parametres);
@@ -985,17 +985,17 @@ SERIALIZE_IMPL(FlowGraph::Node)
 		n->owner = this;
 }
 
-SERIALIZE_IMPL(FlowGraph::graph_input)
+SERIALIZE_IMPL(FlowGraph::GraphInput)
 {
-	SAVE_PARENT(input);
+	SAVE_PARENT(Input);
 }
 
-SERIALIZE_IMPL(FlowGraph::graph_output)
+SERIALIZE_IMPL(FlowGraph::GraphOutput)
 {
-	SAVE_PARENT(output);
+	SAVE_PARENT(Output);
 }
 
-SERIALIZE_IMPL(FlowGraph::graph)
+SERIALIZE_IMPL(FlowGraph::Graph)
 {
 	SAVE_PARENT(Node);
 	ar& NVP(nodes);
@@ -1019,39 +1019,39 @@ SERIALIZE_IMPL(FlowGraph::graph)
 	}
 }
 
-REGISTER_TYPE(FlowGraph::window);
+REGISTER_TYPE_AS(FlowGraph::Window, "FlowGraph::window");
 REGISTER_TYPE(FlowGraph::Node);
-REGISTER_TYPE(FlowGraph::input);
-REGISTER_TYPE(FlowGraph::output);
-REGISTER_TYPE(FlowGraph::graph);
-REGISTER_TYPE(FlowGraph::graph_input);
-REGISTER_TYPE(FlowGraph::graph_output);
-REGISTER_TYPE(FlowGraph::parameter_type);
-REGISTER_TYPE(FlowGraph::strict_parameter);
-CEREAL_FORCE_REGISTER(FlowGraph::window);
+REGISTER_TYPE_AS(FlowGraph::Input, "FlowGraph::input");
+REGISTER_TYPE_AS(FlowGraph::Output, "FlowGraph::output");
+REGISTER_TYPE_AS(FlowGraph::Graph, "FlowGraph::graph");
+REGISTER_TYPE_AS(FlowGraph::GraphInput, "FlowGraph::graph_input");
+REGISTER_TYPE_AS(FlowGraph::GraphOutput, "FlowGraph::graph_output");
+REGISTER_TYPE_AS(FlowGraph::ParameterType, "FlowGraph::parameter_type");
+REGISTER_TYPE_AS(FlowGraph::StrictParameter, "FlowGraph::strict_parameter");
+CEREAL_FORCE_REGISTER(FlowGraph::Window);
 // FlowGraph::Node is abstract (pure virtual operator()) — no CEREAL_FORCE_REGISTER
-CEREAL_FORCE_REGISTER(FlowGraph::input);
-CEREAL_FORCE_REGISTER(FlowGraph::output);
-CEREAL_FORCE_REGISTER(FlowGraph::graph);
-CEREAL_FORCE_REGISTER(FlowGraph::graph_input);
-CEREAL_FORCE_REGISTER(FlowGraph::graph_output);
-// FlowGraph::parameter_type is abstract (pure virtual can_cast) — no CEREAL_FORCE_REGISTER
-CEREAL_FORCE_REGISTER(FlowGraph::strict_parameter);
+CEREAL_FORCE_REGISTER(FlowGraph::Input);
+CEREAL_FORCE_REGISTER(FlowGraph::Output);
+CEREAL_FORCE_REGISTER(FlowGraph::Graph);
+CEREAL_FORCE_REGISTER(FlowGraph::GraphInput);
+CEREAL_FORCE_REGISTER(FlowGraph::GraphOutput);
+// FlowGraph::ParameterType is abstract (pure virtual can_cast) — no CEREAL_FORCE_REGISTER
+CEREAL_FORCE_REGISTER(FlowGraph::StrictParameter);
 
 // Polymorphic cast paths — registered shallower-first so the BFS builds
 // transitive paths (e.g. parameter→graph_input) in a single pass.
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::window,         FlowGraph::Node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Node,           FlowGraph::graph);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::parameter,      FlowGraph::input);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::parameter,      FlowGraph::output);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::input,          FlowGraph::graph_input);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::output,         FlowGraph::graph_output);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::parameter_type, FlowGraph::strict_parameter);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Window,         FlowGraph::Node);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Node,           FlowGraph::Graph);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Parameter,      FlowGraph::Input);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Parameter,      FlowGraph::Output);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Input,          FlowGraph::GraphInput);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::Output,         FlowGraph::GraphOutput);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(FlowGraph::ParameterType, FlowGraph::StrictParameter);
 
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::window,         FlowGraph::Node);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Node,           FlowGraph::graph);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::parameter,      FlowGraph::input);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::parameter,      FlowGraph::output);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::input,          FlowGraph::graph_input);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::output,         FlowGraph::graph_output);
-CEREAL_FORCE_REGISTER_RELATION(FlowGraph::parameter_type, FlowGraph::strict_parameter);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Window,         FlowGraph::Node);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Node,           FlowGraph::Graph);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Parameter,      FlowGraph::Input);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Parameter,      FlowGraph::Output);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Input,          FlowGraph::GraphInput);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::Output,         FlowGraph::GraphOutput);
+CEREAL_FORCE_REGISTER_RELATION(FlowGraph::ParameterType, FlowGraph::StrictParameter);

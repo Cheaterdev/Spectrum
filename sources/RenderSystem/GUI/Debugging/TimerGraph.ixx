@@ -54,7 +54,7 @@ export namespace GUI
 
 			class GraphElement :public image
 			{
-			//	stack_trace trace;
+			//	StackTrace trace;
 				const wchar_t* name = nullptr;
 
 				float4 block_color;

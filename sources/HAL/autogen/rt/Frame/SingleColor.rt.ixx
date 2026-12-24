@@ -18,7 +18,7 @@ export namespace RT
 	{
 		struct _SingleColor
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::RT;
+			static constexpr SigType TYPE = SigType::RT;
 			HLSL::RenderTarget<float4> color;
 			HLSL::RenderTarget<float4>& GetColor() { return color; }
 			template<class Compiler>

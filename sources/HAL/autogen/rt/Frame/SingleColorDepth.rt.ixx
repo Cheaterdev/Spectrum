@@ -18,7 +18,7 @@ export namespace RT
 	{
 		struct _SingleColorDepth
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::RT;
+			static constexpr SigType TYPE = SigType::RT;
 			HLSL::RenderTarget<float4> color;
 			HLSL::DepthStencil<float> depth;
 			HLSL::RenderTarget<float4>& GetColor() { return color; }

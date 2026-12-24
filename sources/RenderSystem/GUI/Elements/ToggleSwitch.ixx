@@ -22,7 +22,7 @@ export namespace GUI
             float  anim_speed  = 10.0f;
             bool   allow_uncheck = true;
 
-            Events::Event<bool> on_toggle;
+            events::event<bool> on_toggle;
 
             toggle_switch();
 

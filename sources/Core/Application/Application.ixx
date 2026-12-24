@@ -5,10 +5,10 @@ import :Singleton;
 
 export
 {
-	class Application : public Singleton<Application>
+	class Application : public singleton<Application>
 	{
 		std::atomic<bool> alive;
-		friend class Singleton<Application>;
+		friend class singleton<Application>;
 	protected:
 		Application();
 		virtual ~Application();

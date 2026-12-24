@@ -9,19 +9,19 @@ import :Serialization;
 
 export
 {
-	class Sphere : public Primitive
+	class sphere : public primitive
 	{
 	public:
-		std::shared_ptr<Primitive> clone() override;
+		std::shared_ptr<primitive> clone() override;
 
 		const primitive_types get_type() const override;
 
-		Sphere() = default;
-		Sphere(vec3 pos, float radius);
+		sphere() = default;
+		sphere(vec3 pos, float radius);
 
 		float get_volume() const override;
 
-		float GetSurfaceArea() const;
+		float get_surface_area() const;
 
 		vec3 pos;
 		float radius;
@@ -30,12 +30,12 @@ export
 
 		vec3 get_max() override;
 
-		void apply_transform(Primitive::ptr p, mat4x4& m) override;
+		void apply_transform(primitive::ptr p, mat4x4& m) override;
 
 	private:
 		SERIALIZE()
 		{
-			SAVE_PARENT(Primitive);
+			SAVE_PARENT(primitive);
 			ar& NVP(pos)& NVP(radius);
 		}
 	};

@@ -5,14 +5,14 @@ import stl.core;
 export
 {
 	// One thread that runs what is queued, in order.
-	class SingleThreadExecutor
+	class single_thread_executor
 	{
 	public:
-		SingleThreadExecutor();
+		single_thread_executor();
 
 		// Defined in Executors.cpp: an in-class body here is emitted again by every module that imports Core
 		// (MSVC: LNK2005 against hal.lib).
-		~SingleThreadExecutor();
+		~single_thread_executor();
 
 		void enqueue(std::function<void()> task);
 

@@ -5,14 +5,14 @@ import stl.core;
 
 export
 {
-	class Holder
+	class holder
 	{
-		std::map<std::type_index, MyVariant> objects;
+		std::map<std::type_index, my_variant> objects;
 	public:
 		template<class T>
 		T& get_or_create()
 		{
-			MyVariant& obj = objects[std::type_index(typeid(T))];
+			my_variant& obj = objects[std::type_index(typeid(T))];
 
 			if (!obj.exists())
 			{
@@ -22,7 +22,7 @@ export
 			return obj.get<T>();
 		}
 
-		Holder clone();
+		holder clone();
 	};
 
 	// Redirects get_context<T>() to the context type actually stored, for a T that
@@ -30,27 +30,27 @@ export
 	// with ViewportInfo : Table::Frame::ViewportContext holding the live instance).
 	// Identity unless specialized; the specialization goes next to the derived type.
 	template<class T>
-	struct ContextTypeFor
+	struct context_type_for
 	{
 		using type = T;
 	};
 
 	template<class T>
-	using RealContextType = typename ContextTypeFor<T>::type;
+	using real_context_type = typename context_type_for<T>::type;
 
-	class UniversalContext
+	class universal_context
 	{
-		Holder holder;
+		::holder holder;
 
 	public:
-		UniversalContext() = default;
+		universal_context() = default;
 
 		template<class T>
 		T& get_context()
 		{
-			return static_cast<T&>(holder.get_or_create<RealContextType<T>>());
+			return static_cast<T&>(holder.get_or_create<real_context_type<T>>());
 		}
 
-		UniversalContext clone();
+		universal_context clone();
 	};
 }

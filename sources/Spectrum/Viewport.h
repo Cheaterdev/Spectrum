@@ -37,7 +37,7 @@ class triangle_drawer : public GUI::Elements::image, public GraphGenerator, Vari
 
 	size_t time = 0;
 
-	struct EyeData : public Events::prop_handler
+	struct EyeData : public events::prop_handler
 	{
 		using ptr = std::shared_ptr<EyeData>;
 		first_person_camera cam;

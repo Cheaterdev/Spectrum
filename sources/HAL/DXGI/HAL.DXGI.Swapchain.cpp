@@ -10,7 +10,7 @@ import windows;
 
 namespace HAL
 {
-	SwapChain::SwapChain(Device& device, swap_chain_desc c_desc) :device(device)
+	SwapChain::SwapChain(Device& device, SwapChainDesc c_desc) :device(device)
 	{
 
 		HWND hwnd = static_cast<HWND>(c_desc.window->get_native_window());
@@ -26,65 +26,65 @@ namespace HAL
 			capacity.y = (capacity.y + 255) & ~255;
 		}
 
-		DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
-		swapChainDesc.Width = capacity.x;
-		swapChainDesc.Height = capacity.y;
+		DXGI_SWAP_CHAIN_DESC1 native_desc = {};
+		native_desc.Width = capacity.x;
+		native_desc.Height = capacity.y;
 		// NONE (flip model): the buffer is shown 1:1 from its top-left corner and cropped to
 		// the window, so an oversized buffer needs no ResizeBuffers when the window changes.
 		// Don't call SetSourceSize: with NONE it doesn't crop, DXGI scales the source region up to
 		// the whole buffer and the picture is magnified by capacity/window; with STRETCH the
 		// compositor ignored it.
-		swapChainDesc.Scaling = c_desc.oversized ? DXGI_SCALING_NONE : DXGI_SCALING_STRETCH;
-		swapChainDesc.Format = ::to_native(c_desc.format);
-		swapChainDesc.Stereo = c_desc.stereo && HAL::Adapters::get().get_factory()->IsWindowedStereoEnabled();
-		swapChainDesc.SampleDesc.Count = 1;
-		swapChainDesc.SampleDesc.Quality = 0;
-		swapChainDesc.BufferUsage = DXGI::USAGE_RENDER_TARGET_OUTPUT | DXGI::USAGE_BACK_BUFFER;
-		swapChainDesc.BufferCount = (c_desc.oversized ? 3 : 2) + static_cast<int>(swapChainDesc.Stereo);
-		swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+		native_desc.Scaling = c_desc.oversized ? DXGI_SCALING_NONE : DXGI_SCALING_STRETCH;
+		native_desc.Format = ::to_native(c_desc.format);
+		native_desc.Stereo = c_desc.stereo && HAL::Adapters::get().get_factory()->IsWindowedStereoEnabled();
+		native_desc.SampleDesc.Count = 1;
+		native_desc.SampleDesc.Quality = 0;
+		native_desc.BufferUsage = DXGI::USAGE_RENDER_TARGET_OUTPUT | DXGI::USAGE_BACK_BUFFER;
+		native_desc.BufferCount = (c_desc.oversized ? 3 : 2) + static_cast<int>(native_desc.Stereo);
+		native_desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
 
-		//swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+		//native_desc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 		{
 			// Needed for Present(0, ALLOW_TEARING) to run uncapped in windowed mode.
 			ComPtr<IDXGIFactory7> tear_factory;
 			BOOL allow_tearing = false;
 			if (succeeded(CreateDXGIFactory2(0, IID_PPV_ARGS(&tear_factory))) &&
 				succeeded(tear_factory->CheckFeatureSupport(DXGI::FEATURE_PRESENT_ALLOW_TEARING, &allow_tearing, sizeof(allow_tearing))) && allow_tearing)
-				swapChainDesc.Flags |= DXGI::SWAP_CHAIN_FLAG_ALLOW_TEARING;
+				native_desc.Flags |= DXGI::SWAP_CHAIN_FLAG_ALLOW_TEARING;
 		}
 
-		ComPtr<IDXGISwapChain1> swapChain;
+		ComPtr<IDXGISwapChain1> swap_chain1;
 		HRESULT res = HAL::Adapters::get().get_factory()->CreateSwapChainForHwnd(
 			device.get_queue(CommandListType::DIRECT)->get_native().Get(),
 			static_cast<HWND>(c_desc.window->get_native_window()),
-			&swapChainDesc, nullptr, nullptr, &swapChain);
+			&native_desc, nullptr, nullptr, &swap_chain1);
 
-		swapChain.As(&m_swapChain);
+		swap_chain1.As(&swap_chain);
 
 		// Manual hooking's substitute for the interposer's automatic
 		// IDXGISwapChain::Present hook — see [[project-streamline-dlss-integration]].
-		if (nvidia::Streamline::get().available())
+		if (Nvidia::Streamline::get().available())
 		{
-			IDXGISwapChain3* raw = m_swapChain.Detach();
+			IDXGISwapChain3* raw = swap_chain.Detach();
 			void* raw_void = raw;
-			if (nvidia::Streamline::get().upgrade_interface(&raw_void))
+			if (Nvidia::Streamline::get().upgrade_interface(&raw_void))
 				raw = static_cast<IDXGISwapChain3*>(raw_void);
-			m_swapChain.Attach(raw);
+			swap_chain.Attach(raw);
 		}
 
-		m_swapChain->GetDesc(&desc);
+		swap_chain->GetDesc(&desc);
 
 		// FP16 backbuffers are scRGB: linear Rec.709, 1.0 = 80 nits, values
 		// above 1 reach into HDR. DWM converts this for SDR displays too, so the
 		// same buffer works whether or not the monitor is in HDR mode.
-		if (swapChainDesc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT)
+		if (native_desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT)
 		{
 			uint support = 0;
-			if (succeeded(m_swapChain->CheckColorSpaceSupport(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709, &support))
+			if (succeeded(swap_chain->CheckColorSpaceSupport(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709, &support))
 				&& (support & DXGI::SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT))
-				m_swapChain->SetColorSpace1(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709);
+				swap_chain->SetColorSpace1(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709);
 			else
-				Log::get() << Log::LEVEL_WARNING << "[SwapChain] scRGB color space not supported for present" << Log::endl;
+				Log::get() << Log::level_warning << "[SwapChain] scRGB color space not supported for present" << Log::endl;
 		}
 
 		native_window = c_desc.window->get_native_window();
@@ -93,7 +93,7 @@ namespace HAL
 		frames.resize(desc.BufferCount);
 		on_change();
 		  
-	//	swapchain_waiter = m_swapChain->GetFrameLatencyWaitableObject();
+	//	swapchain_waiter = swap_chain->GetFrameLatencyWaitableObject();
 
 		//DWORD result = WaitForSingleObjectEx(
 		//	swapchain_waiter,
@@ -104,9 +104,9 @@ namespace HAL
 
 	void SwapChain::present()
 	{
-		//uint index = m_frameIndex;
+		//uint index = frame_index;
 
-		auto native = m_swapChain;
+		auto native = swap_chain;
 		const bool immediate = present_immediate;
 		device.get_queue(CommandListType::DIRECT)->run([native, immediate](){
 			PROFILE(L"Present");
@@ -116,9 +116,9 @@ namespace HAL
 			native->Present(immediate ? 0 : 1, immediate && can_tear ? DXGI::PRESENT_ALLOW_TEARING : 0);
 			});
 	
-		frames[m_frameIndex].fence_event = device.get_queue(CommandListType::DIRECT)->signal();
+		frames[frame_index].fence_event = device.get_queue(CommandListType::DIRECT)->signal();
 
-		m_frameIndex = (m_frameIndex + 1) % static_cast<uint>(frames.size());
+		frame_index = (frame_index + 1) % static_cast<uint>(frames.size());
 	/*	DWORD result = WaitForSingleObjectEx(
 			swapchain_waiter,
 			1000, // 1 second timeout (shouldn't ever occur)
@@ -128,19 +128,19 @@ namespace HAL
 
 	void  SwapChain::on_change()
 	{
-		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
+		frame_index = swap_chain->GetCurrentBackBufferIndex();
 		for (uint n = 0; n < frames.size(); n++)
 		{
 			D3D::Resource  render_target;
-			m_swapChain->GetBuffer(n, IID_PPV_ARGS(&render_target));
-			frames[n].m_renderTarget.reset(new TextureResource(device, API::NativeImportHandle{render_target}, TextureLayout::PRESENT));
-			frames[n].m_renderTarget->set_name(std::string("swap_chain_") + std::to_string(n));
+			swap_chain->GetBuffer(n, IID_PPV_ARGS(&render_target));
+			frames[n].render_target.reset(new TextureResource(device, API::NativeImportHandle{render_target}, TextureLayout::PRESENT));
+			frames[n].render_target->set_name(std::string("swap_chain_") + std::to_string(n));
 			
 		}
 
-		frames[0].m_renderTarget->debug=true;
+		frames[0].render_target->debug=true;
 
-			m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
+			frame_index = swap_chain->GetCurrentBackBufferIndex();
 	}
 
 	namespace
@@ -306,7 +306,7 @@ namespace HAL
 			device.get_queue(type)->signal_and_wait();
 
 		for (auto&& f : frames)
-			f.m_renderTarget = nullptr;
+			f.render_target = nullptr;
 
 		// Without oversizing the buffers must match the window exactly, otherwise the
 		// compositor scales them.
@@ -314,7 +314,7 @@ namespace HAL
 
 		desc.BufferDesc.Width = capacity.x;
 		desc.BufferDesc.Height = capacity.y;
-		m_swapChain->ResizeBuffers(desc.BufferCount,
+		swap_chain->ResizeBuffers(desc.BufferCount,
 			desc.BufferDesc.Width,
 			desc.BufferDesc.Height,
 			desc.BufferDesc.Format,

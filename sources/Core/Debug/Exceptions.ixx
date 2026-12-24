@@ -4,26 +4,26 @@ import stl.core;
 
 export namespace Exceptions
 {
-	struct stack_frames;
+	struct StackFrames;
 
 	// Every Object holds one of these, so std::stacktrace stays in Exceptions.cpp: it is slow to compile.
-	class stack_trace
+	class StackTrace
 	{
-		std::shared_ptr<const stack_frames> frames;
+		std::shared_ptr<const StackFrames> frames;
 	public:
-		static stack_trace current();
+		static StackTrace current();
 		std::string to_string() const;
 	};
 
 	class Exception : public std::exception
 	{
-		stack_trace stack;
+		StackTrace stack;
 		std::string message;   // not std::exception(const char*): that MSVC extension doesn't exist in libc++
 	public:
 		const char* what() const noexcept override { return message.c_str(); }
 		Exception(std::string_view text);
-		stack_trace get_stack_trace();
+		StackTrace get_stack_trace();
 	};
 
-	stack_trace get_stack_trace();
+	StackTrace get_stack_trace();
 }

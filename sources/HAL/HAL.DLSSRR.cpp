@@ -5,7 +5,7 @@ import streamline;
 import :Streamline;
 import :Types;
 
-namespace nvidia
+namespace Nvidia
 {
 	namespace
 	{
@@ -54,7 +54,7 @@ namespace nvidia
 		ivec2 texture_size(const HAL::Resource* res)
 		{
 			const auto& tex = std::get<HAL::TextureDesc>(res->get_desc().desc);
-			return { int(tex.Dimensions.x), int(tex.Dimensions.y) };
+			return { int(tex.dimensions.x), int(tex.dimensions.y) };
 		}
 	}
 
@@ -101,21 +101,21 @@ namespace nvidia
 
 		// Same COMMON/PRESENT hand-off requirement as DLSS::upscale() — see its
 		// comment for why (legacy/enhanced barrier interop, D3D12 #1350).
-		static const HAL::ResourceState kTagged{
+		static const HAL::ResourceState tagged{
 			HAL::BarrierSync::COMPUTE_SHADING, HAL::BarrierAccess::COMMON, HAL::TextureLayout::PRESENT };
 
-		static const HAL::ResourceState kWritten{
+		static const HAL::ResourceState written{
 			HAL::BarrierSync::COMPUTE_SHADING, HAL::BarrierAccess::UNORDERED_ACCESS, HAL::TextureLayout::UNORDERED_ACCESS };
 
 		list.begin_external_op(HAL::BarrierSync::COMPUTE_SHADING);
-		list.add_resource_usage(color_in,              kTagged);
-		list.add_resource_usage(depth,                 kTagged);
-		list.add_resource_usage(motion_vectors,         kTagged);
-		list.add_resource_usage(color_out,              kWritten);
-		list.add_resource_usage(albedo,                 kTagged);
-		list.add_resource_usage(normal_roughness,       kTagged);
-		list.add_resource_usage(specular_hit_distance,  kTagged);
-		list.add_resource_usage(specular_albedo,        kTagged);
+		list.add_resource_usage(color_in,              tagged);
+		list.add_resource_usage(depth,                 tagged);
+		list.add_resource_usage(motion_vectors,         tagged);
+		list.add_resource_usage(color_out,              written);
+		list.add_resource_usage(albedo,                 tagged);
+		list.add_resource_usage(normal_roughness,       tagged);
+		list.add_resource_usage(specular_hit_distance,  tagged);
+		list.add_resource_usage(specular_albedo,        tagged);
 
 		list.compiler.func(
 			[this, frame, constants, world_to_view, mode, hdr, viewport, color_in, depth, motion_vectors,

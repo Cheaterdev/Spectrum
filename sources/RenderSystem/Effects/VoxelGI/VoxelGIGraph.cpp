@@ -24,7 +24,7 @@ void Texture3DMultiTiles::flush(HAL::CommandList& list)
 
 void Texture3DMultiTiles::set(HAL::ResourceDesc desc)
 {
-	desc.Flags |= ResFlags::Virtual;
+	desc.flags |= ResFlags::Virtual;
 	tex_dynamic.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
 	tex_static.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
 
@@ -102,7 +102,7 @@ void Texture3DRefTiles::flush(HAL::CommandList& list)
 
 void Texture3DRefTiles::set(HAL::ResourceDesc desc)
 {
-	desc.Flags |= ResFlags::Virtual;
+	desc.flags |= ResFlags::Virtual;
 	tex_result.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
 
 	// See Texture3DMultiTiles::set -- FrameGraph passes own its transitions.
@@ -306,16 +306,16 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 		{
 			Slots::Meshes::TileClassifyData params;
 			gbuffer.SetTable(params.GetGbuffer());
-			params.GetHalf_depth()   = data.GBuffer_HalfDepth->rwTexture2D;
-			params.GetHalf_normals() = data.GBuffer_HalfNormals->rwTexture2D;
-			params.GetTile_hi()      = data.TileClassifyHi->appendStructuredBuffer;
-			params.GetTile_low()     = data.TileClassifyLow->appendStructuredBuffer;
-			params.GetTile_mask()    = data.TileClassifyMask->rwTexture2D;
-			params.GetTile_flags()   = data.TileClassifyTiles->rwTexture2D;
+			params.GetHalf_depth()   = data.GBuffer_HalfDepth->rw_texture_2d;
+			params.GetHalf_normals() = data.GBuffer_HalfNormals->rw_texture_2d;
+			params.GetTile_hi()      = data.TileClassifyHi->append_structured_buffer;
+			params.GetTile_low()     = data.TileClassifyLow->append_structured_buffer;
+			params.GetTile_mask()    = data.TileClassifyMask->rw_texture_2d;
+			params.GetTile_flags()   = data.TileClassifyTiles->rw_texture_2d;
 
-			params.GetTile_roughness_hi()    = data.TileRoughnessHi->appendStructuredBuffer;
-			params.GetTile_roughness_low()   = data.TileRoughnessLow->appendStructuredBuffer;
-			params.GetTile_roughness_flags() = data.TileRoughnessTiles->rwTexture2D;
+			params.GetTile_roughness_hi()    = data.TileRoughnessHi->append_structured_buffer;
+			params.GetTile_roughness_low()   = data.TileRoughnessLow->append_structured_buffer;
+			params.GetTile_roughness_flags() = data.TileRoughnessTiles->rw_texture_2d;
 			params.GetRoughness_threshold()  = g_roughness_threshold;
 			params.GetMetallic_threshold()   = g_metallic_threshold;
 			compute.set(params);
@@ -342,13 +342,13 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 
 	{
-		auto desc = HAL::ResourceDesc::Tex3D(Format::R8G8B8A8_UNORM, { 512, 512, 512 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
+		auto desc = HAL::ResourceDesc::tex3d(Format::R8G8B8A8_UNORM, { 512, 512, 512 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
 
 		albedo.set(desc);
 		normal.set(desc);
 
-		desc.as_texture().MipLevels = 7;
-		desc.as_texture().Format = Format::R16G16B16A16_FLOAT;
+		desc.as_texture().mip_levels = 7;
+		desc.as_texture().format = Format::R16G16B16A16_FLOAT;
 		tex_lighting.set(desc);
 
 		lighed_to_albedo_coeff = tex_lighting.tex_result->resource->get_tiled_manager().get_tiles_count() / albedo.tex_result->resource->get_tiled_manager().get_tiles_count();
@@ -417,7 +417,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
 		mesh_ctx->current_time = 0;
-		mesh_ctx->priority     = TaskPriority::HIGH;
+		mesh_ctx->priority     = task_priority::High;
 		mesh_ctx->list         = command_list;
 		mesh_ctx->cam          = cam.cam;
 
@@ -440,28 +440,28 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
 		mesh_ctx->current_time = 0;
-		mesh_ctx->priority     = TaskPriority::HIGH;
+		mesh_ctx->priority     = task_priority::High;
 		mesh_ctx->list         = command_list;
 		mesh_ctx->cam          = cam.cam;
 
 		auto& compute = mesh_ctx->list->get_compute();
 
 		compute.set_pipeline<PSOS::GI::Voxel::Lighting>(
-			PSOS::GI::Voxel::Lighting::SecondBounce.Use((all_scene_regen_counter == 0) && multiple_bounces));
+			PSOS::GI::Voxel::Lighting::SecondBounce.use((all_scene_regen_counter == 0) && multiple_bounces));
 
 		Slots::GI::Voxel::VoxelLighting ligthing;
 		{
 			auto& list = *mesh_ctx->list;
-			ligthing.GetAlbedo()  = albedo.tex_result->texture_3d().texture3D;
-			ligthing.GetNormals() = normal.tex_result->texture_3d().texture3D;
-			ligthing.GetOutput()  = tex_lighting.tex_result->texture_3d().mips[0].rwTexture3D;
-			ligthing.GetSky_diffuse() = sky_cubemap_diffuse.textureCube;
+			ligthing.GetAlbedo()  = albedo.tex_result->texture_3d().texture_3d;
+			ligthing.GetNormals() = normal.tex_result->texture_3d().texture_3d;
+			ligthing.GetOutput()  = tex_lighting.tex_result->texture_3d().mips[0].rw_texture_3d;
+			ligthing.GetSky_diffuse() = sky_cubemap_diffuse.texture_cube;
 
 			HAL::Texture3DViewDesc subres;
-			subres.MipLevels = tex_lighting.tex_result->get_desc().as_texture().MipLevels - 1;
-			subres.MipSlice  = 1;
+			subres.mip_levels = tex_lighting.tex_result->get_desc().as_texture().mip_levels - 1;
+			subres.mip_slice  = 1;
 			ligthing.GetLower() =
-				tex_lighting.tex_result->resource->create_view<Texture3DView>(list, subres).texture3D;
+				tex_lighting.tex_result->resource->create_view<Texture3DView>(list, subres).texture_3d;
 
 			auto& params = ligthing.GetParams();
 			params.GetTiles() = gpu_tiles_buffer[0]->buffer;
@@ -473,9 +473,9 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			// member of the same name within this lexical scope, and a
 			// [this]-only lambda can't implicitly capture a local parameter.
 			this->vsm.fill_shadow_lookup_constants(vsm_lookup, cam.cam->position);
-			vsm_lookup.GetVsm_atlas()    = data.VSM_Atlas->texture2DArray;
-			vsm_lookup.GetPage_table()   = data.VSM_PageTable->texture2DArray;
-			vsm_lookup.GetPage_cameras() = data.VSM_PageCameras->structuredBuffer;
+			vsm_lookup.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
+			vsm_lookup.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+			vsm_lookup.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
 
 			compute.set(ligthing);
 		}
@@ -497,7 +497,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
 		mesh_ctx->current_time = 0;
-		mesh_ctx->priority     = TaskPriority::HIGH;
+		mesh_ctx->priority     = task_priority::High;
 		mesh_ctx->list         = command_list;
 		mesh_ctx->cam          = cam.cam;
 
@@ -506,7 +506,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		compute.set_signature(Layouts::DefaultLayout);
 		context.graph->set_slot(SlotID::VoxelInfo, compute);
 
-		const uint mip_levels = tex_lighting.tex_result->get_desc().as_texture().MipLevels;
+		const uint mip_levels = tex_lighting.tex_result->get_desc().as_texture().mip_levels;
 
 		{
 			auto& list = *mesh_ctx->list;
@@ -516,7 +516,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			PROFILE_GPU(L"clear tail mips");
 			for (uint i = 1; i < mip_levels; i++)
 				if (i >= gpu_tiles_buffer.size() || !gpu_tiles_buffer[i])
-					list.clear_uav(tex_lighting.tex_result->texture_3d().mips[i].rwTexture3D,
+					list.clear_uav(tex_lighting.tex_result->texture_3d().mips[i].rw_texture_3d,
 						vec4(0, 0, 0, 0));
 		}
 
@@ -536,9 +536,9 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 				{
 					Slots::GI::Voxel::VoxelMipMap mipmapping;
 					mipmapping.GetSrcMip() =
-						tex_lighting.tex_result->texture_3d().mips[mip - 1].texture3D;
+						tex_lighting.tex_result->texture_3d().mips[mip - 1].texture_3d;
 					mipmapping.GetOutMips()[0] =
-						tex_lighting.tex_result->texture_3d().mips[mip].rwTexture3D;
+						tex_lighting.tex_result->texture_3d().mips[mip].rw_texture_3d;
 					auto& params = mipmapping.GetParams();
 					params.GetTiles() = gpu_tiles_buffer[mip]->buffer;
 					params.GetVoxels_per_tile().xyz =
@@ -576,10 +576,10 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		compute.set_pipeline<PSOS::Post::Upscale::NormalRoughnessRepack>();
 		Slots::Post::Upscale::NormalRoughnessRepackParams params;
-		params.GBuffer_Normals        = data.GBuffer_Normals->texture2D;
-		params.GBuffer_Albedo         = data.GBuffer_Albedo->texture2D;
-		params.Output                 = data.NormalRoughness->rwTexture2D;
-		params.SpecularAlbedoOutput   = data.SpecularAlbedo->rwTexture2D;
+		params.GBuffer_Normals        = data.GBuffer_Normals->texture_2d;
+		params.GBuffer_Albedo         = data.GBuffer_Albedo->texture_2d;
+		params.Output                 = data.NormalRoughness->rw_texture_2d;
+		params.SpecularAlbedoOutput   = data.SpecularAlbedo->rw_texture_2d;
 		compute.set(params);
 		// dispatch(a, b) takes the full pixel size and divides by the group
 		// size itself (ceil(a/b)) -- passing an already-divided group count
@@ -609,9 +609,9 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		{
 			Slots::Reflections::ReflectionCombine combine;
 			gbuffer.SetTable(combine.GetGbuffer());
-			combine.GetReflection() = data.RTXReflectionDenoised->texture2D;
-			combine.GetCoat()       = data.RTXReflectionCoat->texture2D;
-			combine.GetTarget()     = data.ResultTexture->rwTexture2D;
+			combine.GetReflection() = data.RTXReflectionDenoised->texture_2d;
+			combine.GetCoat()       = data.RTXReflectionCoat->texture_2d;
+			combine.GetTarget()     = data.ResultTexture->rw_texture_2d;
 			compute.set(combine);
 		}
 
@@ -635,7 +635,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		GBuffer gbuffer  = GBufferViewDesc::actualize(data);
 
 		mesh_ctx->current_time = 0;
-		mesh_ctx->priority     = TaskPriority::HIGH;
+		mesh_ctx->priority     = task_priority::High;
 		mesh_ctx->list         = command_list;
 		mesh_ctx->cam          = caminfo.cam;
 		mesh_ctx->begin();
@@ -648,7 +648,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = target_tex.renderTarget;
+			rt.GetColor() = target_tex.render_target;
 			graphics.set_rtv(rt);
 		}
 
@@ -658,7 +658,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		{
 			Slots::GI::Voxel::Dev::VoxelDebug debug;
-			debug.GetVolume() = voxel_lighted.texture3D;
+			debug.GetVolume() = voxel_lighted.texture_3d;
 			gbuffer.SetTable(debug.GetGbuffer());
 			graphics.set(debug);
 		}
@@ -680,7 +680,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-		command_list->get_compute().set_signature(RTX::get().rtx.m_root_sig);
+		command_list->get_compute().set_signature(RTX::get().rtx.root_sig);
 
 		auto& compute = command_list->get_compute();
 
@@ -691,8 +691,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		{
 			Slots::GI::Voxel::VoxelScreen voxelScreen;
 			gbuffer.SetTable(voxelScreen.GetGbuffer());
-			voxelScreen.GetVoxels() = voxel_lighted.texture3D;
-			voxelScreen.GetTex_cube() = sky_cubemap.textureCube;
+			voxelScreen.GetVoxels() = voxel_lighted.texture_3d;
+			voxelScreen.GetTex_cube() = sky_cubemap.texture_cube;
 			compute.set(voxelScreen);
 		}
 
@@ -700,8 +700,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			PROFILE_GPU(L"voxel_screen_indirect");
 			{
 				Slots::GI::Voxel::VoxelOutput output;
-				output.GetNoiseRaw()  = noisy_output.rwTexture2D;
-				output.GetBlueNoise() = data.BlueNoise->texture2D;
+				output.GetNoiseRaw()  = noisy_output.rw_texture_2d;
+				output.GetBlueNoise() = data.BlueNoise->texture_2d;
 				compute.set(output);
 			}
 			RTX::get().render<GI::Indirect>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
@@ -723,7 +723,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
-		command_list->get_compute().set_signature(RTX::get().rtx.m_root_sig);
+		command_list->get_compute().set_signature(RTX::get().rtx.root_sig);
 
 		auto& compute = command_list->get_compute();
 
@@ -734,8 +734,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		{
 			Slots::GI::Voxel::VoxelScreen voxelScreen;
 			gbuffer.SetTable(voxelScreen.GetGbuffer());
-			voxelScreen.GetVoxels() = voxel_lighted.texture3D;
-			voxelScreen.GetTex_cube() = sky_cubemap.textureCube;
+			voxelScreen.GetVoxels() = voxel_lighted.texture_3d;
+			voxelScreen.GetTex_cube() = sky_cubemap.texture_cube;
 			compute.set(voxelScreen);
 		}
 
@@ -743,8 +743,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			PROFILE_GPU(L"screen_reflection");
 			{
 				Slots::GI::Voxel::VoxelOutput output;
-				output.GetNoiseRaw()  = noisy_output.rwTexture2D;
-				output.GetBlueNoise() = data.BlueNoise->texture2D;
+				output.GetNoiseRaw()  = noisy_output.rw_texture_2d;
+				output.GetBlueNoise() = data.BlueNoise->texture_2d;
 				compute.set(output);
 			}
 			RTX::get().render<Reflections::Reflection>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
@@ -848,7 +848,7 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 	if (clear_scene && all_scene_regen_counter)
 	{
 		PROFILE_GPU(L"clear");
-		list.clear_uav(albedo.tex_static->texture_3d().mips[0].rwTexture3D);
+		list.clear_uav(albedo.tex_static->texture_3d().mips[0].rw_texture_3d);
 	}
 	else
 	{
@@ -861,11 +861,11 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 
 			{
 				Slots::GI::Voxel::VoxelCopy utils;
-				utils.GetTarget()[0] = albedo.tex_dynamic->texture_3d().mips[0].rwTexture3D;
-				utils.GetSource()[0] = albedo.tex_static->texture_3d().texture3D;
+				utils.GetTarget()[0] = albedo.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
+				utils.GetSource()[0] = albedo.tex_static->texture_3d().texture_3d;
 
-				utils.GetTarget()[1] = normal.tex_dynamic->texture_3d().mips[0].rwTexture3D;
-				utils.GetSource()[1] = normal.tex_static->texture_3d().texture3D;
+				utils.GetTarget()[1] = normal.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
+				utils.GetSource()[1] = normal.tex_static->texture_3d().texture_3d;
 
 				auto& params = utils.GetParams();
 				params.GetTiles() = albedo_tiles->buffer;
@@ -886,21 +886,21 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 	voxelization.GetInfo().GetVoxel_tiles_count() = scene->voxel_info.GetVoxel_tiles_count();
 	voxelization.GetInfo().GetVoxels_per_tile() = scene->voxel_info.GetVoxels_per_tile();
 
-	voxelization.GetVisibility() = visibility->buffer->resource->create_view<HAL::Texture3DView>(list).mips[0].rwTexture3D;
+	voxelization.GetVisibility() = visibility->buffer->resource->create_view<HAL::Texture3DView>(list).mips[0].rw_texture_3d;
 
 
 	if (all_scene_regen_counter)
 	{
 		context->render_mesh = MESH_TYPE::STATIC;
-		voxelization.GetAlbedo() = albedo.tex_static->texture_3d().mips[0].rwTexture3D;
-		voxelization.GetNormals() = normal.tex_static->texture_3d().mips[0].rwTexture3D;
+		voxelization.GetAlbedo() = albedo.tex_static->texture_3d().mips[0].rw_texture_3d;
+		voxelization.GetNormals() = normal.tex_static->texture_3d().mips[0].rw_texture_3d;
 	}
 	else
 	{
 		context->render_mesh = MESH_TYPE::DYNAMIC;
 
-		voxelization.GetAlbedo() = albedo.tex_dynamic->texture_3d().mips[0].rwTexture3D;
-		voxelization.GetNormals() = normal.tex_dynamic->texture_3d().mips[0].rwTexture3D;
+		voxelization.GetAlbedo() = albedo.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
+		voxelization.GetNormals() = normal.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
 	}
 
 	albedo.flush(list);

@@ -18,7 +18,7 @@ export namespace HAL
             VkQueue       vk_queue   = VK_NULL_HANDLE;
             VkDevice      vk_device  = VK_NULL_HANDLE;
             uint32_t      family_idx = std::numeric_limits<uint32_t>::max();
-            Device*       m_device   = nullptr;
+            Device*       device   = nullptr;
 
             // Transient command buffers used to flush the device's pending
             // initial-layout transitions ahead of a real submit.  Small ring:

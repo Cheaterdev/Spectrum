@@ -10,4 +10,4 @@ void load_scene(Scene& scene);
 void save_scene(Scene& scene);
 
 // graph.flg, null when there is none.
-::FlowGraph::graph::ptr load_flow_graph();
+::FlowGraph::Graph::ptr load_flow_graph();

@@ -34,7 +34,7 @@ namespace Raytrace
 	{
 		using RTXPSO::RTXPSO;
 		static const constexpr Layouts global_sig = Layouts::DefaultLayout;
-		static const constexpr uint MaxTraceRecursionDepth = 8;
+		static const constexpr uint max_trace_recursion_depth = 8;
 	};
 }
 }

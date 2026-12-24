@@ -22,7 +22,7 @@ using namespace FrameGraph;
 
 export class Texture3DMultiTiles
 {
-	HAL::update_tiling_info tilings_info;
+	HAL::UpdateTilingInfo tilings_info;
 
 public:
 	HAL::Texture::ptr tex_dynamic;
@@ -40,7 +40,7 @@ public:
 
 export class Texture3DRefTiles
 {
-	HAL::update_tiling_info tilings_info;
+	HAL::UpdateTilingInfo tilings_info;
 
 	grid<ivec3, bool> static_tiles;
 	grid<ivec3, bool> dynamic_tiles;
@@ -59,7 +59,7 @@ public:
 };
 
 
-export class VoxelGI : public Events::prop_handler, VariableContext
+export class VoxelGI : public events::prop_handler, VariableContext
 {
 public:
 	enum class VISUALIZE_TYPE :int
@@ -99,7 +99,7 @@ private:
 		HAL::Texture::ptr downsampled_reflection;
 		HAL::Texture::ptr current_gi_texture;
 
-		Events::prop<ivec2> size;
+		events::prop<ivec2> size;
 		EyeData();
 	};
 

@@ -64,7 +64,7 @@ namespace
 
 			cam.position = vec3(30, 10, 30).normalize() * 10.0f;
 			cam.target   = vec3(0, 0, 0);
-			cam.set_projection_params(Math::pi / 4, Test::kReferenceAspect, 1.0f, 1500.0f);
+			cam.set_projection_params(math::pi / 4, Test::kReferenceAspect, 1.0f, 1500.0f);
 		}
 		// One frame of the scene, with `capture`'s passes after MainPipeline.
 		template<class... CapturePipelines>
@@ -254,7 +254,7 @@ namespace
 		size_t size = 0;
 	};
 
-	PictureDiff compare_pictures(const HAL::texture_data::ptr& a, const HAL::texture_data::ptr& b)
+	PictureDiff compare_pictures(const HAL::TextureData::ptr& a, const HAL::TextureData::ptr& b)
 	{
 		const auto& x = a->array[0]->mips[0]->data;
 		const auto& y = b->array[0]->mips[0]->data;
@@ -341,7 +341,7 @@ export namespace Test
 				frame.run(capture);
 			return Test::readback_texture(result.get());
 		};
-		auto differing = [](const HAL::texture_data::ptr& a, const HAL::texture_data::ptr& b) {
+		auto differing = [](const HAL::TextureData::ptr& a, const HAL::TextureData::ptr& b) {
 			const auto& x = a->array[0]->mips[0]->data;
 			const auto& y = b->array[0]->mips[0]->data;
 			size_t count = 0;
@@ -451,7 +451,7 @@ export namespace Test
 
 		struct Result
 		{
-			HAL::texture_data::ptr albedo;
+			HAL::TextureData::ptr albedo;
 			bool used_bvh = false;
 			size_t leaves = 0, parts = 0, treelets = 0;
 			uint candidates = 0;
@@ -645,7 +645,7 @@ export namespace Test
 
 		struct Result
 		{
-			HAL::texture_data::ptr albedo;
+			HAL::TextureData::ptr albedo;
 			Quanta::StreamStats stats;
 			bool settled = false;
 		};
@@ -756,7 +756,7 @@ export namespace Test
 
 		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled) {
 			Quanta::set_streaming(streamed, 512);
-			HAL::texture_data::ptr picture;
+			HAL::TextureData::ptr picture;
 			{
 				SceneFrame frame;
 				make_scene(frame);
@@ -868,7 +868,7 @@ export namespace Test
 
 		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled) {
 			Quanta::set_streaming(streamed, pool);
-			HAL::texture_data::ptr picture;
+			HAL::TextureData::ptr picture;
 			{
 				SceneFrame frame;
 				make_scene(frame);
@@ -1029,7 +1029,7 @@ export namespace Test
 		// fits by evicting.
 		Quanta::set_streaming(true, static_cast<uint32_t>(detail_pages));
 
-		HAL::texture_data::ptr last;
+		HAL::TextureData::ptr last;
 		Quanta::StreamStats stats;
 		{
 			SceneFrame frame;
@@ -1069,7 +1069,7 @@ export namespace Test
 		Quanta::set_streaming(false);
 
 		// The reference: the same sphere alone, everything resident.
-		HAL::texture_data::ptr reference;
+		HAL::TextureData::ptr reference;
 		{
 			SceneFrame frame;
 			auto instance = std::make_shared<MeshAssetInstance>(mesh_b);

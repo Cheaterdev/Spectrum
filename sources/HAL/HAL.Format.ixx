@@ -10,9 +10,9 @@ export namespace HAL
 
 	struct SurfaceInfo
 	{
-		uint64 numBytes;
-		uint rowBytes;
-		uint numRows;
+		uint64 num_bytes;
+		uint row_bytes;
+		uint num_rows;
 	};
 
 	class Format

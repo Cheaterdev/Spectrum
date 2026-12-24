@@ -9,7 +9,7 @@ import Core;
 namespace {
 	struct FileSystemSetup {
 		FileSystemSetup() {
-			auto provider = std::make_shared<native_file_provider>();
+			auto provider = std::make_shared<NativeFileProvider>();
 			FileSystem::get().register_provider(provider);
 		}
 	};
@@ -366,7 +366,7 @@ export namespace Test
 		FileSystem::get().save_data(path, "content");
 		const auto time = std::filesystem::last_write_time(path);
 
-		resource_file_depender depender;
+		ResourceFileDepender depender;
 		depender.add_depend(FileSystem::get().get_file(path));
 		ASSERT_FALSE(depender.need_update());
 
@@ -391,14 +391,14 @@ export namespace Test
 		SERIALIZE() { ar& NVP(name); }
 	};
 
-	struct CachedResource : public resource_manager<CachedResource, CachedHeader>
+	struct CachedResource : public ResourceManager<CachedResource, CachedHeader>
 	{
 		inline static int created = 0;
 		std::string content;
 
 		static std::string cache_subfolder() { return "test_core"; }
 
-		static std::shared_ptr<CachedResource> load_native(const CachedHeader& header, resource_file_depender&)
+		static std::shared_ptr<CachedResource> load_native(const CachedHeader& header, ResourceFileDepender&)
 		{
 			created++;
 			if (header.name == "throws")
@@ -413,7 +413,7 @@ export namespace Test
 		{
 			CachedHeader header;
 			header.name = name;
-			return std::filesystem::path("cache") / "test_core" / (Hasher::file_name(header) + ".bin");
+			return std::filesystem::path("cache") / "test_core" / (hasher::file_name(header) + ".bin");
 		}
 
 		static std::string load(const std::string& name)

@@ -637,7 +637,7 @@ export namespace Test
 	{
 		// The importer reports progress to the context's task, as MeshAsset's constructor sets up.
 		auto context = std::make_shared<AssetLoadingContext>();
-		context->loading_task = TaskInfoManager::get().create_task(L"quanta test");
+		context->loading_task = task_info_manager::get().create_task(L"quanta test");
 		auto data = MeshData::get_resource("resources/sphere.obj", context);
 		ASSERT_TRUE(data != nullptr);
 		ASSERT_FALSE(data->meshes.empty());

@@ -29,20 +29,20 @@ const g_blueNoiseSamplerState =
 
 BlueNoise::BlueNoise()
 {
-	LinearAllocator allocator;
+	linear_allocator allocator;
 
-	auto sobol_handle     = allocator.Allocate<std::int32_t>(g_blueNoiseSamplerState.sobolBuffer.size_bytes());
-	auto ranking_handle   = allocator.Allocate<std::int32_t>(g_blueNoiseSamplerState.rankingTileBuffer.size_bytes());
-	auto scrambling_handle = allocator.Allocate<std::int32_t>(g_blueNoiseSamplerState.scramblingTileBuffer.size_bytes());
+	auto sobol_handle     = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.sobolBuffer.size_bytes());
+	auto ranking_handle   = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.rankingTileBuffer.size_bytes());
+	auto scrambling_handle = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.scramblingTileBuffer.size_bytes());
 
-	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().device(), HAL::ResourceDesc::Buffer(allocator.get_max_usage()), HAL::HeapType::DEFAULT);
+	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().device(), HAL::ResourceDesc::buffer(allocator.get_max_usage()), HAL::HeapType::DEFAULT);
 
 	sobol_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
 		RenderSystem::get().device().get_static_gpu_data(),
 		HAL::StructuredBufferViewDesc{
 			sobol_handle.get_offset(),
 			sobol_handle.get_size(),
-			counterType::NONE
+			CounterType::None
 		});
 
 	ranking_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
@@ -50,7 +50,7 @@ BlueNoise::BlueNoise()
 		HAL::StructuredBufferViewDesc{
 			ranking_handle.get_offset(),
 			ranking_handle.get_size(),
-			counterType::NONE
+			CounterType::None
 		});
 
 	scrambling_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
@@ -58,7 +58,7 @@ BlueNoise::BlueNoise()
 		HAL::StructuredBufferViewDesc{
 			scrambling_handle.get_offset(),
 			scrambling_handle.get_size(),
-			counterType::NONE
+			CounterType::None
 		});
 
 	auto list = RenderSystem::get().device().get_upload_list();
@@ -79,10 +79,10 @@ BlueNoise::BlueNoise()
 
 		Slots::Utility::BlueNoise blue_data;
 		blue_data.GetFrame_index()            = static_cast<uint>(context.graph->get_context<TimeInfo>().frame);
-		blue_data.GetSobol_buffer()           = HLSL::StructuredBuffer<uint>(sobol_buffer_view.structuredBuffer);
-		blue_data.GetRanking_tile_buffer()    = HLSL::StructuredBuffer<uint>(ranking_buffer_view.structuredBuffer);
-		blue_data.GetScrambling_tile_buffer() = HLSL::StructuredBuffer<uint>(scrambling_buffer_view.structuredBuffer);
-		blue_data.GetBlue_noise_texture()     = data.BlueNoise->rwTexture2D;
+		blue_data.GetSobol_buffer()           = HLSL::StructuredBuffer<uint>(sobol_buffer_view.structured_buffer);
+		blue_data.GetRanking_tile_buffer()    = HLSL::StructuredBuffer<uint>(ranking_buffer_view.structured_buffer);
+		blue_data.GetScrambling_tile_buffer() = HLSL::StructuredBuffer<uint>(scrambling_buffer_view.structured_buffer);
+		blue_data.GetBlue_noise_texture()     = data.BlueNoise->rw_texture_2d;
 		compute.set(blue_data);
 
 		compute.dispatch(data.BlueNoise->get_size());

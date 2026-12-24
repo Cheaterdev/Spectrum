@@ -21,10 +21,10 @@ namespace HAL
 	}
 
 
-	Queue::Queue(CommandListType type, Device& device) : commandListCounter(device), type(type), device(device)
+	Queue::Queue(CommandListType type, Device& device) : command_list_counter(device), type(type), device(device)
 	{
 		API::Queue::construct(type, &device);
-		m_fenceValue = 0;
+		fence_value = 0;
 		del_func = [this](CommandList* list)
 		{
 			if (stop)
@@ -51,10 +51,10 @@ namespace HAL
 
 /*	FenceWaiter Queue::signal_internal()
 	{
-		const uint64 fence = ++m_fenceValue;
-		 API::Queue::signal(commandListCounter, fence);
+		const uint64 fence = ++fence_value;
+		 API::Queue::signal(command_list_counter, fence);
 
-		 return FenceWaiter{ &commandListCounter, fence, type};
+		 return FenceWaiter{ &command_list_counter, fence, type};
 	}
 		 */
 
@@ -93,7 +93,7 @@ namespace HAL
 
 	bool Queue::is_complete(uint64 fence)
 	{
-		return commandListCounter.get_completed_value() >= fence;
+		return command_list_counter.get_completed_value() >= fence;
 	}
 
 	/*FenceWaiter Queue::run_transition_list(FenceWaiter after, TransitionCommandList* list)
@@ -141,9 +141,9 @@ namespace HAL
 				API::Queue::execute(&list->compiler.get_list());
 			}
 		
-		API::Queue::signal(commandListCounter, fence_value);
+		API::Queue::signal(command_list_counter, fence_value);
 
-		 FenceWaiter execution_fence{ &commandListCounter, fence_value, type};
+		 FenceWaiter execution_fence{ &command_list_counter, fence_value, type};
 
 		  gpu_wait_thread.enqueue([lists = std::move(lists), execution_fence, this]()
 			{
@@ -201,13 +201,13 @@ namespace HAL
 	{
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const uint64 value = ++m_fenceValue;
+		const uint64 value = ++fence_value;
 		gpu_execute_thread.enqueue([this, value]() {
 			std::unique_lock<std::mutex> lock(queue_mutex);
-			API::Queue::signal(commandListCounter, value);
+			API::Queue::signal(command_list_counter, value);
 			});
 
-		return FenceWaiter{ &commandListCounter, value , type };
+		return FenceWaiter{ &command_list_counter, value , type };
 		
 	}
 
@@ -217,14 +217,14 @@ namespace HAL
 		PROFILE(L"signal_and_wait");
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const uint64 value = ++m_fenceValue;
+		const uint64 value = ++fence_value;
 
 		//wait for GPU
 		gpu_execute_thread.enqueue([this, value]() {
 			std::unique_lock<std::mutex> lock(queue_mutex);
-			API::Queue::signal(commandListCounter, value);
+			API::Queue::signal(command_list_counter, value);
 			});
-		FenceWaiter waiter{ &commandListCounter, value , type };
+		FenceWaiter waiter{ &command_list_counter, value , type };
 
 		waiter.wait();
 
@@ -244,14 +244,14 @@ namespace HAL
 	{
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const uint64 fence = ++m_fenceValue;
+		const uint64 fence = ++fence_value;
 
 		// Move the batch through: caller -> executor closure -> execute_internal.
 		gpu_execute_thread.enqueue([this, lists = group.get_lists(), fence]() mutable {
 			execute_internal(fence, std::move(lists));
 			});
 
-		return  HAL::FenceWaiter(&commandListCounter, fence, type);
+		return  HAL::FenceWaiter(&command_list_counter, fence, type);
 	}
 	   
 

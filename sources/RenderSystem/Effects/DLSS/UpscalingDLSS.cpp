@@ -23,13 +23,13 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	Passes::Post::Upscale::UpscalingDLSS::Context& data, FrameContext& context)
 {
 	auto& frame = context.graph->get_context<ViewportInfo>();
-	auto& sl    = nvidia::Streamline::get();
+	auto& sl    = Nvidia::Streamline::get();
 
 	// begin_frame() runs once per frame in main.cpp; read the cached result.
 	auto frame_token = sl.current_frame();
 	if (!frame_token.valid()) return;
 
-	nvidia::FrameConstants constants{};
+	Nvidia::FrameConstants constants{};
 	auto& cam = *context.graph->get_context<CameraInfo>().cam;
 
 	// Streamline requires UNJITTERED matrices. get_proj()/get_view() already
@@ -64,14 +64,14 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	// No transitions here: DLSS::upscale declares the states its tagged
 	// resources need, in an operation that wraps the call itself.
 
-	const nvidia::DLSSMode mode = g_upscaling_dlss_mode;
+	const Nvidia::DLSSMode mode = g_upscaling_dlss_mode;
 
 	// A mode change invalidates DLSS's temporal history.
-	static nvidia::DLSSMode last_mode = mode;
+	static Nvidia::DLSSMode last_mode = mode;
 	constants.reset = (mode != last_mode);
 	last_mode = mode;
 
-	nvidia::DLSS::get().upscale(*context.get_list(), frame_token, constants, mode, kHDR,
+	Nvidia::DLSS::get().upscale(*context.get_list(), frame_token, constants, mode, kHDR,
 	                             context.graph->get_upscaler_viewport(),
 	                             result_texture, gbuffer_depth, gbuffer_speed, result_texture_new);
 }

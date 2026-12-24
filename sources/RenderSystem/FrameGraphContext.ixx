@@ -14,7 +14,7 @@ export
 	// SIG-declared Table::Frame::ViewportContext) lives in FrameGraph:ViewportContext,
 	// not here -- the generated create_always()/need_always() calls resolving
 	// [Size=ViewportContext::frame_size] are compiled as part of the FrameGraph
-	// module and need the ContextTypeFor redirect visible at that point, which
+	// module and need the context_type_for redirect visible at that point, which
 	// a declaration up here in Graphics could never provide. Re-exported
 	// transitively via `import FrameGraph;` above.
 

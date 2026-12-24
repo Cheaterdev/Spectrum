@@ -51,9 +51,9 @@ SkyRender::SkyRender()
 			PROFILE(L"cube_sky_setup");
 
 			Slots::Environment::SkyData skydata;
-			skydata.GetInscatter()     = inscatter->texture_3d().texture3D;
-			skydata.GetIrradiance()    = irradiance->texture_2d().texture2D;
-			skydata.GetTransmittance() = transmittance->texture_2d().texture2D;
+			skydata.GetInscatter()     = inscatter->texture_3d().texture_3d;
+			skydata.GetIrradiance()    = irradiance->texture_2d().texture_2d;
+			skydata.GetTransmittance() = transmittance->texture_2d().texture_2d;
 			skydata.GetSunDir()        = sky.sunDir;
 			skydata.GetStudio()        = sky.studio;
 			skydata.GetStudio_fill()   = sky.studio_fill;
@@ -71,14 +71,14 @@ SkyRender::SkyRender()
 			// Mip 0 of all six faces as one array UAV, so the whole cube is a
 			// single dispatch with the face in Z.
 			HAL::TextureViewDesc subres;
-			subres.MipSlice        = 0;
-			subres.MipLevels       = 1;
-			subres.FirstArraySlice = 0;
-			subres.ArraySize       = 6;
+			subres.mip_slice        = 0;
+			subres.mip_levels       = 1;
+			subres.first_array_slice = 0;
+			subres.array_size       = 6;
 
 			Slots::Environment::SkyFace skyFace;
 			skyFace.GetFaces() = cube.resource->create_view<HAL::Texture2DView>(
-				compute.get_base(), subres).rwTexture2DArray;
+				compute.get_base(), subres).rw_texture_2d_array;
 			compute.set(skyFace);
 
 			compute.dispatch(ivec3(size.x, size.y, 6), ivec3(8, 8, 1));
@@ -96,14 +96,14 @@ SkyRender::SkyRender()
 
 		{
 			Slots::Environment::SkyData skydata;
-			skydata.GetInscatter()     = inscatter->texture_3d().texture3D;
-			skydata.GetIrradiance()    = irradiance->texture_2d().texture2D;
-			skydata.GetTransmittance() = transmittance->texture_2d().texture2D;
-			skydata.GetDepthBuffer()   = data.GBuffer_Depth->texture2D;
+			skydata.GetInscatter()     = inscatter->texture_3d().texture_3d;
+			skydata.GetIrradiance()    = irradiance->texture_2d().texture_2d;
+			skydata.GetTransmittance() = transmittance->texture_2d().texture_2d;
+			skydata.GetDepthBuffer()   = data.GBuffer_Depth->texture_2d;
 			skydata.GetSunDir()        = sky.sunDir;
 			skydata.GetStudio()        = sky.studio;
 			skydata.GetStudio_fill()   = sky.studio_fill;
-			skydata.GetResult()        = data.ResultTexture->rwTexture2D;
+			skydata.GetResult()        = data.ResultTexture->rw_texture_2d;
 			compute.set(skydata);
 		}
 
@@ -163,7 +163,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 
 	{
 		Slots::Environment::EnvSource downsample;
-		downsample.GetSourceTex() = data.sky_cubemap->textureCube;
+		downsample.GetSourceTex() = data.sky_cubemap->texture_cube;
 		compute.set(downsample);
 	}
 
@@ -171,10 +171,10 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 	auto slice_span = [&](HAL::CubeView& cube, uint mip)
 	{
 		HAL::TextureViewDesc subres;
-		subres.MipSlice        = mip;
-		subres.MipLevels       = 1;
-		subres.FirstArraySlice = 0;
-		subres.ArraySize       = 6;
+		subres.mip_slice        = mip;
+		subres.mip_levels       = 1;
+		subres.first_array_slice = 0;
+		subres.array_size       = 6;
 
 		return cube.resource->create_view<HAL::Texture2DView>(compute.get_base(), subres);
 	};
@@ -187,7 +187,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 
 		auto& filtered = *data.sky_cubemap_filtered;
 
-		const uint count = filtered.get_desc().as_texture().MipLevels;
+		const uint count = filtered.get_desc().as_texture().mip_levels;
 		const uint base  = (uint)filtered.get_size().x;
 
 		// EnvFilter carries one array UAV per mip; the 64^2 cubemap is 7 mips.
@@ -197,7 +197,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 
 		// Value-initialised: only the first `count` targets are filled.
 		Slots::Environment::EnvFilter filter{};
-		filter.GetSize().x = (uint)data.sky_cubemap->resource->get_desc().as_texture().Dimensions.x;
+		filter.GetSize().x = (uint)data.sky_cubemap->resource->get_desc().as_texture().dimensions.x;
 		filter.GetSize().y = count;
 		filter.GetSize().z = base;
 
@@ -206,7 +206,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 		{
 			uint size = std::max(base >> m, 1u);
 
-			filter.GetTargets()[m] = slice_span(filtered, m).rwTexture2DArray;
+			filter.GetTargets()[m] = slice_span(filtered, m).rw_texture_2d_array;
 			total += size * size * 6;
 		}
 		compute.set(filter);
@@ -227,7 +227,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 		filter.GetSize().x     = (uint)size.x;
 		filter.GetSize().y     = 1;
 		filter.GetSize().z     = (uint)size.x;
-		filter.GetTargets()[0] = slice_span(diffuse, 0).rwTexture2DArray;
+		filter.GetTargets()[0] = slice_span(diffuse, 0).rw_texture_2d_array;
 		compute.set(filter);
 
 		compute.dispatch(ivec3(size.x, size.y, 6), ivec3(8, 8, 1));

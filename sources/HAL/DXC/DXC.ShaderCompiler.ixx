@@ -15,7 +15,7 @@ export namespace HAL
 
         protected:
          //   ShaderCompiler();
-            friend class shader_include_dxil;
+            friend class DxilShaderInclude;
             dxc::DxcDllSupport		DxcDllHelper;
             IDxcCompiler3* compiler = nullptr;
             IDxcUtils* library = nullptr;

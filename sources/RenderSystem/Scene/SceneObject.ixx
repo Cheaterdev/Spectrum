@@ -7,9 +7,9 @@ import :Occluder;
 export enum class object_type : int {SCENE, OBJECT, MESH, MESH_NODE, CAMERA};
 
 export class Scene;
-export class scene_object : public tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>
+export class scene_object : public Tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>
 {
-	using parent_type = tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>;
+	using parent_type = Tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>;
 
     protected:
     //    scene_object* parent;
@@ -96,7 +96,7 @@ export class scene_object : public tree<scene_object, std::set<std::shared_ptr<s
                 for (auto& c : childs)
                 {
                     c->on_add(this);
-                    base_tree::added_child(c.get());
+                    BaseTree::added_child(c.get());
                 }
             }
         }

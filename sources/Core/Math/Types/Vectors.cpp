@@ -22,8 +22,8 @@ vec3 closest_point_on_line(const vec3& a, const vec3& b, const vec3& p)
 
 vec3 orthogonalize(const vec3& v1, const vec3& v2)
 {
-	vec3 v2ProjV1 = closest_point_on_line(v1, -v1, v2);
-	vec3 res = v2 - v2ProjV1;
+	vec3 projection = closest_point_on_line(v1, -v1, v2);
+	vec3 res = v2 - projection;
 	res.normalize();
 	return res;
 }

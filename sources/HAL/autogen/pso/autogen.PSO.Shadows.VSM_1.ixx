@@ -450,7 +450,7 @@ export namespace PSOS
 					mpso.amplification.entry_point = "AS";
 					mpso.amplification.flags = HAL::ShaderOptions::None;
 			
-					Quanta.Apply(mpso, key);
+					Quanta.apply(mpso, key);
 
 					mpso.requires_tiled_depth = true;
 
@@ -514,7 +514,7 @@ export namespace PSOS
 					mpso.amplification.entry_point = "AS";
 					mpso.amplification.flags = HAL::ShaderOptions::None;
 			
-					Quanta.Apply(mpso, key);
+					Quanta.apply(mpso, key);
 
 					mpso.requires_tiled_depth = true;
 

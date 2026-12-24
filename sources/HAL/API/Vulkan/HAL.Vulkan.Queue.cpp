@@ -4,7 +4,6 @@ import stl.core;
 import vulkan;
 import Core;
 import HAL;
-#undef THIS
 
 using namespace HAL;
 
@@ -12,7 +11,7 @@ namespace HAL
 {
     // ---- native-split members of common HAL::Queue -------------------------
 
-    void Queue::update_tile_mappings(const update_tiling_info& infos)
+    void Queue::update_tile_mappings(const UpdateTilingInfo& infos)
     {
         PROFILE(L"update_tile_mappings");
         ASSERT(!infos.source && "copy_mappings (CopyTileMappings) has no Vulkan implementation");
@@ -21,7 +20,7 @@ namespace HAL
         ASSERT(res->is_sparse() && "tile mapping on a resource that is not sparse");
         const auto& layout = res->get_sparse_layout();
         const auto& desc   = infos.resource->get_desc();
-        constexpr auto tile_size = API::Device::SPARSE_TILE_SIZE;
+        constexpr auto tile_size = API::Device::sparse_tile_size;
 
         std::vector<VkSparseMemoryBind>      opaque;   // buffers, and image mip tails
         std::vector<VkSparseImageMemoryBind> image;
@@ -47,8 +46,8 @@ namespace HAL
                 }
 
                 const auto& tex  = desc.as_texture();
-                const uint mip   = tile.subresource % tex.MipLevels;
-                const uint layer = tile.subresource / tex.MipLevels;
+                const uint mip   = tile.subresource % tex.mip_levels;
+                const uint layer = tile.subresource / tex.mip_levels;
 
                 if (mip >= layout.mip_tail_first)
                 {
@@ -59,9 +58,9 @@ namespace HAL
                 }
 
                 const uint3 extent = uint3::max({ 1, 1, 1 }, uint3(
-                    tex.Dimensions.x >> mip,
-                    tex.is1D() ? 1u : tex.Dimensions.y >> mip,
-                    tex.is3D() ? tex.Dimensions.z >> mip : 1u));
+                    tex.dimensions.x >> mip,
+                    tex.is_1d() ? 1u : tex.dimensions.y >> mip,
+                    tex.is_3d() ? tex.dimensions.z >> mip : 1u));
                 const VkExtent3D g = layout.granularity;
                 const uint3 count = { (extent.x + g.width - 1) / g.width,
                                       (extent.y + g.height - 1) / g.height,
@@ -118,21 +117,21 @@ namespace HAL
 
     // ---- HAL::DirectStorageQueue (streaming) --------------------------------
 
-    DirectStorageQueue::DirectStorageQueue(Device& device) : device(device), requestCounter(device) {}
+    DirectStorageQueue::DirectStorageQueue(Device& device) : device(device), request_counter(device) {}
     DirectStorageQueue::~DirectStorageQueue() { executor.stop_and_wait(); }
     void DirectStorageQueue::flush() {}
     void DirectStorageQueue::stop_all() {}
 
     HAL::FenceWaiter DirectStorageQueue::signal()
     {
-        auto value = ++m_fenceValue;
-        requestCounter.signal(value);
-        return FenceWaiter{ &requestCounter, value };
+        auto value = ++fence_value;
+        request_counter.signal(value);
+        return FenceWaiter{ &request_counter, value };
     }
 
     void DirectStorageQueue::signal_and_wait() { auto s = signal(); flush(); s.wait(); }
-    bool DirectStorageQueue::is_complete(uint64 fence) { return requestCounter.get_completed_value() >= fence; }
-    FenceWaiter DirectStorageQueue::get_waiter() { return FenceWaiter{ &requestCounter, 0 }; }
+    bool DirectStorageQueue::is_complete(uint64 fence) { return request_counter.get_completed_value() >= fence; }
+    FenceWaiter DirectStorageQueue::get_waiter() { return FenceWaiter{ &request_counter, 0 }; }
 
     // Each request is read and uploaded before the next starts: the last waiter covers the batch.
     HAL::FenceWaiter DirectStorageQueue::execute(std::span<const StorageRequest> requests)
@@ -169,7 +168,7 @@ namespace HAL
             if (!HAL::gdeflate_decompress(reinterpret_cast<const uint8_t*>(data.data()), data.size(),
                                           reinterpret_cast<uint8_t*>(expanded.data()), expanded.size()))
             {
-                Log::get() << Log::LEVEL_ERROR << "[Vulkan] cannot GDeflate-decode " << srequest.file.string() << Log::endl;
+                Log::get() << Log::level_error << "[Vulkan] cannot GDeflate-decode " << srequest.file.string() << Log::endl;
                 return signal();
             }
             data = std::move(expanded);
@@ -194,7 +193,7 @@ namespace HAL
                 const auto  range = device.get_texture_range_layout(desc, texture.subresource, texture.count);
                 if (data.size() < range.total_size)
                 {
-                    Log::get() << Log::LEVEL_ERROR << "[Vulkan] texture data in " << srequest.file.string()
+                    Log::get() << Log::level_error << "[Vulkan] texture data in " << srequest.file.string()
                                << " is shorter than its layout" << Log::endl;
                     return;
                 }
@@ -227,12 +226,12 @@ namespace HAL
     {
         void Queue::construct(HAL::CommandListType type, Device* device)
         {
-            auto THIS = static_cast<HAL::Queue*>(this);
+            auto self = static_cast<HAL::Queue*>(this);
 
             auto& api_dev = *static_cast<API::Device*>(device);
             if (api_dev.get_native_device() == VK_NULL_HANDLE) return;
 
-            m_device   = &api_dev;
+            this->device   = &api_dev;
             family_idx = api_dev.get_queue_family(static_cast<int>(type));
             vk_device  = api_dev.get_native_device();
 
@@ -265,7 +264,7 @@ namespace HAL
                     set_name(vk_device, &ni);
                 };
                 const std::string queue_name(magic_enum::enum_name(type));
-                name(THIS->commandListCounter.timeline_semaphore, queue_name + " fence");
+                name(self->command_list_counter.timeline_semaphore, queue_name + " fence");
                 name(sparse_timeline, queue_name + " sparse timeline");
             }
 
@@ -274,7 +273,7 @@ namespace HAL
             vkGetPhysicalDeviceProperties(api_dev.get_vk_physical_dev(), &props);
             // timestampPeriod is ns/tick; we want ticks/sec for frequency
             if (props.limits.timestampPeriod > 0.0f)
-                THIS->frequency = static_cast<uint64_t>(1e9 / props.limits.timestampPeriod);
+                self->frequency = static_cast<uint64_t>(1e9 / props.limits.timestampPeriod);
         }
 
         Queue::~Queue()
@@ -335,9 +334,9 @@ namespace HAL
 
         VkCommandBuffer Queue::flush_init_transitions()
         {
-            if (!m_device) return VK_NULL_HANDLE;
+            if (!device) return VK_NULL_HANDLE;
 
-            auto barriers = m_device->take_pending_init_transitions();
+            auto barriers = device->take_pending_init_transitions();
             if (barriers.empty()) return VK_NULL_HANDLE;
 
             if (init_pool == VK_NULL_HANDLE)

@@ -236,11 +236,11 @@ export namespace Test
 		auto sink = make_sink(W, H, 1, mips);
 		FGT_MipsPipeline p;
 		p.fGT_WriteMip0.render_func = [](auto& data, FrameContext& ctx) {
-			ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(0, *ctx.get_list()).rwTexture2D, kPalette[0].linear());
+			ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(0, *ctx.get_list()).rw_texture_2d, kPalette[0].linear());
 		};
 		p.fGT_WriteUpperMips.render_func = [](auto& data, FrameContext& ctx) {
 			for (uint m = 1; m < mips; ++m)
-				ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(m, *ctx.get_list()).rwTexture2D, kPalette[m].linear());
+				ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(m, *ctx.get_list()).rw_texture_2d, kPalette[m].linear());
 		};
 		p.fGT_CopyMipsToSink.render_func = copy_subresources_to_sink(fMips, mips);
 		GraphRunner r;
@@ -260,11 +260,11 @@ export namespace Test
 		FGT_ArrayPipeline p;
 		p.fGT_WriteSlicesUAV.render_func = [](auto& data, FrameContext& ctx) {
 			for (uint s = 0; s < 2; ++s)
-				ctx.get_list()->clear_uav(data.FGT_Array->create_2d_slice(s, *ctx.get_list()).rwTexture2D, kPalette[s].linear());
+				ctx.get_list()->clear_uav(data.FGT_Array->create_2d_slice(s, *ctx.get_list()).rw_texture_2d, kPalette[s].linear());
 		};
 		p.fGT_WriteSliceRTV.render_func = [](auto& data, FrameContext& ctx) {
 			HAL::CompiledRT rt;
-			rt.table_rtv = data.FGT_Array->create_2d_slice(2, *ctx.get_list()).renderTarget;
+			rt.table_rtv = data.FGT_Array->create_2d_slice(2, *ctx.get_list()).render_target;
 			ctx.get_list()->get_graphics().set_rtv(rt,
 				HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, kPalette[2].linear());
 		};
@@ -286,7 +286,7 @@ export namespace Test
 		FGT_CubePipeline p;
 		p.fGT_WriteCubeFaces.render_func = [](auto& data, FrameContext& ctx) {
 			for (uint f = 0; f < 6; ++f)
-				ctx.get_list()->clear_uav(data.FGT_Cube->faces[f].rwTexture2D, kPalette[f].linear());
+				ctx.get_list()->clear_uav(data.FGT_Cube->faces[f].rw_texture_2d, kPalette[f].linear());
 		};
 		p.fGT_CopyCubeToSink.render_func = copy_subresources_to_sink(fCube, 6);
 		GraphRunner r;
@@ -430,7 +430,7 @@ export namespace Test
 			p.fGT_CopySkyToSink.render_func = [diffuse](auto& data, FrameContext& ctx) {
 				auto& copy = ctx.get_list()->get_copy();
 				const auto& cube = diffuse ? data.sky_cubemap_filtered_diffuse.info->resource : data.sky_cubemap_filtered.info->resource;
-				const uint mips = cube->get_desc().as_texture().MipLevels;
+				const uint mips = cube->get_desc().as_texture().mip_levels;
 				for (uint f = 0; f < 6; ++f)
 					copy.copy_texture(data.FGT_Sink.info->resource, f, cube, f * mips);
 			};
@@ -556,8 +556,8 @@ export namespace Test
 		};
 		p.fGT_ProduceBloomInputs.render_func = [](auto& data, FrameContext& ctx) {
 			HAL::CompiledRT rt;
-			rt.table_rtv = data.GBuffer_Speed->renderTarget;
-			rt.table_dsv = data.GBuffer_Depth->depthStencil;
+			rt.table_rtv = data.GBuffer_Speed->render_target;
+			rt.table_dsv = data.GBuffer_Depth->depth_stencil;
 			ctx.get_list()->get_graphics().set_rtv(rt,
 				HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth, 0.0f, 0, vec4(0, 0, 0, 0));
 		};

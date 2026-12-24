@@ -85,7 +85,7 @@ export namespace HAL
 			GEN_DEF_COMP(Position);
 		};
 
-		struct helper
+		struct Helper
 		{
 			ParameterType& v;
 			uint index;
@@ -96,11 +96,11 @@ export namespace HAL
 			void operator=(const DescriptorUAV& table);
 			void operator=(const DescriptorConstants& table);
 
-			helper(uint index, ParameterType& v);
-			helper(const helper& h);
+			Helper(uint index, ParameterType& v);
+			Helper(const Helper& h);
 		};
 
-		helper operator[](uint i);
+		Helper operator[](uint i);
 		void remove(uint i);
 		const std::map<Position, SamplerDesc>& samplers() const;
 		void set_sampler(uint i, uint space, ShaderVisibility visibility, SamplerDesc desc);
@@ -134,7 +134,7 @@ export namespace HAL
 
 		// Register space for the placeholders below; no shader declares
 		// anything this high.
-		static constexpr uint LocalSlotPlaceholderSpace = 1000;
+		static constexpr uint local_slot_placeholder_space = 1000;
 
 		// A local slot must leave the global signature, but not by erasing it:
 		// parameters are flattened in key order into the native signature, so
@@ -146,7 +146,7 @@ export namespace HAL
 		template<class T>
 		void process_one_sig(RootSignatureDesc& desc) const
 		{
-			desc[T::Slot::ID] = DescriptorConstants(0, 1, ShaderVisibility::ALL, LocalSlotPlaceholderSpace + T::Slot::ID);
+			desc[T::Slot::ID] = DescriptorConstants(0, 1, ShaderVisibility::ALL, local_slot_placeholder_space + T::Slot::ID);
 		}
 
 		template<>

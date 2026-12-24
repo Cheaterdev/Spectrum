@@ -8,7 +8,7 @@ import streamline;
 import :API.Streamline;
 import :API.CommandList;
 
-namespace nvidia
+namespace Nvidia
 {
 	namespace
 	{
@@ -16,7 +16,7 @@ namespace nvidia
 		// (Sharpmake: TargetCopyFilesToSubDirectory). Windows would not find it
 		// via the default search path, which is exactly why we load it by
 		// absolute path instead of linking the import library.
-		constexpr const wchar_t* kPluginSubDir = L"Streamline";
+		constexpr const wchar_t* plugin_subdir = L"Streamline";
 
 		std::wstring exe_relative(const wchar_t* sub_dir)
 		{
@@ -94,7 +94,7 @@ namespace nvidia
 			return;
 		}
 
-		const std::wstring plugin_dir = exe_relative(kPluginSubDir);
+		const std::wstring plugin_dir = exe_relative(plugin_subdir);
 		if (plugin_dir.empty()) return;
 
 		const std::wstring interposer = plugin_dir + L"\\sl.interposer.dll";
@@ -143,7 +143,7 @@ namespace nvidia
 		pref.featuresToLoad      = features;
 		pref.numFeaturesToLoad   = static_cast<uint32_t>(std::size(features));
 		pref.logMessageCallback  = &log_callback;
-		pref.logLevel            = BuildOptions::Dev ? sl::LogLevel::eDefault : sl::LogLevel::eOff;
+		pref.logLevel            = BuildOptions::dev ? sl::LogLevel::eDefault : sl::LogLevel::eOff;
 		pref.renderAPI           = sl::RenderAPI::eD3D12;
 		pref.engine              = sl::EngineType::eCustom;
 		pref.engineVersion       = "1.0";

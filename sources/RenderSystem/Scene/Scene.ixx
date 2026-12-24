@@ -11,7 +11,7 @@ using namespace HAL;
 class PipelineHolder
 {
 public:
-    virtual_gpu_buffer<command>::ptr commands;
+    VirtualGPUBuffer<command>::ptr commands;
 
     std::vector<materials::render_pass> passes;
 };
@@ -38,7 +38,7 @@ public:
     }
 };
 */
-export class Scene : public scene_object, Events::prop_handler
+export class Scene : public scene_object, events::prop_handler
 {
 
 
@@ -52,10 +52,10 @@ public:
     HAL::RaytracingAccelerationStructure::ptr raytrace_scene;
     Scene();
 
-    Events::Event<scene_object*> on_element_add;
-    Events::Event<scene_object*> on_element_remove;
-    Events::Event<scene_object*> on_moved;
-    Events::Event<scene_object*> on_changed;
+    events::event<scene_object*> on_element_add;
+    events::event<scene_object*> on_element_remove;
+    events::event<scene_object*> on_moved;
+    events::event<scene_object*> on_changed;
 
     
     std::set<scene_object*> static_objects;
@@ -69,8 +69,8 @@ public:
 
  
 	static const int MAX_COMMANDS_SIZE = 1024 * 1024 * 64;
-    HAL::virtual_gpu_buffer<Table::Meshes::MeshCommandData>::ptr mesh_infos;// (MAX_COMMANDS_SIZE)
-    HAL::virtual_gpu_buffer<HAL::InstanceDesc>::ptr raytrace;
+    HAL::VirtualGPUBuffer<Table::Meshes::MeshCommandData>::ptr mesh_infos;// (MAX_COMMANDS_SIZE)
+    HAL::VirtualGPUBuffer<HAL::InstanceDesc>::ptr raytrace;
 
 	my_unique_vector<uint> command_ids[10];
 
@@ -168,8 +168,8 @@ public:
     HAL::Buffer::ptr count_buffer() { return ids->buffer.get_counter_buffer(); }
 
 private:
-    HAL::virtual_gpu_buffer<uint>::ptr nodes;
-    HAL::virtual_gpu_buffer<uint>::ptr treelets;
-    HAL::virtual_gpu_buffer<uint>::ptr ids;
+    HAL::VirtualGPUBuffer<uint>::ptr nodes;
+    HAL::VirtualGPUBuffer<uint>::ptr treelets;
+    HAL::VirtualGPUBuffer<uint>::ptr ids;
     uint64_t uploaded = 0;
 };

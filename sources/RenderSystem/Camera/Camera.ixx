@@ -4,7 +4,7 @@ import HAL;
 import Core;
 
 import windows;
-export class camera : public Frustum
+export class camera : public frustum
 {
     public:
 
@@ -66,12 +66,12 @@ export class camera : public Frustum
 			NORMAL,
 			OCULUS
 		}fov_type= NORMAL;
-        /*	operator Frustum()
+        /*	operator frustum()
         	{
         		return frustum;
         	}
 
-        	operator const Frustum() const
+        	operator const frustum() const
         	{
         		return frustum;
         	}

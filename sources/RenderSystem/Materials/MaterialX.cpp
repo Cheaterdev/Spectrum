@@ -195,7 +195,7 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
 
         if (!file)
         {
-            Log::get() << Log::LEVEL_ERROR << "MaterialX: cannot read " << hlsl_stdlib.string() << Log::endl;
+            Log::get() << Log::level_error << "MaterialX: cannot read " << hlsl_stdlib.string() << Log::endl;
             return 0;
         }
 
@@ -385,7 +385,7 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
     }
     catch (const std::exception& e)
     {
-        Log::get() << Log::LEVEL_ERROR << "MaterialX: failed to load standard library from "
+        Log::get() << Log::level_error << "MaterialX: failed to load standard library from "
             << root.string() << ": " << e.what() << Log::endl;
         defs.clear();
         index.clear();
@@ -410,13 +410,13 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
         std::string short_name = def.name.rfind("ND_", 0) == 0 ? def.name.substr(3) : def.name;
         auto copy = def;
 
-        FlowGraph::FlowSystem::get().register_node("MaterialX/" + def.group + "/" + short_name, [copy]() -> FlowGraph::window::ptr
+        FlowGraph::FlowSystem::get().register_node("MaterialX/" + def.group + "/" + short_name, [copy]() -> FlowGraph::Window::ptr
             {
                 return std::make_shared<MaterialXNode>(copy);
             });
     }
 
-    Log::get() << Log::LEVEL_INFO << "MaterialX: registered " << defs.size() << " nodes" << Log::endl;
+    Log::get() << Log::level_info << "MaterialX: registered " << defs.size() << " nodes" << Log::endl;
     return defs.size();
 }
 
@@ -469,7 +469,7 @@ void MaterialXNode::ensure_uniforms()
     }
 }
 
-void MaterialXNode::on_add(::FlowGraph::graph* g)
+void MaterialXNode::on_add(::FlowGraph::Graph* g)
 {
     MaterialNode::on_add(g);
 
@@ -712,7 +712,7 @@ void MaterialXNode::operator()(MaterialContext* c)
     // references a nodedef this build doesn't implement just emits nothing.
     if (!def)
     {
-        Log::get() << Log::LEVEL_WARNING << "MaterialX: unknown nodedef " << nodedef << Log::endl;
+        Log::get() << Log::level_warning << "MaterialX: unknown nodedef " << nodedef << Log::endl;
         return;
     }
 
@@ -882,7 +882,7 @@ std::vector<float> MaterialXNode::get_constant(const std::string& input) const
     return res;
 }
 
-::FlowGraph::input::ptr MaterialXNode::get_input_by_name(const std::string& input)
+::FlowGraph::Input::ptr MaterialXNode::get_input_by_name(const std::string& input)
 {
     auto* def = MaterialXLibrary::get().find(nodedef);
 
@@ -898,7 +898,7 @@ std::vector<float> MaterialXNode::get_constant(const std::string& input) const
 
 namespace
 {
-    using OutPtr = ::FlowGraph::output::ptr;
+    using OutPtr = ::FlowGraph::Output::ptr;
 
     // A surface-shader parameter: wired to another node's output, or a constant.
     struct Channel
@@ -961,9 +961,9 @@ namespace
         std::filesystem::path dir;
         std::map<std::string, std::shared_ptr<MaterialXNode>> built;
         std::map<std::string, TextureAsset::ptr> textures;
-        std::vector<std::pair<::FlowGraph::window::ptr, int>> placed;
+        std::vector<std::pair<::FlowGraph::Window::ptr, int>> placed;
 
-        void place(const ::FlowGraph::window::ptr& node, int depth)
+        void place(const ::FlowGraph::Window::ptr& node, int depth)
         {
             graph->register_node(node);
             placed.push_back({ node, depth });
@@ -971,7 +971,7 @@ namespace
 
         // The graph auto-wires UV/position inputs when a node is added; an
         // explicit connection from the file replaces that.
-        void unlink_auto(const ::FlowGraph::input::ptr& port)
+        void unlink_auto(const ::FlowGraph::Input::ptr& port)
         {
             graph->get_texcoord()->unlink(port);
             graph->get_position()->unlink(port);
@@ -1027,7 +1027,7 @@ namespace
 
             if (!def)
             {
-                Log::get() << Log::LEVEL_WARNING << "MaterialX import: node '" << node->getName() << "' ("
+                Log::get() << Log::level_warning << "MaterialX import: node '" << node->getName() << "' ("
                     << node->getCategory() << ") has no implementation here; its connections are left at defaults" << Log::endl;
                 return nullptr;
             }
@@ -1280,7 +1280,7 @@ namespace
 
             if (!map)
             {
-                Log::get() << Log::LEVEL_WARNING << "MaterialX import: surface shader '" << shader->getCategory()
+                Log::get() << Log::level_warning << "MaterialX import: surface shader '" << shader->getCategory()
                     << "' is not supported (standard_surface, open_pbr_surface, gltf_pbr, UsdPreviewSurface are)" << Log::endl;
                 return false;
             }
@@ -1337,7 +1337,7 @@ namespace
                 }
             }
             else if (coated && nonzero(sheen))
-                Log::get() << Log::LEVEL_WARNING << "MaterialX import: material has both coat and sheen; only the coat is kept" << Log::endl;
+                Log::get() << Log::level_warning << "MaterialX import: material has both coat and sheen; only the coat is kept" << Log::endl;
 
             // Anisotropy last: the lowest-priority shading model, so it is only
             // used when neither a coat nor a sheen took the material's one slot.
@@ -1347,7 +1347,7 @@ namespace
             if (nonzero(anisotropy))
             {
                 if (coated || sheened)
-                    Log::get() << Log::LEVEL_WARNING << "MaterialX import: material has anisotropy and a coat or sheen; anisotropy is dropped" << Log::endl;
+                    Log::get() << Log::level_warning << "MaterialX import: material has anisotropy and a coat or sheen; anisotropy is dropped" << Log::endl;
                 else
                 {
                     emit(anisotropy, graph->get_anisotropy(), 1);
@@ -1366,7 +1366,7 @@ namespace
             if (nonzero(subsurface))
             {
                 if (coated || sheened || anisotropic)
-                    Log::get() << Log::LEVEL_WARNING << "MaterialX import: material has subsurface and another shading model; subsurface is dropped" << Log::endl;
+                    Log::get() << Log::level_warning << "MaterialX import: material has subsurface and another shading model; subsurface is dropped" << Log::endl;
                 else
                 {
                     subsurfaced = true;
@@ -1392,7 +1392,7 @@ namespace
             if (filmed)
             {
                 if (coated || sheened || anisotropic || subsurfaced)
-                    Log::get() << Log::LEVEL_WARNING << "MaterialX import: material has a thin film and another shading model; the film is dropped" << Log::endl;
+                    Log::get() << Log::level_warning << "MaterialX import: material has a thin film and another shading model; the film is dropped" << Log::endl;
                 else
                 {
                     emit(film, graph->get_thin_film_thickness(), 1);
@@ -1499,7 +1499,7 @@ namespace
                             src->link(graph->get_normals());
                 }
                 else if (n || normal->hasNodeGraphString())
-                    Log::get() << Log::LEVEL_WARNING << "MaterialX import: only normalmap nodes are supported on the normal input" << Log::endl;
+                    Log::get() << Log::level_warning << "MaterialX import: only normalmap nodes are supported on the normal input" << Log::endl;
             }
 
             return true;
@@ -1555,13 +1555,13 @@ std::vector<std::pair<std::string, MaterialGraph::ptr>> MaterialXLibrary::build_
     }
     catch (const std::exception& e)
     {
-        Log::get() << Log::LEVEL_ERROR << "MaterialX import: cannot read " << file.string() << ": " << e.what() << Log::endl;
+        Log::get() << Log::level_error << "MaterialX import: cannot read " << file.string() << ": " << e.what() << Log::endl;
         return result;
     }
 
     if (shaders.empty())
     {
-        Log::get() << Log::LEVEL_WARNING << "MaterialX import: " << file.string() << " has no surface material" << Log::endl;
+        Log::get() << Log::level_warning << "MaterialX import: " << file.string() << " has no surface material" << Log::endl;
         return result;
     }
 
@@ -1591,6 +1591,6 @@ size_t MaterialXLibrary::import_file(const std::filesystem::path& file)
         count++;
     }
 
-    Log::get() << Log::LEVEL_INFO << "MaterialX import: " << file.string() << " -> " << count << " material(s)" << Log::endl;
+    Log::get() << Log::level_info << "MaterialX import: " << file.string() << " -> " << count << " material(s)" << Log::endl;
     return count;
 }

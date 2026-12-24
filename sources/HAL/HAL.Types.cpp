@@ -4,10 +4,10 @@ import :Resource.Buffer;
 
 SERIALIZE_IMPL(HAL::StencilDesc)
 {
-	ar& NVP(StencilFailOp);
-	ar& NVP(StencilDepthFailOp);
-	ar& NVP(StencilPassOp);
-	ar& NVP(StencilFunc);
+	ar& NVP(stencil_fail_op);
+	ar& NVP(stencil_depth_fail_op);
+	ar& NVP(stencil_pass_op);
+	ar& NVP(stencil_func);
 }
 
 SERIALIZE_IMPL(HAL::RasterizerState)
@@ -54,15 +54,15 @@ SERIALIZE_IMPL(HAL::RenderTargetState)
 
 SERIALIZE_IMPL(HAL::TextureDesc)
 {
-	ar& NVP(Dimensions);
-	ar& NVP(ArraySize);
-	ar& NVP(MipLevels);
-	ar& NVP(Format);
+	ar& NVP(dimensions);
+	ar& NVP(array_size);
+	ar& NVP(mip_levels);
+	ar& NVP(format);
 }
 
 SERIALIZE_IMPL(HAL::BufferDesc)
 {
-	ar& NVP(SizeInBytes);
+	ar& NVP(size_in_bytes);
 }
 
 SERIALIZE_IMPL(HAL::FeedbackDesc)
@@ -73,15 +73,15 @@ SERIALIZE_IMPL(HAL::FeedbackDesc)
 SERIALIZE_IMPL(HAL::ResourceDesc)
 {
 	ar& NVP(desc);
-	ar& NVP(Flags);
+	ar& NVP(flags);
 }
 
-SERIALIZE_IMPL(HAL::shader_macro)
+SERIALIZE_IMPL(HAL::ShaderMacro)
 {
 	ar& NVP(name)& NVP(value);
 }
 
-SERIALIZE_IMPL(HAL::shader_header)
+SERIALIZE_IMPL(HAL::ShaderHeader)
 {
 	ar& NVP(file_name);
 	ar& NVP(entry_point);
@@ -91,8 +91,8 @@ SERIALIZE_IMPL(HAL::shader_header)
 }
 
 // Shader headers are also printed to the log.
-SERIALIZE_INSTANTIATE(simple_log_archive, HAL::shader_macro)
-SERIALIZE_INSTANTIATE(simple_log_archive, HAL::shader_header)
+SERIALIZE_INSTANTIATE(SimpleLogArchive, HAL::ShaderMacro)
+SERIALIZE_INSTANTIATE(SimpleLogArchive, HAL::ShaderHeader)
 
 namespace HAL
 {
@@ -176,11 +176,11 @@ namespace HAL
 	bool ResourceState::has_write_bits() const
 	{
 
-		static const BarrierAccess ACCESS_WRITE = BarrierAccess::DEPTH_STENCIL_WRITE | BarrierAccess::RENDER_TARGET | BarrierAccess::UNORDERED_ACCESS | BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
-		if (check(access & ACCESS_WRITE)) return true;
+		static const BarrierAccess access_write = BarrierAccess::DEPTH_STENCIL_WRITE | BarrierAccess::RENDER_TARGET | BarrierAccess::UNORDERED_ACCESS | BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
+		if (check(access & access_write)) return true;
 
-		static const TextureLayout LAYOUT_DIRECT = TextureLayout::UNORDERED_ACCESS | TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET | TextureLayout::COPY_DEST;
-		if (check(layout & LAYOUT_DIRECT))
+		static const TextureLayout layout_direct = TextureLayout::UNORDERED_ACCESS | TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET | TextureLayout::COPY_DEST;
+		if (check(layout & layout_direct))
 			return true;
 
 		return false;
@@ -189,8 +189,8 @@ namespace HAL
 		 bool ResourceState::has_copy_bits() const
 	{
 
-		static const TextureLayout LAYOUT_DIRECT = TextureLayout::COPY_DEST;
-		if (check(layout & LAYOUT_DIRECT))
+		static const TextureLayout layout_direct = TextureLayout::COPY_DEST;
+		if (check(layout & layout_direct))
 			return true;
 
 		return false;
@@ -200,8 +200,8 @@ namespace HAL
 		//if(layout==TextureLayout::COPY_QUEUE) return CommandListType::COPY;
 
 
-		static const TextureLayout LAYOUT_DIRECT = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET;
-		if (check(layout & LAYOUT_DIRECT))
+		static const TextureLayout layout_direct = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET;
+		if (check(layout & layout_direct))
 			return CommandListType::DIRECT;
 
 
@@ -216,23 +216,23 @@ namespace HAL
 		if (*this == ResourceStates::NO_ACCESS)
 			return CommandListType::COPY;
 
-		const   ResourceState COPY_SOURCE_2 = { BarrierSync::COPY, BarrierAccess::COPY_SOURCE, TextureLayout::COPY_QUEUE };
-		const   ResourceState COPY_DEST_2 = { BarrierSync::COPY, BarrierAccess::COPY_DEST, TextureLayout::COPY_QUEUE };
+		const   ResourceState copy_source_2 = { BarrierSync::COPY, BarrierAccess::COPY_SOURCE, TextureLayout::COPY_QUEUE };
+		const   ResourceState copy_dest_2 = { BarrierSync::COPY, BarrierAccess::COPY_DEST, TextureLayout::COPY_QUEUE };
 
-		if (*this == COPY_SOURCE_2 || *this == COPY_DEST_2)
+		if (*this == copy_source_2 || *this == copy_dest_2)
 			return CommandListType::COPY;
 
 
-		static const BarrierAccess ACCESS_DIRECT = BarrierAccess::RENDER_TARGET | BarrierAccess::DEPTH_STENCIL_WRITE;//| BarrierAccess::UNORDERED_ACCESS| BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
-		if (check(access & ACCESS_DIRECT))
+		static const BarrierAccess access_direct = BarrierAccess::RENDER_TARGET | BarrierAccess::DEPTH_STENCIL_WRITE;//| BarrierAccess::UNORDERED_ACCESS| BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
+		if (check(access & access_direct))
 			return CommandListType::DIRECT;
 
-		static const TextureLayout LAYOUT_DIRECT = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET;
-		if (check(layout & LAYOUT_DIRECT))
+		static const TextureLayout layout_direct = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET;
+		if (check(layout & layout_direct))
 			return CommandListType::DIRECT;
 
-		static const BarrierSync SYNC_DIRECT = BarrierSync::INDEX_INPUT | BarrierSync::VERTEX_SHADING | BarrierSync::PIXEL_SHADING | BarrierSync::DEPTH_STENCIL | BarrierSync::RENDER_TARGET;
-		if (check(operation & SYNC_DIRECT))
+		static const BarrierSync sync_direct = BarrierSync::INDEX_INPUT | BarrierSync::VERTEX_SHADING | BarrierSync::PIXEL_SHADING | BarrierSync::DEPTH_STENCIL | BarrierSync::RENDER_TARGET;
+		if (check(operation & sync_direct))
 			return CommandListType::DIRECT;
 
 		// Nothing above found a real DIRECT-only requirement, so this state
@@ -327,35 +327,35 @@ namespace HAL
 
 	}
 
-	texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count)
+	TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count)
 	{
 		// D3D12_TEXTURE_DATA_PITCH_ALIGNMENT and D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT
 		constexpr uint64 pitch_alignment = 256;
 		constexpr uint64 placement_alignment = 512;
 
-		texture_range_layout result;
+		TextureRangeLayout result;
 		result.subresources.resize(count);
 		uint64 offset = 0;
 		uint64 end = 0;
 		for (uint i = 0; i < count; i++)
 		{
 			const uint mip = desc.get_mip(first_subresource + i);
-			const uint w = std::max(1u, desc.Dimensions.x >> mip);
-			const uint h = desc.is1D() ? 1u : std::max(1u, desc.Dimensions.y >> mip);
-			const uint d = desc.is3D() ? std::max(1u, desc.Dimensions.z >> mip) : 1u;
+			const uint w = std::max(1u, desc.dimensions.x >> mip);
+			const uint h = desc.is_1d() ? 1u : std::max(1u, desc.dimensions.y >> mip);
+			const uint d = desc.is_3d() ? std::max(1u, desc.dimensions.z >> mip) : 1u;
 			// Rounds a block-compressed mip smaller than a block up to one block, as the footprints do.
-			const SurfaceInfo info = desc.Format.surface_info({ w, h });
+			const SurfaceInfo info = desc.format.surface_info({ w, h });
 
 			auto& s = result.subresources[i];
 			s.offset = offset;
-			s.row_size = info.rowBytes;
-			s.row_pitch = static_cast<uint>(Math::AlignUp(static_cast<uint64>(info.rowBytes), pitch_alignment));
-			s.rows = info.numRows;
+			s.row_size = info.row_bytes;
+			s.row_pitch = static_cast<uint>(math::align_up(static_cast<uint64>(info.row_bytes), pitch_alignment));
+			s.rows = info.num_rows;
 			s.depth = d;
 			s.slice_pitch = uint64(s.row_pitch) * s.rows;
 
 			end = offset + s.slice_pitch * (s.depth - 1) + uint64(s.row_pitch) * (s.rows - 1) + s.row_size;
-			offset = Math::AlignUp(end, placement_alignment);
+			offset = math::align_up(end, placement_alignment);
 		}
 		result.total_size = end;
 		return result;

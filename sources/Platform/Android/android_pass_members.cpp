@@ -11,6 +11,6 @@ void PassDefault<Passes::Dev::Profiler>::render(Passes::Dev::Profiler::Context&,
 void PassDefault<Passes::Frame::ResultCreation>::render(Passes::Frame::ResultCreation::Context& data, FrameGraph::FrameContext& context)
 {
 	RT::Frame::SingleColor rt;
-	rt.GetColor() = data.ResultTexture->renderTarget;
+	rt.GetColor() = data.ResultTexture->render_target;
 	context.get_list()->get_graphics().set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor);
 }

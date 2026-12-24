@@ -64,7 +64,7 @@ export namespace Test
 		constexpr uint W = 512, H = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(UI_RT_FORMAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -794,7 +794,7 @@ export namespace Test
 		ASSERT_TRUE(dark_pixels() == 0);
 	}
 
-	class gui_test_node : public ::tree<gui_test_node, my_unique_vector<std::shared_ptr<gui_test_node>>>
+	class gui_test_node : public ::Tree<gui_test_node, my_unique_vector<std::shared_ptr<gui_test_node>>>
 	{
 		std::wstring name;
 	public:

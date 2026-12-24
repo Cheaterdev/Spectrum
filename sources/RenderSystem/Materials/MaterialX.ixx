@@ -47,9 +47,9 @@ struct MxNodeDef
 // MaterialX library is only used to read nodedefs; HLSL for each node comes
 // from workdir/shaders/materialx/mx_stdlib.hlsl (see its header for how a
 // nodedef is matched to a function).
-class MaterialXLibrary : public Singleton<MaterialXLibrary>
+class MaterialXLibrary : public singleton<MaterialXLibrary>
 {
-    friend class Singleton<MaterialXLibrary>;
+    friend class singleton<MaterialXLibrary>;
 
     std::vector<MxNodeDef> defs;
     std::map<std::string, size_t> index;
@@ -110,7 +110,7 @@ public:
 
     // Wires UV0 / position inputs to the graph's own texcoord / position
     // inputs when the node is dropped into a MaterialGraph.
-    void on_add(::FlowGraph::graph* g) override;
+    void on_add(::FlowGraph::Graph* g) override;
 
     GUI::base::ptr create_editor_window() override;
 
@@ -124,7 +124,7 @@ public:
     const std::string& get_nodedef() const { return nodedef; }
 
     // Null when the nodedef has no input of that name.
-    ::FlowGraph::input::ptr get_input_by_name(const std::string& input);
+    ::FlowGraph::Input::ptr get_input_by_name(const std::string& input);
 
 private:
     SERIALIZE_DECL();

@@ -45,7 +45,7 @@ export namespace PSOS
 				mpso.compute.entry_point = "CS";
 				mpso.compute.flags = HAL::ShaderOptions::None;
 			
-				Up.Apply(mpso, key);
+				Up.apply(mpso, key);
 				return mpso;
 			}
 
@@ -95,7 +95,7 @@ export namespace PSOS
 				mpso.pixel.entry_point = "PS";
 				mpso.pixel.flags = HAL::ShaderOptions::None;
 			
-				Direct.Apply(mpso, key);
+				Direct.apply(mpso, key);
 
 				mpso.rtv_formats = { HAL::Format::R16G16B16A16_FLOAT };	
 				mpso.blend = { HAL::Blends::AlphaBlend };

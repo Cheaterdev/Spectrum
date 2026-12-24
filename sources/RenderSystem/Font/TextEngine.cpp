@@ -408,7 +408,7 @@ namespace Text
             if (!image) return;
 
             const auto format = image->bpp == 4 ? HAL::Format::R8G8B8A8_UNORM : HAL::Format::R8_UNORM;
-            HAL::ResourceDesc desc = HAL::ResourceDesc::Tex2D(format, { image->width, image->height }, 1, 1);
+            HAL::ResourceDesc desc = HAL::ResourceDesc::tex2d(format, { image->width, image->height }, 1, 1);
 
             if (self->textures.size() <= texture_idx)
                 self->textures.resize(texture_idx + 1);
@@ -514,7 +514,7 @@ namespace Text
         if (const auto handle = impl->add_font_data(name, data, family))
             impl->role_fonts[role] = handle;
         else
-            Log::get() << Log::LEVEL_WARNING << "Text::Engine: failed to load font " << std::string(name) << Log::endl;
+            Log::get() << Log::level_warning << "Text::Engine: failed to load font " << std::string(name) << Log::endl;
     }
 
     void Engine::build_icon(std::string_view name, vec2 size, Layout& out)
@@ -677,7 +677,7 @@ namespace Text
             std::lock_guard<std::mutex> lock(impl->m);
             atlas_handles.reserve(impl->textures.size());
             for (auto& t : impl->textures)
-                atlas_handles.emplace_back(t.texture->texture_2d().texture2D);
+                atlas_handles.emplace_back(t.texture->texture_2d().texture_2d);
         }
 
         std::vector<Table::UI::Text::GlyphQuad> gpu_quads;
@@ -739,7 +739,7 @@ namespace Text
             list->write<GlyphQuad>(data, gpu_quads);
 
             auto view = data.resource->create_view<HAL::StructuredBufferView<GlyphQuad>>(*list,
-                HAL::StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size, HAL::counterType::NONE });
+                HAL::StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size, HAL::CounterType::None });
 
             Slots::UI::Text::GlyphRender slot;
             slot.GetQuads()    = view;

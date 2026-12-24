@@ -37,7 +37,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::pre_setup(FrameGraph
 	// placeholder 1920x1080 the old one-shot smoke test used -- idempotent,
 	// a no-op once already sized for this resolution.
 	auto& frame = graph.get_context<ViewportInfo>();
-	nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
+	Nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
 }
 
 void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::render(
@@ -46,7 +46,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::render(
 	auto& cam_info = context.graph->get_context<CameraInfo>();
 	camera* cam = cam_info.cam;
 
-	nvidia::NRDFrameInputs inputs;
+	Nvidia::NRDFrameInputs inputs;
 	inputs.view_z            = *data.NRD_ViewZ;
 	inputs.normal_roughness  = *data.NRD_NormalRoughness;
 	inputs.mv                = *data.NRD_Mv;
@@ -67,10 +67,10 @@ void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::render(
 	// combine passes skip them, but the outputs are transient and their
 	// memory reused, so without a clear they hold whatever was there before --
 	// different every run, and garbage in the debug views.
-	context.get_list()->clear_uav(data.RTXIndirectDenoised->rwTexture2D);
-	context.get_list()->clear_uav(data.RTXReflectionDenoised->rwTexture2D);
+	context.get_list()->clear_uav(data.RTXIndirectDenoised->rw_texture_2d);
+	context.get_list()->clear_uav(data.RTXReflectionDenoised->rw_texture_2d);
 
-	nvidia::NRD::get().execute_reblur(*context.get_list(), inputs);
+	Nvidia::NRD::get().execute_reblur(*context.get_list(), inputs);
 
 	// Debug-view-only unpack (see setup()'s comment) -- decodes REBLUR's
 	// packed YCoCg+hitdist output into plain RGB for a true-color preview.
@@ -78,8 +78,8 @@ void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::render(
 		auto& compute = context.get_list()->get_compute();
 		compute.set_pipeline<PSOS::Denoise::NRD::NRD_UnpackDebug>();
 		Slots::Denoise::NRD::NRD_UnpackDebugParams params;
-		params.GetPacked() = data.RTXIndirectDenoised->texture2D;
-		params.GetUnpacked() = data.RTXIndirectDenoisedPreview->rwTexture2D;
+		params.GetPacked() = data.RTXIndirectDenoised->texture_2d;
+		params.GetUnpacked() = data.RTXIndirectDenoisedPreview->rw_texture_2d;
 		compute.set(params);
 		compute.dispatch(uint3(context.graph->get_context<ViewportInfo>().frame_size, 1), uint3(8, 8, 1));
 	}

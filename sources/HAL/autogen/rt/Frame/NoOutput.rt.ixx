@@ -18,7 +18,7 @@ export namespace RT
 	{
 		struct _NoOutput
 		{
-			static constexpr SIG_TYPE TYPE = SIG_TYPE::RT;
+			static constexpr SigType TYPE = SigType::RT;
 			template<class Compiler>
 			void compile(Compiler& compiler) const
 			{

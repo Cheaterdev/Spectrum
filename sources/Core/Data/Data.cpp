@@ -2,12 +2,12 @@ module Core:Data;
 
 import zlib;
 
-namespace DataPacker
+namespace data_packer
 {
 	std::string pack(std::string_view unpacked)
 	{
 		std::string packed;
-		// The length header is a fixed 32 bits (see Serializer::get_stream); zlib's own lengths
+		// The length header is a fixed 32 bits (see serializer::get_stream); zlib's own lengths
 		// are `unsigned long`, so T stays that width and only the stored header is narrowed.
 		constexpr size_t header = sizeof(uint32_t);
 		packed.resize(int(1.01 * unpacked.size()) + 12 + header);
@@ -30,30 +30,30 @@ namespace DataPacker
 	}
 }
 
-MyVariant::var_base::var_base(std::reference_wrapper<const std::type_info> r) : type(r) {}
+my_variant::var_base::var_base(std::reference_wrapper<const std::type_info> r) : type(r) {}
 
-MyVariant::MyVariant(const MyVariant& r)
+my_variant::my_variant(const my_variant& r)
 {
 	if (r.typed)
 		typed = r.typed->clone();
 }
 
-MyVariant::~MyVariant()
+my_variant::~my_variant()
 {
 	typed.reset();
 }
 
-void MyVariant::operator=(MyVariant value)
+void my_variant::operator=(my_variant value)
 {
 	typed = std::move(value.typed);
 }
 
-bool MyVariant::exists()
+bool my_variant::exists()
 {
 	return !!typed;
 }
 
-void MyVariant::clear()
+void my_variant::clear()
 {
 	typed.reset();
 }

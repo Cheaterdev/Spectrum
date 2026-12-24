@@ -223,7 +223,7 @@ private:
 	// (m_blockerclassify_setup, same null-check-and-create shape
 	// vsm_atlas_tex already uses) and pre-initialized to {0,1,1} exactly the
 	// way Graph::indirect_dispatch_args is -- render() then only ever
-	// overwrites the 4-byte ThreadGroupCountX with the matching
+	// overwrites the 4-byte thread_group_count_x with the matching
 	// AppendStructuredBuffer's own counter via a plain copy_buffer (see
 	// PassDefaults.cpp's ShadowsFlowNode for the same pattern already in
 	// production elsewhere in this codebase), Y/Z staying 1 forever.

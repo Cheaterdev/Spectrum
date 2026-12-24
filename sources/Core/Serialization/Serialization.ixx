@@ -8,7 +8,7 @@ export import crossguid;
 
 import :Utils;
 
-export template<typename T> concept PrettyArchive = requires () { T::PRETTY; };
+export template<typename T> concept pretty_archive = requires () { T::pretty; };
 
 export using serialization_exception = cereal::Exception;
 

@@ -115,12 +115,12 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 			source += "    }\n    return float4(-12345, 0, 0, 0);\n}\n";
 
 			std::string errors;
-			auto compiled = ::HAL::ShaderCompiler::get().Compile_Shader(source, {}, "ps_6_8", "PS", HAL::ShaderOptions::None, nullptr, "mx_cases", &errors);
+			auto compiled = ::HAL::ShaderCompiler::get().compile_shader(source, {}, "ps_6_8", "PS", HAL::ShaderOptions::None, nullptr, "mx_cases", &errors);
 			ASSERT_EQ(std::string(), errors_only(errors));
 			ASSERT_TRUE(compiled.has_value());
 
 			auto tex = std::make_shared<HAL::TextureResource>(device,
-				HAL::ResourceDesc::Tex2D(HAL::Format::R32G32B32A32_FLOAT, { width, 1 }, 1, 1, HAL::ResFlags::RenderTarget),
+				HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { width, 1 }, 1, 1, HAL::ResFlags::RenderTarget),
 				HAL::HeapType::DEFAULT);
 
 			SimpleGraphicsPSO mpso("TestMaterialXCases");
@@ -139,7 +139,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 
 			HAL::Texture2DView view(tex, *list);
 			HAL::CompiledRT compiled_rt;
-			compiled_rt.table_rtv = view.renderTarget;
+			compiled_rt.table_rtv = view.render_target;
 
 			auto& gfx = list->get_graphics();
 			gfx.set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0, 0, 0, 0));
@@ -268,7 +268,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		source += "float4 PS() : SV_Target { return 0; }\n";
 
 		std::string errors;
-		::HAL::ShaderCompiler::get().Compile_Shader(source, {}, "ps_6_8", "PS", HAL::ShaderOptions::None, nullptr, "mx_all_nodes", &errors);
+		::HAL::ShaderCompiler::get().compile_shader(source, {}, "ps_6_8", "PS", HAL::ShaderOptions::None, nullptr, "mx_all_nodes", &errors);
 
 		ASSERT_TRUE(count >= 300);
 		ASSERT_EQ(std::string(), mx_detail::errors_only(errors));
@@ -536,7 +536,7 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 		auto make = [&](HAL::Format format, HAL::ResFlags flags)
 		{
 			return std::make_shared<HAL::TextureResource>(device,
-				HAL::ResourceDesc::Tex2D(format, { W, H }, 1, 1, flags), HAL::HeapType::DEFAULT);
+				HAL::ResourceDesc::tex2d(format, { W, H }, 1, 1, flags), HAL::HeapType::DEFAULT);
 		};
 
 		auto albedo_tex   = make(HAL::Format::R8G8B8A8_UNORM, HAL::ResFlags::ShaderResource);
@@ -593,7 +593,7 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 		}
 
 		camera cam;
-		cam.set_projection_params(Math::pi / 4, float(W) / H, 0.1f, 100.0f);
+		cam.set_projection_params(math::pi / 4, float(W) / H, 0.1f, 100.0f);
 		cam.update();
 
 		auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
@@ -601,7 +601,7 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 		// The blur is dispatched indirectly over the 16x16 tiles SSSClassify lists,
 		// with the list's GPU counter copied into the dispatch arguments, as the
 		// frame graph passes do (sss.prism).
-		HAL::StructuredBufferView<uint2> tile_list(device, (W / 16) * (H / 16), HAL::counterType::SELF,
+		HAL::StructuredBufferView<uint2> tile_list(device, (W / 16) * (H / 16), HAL::CounterType::Self,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 		HAL::StructuredBufferView<DispatchArguments> tile_args(device, 1);
 		{
@@ -614,13 +614,13 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 		auto bind_gbuffer = [&](Slots::Subsurface::SSSBlurParams& params, HAL::Texture2DView& albedo_view, HAL::Texture2DView& normals_view,
 			HAL::Texture2DView& material_view, HAL::Texture2DView& depth_view)
 		{
-			params.GetGbuffer().GetAlbedo()   = albedo_view.texture2D;
-			params.GetGbuffer().GetNormals()  = normals_view.texture2D;
-			params.GetGbuffer().GetMaterial() = material_view.texture2D;
+			params.GetGbuffer().GetAlbedo()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetNormals()  = normals_view.texture_2d;
+			params.GetGbuffer().GetMaterial() = material_view.texture_2d;
 			// The table has no [Auto] for these; the blur never samples them.
-			params.GetGbuffer().GetSpecular() = albedo_view.texture2D;
-			params.GetGbuffer().GetMotion()   = albedo_view.texture2D;
-			params.GetGbuffer().GetDepth()    = depth_view.texture2D;
+			params.GetGbuffer().GetSpecular() = albedo_view.texture_2d;
+			params.GetGbuffer().GetMotion()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetDepth()    = depth_view.texture_2d;
 		};
 
 		// read_counter delivers its value from another thread, possibly after
@@ -640,16 +640,16 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 			compute.set_signature(Layouts::DefaultLayout);
 
 			Slots::Subsurface::SSSClassifyParams params;
-			params.GetGbuffer().GetAlbedo()   = albedo_view.texture2D;
-			params.GetGbuffer().GetNormals()  = normals_view.texture2D;
-			params.GetGbuffer().GetMaterial() = material_view.texture2D;
-			params.GetGbuffer().GetSpecular() = albedo_view.texture2D;
-			params.GetGbuffer().GetMotion()   = albedo_view.texture2D;
-			params.GetGbuffer().GetDepth()    = depth_view.texture2D;
+			params.GetGbuffer().GetAlbedo()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetNormals()  = normals_view.texture_2d;
+			params.GetGbuffer().GetMaterial() = material_view.texture_2d;
+			params.GetGbuffer().GetSpecular() = albedo_view.texture_2d;
+			params.GetGbuffer().GetMotion()   = albedo_view.texture_2d;
+			params.GetGbuffer().GetDepth()    = depth_view.texture_2d;
 			compute.set(params);
 
 			Slots::Subsurface::SSSTilesAppend tiles;
-			tiles.GetTiles() = tile_list.appendStructuredBuffer;
+			tiles.GetTiles() = tile_list.append_structured_buffer;
 			compute.set(tiles);
 
 			compute.clear_counter(tile_list);
@@ -686,8 +686,8 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 			{
 				Slots::Frame::FrameInfo frameInfo;
 				frameInfo.GetCamera() = cam.camera_cb.current;
-				frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-				frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+				frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				compute.set(frameInfo);
 			}
 
@@ -698,12 +698,12 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 
 			Slots::Subsurface::SSSBlurParams params;
 			bind_gbuffer(params, albedo_view, normals_view, material_view, depth_view);
-			params.GetSource() = source_view.texture2D;
-			params.GetTarget() = target_view.rwTexture2D;
+			params.GetSource() = source_view.texture_2d;
+			params.GetTarget() = target_view.rw_texture_2d;
 			compute.set(params);
 
 			Slots::Subsurface::SSSTilesRead tiles;
-			tiles.GetTiles() = tile_list.structuredBuffer;
+			tiles.GetTiles() = tile_list.structured_buffer;
 			compute.set(tiles);
 
 			compute.exec_indirect(tile_args, 1);

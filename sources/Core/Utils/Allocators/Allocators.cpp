@@ -5,78 +5,78 @@ import :Utils;
 import :Math;
 import stl.core;
 
-// ---- AllocatorHandle --------------------------------------------------------
+// ---- allocator_handle --------------------------------------------------------
 
-AllocatorHandle::AllocatorHandle(const MemoryInfo& info, Allocator* owner) : info(info), owner(owner)
+allocator_handle::allocator_handle(const memory_info& info, allocator* owner) : info(info), owner(owner)
 {
 }
 
-uint64 AllocatorHandle::get_offset() const
+uint64 allocator_handle::get_offset() const
 {
 	return info.offset;
 }
 
-uint64 AllocatorHandle::get_size() const
+uint64 allocator_handle::get_size() const
 {
 	return info.size;
 }
 
-AllocatorHandle::operator bool() const
+allocator_handle::operator bool() const
 {
 	return !!owner;
 }
 
-uint64 AllocatorHandle::get_reset_id() const
+uint64 allocator_handle::get_reset_id() const
 {
 	return info.reset_id;
 }
 
-Allocator* AllocatorHandle::get_owner() const
+allocator* allocator_handle::get_owner() const
 {
 	return owner;
 }
 
-void AllocatorHandle::Free()
+void allocator_handle::free()
 {
-	if (owner) owner->Free(*this);
+	if (owner) owner->free(*this);
 }
 
-void AllocatorHandle::FreeAndClear()
+void allocator_handle::free_and_clear()
 {
-	Free();
+	free();
 	owner = nullptr;
 }
 
-// ---- AllocSyncTag -----------------------------------------------------------
+// ---- alloc_sync_tag -----------------------------------------------------------
 
-bool AllocSyncTag::stale_for(const AllocSyncTag& requester) const
+bool alloc_sync_tag::stale_for(const alloc_sync_tag& requester) const
 {
 	return epoch == 0 || epoch < requester.epoch;
 }
 
-bool AllocSyncTag::satisfied_by(const AllocSyncTag& requester) const
+bool alloc_sync_tag::satisfied_by(const alloc_sync_tag& requester) const
 {
 	if (stale_for(requester)) return true;
 
-	for (size_t i = 0; i < MaxLanes; i++)
+	for (size_t i = 0; i < max_lanes; i++)
 		if (lane[i] > requester.lane[i]) return false;
 
 	return true;
 }
 
-// ---- BlockAllocator ---------------------------------------------------------
+// ---- block_allocator ---------------------------------------------------------
 
-BlockAllocator::BlockAllocator(uint64 size) : BlockAllocator(0, size)
+block_allocator::block_allocator(uint64 size) : block_allocator(0, size)
 {
 }
 
-BlockAllocator::BlockAllocator(uint64 start_region, uint64 end_region)
+block_allocator::block_allocator(uint64 start_region, uint64 end_region)
 	: start_region(start_region), end_region(end_region)
 {
 	reset_spans();
 }
 
-void BlockAllocator::reset_spans()
+void block_allocator::reset_spans()
 {
 	free_spans.clear();
 	owners.clear();
@@ -85,7 +85,7 @@ void BlockAllocator::reset_spans()
 		free_spans.insert(span{ start_region, end_region - 1 });
 }
 
-BlockAllocator::owner_map::iterator BlockAllocator::first_overlapping(uint64 begin)
+block_allocator::owner_map::iterator block_allocator::first_overlapping(uint64 begin)
 {
 	auto it = owners.upper_bound(begin);
 	if (it != owners.begin())
@@ -96,7 +96,7 @@ BlockAllocator::owner_map::iterator BlockAllocator::first_overlapping(uint64 beg
 	return it;
 }
 
-bool BlockAllocator::placement_allowed(uint64 begin, uint64 end, const AllocSyncTag& requester)
+bool block_allocator::placement_allowed(uint64 begin, uint64 end, const alloc_sync_tag& requester)
 {
 	for (auto it = first_overlapping(begin); it != owners.end() && it->first <= end; )
 	{
@@ -113,13 +113,13 @@ bool BlockAllocator::placement_allowed(uint64 begin, uint64 end, const AllocSync
 	return true;
 }
 
-void BlockAllocator::drop_owner_records(uint64 begin, uint64 end)
+void block_allocator::drop_owner_records(uint64 begin, uint64 end)
 {
 	for (auto it = first_overlapping(begin); it != owners.end() && it->first <= end; )
 	{
 		const uint64       rec_begin = it->first;
 		const uint64       rec_end   = it->second.first;
-		const AllocSyncTag tag       = it->second.second;
+		const alloc_sync_tag tag       = it->second.second;
 
 		it = owners.erase(it);
 
@@ -128,31 +128,31 @@ void BlockAllocator::drop_owner_records(uint64 begin, uint64 end)
 	}
 }
 
-uint64 BlockAllocator::get_max_usage() const
+uint64 block_allocator::get_max_usage() const
 {
 	return max_usage;
 }
 
-uint64 BlockAllocator::get_size() const
+uint64 block_allocator::get_size() const
 {
 	return end_region - start_region;
 }
 
-std::optional<BlockAllocator::Handle> BlockAllocator::TryAllocate(uint64 size, uint64 align)
+std::optional<block_allocator::handle_type> block_allocator::try_allocate(uint64 size, uint64 align)
 {
-	return TryAllocate(size, align, nullptr);
+	return try_allocate(size, align, nullptr);
 }
 
-std::optional<BlockAllocator::Handle> BlockAllocator::TryAllocate(uint64 size, uint64 align, const AllocSyncTag* constraint)
+std::optional<block_allocator::handle_type> block_allocator::try_allocate(uint64 size, uint64 align, const alloc_sync_tag* constraint)
 {
 	ASSERT_SINGLETHREAD
 
 	if (size == 0)
-		return Handle(MemoryInfo(start_region, 0, reset_id), this);
+		return handle_type(memory_info(start_region, 0, reset_id), this);
 
 	for (auto it = free_spans.begin(); it != free_spans.end(); ++it)
 	{
-		const uint64 begin = Math::roundUp(it->begin, align);
+		const uint64 begin = math::round_up(it->begin, align);
 		const uint64 end   = begin + size - 1;
 		if (begin < it->begin || end < begin || end > it->end) continue;
 
@@ -171,23 +171,23 @@ std::optional<BlockAllocator::Handle> BlockAllocator::TryAllocate(uint64 size, u
 		drop_owner_records(begin, end);
 
 		max_usage = std::max(max_usage, end + 1);
-		return Handle(MemoryInfo(begin, size, reset_id), this);
+		return handle_type(memory_info(begin, size, reset_id), this);
 	}
 
 	return std::nullopt;
 }
 
-void BlockAllocator::Free(Handle& handle)
+void block_allocator::free(handle_type& handle)
 {
 	release(handle, nullptr);
 }
 
-void BlockAllocator::Free(Handle& handle, const AllocSyncTag& tag)
+void block_allocator::free(handle_type& handle, const alloc_sync_tag& tag)
 {
 	release(handle, &tag);
 }
 
-void BlockAllocator::release(Handle& handle, const AllocSyncTag* tag)
+void block_allocator::release(handle_type& handle, const alloc_sync_tag* tag)
 {
 	ASSERT_SINGLETHREAD
 
@@ -228,7 +228,7 @@ void BlockAllocator::release(Handle& handle, const AllocSyncTag* tag)
 	free_spans.insert(span{ begin, end });
 }
 
-void BlockAllocator::Reset()
+void block_allocator::reset()
 {
 	ASSERT_SINGLETHREAD
 
@@ -237,7 +237,7 @@ void BlockAllocator::Reset()
 	reset_spans();
 }
 
-bool BlockAllocator::isEmpty() const
+bool block_allocator::is_empty() const
 {
 	ASSERT_SINGLETHREAD
 
@@ -246,51 +246,51 @@ bool BlockAllocator::isEmpty() const
 		&& free_spans.begin()->end == end_region - 1;
 }
 
-// ---- LinearAllocator --------------------------------------------------------
+// ---- linear_allocator --------------------------------------------------------
 
-LinearAllocator::LinearAllocator(uint64 size) : LinearAllocator(0, size)
+linear_allocator::linear_allocator(uint64 size) : linear_allocator(0, size)
 {
 }
 
-LinearAllocator::LinearAllocator(uint64 start_region, uint64 end_region)
+linear_allocator::linear_allocator(uint64 start_region, uint64 end_region)
 	: start_region(start_region), end_region(end_region), offset(start_region)
 {
 }
 
-uint64 LinearAllocator::get_max_usage() const
+uint64 linear_allocator::get_max_usage() const
 {
 	return offset;
 }
 
-uint64 LinearAllocator::get_size() const
+uint64 linear_allocator::get_size() const
 {
 	return end_region - start_region;
 }
 
-bool LinearAllocator::isEmpty() const
+bool linear_allocator::is_empty() const
 {
 	ASSERT_SINGLETHREAD
 	return offset == start_region;
 }
 
-std::optional<LinearAllocator::Handle> LinearAllocator::TryAllocate(uint64 size, uint64 align)
+std::optional<linear_allocator::handle_type> linear_allocator::try_allocate(uint64 size, uint64 align)
 {
 	ASSERT_SINGLETHREAD
-	const uint64 begin = Math::roundUp(offset, align);
+	const uint64 begin = math::round_up(offset, align);
 
 	if (begin + size > end_region)
 		return std::nullopt;
 
 	offset = begin + size;
-	return Handle(MemoryInfo(begin, size, 0), this);
+	return handle_type(memory_info(begin, size, 0), this);
 }
 
-void LinearAllocator::Free(Handle&)
+void linear_allocator::free(handle_type&)
 {
-	// Memory comes back all at once, with Reset().
+	// Memory comes back all at once, with reset().
 }
 
-void LinearAllocator::Reset()
+void linear_allocator::reset()
 {
 	ASSERT_SINGLETHREAD
 	offset = start_region;

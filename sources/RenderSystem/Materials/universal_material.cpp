@@ -17,7 +17,7 @@ using namespace HAL;
 
 void removeme() // TODO: VS issue - make dummy unused func to compile entire cpp =[
 {
-	auto res = Serializer::deserialize<std::string>("");
+	auto res = serializer::deserialize<std::string>("");
 }
 
 SERIALIZE_IMPL(materials::universal_material::BuildInfo)
@@ -182,7 +182,7 @@ void materials::universal_material::save_partitions(FileDataStorage& storage)
 	storage.put("material_build", info);
 }
 
-void materials::universal_material::load_partitions(FileDataStorage& storage, UniversalContext* context)
+void materials::universal_material::load_partitions(FileDataStorage& storage, universal_context* context)
 {
 	// A device file has no graph or headers to regenerate from: its pipeline stands as saved.
 	const bool can_regenerate = graph.get() && include_file && include_file_raytacing;
@@ -267,7 +267,7 @@ void materials::universal_material::update()
 	if (need_update_compiled)
 	{
 		PROFILE(L"material_update_compiled");
-		material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
+		material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structured_buffer;
 		material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
 		material_info.GetData() = pixel_data;
 		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
@@ -376,12 +376,12 @@ void materials::universal_material::compile()
 				// serialized before this field existed -- default to false (the
 				// plain linear view) rather than indexing out of bounds.
 				bool to_linear = i < (int)texture_to_linear.size() && texture_to_linear[i];
-				texture_srvs[i] = to_linear ? render_texture->texture_2d_srgb().texture2D : render_texture->texture_2d().texture2D;
+				texture_srvs[i] = to_linear ? render_texture->texture_2d_srgb().texture_2d : render_texture->texture_2d().texture_2d;
 				TextureStreaming::Manager::get().bind_view(render_texture->resource.get(), texture_srvs[i].get_offset());
 			}
 
 			else
-				texture_srvs[i] = EngineAssets::missing_texture.get_asset()->get_texture()->texture_2d().texture2D;
+				texture_srvs[i] = EngineAssets::missing_texture.get_asset()->get_texture()->texture_2d().texture_2d;
 		}
 	}
 
@@ -402,7 +402,7 @@ void materials::universal_material::compile()
 
 
 	generate(ps_uniforms);
-	material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
+	material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structured_buffer;
 	material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
 	material_info.GetData() = pixel_data;
 	{
@@ -550,7 +550,7 @@ void materials::universal_material::generate_material()
 	auto raytracing_str = context->hit_shader.uniforms + include_file_raytacing->get_data() + context->hit_shader.text;
 
 
-	raytracing_lib = HAL::library_shader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
+	raytracing_lib = HAL::LibraryShader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
 	pipeline = PipelineManager::get().get_pipeline(ps_str, tess_str, voxel_str, raytracing_str, context, transparency_mode);
 	++universal_material::pipeline_epoch;
 	ps_uniforms = context->uniforms_ps;
@@ -606,7 +606,7 @@ materials::universal_material::universal_material(MaterialGraph::ptr graph) : in
 {
 	include_file = EngineAssets::material_header.get_asset();
 	include_file_raytacing = EngineAssets::material_raytracing_header.get_asset();
-	this->graph = BinaryData<MaterialGraph>(graph);
+	this->graph = binary_data<MaterialGraph>(graph);
 	graph->add_listener(this, false);
 	graph->preview_material = this; // let the graph-output node build a live preview
 	need_regenerate_material = true;
@@ -641,9 +641,9 @@ size_t materials::render_pass::get_pipeline_id()
 void materials::render_pass::init_pipeline_id()
 {
 	pipeline_id = 2166136261U;
-	pipeline_id = HashIterate(ps_shader ? ps_shader->id : 0, pipeline_id);
-	pipeline_id = HashIterate(ds_shader ? ds_shader->id : 0, pipeline_id);
-	pipeline_id = HashIterate(hs_shader ? hs_shader->id : 0, pipeline_id);
+	pipeline_id = hash_iterate(ps_shader ? ps_shader->id : 0, pipeline_id);
+	pipeline_id = hash_iterate(ds_shader ? ds_shader->id : 0, pipeline_id);
+	pipeline_id = hash_iterate(hs_shader ? hs_shader->id : 0, pipeline_id);
 }
 
 uint materials::universal_material::get_material_id()
@@ -684,7 +684,7 @@ void materials::universal_material::render_preview(HAL::ComputeContext& compute,
 		return;
 
 	compute.set_signature(Layouts::DefaultLayout);
-	compute.set_pipeline(preview_pso->GetPSO());
+	compute.set_pipeline(preview_pso->get_pso());
 
 	Slots::Editor::MaterialPreviewInfo data;
 	data.GetTextures() = texture_srvs;
@@ -701,7 +701,7 @@ void materials::universal_material::render_preview_3d(HAL::GraphicsContext& grap
 		return;
 
 	graphics.set_signature(Layouts::DefaultLayout);
-	graphics.set_pipeline(preview_pso->GetPSO());
+	graphics.set_pipeline(preview_pso->get_pso());
 
 	Slots::Editor::MaterialPreviewInfo data;
 	data.GetTextures() = texture_srvs;

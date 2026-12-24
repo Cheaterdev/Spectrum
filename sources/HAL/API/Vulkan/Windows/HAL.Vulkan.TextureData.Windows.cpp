@@ -5,8 +5,8 @@ import :Utils;
 import :Types;
 import :Device;
 
-// The image-codec half of the Vulkan texture_data, for Windows (DirectXTex + WIC, the latter in HAL.Vulkan.WicBridge.cpp). The rest of
-// texture_data (sizes, readback, the loader that calls load_from_memory) is portable and lives in
+// The image-codec half of the Vulkan TextureData, for Windows (DirectXTex + WIC, the latter in HAL.Vulkan.WicBridge.cpp). The rest of
+// TextureData (sizes, readback, the loader that calls load_from_memory) is portable and lives in
 // HAL.Vulkan.TextureData.cpp; Android has its own codec half on libpng
 // (sources/Platform/Android/HAL.Android.TextureData.cpp).
 
@@ -27,19 +27,19 @@ extern "C++" bool hal_dxtex_load(const void* data, size_t size, std::string ext,
 
 namespace HAL
 {
-    texture_data::ptr texture_data::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
+    TextureData::ptr TextureData::load_from_memory(const void* data, size_t size, std::string format_hint, int flags)
     {
         std::vector<uint32_t> desc, row_pitches, slice_pitches;
         std::vector<std::vector<uint8_t>> subresources;
-        if (!hal_dxtex_load(data, size, std::move(format_hint), (flags & LoadFlags::GENERATE_MIPS) != 0,
+        if (!hal_dxtex_load(data, size, std::move(format_hint), (flags & LoadFlags::GenerateMips) != 0,
                             desc, subresources, row_pitches, slice_pitches))
             return nullptr;
 
         const Format format(static_cast<Format::Formats>(desc[0]));
         const uint32_t array_size = desc[4], mips = desc[5];
-        auto result = std::make_shared<texture_data>(array_size, mips, desc[1], desc[2], desc[3], format);
+        auto result = std::make_shared<TextureData>(array_size, mips, desc[1], desc[2], desc[3], format);
 
-        // Same copy as D3D12's generate_tex_data: the buffer texture_data sized,
+        // Same copy as D3D12's generate_tex_data: the buffer TextureData sized,
         // with DirectXTex's own pitches.
         size_t i = 0;
         for (uint32_t a = 0; a < array_size; ++a)
@@ -54,7 +54,7 @@ namespace HAL
     }
 
     // Supported formats: R8G8B8A8_UNORM, B8G8R8A8_UNORM/SRGB, R8_UNORM (grayscale).
-    std::vector<uint8_t> texture_data::to_png() const
+    std::vector<uint8_t> TextureData::to_png() const
     {
         if (array.empty() || array[0]->mips.empty())
             return {};
@@ -72,15 +72,15 @@ namespace HAL
         return out;
     }
 
-    // Decode PNG bytes into an R8G8B8A8_UNORM texture_data.
-    texture_data::ptr texture_data::from_png(const void* data, size_t size)
+    // Decode PNG bytes into an R8G8B8A8_UNORM TextureData.
+    TextureData::ptr TextureData::from_png(const void* data, size_t size)
     {
         uint32_t w = 0, h = 0;
         std::vector<uint8_t> rgba;
         if (!hal_png_decode(data, size, w, h, rgba))
             return nullptr;
 
-        auto result = std::make_shared<texture_data>(1, 1, w, h, 1, Format::R8G8B8A8_UNORM);
+        auto result = std::make_shared<TextureData>(1, 1, w, h, 1, Format::R8G8B8A8_UNORM);
         auto& mip = result->array[0]->mips[0];
         std::memcpy(mip->data.data(), rgba.data(), std::min(mip->data.size(), rgba.size()));
         return result;

@@ -350,13 +350,13 @@ namespace HAL
 
     SurfaceInfo  Format::surface_info(uint2 size) const
     {
-        uint64 numBytes = 0;
-        uint rowBytes = 0;
-        uint numRows = 0;
+        uint64 num_bytes = 0;
+        uint row_bytes = 0;
+        uint num_rows = 0;
 
         bool bc = false;
         bool packed = false;
-        uint bcnumBytesPerBlock = 0;
+        uint bytes_per_block = 0;
 
         switch (native_format)
         {
@@ -367,7 +367,7 @@ namespace HAL
         case DXGI_FORMAT_BC4_UNORM:
         case DXGI_FORMAT_BC4_SNORM:
             bc = true;
-            bcnumBytesPerBlock = 8;
+            bytes_per_block = 8;
             break;
 
         case DXGI_FORMAT_BC2_TYPELESS:
@@ -386,7 +386,7 @@ namespace HAL
         case DXGI_FORMAT_BC7_UNORM:
         case DXGI_FORMAT_BC7_UNORM_SRGB:
             bc = true;
-            bcnumBytesPerBlock = 16;
+            bytes_per_block = 16;
             break;
 
         case DXGI_FORMAT_R8G8_B8G8_UNORM:
@@ -397,35 +397,35 @@ namespace HAL
 
         if (bc)
         {
-            uint numBlocksWide = 0;
+            uint num_blocks_wide = 0;
 
             if (size.x > 0)
-                numBlocksWide = std::max<uint>(1, (size.x + 3) / 4);
+                num_blocks_wide = std::max<uint>(1, (size.x + 3) / 4);
 
-            uint numBlocksHigh = 0;
+            uint num_blocks_high = 0;
 
             if (size.y > 0)
-                numBlocksHigh = std::max<uint>(1, (size.y + 3) / 4);
+                num_blocks_high = std::max<uint>(1, (size.y + 3) / 4);
 
-            rowBytes = numBlocksWide * bcnumBytesPerBlock;
-            numRows = numBlocksHigh;
+            row_bytes = num_blocks_wide * bytes_per_block;
+            num_rows = num_blocks_high;
         }
 
         else if (packed)
         {
-            rowBytes = ((size.x + 1) >> 1) * 4;
-            numRows = size.y;
+            row_bytes = ((size.x + 1) >> 1) * 4;
+            num_rows = size.y;
         }
 
         else
         {
             uint bpp = this->size();
-            rowBytes = (size.x * bpp + 7) / 8; // round up to nearest byte
-            numRows = size.y;
+            row_bytes = (size.x * bpp + 7) / 8; // round up to nearest byte
+            num_rows = size.y;
         }
 
-        numBytes = rowBytes * numRows;
-        return { numBytes,rowBytes,numRows };
+        num_bytes = row_bytes * num_rows;
+        return { num_bytes,row_bytes,num_rows };
     }
 
 }

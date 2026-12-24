@@ -31,7 +31,7 @@ namespace
 	{
 		VkPhysicalDeviceFeatures supported{};
 		vkGetPhysicalDeviceFeatures(pd, &supported);
-		Log::get() << Log::LEVEL_INFO << "SPARSE features: binding=" << (int)supported.sparseBinding
+		Log::get() << Log::level_info << "SPARSE features: binding=" << (int)supported.sparseBinding
 		           << " residencyBuffer=" << (int)supported.sparseResidencyBuffer
 		           << " residencyImage2D=" << (int)supported.sparseResidencyImage2D
 		           << " residencyImage3D=" << (int)supported.sparseResidencyImage3D
@@ -44,21 +44,21 @@ namespace
 		uint32_t family = ~0u;
 		for (uint32_t i = 0; i < family_count; ++i)
 		{
-			Log::get() << Log::LEVEL_INFO << "SPARSE queue family " << i << " flags=" << hex(families[i].queueFlags)
+			Log::get() << Log::level_info << "SPARSE queue family " << i << " flags=" << hex(families[i].queueFlags)
 			           << " count=" << families[i].queueCount << Log::endl;
 			if (family == ~0u && (families[i].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT))
 				family = i;
 		}
 		if (family == ~0u)
 		{
-			Log::get() << Log::LEVEL_ERROR << "SPARSE: no queue family with sparse binding" << Log::endl;
+			Log::get() << Log::level_error << "SPARSE: no queue family with sparse binding" << Log::endl;
 			return;
 		}
 
 		VkPhysicalDeviceMemoryProperties mem{};
 		vkGetPhysicalDeviceMemoryProperties(pd, &mem);
 		for (uint32_t i = 0; i < mem.memoryTypeCount; ++i)
-			Log::get() << Log::LEVEL_INFO << "SPARSE memory type " << i << " heap=" << mem.memoryTypes[i].heapIndex
+			Log::get() << Log::level_info << "SPARSE memory type " << i << " heap=" << mem.memoryTypes[i].heapIndex
 			           << " flags=" << hex(mem.memoryTypes[i].propertyFlags) << Log::endl;
 
 		float priority = 1.0f;
@@ -78,13 +78,13 @@ namespace
 		VkDevice device = VK_NULL_HANDLE;
 		if (vkCreateDevice(pd, &dci, nullptr, &device) != VK_SUCCESS)
 		{
-			Log::get() << Log::LEVEL_ERROR << "SPARSE: probe vkCreateDevice failed" << Log::endl;
+			Log::get() << Log::level_error << "SPARSE: probe vkCreateDevice failed" << Log::endl;
 			return;
 		}
 
 		uint32_t intersection = ~0u;
 		auto report = [&](const char* what, bool created, const VkMemoryRequirements& req) {
-			Log::get() << Log::LEVEL_INFO << "SPARSE " << what << ": " << (created ? "created" : "NOT supported")
+			Log::get() << Log::level_info << "SPARSE " << what << ": " << (created ? "created" : "NOT supported")
 			           << " alignment=" << req.alignment << " memoryTypeBits=" << hex(req.memoryTypeBits) << Log::endl;
 			if (created)
 				intersection &= req.memoryTypeBits;
@@ -129,11 +129,11 @@ namespace
 			VkMemoryRequirements req{};
 			const bool ok = props && vkCreateImage(device, &ici, nullptr, &image) == VK_SUCCESS;
 			if (ok) { vkGetImageMemoryRequirements(device, image, &req); vkDestroyImage(device, image, nullptr); }
-			Log::get() << Log::LEVEL_INFO << "SPARSE format-properties count for " << k.name << ": " << props << Log::endl;
+			Log::get() << Log::level_info << "SPARSE format-properties count for " << k.name << ": " << props << Log::endl;
 			report(k.name, ok, req);
 		}
 
-		Log::get() << Log::LEVEL_INFO << "SPARSE intersection of all supported kinds: " << hex(intersection)
+		Log::get() << Log::level_info << "SPARSE intersection of all supported kinds: " << hex(intersection)
 		           << (intersection ? "" : "  (EMPTY: this is the engine's failure)") << Log::endl;
 		vkDestroyDevice(device, nullptr);
 	}
@@ -143,7 +143,7 @@ namespace
 
 	// The Activity's SurfaceView surface as an ANativeWindow*; get_native_window() is what the Vulkan
 	// swapchain turns into a VkAndroidSurfaceKHR.
-	struct AndroidWindow : HAL::window_provider
+	struct AndroidWindow : HAL::WindowProvider
 	{
 		void* window = nullptr;
 		void* get_native_window() const override { return window; }
@@ -166,7 +166,7 @@ namespace
 	{
 		if (const char* v = libc_getenv("SPECTRUM_UI_SCALE"))
 			g_ui_scale = std::stof(v);
-		Log::get() << Log::LEVEL_INFO << "ui_scale = " << std::to_string(g_ui_scale) << Log::endl;
+		Log::get() << Log::level_info << "ui_scale = " << std::to_string(g_ui_scale) << Log::endl;
 	}
 
 	// The swapchain is scRGB (linear), the UI colors below are written as sRGB.
@@ -190,7 +190,7 @@ namespace
 	{
 		if (const char* v = libc_getenv("SPECTRUM_DENSITY"))
 			g_density = std::stof(v);
-		Log::get() << Log::LEVEL_INFO << "density = " << std::to_string(g_density) << Log::endl;
+		Log::get() << Log::level_info << "density = " << std::to_string(g_density) << Log::endl;
 	}
 
 
@@ -210,7 +210,7 @@ namespace
 	{
 		if (!g_device)
 		{
-			Log::get() << Log::LEVEL_ERROR << "surface: no HAL::Device" << Log::endl;
+			Log::get() << Log::level_error << "surface: no HAL::Device" << Log::endl;
 			return;
 		}
 
@@ -226,31 +226,31 @@ namespace
 				}
 				catch (const std::exception& e)
 				{
-					Log::get() << Log::LEVEL_ERROR << "surface: cleanup threw: " << e.what() << Log::endl;
+					Log::get() << Log::level_error << "surface: cleanup threw: " << e.what() << Log::endl;
 				}
 				if (g_window.window)
 					native_window_release(g_window.window);
 				g_window.window = nullptr;
-				Log::get() << Log::LEVEL_INFO << "surface: released" << Log::endl;
+				Log::get() << Log::level_info << "surface: released" << Log::endl;
 			}
 		} cleanup;
 
 		try
 		{
 			g_window.window = surface_to_window(env, surface);
-			Log::get() << Log::LEVEL_INFO << "surface: generation " << generation << " ANativeWindow=" << hex((uint64_t)g_window.window)
+			Log::get() << Log::level_info << "surface: generation " << generation << " ANativeWindow=" << hex((uint64_t)g_window.window)
 			           << " size=" << native_window_width(g_window.window) << "x" << native_window_height(g_window.window) << Log::endl;
 
-			HAL::swap_chain_desc desc{};
+			HAL::SwapChainDesc desc{};
 			desc.format = HAL::Format::R8G8B8A8_UNORM;   // SDR surface; the UI is rendered to FP16 and converted
 			desc.window = &g_window;
 			desc.fullscreen = nullptr;
 			desc.stereo = false;
 			g_swap = std::make_shared<HAL::SwapChain>(*g_device, desc);
-			Log::get() << Log::LEVEL_INFO << "surface: SwapChain created" << Log::endl;
+			Log::get() << Log::level_info << "surface: SwapChain created" << Log::endl;
 
 			{
-				const auto& dims = g_swap->get_current_frame()->get_desc().as_texture().Dimensions;
+				const auto& dims = g_swap->get_current_frame()->get_desc().as_texture().dimensions;
 				g_ui_target = demo::make_target(*g_device, ivec2((int)dims.x, (int)dims.y));
 			}
 			read_ui_scale();
@@ -263,13 +263,13 @@ namespace
 			{
 				demo::draw_frame(*g_device, *g_swap, g_ui_target, frame++);
 				if (frame == 1 || frame == 120)
-					Log::get() << Log::LEVEL_INFO << "surface: UI frame " << frame << " presented" << Log::endl;
+					Log::get() << Log::level_info << "surface: UI frame " << frame << " presented" << Log::endl;
 			}
-			Log::get() << Log::LEVEL_INFO << "surface: generation " << generation << " ended after " << frame << " frames" << Log::endl;
+			Log::get() << Log::level_info << "surface: generation " << generation << " ended after " << frame << " frames" << Log::endl;
 		}
 		catch (const std::exception& e)
 		{
-			Log::get() << Log::LEVEL_ERROR << "surface: threw: " << e.what() << Log::endl;
+			Log::get() << Log::level_error << "surface: threw: " << e.what() << Log::endl;
 		}
 	}
 
@@ -280,29 +280,29 @@ namespace
 	{
 		try
 		{
-			Log::get() << Log::LEVEL_INFO << "GPU: RenderSystem::create()" << Log::endl;
+			Log::get() << Log::level_info << "GPU: RenderSystem::create()" << Log::endl;
 			if (!RenderSystem::create())
 			{
-				Log::get() << Log::LEVEL_ERROR << "GPU: RenderSystem::create() found no usable adapter" << Log::endl;
+				Log::get() << Log::level_error << "GPU: RenderSystem::create() found no usable adapter" << Log::endl;
 				return;
 			}
 			g_device = &RenderSystem::get().device();
-			Log::get() << Log::LEVEL_INFO << "GPU: RenderSystem ready" << Log::endl;
+			Log::get() << Log::level_info << "GPU: RenderSystem ready" << Log::endl;
 
-			// GetPSO asserts on a null entry (DEV), so a missing UI pipeline shows up as a trap here.
+			// get_pso asserts on a null entry (DEV), so a missing UI pipeline shows up as a trap here.
 			auto& psos = g_device->get_engine_pso_holder();
 			auto report = [](const char* name, auto pso) {
-				Log::get() << Log::LEVEL_INFO << "UI PSO " << name << ": " << (pso ? "ok" : "MISSING") << Log::endl;
+				Log::get() << Log::level_info << "UI PSO " << name << ": " << (pso ? "ok" : "MISSING") << Log::endl;
 			};
-			report("NinePatch", psos.GetPSO<PSOS::UI::NinePatch>());
-			report("SimpleRect", psos.GetPSO<PSOS::UI::SimpleRect>());
-			report("CanvasBack", psos.GetPSO<PSOS::UI::CanvasBack>());
-			report("CanvasLines", psos.GetPSO<PSOS::UI::CanvasLines>());
-			report("StatGraphLines", psos.GetPSO<PSOS::Dev::StatGraphLines>());
+			report("NinePatch", psos.get_pso<PSOS::UI::NinePatch>());
+			report("SimpleRect", psos.get_pso<PSOS::UI::SimpleRect>());
+			report("CanvasBack", psos.get_pso<PSOS::UI::CanvasBack>());
+			report("CanvasLines", psos.get_pso<PSOS::UI::CanvasLines>());
+			report("StatGraphLines", psos.get_pso<PSOS::Dev::StatGraphLines>());
 		}
 		catch (const std::exception& e)
 		{
-			Log::get() << Log::LEVEL_ERROR << "GPU: RenderSystem::create() threw: " << e.what() << Log::endl;
+			Log::get() << Log::level_error << "GPU: RenderSystem::create() threw: " << e.what() << Log::endl;
 			return;
 		}
 
@@ -310,7 +310,7 @@ namespace
 		int index = 0;
 		HAL::Adapters::get().enumerate([&](HAL::Adapter::ptr adapter) {
 			const auto p = HAL::Device::probe(adapter);
-			Log::get() << Log::LEVEL_INFO << "GPU adapter " << index++ << ": " << p.name
+			Log::get() << Log::level_info << "GPU adapter " << index++ << ": " << p.name
 			           << " | full_bindless=" << p.full_bindless << " mesh_shader=" << p.mesh_shader
 			           << " ray_query=" << p.ray_query << " rtx_pipeline=" << p.rtx
 			           << " tiled_3d=" << p.tiled_3d << " tiled_depth=" << p.tiled_depth
@@ -326,7 +326,7 @@ namespace
 
 	class AndroidApplication : public Application
 	{
-		friend class Singleton<Application>;
+		friend class singleton<Application>;
 		AndroidApplication() = default;
 
 		int ticks = 0;
@@ -334,7 +334,7 @@ namespace
 	protected:
 		void on_tick() override
 		{
-			Log::get() << Log::LEVEL_INFO << "Application::on_tick " << ticks << Log::endl;
+			Log::get() << Log::level_info << "Application::on_tick " << ticks << Log::endl;
 			if (++ticks >= 3)
 				shutdown();
 		}
@@ -343,18 +343,18 @@ namespace
 	void boot()
 	{
 		VSOutputLogger::create();   // Log -> OutputDebugStringA -> logcat (android/shims/windows.ixx)
-		Log::get().set_logging_level(Log::LEVEL_ALL);
+		Log::get().set_logging_level(Log::level_all);
 
-		Log::get() << Log::LEVEL_INFO << "Spectrum (Android): Core loaded" << Log::endl;
+		Log::get() << Log::level_info << "Spectrum (Android): Core loaded" << Log::endl;
 
 		// The working directory is the app's files dir (MainActivity.prepareWorkDir), holding cache/vulkan.
 		// Not when one is already there: the linked test modules register their own at load time, and two
 		// native providers make FileSystem::iterate visit every file twice.
 		if (!FileSystem::get().has_providers())
-			FileSystem::get().register_provider(std::make_shared<native_file_provider>());
+			FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
 
 		auto& app = Application::get<AndroidApplication>();
-		Log::get() << Log::LEVEL_INFO << "Application singleton created, alive=" << app.is_alive() << Log::endl;
+		Log::get() << Log::level_info << "Application singleton created, alive=" << app.is_alive() << Log::endl;
 	}
 }
 
@@ -364,7 +364,7 @@ extern "C"
 	// yet is linked as a stub that lands here with its demangled name instead of failing dlopen.
 	__attribute__((visibility("default"))) void spectrum_unported_called(const char* name)
 	{
-		Log::get() << Log::LEVEL_ERROR << "UNPORTED function called: " << name << Log::endl;
+		Log::get() << Log::level_error << "UNPORTED function called: " << name << Log::endl;
 		__builtin_trap();
 	}
 
@@ -417,7 +417,7 @@ extern "C"
 			else
 				++failed;
 		}
-		Log::get() << Log::LEVEL_INFO << "TESTS: " << std::to_string(results.size()) << " total, " << std::to_string(passed)
+		Log::get() << Log::level_info << "TESTS: " << std::to_string(results.size()) << " total, " << std::to_string(passed)
 		           << " passed, " << std::to_string(failed) << " failed, " << std::to_string(skipped) << " skipped" << Log::endl;
 	}
 
@@ -454,14 +454,14 @@ extern "C"
 	{
 		const char* dir = libc_getenv("SPECTRUM_WORKDIR");
 		const int r = dir ? libc_chdir(dir) : -1;
-		Log::get() << Log::LEVEL_INFO << "workdir: " << (dir ? dir : "(unset)") << (r == 0 ? " ok" : " FAILED") << Log::endl;
+		Log::get() << Log::level_info << "workdir: " << (dir ? dir : "(unset)") << (r == 0 ? " ok" : " FAILED") << Log::endl;
 	}
 
 	// MainActivity.nativeRun(): the Java side of the same smoke test.
 	__attribute__((visibility("default"))) void Java_com_spectrum_MainActivity_nativeRun(void*, void*)
 	{
 		Application::get<AndroidApplication>().run();
-		Log::get() << Log::LEVEL_INFO << "Application::run finished (via MainActivity)" << Log::endl;
+		Log::get() << Log::level_info << "Application::run finished (via MainActivity)" << Log::endl;
 	}
 
 	// Runs the application loop to completion (three ticks, then shutdown): a smoke test that
@@ -469,6 +469,6 @@ extern "C"
 	__attribute__((visibility("default"))) void spectrum_run()
 	{
 		Application::get<AndroidApplication>().run();
-		Log::get() << Log::LEVEL_INFO << "Application::run finished" << Log::endl;
+		Log::get() << Log::level_info << "Application::run finished" << Log::endl;
 	}
 }

@@ -4,19 +4,19 @@ import stl.core;
 
 export
 {
-	class EditContainer;
+	class edit_container;
 
-	class EditObject
+	class edit_object
 	{
-		friend class EditContainer;
-		EditContainer* owner = nullptr;
+		friend class edit_container;
+		edit_container* owner = nullptr;
 		bool changed = false;
 	protected:
 		virtual void mark_changed();
 
 		virtual void on_save();
 
-		virtual ~EditObject();
+		virtual ~edit_object();
 
 	public:
 		virtual void save();
@@ -27,18 +27,18 @@ export
 		}
 	};
 
-	class EditContainer
+	class edit_container
 	{
-		std::set<EditObject*> objects;
+		std::set<edit_object*> objects;
 
 	protected:
-		virtual void save(EditObject* obj);
+		virtual void save(edit_object* obj);
 	public:
-		void add(EditObject* obj);
+		void add(edit_object* obj);
 
-		void remove(EditObject* obj);
+		void remove(edit_object* obj);
 
-		virtual bool prompt(EditObject* obj);
+		virtual bool prompt(edit_object* obj);
 		void save_all(bool need_prompt = false);
 	};
 }

@@ -36,9 +36,9 @@ int main(int argc, char** argv)
 
 	FileTXTLogger::create();
 	StdoutLogger::create();
-	Log::get().set_logging_level(Log::LEVEL_ALL);
+	Log::get().set_logging_level(Log::level_all);
 
-	FileSystem::get().register_provider(std::make_shared<native_file_provider>());
+	FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
 
 	if (argc < 2)
 	{

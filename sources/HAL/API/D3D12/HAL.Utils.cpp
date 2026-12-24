@@ -14,26 +14,26 @@ CD3DX12_RESOURCE_DESC  to_native_1(const ResourceDesc& desc)
     if (desc.is_buffer())
     {
         auto buffer_desc = desc.as_buffer();
-        return CD3DX12_RESOURCE_DESC::Buffer(buffer_desc.SizeInBytes, to_native(desc.Flags));
+        return CD3DX12_RESOURCE_DESC::Buffer(buffer_desc.size_in_bytes, to_native(desc.flags));
     }
     else if (desc.is_texture())
     {
         auto texture_desc = desc.as_texture();
 
-        if (texture_desc.is1D())
+        if (texture_desc.is_1d())
         {
-            return  CD3DX12_RESOURCE_DESC::Tex1D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.ArraySize, texture_desc.MipLevels, to_native(desc.Flags));
+            return  CD3DX12_RESOURCE_DESC::Tex1D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.array_size, texture_desc.mip_levels, to_native(desc.flags));
         }
 
-        if (texture_desc.is2D())
+        if (texture_desc.is_2d())
         {
-            return  CD3DX12_RESOURCE_DESC::Tex2D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.Dimensions.y, texture_desc.ArraySize, texture_desc.MipLevels, 1, 0, to_native(desc.Flags));
+            return  CD3DX12_RESOURCE_DESC::Tex2D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.dimensions.y, texture_desc.array_size, texture_desc.mip_levels, 1, 0, to_native(desc.flags));
         }
 
-        if (texture_desc.is3D())
+        if (texture_desc.is_3d())
         {
-            ASSERT(texture_desc.ArraySize == 1);
-            return  CD3DX12_RESOURCE_DESC::Tex3D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.Dimensions.y, texture_desc.Dimensions.z, texture_desc.MipLevels, to_native(desc.Flags));
+            ASSERT(texture_desc.array_size == 1);
+            return  CD3DX12_RESOURCE_DESC::Tex3D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.dimensions.y, texture_desc.dimensions.z, texture_desc.mip_levels, to_native(desc.flags));
         }
     }else if (desc.is_feedback())
     {
@@ -42,7 +42,7 @@ CD3DX12_RESOURCE_DESC  to_native_1(const ResourceDesc& desc)
     }
     ASSERT(false);
 
-    return CD3DX12_RESOURCE_DESC::Buffer(0, to_native(desc.Flags));
+    return CD3DX12_RESOURCE_DESC::Buffer(0, to_native(desc.flags));
 }
 
 CD3DX12_RESOURCE_DESC1  to_native(const ResourceDesc& desc)
@@ -50,33 +50,33 @@ CD3DX12_RESOURCE_DESC1  to_native(const ResourceDesc& desc)
     if (desc.is_buffer())
     {
         auto buffer_desc = desc.as_buffer();
-        return CD3DX12_RESOURCE_DESC1 ::Buffer(buffer_desc.SizeInBytes, to_native(desc.Flags));
+        return CD3DX12_RESOURCE_DESC1 ::Buffer(buffer_desc.size_in_bytes, to_native(desc.flags));
     }
     else if (desc.is_texture())
     {
         auto texture_desc = desc.as_texture();
 
-        if (texture_desc.is1D())
+        if (texture_desc.is_1d())
         {
-            return  CD3DX12_RESOURCE_DESC1 ::Tex1D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.ArraySize, texture_desc.MipLevels, to_native(desc.Flags));
+            return  CD3DX12_RESOURCE_DESC1 ::Tex1D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.array_size, texture_desc.mip_levels, to_native(desc.flags));
         }
 
-        if (texture_desc.is2D())
+        if (texture_desc.is_2d())
         {
-            return  CD3DX12_RESOURCE_DESC1 ::Tex2D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.Dimensions.y, texture_desc.ArraySize, texture_desc.MipLevels, 1, 0, to_native(desc.Flags));
+            return  CD3DX12_RESOURCE_DESC1 ::Tex2D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.dimensions.y, texture_desc.array_size, texture_desc.mip_levels, 1, 0, to_native(desc.flags));
         }
 
-        if (texture_desc.is3D())
+        if (texture_desc.is_3d())
         {
-            ASSERT(texture_desc.ArraySize == 1);
-            return  CD3DX12_RESOURCE_DESC1 ::Tex3D(to_native(texture_desc.Format), texture_desc.Dimensions.x, texture_desc.Dimensions.y, texture_desc.Dimensions.z, texture_desc.MipLevels, to_native(desc.Flags));
+            ASSERT(texture_desc.array_size == 1);
+            return  CD3DX12_RESOURCE_DESC1 ::Tex3D(to_native(texture_desc.format), texture_desc.dimensions.x, texture_desc.dimensions.y, texture_desc.dimensions.z, texture_desc.mip_levels, to_native(desc.flags));
         }
     }else if (desc.is_feedback())
     {
             auto feedback_desc = desc.as_feedback();
             auto texture_desc = feedback_desc.texture->get_desc().as_texture();
 
-        auto result = CD3DX12_RESOURCE_DESC1 ::Tex2D(DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE, texture_desc.Dimensions.x, texture_desc.Dimensions.y, texture_desc.ArraySize, texture_desc.MipLevels, 1, 0, to_native(desc.Flags));
+        auto result = CD3DX12_RESOURCE_DESC1 ::Tex2D(DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE, texture_desc.dimensions.x, texture_desc.dimensions.y, texture_desc.array_size, texture_desc.mip_levels, 1, 0, to_native(desc.flags));
         auto tiles= feedback_desc.texture->get_tiled_manager().get_tiles_count();
 
         auto res = uint2(4,4);
@@ -90,7 +90,7 @@ CD3DX12_RESOURCE_DESC1  to_native(const ResourceDesc& desc)
     }
     ASSERT(false);
 
-    return CD3DX12_RESOURCE_DESC1 ::Buffer(0, to_native(desc.Flags));
+    return CD3DX12_RESOURCE_DESC1 ::Buffer(0, to_native(desc.flags));
 }
 
 D3D12_TEXTURE_ADDRESS_MODE to_native(TextureAddressMode mode)
@@ -208,22 +208,22 @@ D3D12_SAMPLER_DESC to_native(const SamplerDesc& desc)
 {
     D3D12_SAMPLER_DESC result;
 
-    result.Filter = to_native(desc.MinFilter, desc.MagFilter, desc.MipFilter, desc.ComparisonFunc);
+    result.Filter = to_native(desc.min_filter, desc.mag_filter, desc.mip_filter, desc.comparison_func);
 
-    result.ComparisonFunc = to_native(desc.ComparisonFunc);
-    result.AddressU = to_native(desc.AddressU);
-    result.AddressW = to_native(desc.AddressW);
-    result.AddressV = to_native(desc.AddressV);
+    result.ComparisonFunc = to_native(desc.comparison_func);
+    result.AddressU = to_native(desc.address_u);
+    result.AddressW = to_native(desc.address_w);
+    result.AddressV = to_native(desc.address_v);
 
-    result.BorderColor[0] = desc.BorderColor.x;
-    result.BorderColor[1] = desc.BorderColor.y;
-    result.BorderColor[2] = desc.BorderColor.z;
-    result.BorderColor[3] = desc.BorderColor.w;
+    result.BorderColor[0] = desc.border_color.x;
+    result.BorderColor[1] = desc.border_color.y;
+    result.BorderColor[2] = desc.border_color.z;
+    result.BorderColor[3] = desc.border_color.w;
 
-    result.MaxAnisotropy = desc.MaxAnisotropy;
-    result.MipLODBias = desc.MipLODBias;
-    result.MinLOD = desc.MinLOD;
-    result.MaxLOD = desc.MaxLOD;
+    result.MaxAnisotropy = desc.max_anisotropy;
+    result.MipLODBias = desc.mip_lod_bias;
+    result.MinLOD = desc.min_lod;
+    result.MaxLOD = desc.max_lod;
 
     return result;
 }
@@ -374,10 +374,10 @@ D3D12_STENCIL_OP to_native(StencilOp mode)
 D3D12_DEPTH_STENCILOP_DESC to_native(StencilDesc desc)
 {
     D3D12_DEPTH_STENCILOP_DESC result;
-    result.StencilFailOp = to_native(desc.StencilFailOp);
-    result.StencilDepthFailOp = to_native(desc.StencilDepthFailOp);
-    result.StencilPassOp = to_native(desc.StencilPassOp);
-    result.StencilFunc = to_native(desc.StencilFunc);
+    result.StencilFailOp = to_native(desc.stencil_fail_op);
+    result.StencilDepthFailOp = to_native(desc.stencil_depth_fail_op);
+    result.StencilPassOp = to_native(desc.stencil_pass_op);
+    result.StencilFunc = to_native(desc.stencil_func);
 
     return result;
 }
@@ -814,13 +814,13 @@ D3D12_VIEWPORT to_native(Viewport v)
     return D3D12_VIEWPORT{ v.pos.x, v.pos.y, v.size.x, v.size.y, v.depths.x, v.depths.y };
 }
 
-D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType, bool adjusted, uint controlpoints)
+D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type, bool adjusted, uint controlpoints)
 {
     switch (topology)
     {
     case HAL::PrimitiveTopologyType::POINT:
     {
-        ASSERT(feedType == HAL::PrimitiveTopologyFeed::LIST);
+        ASSERT(feed_type == HAL::PrimitiveTopologyFeed::LIST);
         ASSERT(!adjusted);
         ASSERT(controlpoints == 0);
         return D3D_PRIMITIVE_TOPOLOGY_POINTLIST;
@@ -828,7 +828,7 @@ D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::Primi
     case HAL::PrimitiveTopologyType::LINE:
     {
         ASSERT(controlpoints == 0);
-        switch (feedType)
+        switch (feed_type)
         {
         case HAL::PrimitiveTopologyFeed::LIST:
             return adjusted ? D3D_PRIMITIVE_TOPOLOGY_LINELIST_ADJ : D3D_PRIMITIVE_TOPOLOGY_LINELIST;
@@ -839,7 +839,7 @@ D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::Primi
     case HAL::PrimitiveTopologyType::TRIANGLE:
     {
         ASSERT(controlpoints == 0);
-        switch (feedType)
+        switch (feed_type)
         {
         case HAL::PrimitiveTopologyFeed::LIST:
             return adjusted ? D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST_ADJ : D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
@@ -896,16 +896,16 @@ RaytracingDescNative to_native(const RaytracingBuildDescBottomInputs& inputs)
     auto add_geometry = [&](const GeometryDesc& i)
     {
         D3D12_RAYTRACING_GEOMETRY_DESC geom;
-        geom.Flags = to_native(i.Flags);
-        geom.Type = to_native(i.Type);
-        geom.Triangles.IndexBuffer = ::to_native(i.IndexBuffer);
-        geom.Triangles.IndexCount = i.IndexCount;
-        geom.Triangles.IndexFormat = ::to_native(i.IndexFormat);
-        geom.Triangles.VertexBuffer.StartAddress = ::to_native(i.VertexBuffer);
-        geom.Triangles.VertexBuffer.StrideInBytes = i.VertexStrideInBytes;
-        geom.Triangles.VertexCount = i.VertexCount;
-        geom.Triangles.VertexFormat = ::to_native(i.VertexFormat);
-        geom.Triangles.Transform3x4 = ::to_native(i.Transform3x4);
+        geom.Flags = to_native(i.flags);
+        geom.Type = to_native(i.type);
+        geom.Triangles.IndexBuffer = ::to_native(i.index_buffer);
+        geom.Triangles.IndexCount = i.index_count;
+        geom.Triangles.IndexFormat = ::to_native(i.index_format);
+        geom.Triangles.VertexBuffer.StartAddress = ::to_native(i.vertex_buffer);
+        geom.Triangles.VertexBuffer.StrideInBytes = i.vertex_stride_in_bytes;
+        geom.Triangles.VertexCount = i.vertex_count;
+        geom.Triangles.VertexFormat = ::to_native(i.vertex_format);
+        geom.Triangles.Transform3x4 = ::to_native(i.transform_3x4);
         result.descs.emplace_back(geom);
     };
 
@@ -913,7 +913,7 @@ RaytracingDescNative to_native(const RaytracingBuildDescBottomInputs& inputs)
         add_geometry(e);
 
     result.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE::D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL;
-    result.Flags = ::to_native(inputs.Flags);
+    result.Flags = ::to_native(inputs.flags);
     result.DescsLayout = D3D12_ELEMENTS_LAYOUT::D3D12_ELEMENTS_LAYOUT_ARRAY;
     result.NumDescs = static_cast<uint>(result.descs.size());
     result.pGeometryDescs = result.descs.data();
@@ -932,9 +932,9 @@ D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS to_native(const RaytracingB
 {
     D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS result;
     result.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE::D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
-    result.Flags = ::to_native(inputs.Flags);
+    result.Flags = ::to_native(inputs.flags);
     result.DescsLayout = D3D12_ELEMENTS_LAYOUT::D3D12_ELEMENTS_LAYOUT_ARRAY;
-    result.NumDescs = inputs.NumDescs;
+    result.NumDescs = inputs.num_descs;
     result.InstanceDescs = ::to_native(inputs.instances);
 
     return result;

@@ -37,7 +37,7 @@ export namespace HAL
 
 		std::shared_ptr<HAL::DirectStorageQueue> ds_queue;
 
-		IdGenerator<Thread::Lockable> id_generator;
+		::id_generator<thread::lockable> id_generator;
 		friend class CommandList;
 		bool rtx = false;
 		bool ray_query = false;
@@ -57,7 +57,7 @@ export namespace HAL
 		std::unique_ptr<QueryHeapFactory> query_heap_factory;
 		std::unique_ptr<DescriptorHeapFactory> descriptor_heap_factory;
 
-		enum_array<CommandListType, Pool<std::shared_ptr<CommandAllocator>>> command_allocators;
+		enum_array<CommandListType, pool<std::shared_ptr<CommandAllocator>>> command_allocators;
 
 		// Deferred upload-promote batch. Freshly-uploaded resources register here
 		// (thread-safe, from asset-loading worker threads); flush_uploads() drains
@@ -98,7 +98,7 @@ export namespace HAL
 			return std::lcm(stride, std::max<uint64>(1, min_offset_alignment));
 		}
 
-		// Bytes a counterType::SELF buffer reserves in front of its elements: room
+		// Bytes a CounterType::Self buffer reserves in front of its elements: room
 		// for the uint counter, a whole number of elements, and a legal structured
 		// view offset on this adapter. Buffer creation, the FrameGraph's view desc
 		// and StructuredBufferView::init must all agree on it.
@@ -108,9 +108,9 @@ export namespace HAL
 		}
 		static uint64 counter_prefix(uint64 stride, uint64 min_offset_alignment)
 		{
-			return Math::roundUp(4, structured_buffer_alignment(stride, min_offset_alignment));
+			return math::round_up(4, structured_buffer_alignment(stride, min_offset_alignment));
 		}
-		ContextGenerator context_generator;
+		::context_generator context_generator;
 		std::shared_ptr<CommandList> get_upload_list();
 
 		std::shared_ptr<HAL::Queue>& get_queue(HAL::CommandListType type);
@@ -145,12 +145,12 @@ export namespace HAL
 
 		DirectStorageQueue& get_ds_queue() const;
 
-		texture_layout get_texture_layout(const ResourceDesc& desc, uint sub_resource, ivec3 box);
+		TextureFootprint get_texture_layout(const ResourceDesc& desc, uint sub_resource, ivec3 box);
 
 
-		texture_layout get_texture_layout(const ResourceDesc& rdesc, uint sub_resource);
+		TextureFootprint get_texture_layout(const ResourceDesc& rdesc, uint sub_resource);
 
-		texture_range_layout get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count);
+		TextureRangeLayout get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count);
 
 		std::vector<std::byte> compress(std::span<std::byte>);
 

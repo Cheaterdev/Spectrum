@@ -22,17 +22,17 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 
 	auto& desc = view.get_desc().as_texture();
 
-	const uint32_t slices = desc.ArraySize;
-	const uint32_t maps = desc.MipLevels - 1;
+	const uint32_t slices = desc.array_size;
+	const uint32_t maps = desc.mip_levels - 1;
 	const auto size = view.get_size();
 
 	auto slice_span = [&](uint32_t mip)
 	{
 		HAL::TextureViewDesc vdesc;
-		vdesc.MipSlice = mip;
-		vdesc.MipLevels = 1;
-		vdesc.FirstArraySlice = 0;
-		vdesc.ArraySize = slices;
+		vdesc.mip_slice = mip;
+		vdesc.mip_levels = 1;
+		vdesc.first_array_slice = 0;
+		vdesc.array_size = slices;
 
 		return view.resource->create_view<HAL::Texture2DView>(compute_context.get_base(), vdesc);
 	};
@@ -50,8 +50,8 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 
 			compute_context.set_pipeline<PSOS::Utility::MipMapping>(
 				PSOS::Utility::MipMapping::NonPowerOfTwo(NonPowerOfTwo)
-				| PSOS::Utility::MipMapping::Gamma.Use(desc.Format.is_srgb())
-				| PSOS::Utility::MipMapping::Slices.Use(true)
+				| PSOS::Utility::MipMapping::Gamma.use(desc.format.is_srgb())
+				| PSOS::Utility::MipMapping::Slices.use(true)
 				);
 		}
 
@@ -77,9 +77,9 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 			PROFILE(L"create_mip");
 			for (uint32_t i = 0; i < NumMips; i++)
 			{
-				data.GetOutMipArray()[i] = slice_span(TopMip + 1 + i).rwTexture2DArray;
+				data.GetOutMipArray()[i] = slice_span(TopMip + 1 + i).rw_texture_2d_array;
 			}
-			data.GetSrcMipArray() = slice_span(TopMip).texture2DArray;
+			data.GetSrcMipArray() = slice_span(TopMip).texture_2d_array;
 		}
 		compute_context.set(data);
 
@@ -112,7 +112,7 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 
 			compute_context.set_pipeline<PSOS::Utility::MipMapping>(
 				PSOS::Utility::MipMapping::NonPowerOfTwo(NonPowerOfTwo)
-				| PSOS::Utility::MipMapping::Gamma.Use(view.get_desc().as_texture().Format.is_srgb())
+				| PSOS::Utility::MipMapping::Gamma.use(view.get_desc().as_texture().format.is_srgb())
 				);
 		}
 		// How many times both sizes halve evenly.
@@ -139,9 +139,9 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 			PROFILE(L"create_mip");
 			for (uint32_t i = 0; i < NumMips; i++)
 			{
-				data.GetOutMip()[i] = view.create_mip(TopMip + 1 + i, compute_context.get_base()).rwTexture2D;
+				data.GetOutMip()[i] = view.create_mip(TopMip + 1 + i, compute_context.get_base()).rw_texture_2d;
 			}
-			data.GetSrcMip() = view.create_mip(TopMip, compute_context.get_base()).texture2D;
+			data.GetSrcMip() = view.create_mip(TopMip, compute_context.get_base()).texture_2d;
 		}
 		compute_context.set(data);
 
@@ -178,8 +178,8 @@ void MipMapGenerator::build_hiz_pyramid(HAL::ComputeContext& compute_context, HA
 			DstHeight = 1;
 
 		Slots::Utility::DownsampleDepthMip data;
-		data.GetSrcMip() = view.create_mip(mip, compute_context.get_base()).texture2D;
-		data.GetDstMip() = view.create_mip(mip + 1, compute_context.get_base()).rwTexture2D;
+		data.GetSrcMip() = view.create_mip(mip, compute_context.get_base()).texture_2d;
+		data.GetDstMip() = view.create_mip(mip + 1, compute_context.get_base()).rw_texture_2d;
 		compute_context.set(data);
 
 		compute_context.dispatch(ivec2(DstWidth, DstHeight), ivec2(8, 8));
@@ -192,10 +192,10 @@ void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL
 	compute_context.set_pipeline<PSOS::Utility::DownsampleDepth>();
 
 	Slots::Utility::DownsampleDepth data;
-	data.GetSrcTex() = tex->texture_2d().texture2D;
-	data.GetTargetTex() = to->texture_2d().rwTexture2D;
+	data.GetSrcTex() = tex->texture_2d().texture_2d;
+	data.GetTargetTex() = to->texture_2d().rw_texture_2d;
 	compute_context.set(data);
-	compute_context.dispatch(ivec2(tex->get_desc().as_texture().Dimensions.x, tex->get_desc().as_texture().Dimensions.y), ivec2(8, 8));
+	compute_context.dispatch(ivec2(tex->get_desc().as_texture().dimensions.x, tex->get_desc().as_texture().dimensions.y), ivec2(8, 8));
 
 }
 
@@ -204,8 +204,8 @@ void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL
 
 
 	Slots::Utility::DownsampleDepth data;
-	data.GetSrcTex() = tex.texture2D;
-	data.GetTargetTex() = to.rwTexture2D;
+	data.GetSrcTex() = tex.texture_2d;
+	data.GetTargetTex() = to.rw_texture_2d;
 compute_context.set(data);
 	compute_context.dispatch(ivec2(tex.get_size()), ivec2(8, 8));
 
@@ -233,7 +233,7 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, 
 
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = tempColor.renderTarget;
+			rt.GetColor() = tempColor.render_target;
 			list.set_rtv(rt);
 		}
 
@@ -245,7 +245,7 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, 
 	{
 
 		Slots::Meshes::GBufferQuality quality;
-		quality.GetRef() = tempColor.texture2D;
+		quality.GetRef() = tempColor.texture_2d;
 		list.set(quality);
 
 		list.set_pipeline<PSOS::Utility::QualityToStencil>();
@@ -253,7 +253,7 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, 
 
 		{
 			RT::Frame::DepthOnly rt;
-			rt.GetDepth() = buffer.quality.depthStencil;
+			rt.GetDepth() = buffer.quality.depth_stencil;
 			list.set_rtv(rt,RTOptions::Default| RTOptions::ClearAll);
 		}
 
@@ -271,8 +271,8 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, 
 
 void MipMapGenerator::copy_texture_2d_slow(HAL::GraphicsContext& list, HAL::Texture::ptr to, HAL::Texture2DView from)
 {
-	auto hal_view = std::get<HAL::Views::RenderTarget>(to->texture_2d().renderTarget.get_resource_info().view);
-	list.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(hal_view.Format));
+	auto hal_view = std::get<HAL::Views::RenderTarget>(to->texture_2d().render_target.get_resource_info().view);
+	list.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(hal_view.format));
 
 
 	auto& view = to->texture_2d();
@@ -282,11 +282,11 @@ void MipMapGenerator::copy_texture_2d_slow(HAL::GraphicsContext& list, HAL::Text
 	list.set_scissor(view.get_scissor());
 
 	Slots::Utility::CopyTexture data;
-	data.GetSrcTex() = from.texture2D;
+	data.GetSrcTex() = from.texture_2d;
 	list.set(data);
 	{
 		RT::Frame::SingleColor rt;
-		rt.GetColor() = view.renderTarget;
+		rt.GetColor() = view.render_target;
 		list.set_rtv(rt);
 	}
 
@@ -297,16 +297,16 @@ void MipMapGenerator::copy_texture_2d_slow(HAL::GraphicsContext& list, HAL::Text
 
 void MipMapGenerator::render_texture_2d_slow(HAL::GraphicsContext& list, HAL::Texture2DView to, HAL::Texture2DView from)
 {
-	auto hal_view = std::get<HAL::Views::RenderTarget>(to.renderTarget.get_resource_info().view);
-	list.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(hal_view.Format));
+	auto hal_view = std::get<HAL::Views::RenderTarget>(to.render_target.get_resource_info().view);
+	list.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(hal_view.format));
 	list.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
 
 	Slots::Utility::CopyTexture data;
-	data.GetSrcTex() = from.texture2D;
+	data.GetSrcTex() = from.texture_2d;
 list.set(data);
 	{
 		RT::Frame::SingleColor rt;
-		rt.GetColor() = to.renderTarget;
+		rt.GetColor() = to.render_target;
 		list.set_rtv(rt);
 	}
 	list.draw(4);
@@ -318,7 +318,7 @@ void MipMapGenerator::write_to_depth(HAL::GraphicsContext& list, HAL::Texture2DV
 {
 	list.set_pipeline<PSOS::Utility::RenderToDS>();
 	Slots::Utility::CopyTexture data;
-	data.GetSrcTex() = from.texture2D;
+	data.GetSrcTex() = from.texture_2d;
 list.set(data);
 
 	list.set_viewport(to.get_viewport());
@@ -326,7 +326,7 @@ list.set(data);
 
 	{
 		RT::Frame::DepthOnly rt;
-		rt.GetDepth() = to.depthStencil;
+		rt.GetDepth() = to.depth_stencil;
 		list.set_rtv(rt);
 	}
 

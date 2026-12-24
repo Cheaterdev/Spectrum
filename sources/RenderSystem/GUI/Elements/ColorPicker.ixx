@@ -58,7 +58,7 @@ export namespace GUI
             using ptr  = s_ptr<color_picker>;
             using wptr = w_ptr<color_picker>;
 
-            Events::Event<float4> on_change;
+            events::event<float4> on_change;
 
             color_picker();
 

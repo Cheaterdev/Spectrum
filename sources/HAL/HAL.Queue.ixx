@@ -19,15 +19,14 @@ export namespace HAL
 		Device& device;
 		std::wstring name;
 
-		HAL::Fence commandListCounter;
+		HAL::Fence command_list_counter;
 
 	//	HAL::Fence internalCounter;
-	//	uint64 m_InternalCounterValue;
 
-		uint64 m_fenceValue;
+		uint64 fence_value;
 
-		SingleThreadExecutor gpu_wait_thread;
-		SingleThreadExecutor gpu_execute_thread;
+		single_thread_executor gpu_wait_thread;
+		single_thread_executor gpu_execute_thread;
 	
 		std::function<void(CommandList*)> del_func;
 		std::function<void(TransitionCommandList*)> del_transition;
@@ -52,7 +51,7 @@ export namespace HAL
 		uint64 frequency;
 
 	public:
-		void update_tile_mappings(const HAL::update_tiling_info& infos);
+		void update_tile_mappings(const HAL::UpdateTilingInfo& infos);
 
 	public:
 		Queue(HAL::CommandListType type, Device& device);
@@ -117,10 +116,10 @@ export namespace HAL
 	{
 			Device& device;
 			std::mutex queue_mutex;
-		uint64 m_fenceValue = 0;
-			HAL::Fence requestCounter;
+		uint64 fence_value = 0;
+			HAL::Fence request_counter;
 
-		SingleThreadExecutor executor;
+		single_thread_executor executor;
 		public:
 			using ptr = std::shared_ptr<DirectStorageQueue>;
 		

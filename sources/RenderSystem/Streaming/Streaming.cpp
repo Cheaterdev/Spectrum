@@ -631,9 +631,9 @@ namespace Streaming
 
 	GpuFeedback::GpuFeedback(HAL::Device& device, uint32_t max_page_ids, std::weak_ptr<Streamer> streamer)
 		: streamer(std::move(streamer))
-		, wanted(device, size_t(max_page_ids) * 2, HAL::counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
-		, page_flags(device, size_t(max_page_ids) * 2, HAL::counterType::NONE, HAL::ResFlags::ShaderResource)
-		, stream_out(device, OutDwords, HAL::counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
+		, wanted(device, size_t(max_page_ids) * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
+		, page_flags(device, size_t(max_page_ids) * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
+		, stream_out(device, OutDwords, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
 	{
 	}
 
@@ -690,16 +690,16 @@ namespace Streaming
 		compute.clear(stream_out);
 
 		Slots::StreamGpu::StreamCompact compact;
-		compact.GetRequests() = wanted.structuredBuffer;
-		compact.GetPage_slots() = page_slots.structuredBuffer;
-		compact.GetPage_flags() = page_flags.structuredBuffer;
+		compact.GetRequests() = wanted.structured_buffer;
+		compact.GetPage_slots() = page_slots.structured_buffer;
+		compact.GetPage_flags() = page_flags.structured_buffer;
 		compact.GetResult() = stream_out;
 		compact.GetPage_count() = page_count;
 		compact.GetEpoch() = epoch;
 		compact.GetEviction_age() = eviction_age;
 		compute.set(compact);
 		compute.set_pipeline<PSOS::StreamGpu::StreamCompact>();
-		compute.dispatch((int)Math::DivideByMultiple(page_count, 64u), 1, 1);
+		compute.dispatch((int)math::divide_by_multiple(page_count, 64u), 1, 1);
 
 		list->get_copy().read_buffer(stream_out.resource.get(), 0, uint64_t(OutDwords) * sizeof(uint32_t),
 			[weak = streamer, epoch, sink = std::move(sink)](std::span<std::byte> bytes)

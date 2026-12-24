@@ -9,22 +9,22 @@ import Core;
 
 export
 {
-	constexpr bool use_virtual = !HAL::Debug::RunForPix;
+	constexpr bool use_virtual = !HAL::Debug::run_for_pix;
 
 	namespace HAL
 	{
 		// The buffer's calls into CommandList, which is too slow to compile to wait for here.
-		void update_tilings(CommandList& list, update_tiling_info&& info);
+		void update_tilings(CommandList& list, UpdateTilingInfo&& info);
 
 		// Writes waiting for the next prepare(), as plain bytes so that no code is generated per element type.
-		class buffer_uploads
+		class BufferUploads
 		{
-			struct write;
-			std::vector<write> writes;
+			struct Write;
+			std::vector<Write> writes;
 
 		public:
-			buffer_uploads();
-			~buffer_uploads();
+			BufferUploads();
+			~BufferUploads();
 
 			// Offsets and sizes are in bytes.
 			void add_copy(uint64 offset, const void* data, size_t size);
@@ -32,30 +32,30 @@ export
 			void flush(CommandList& list, Resource* resource, uint64 base_offset);
 		};
 
-		template<class Type, class AllocatorType = BlockAllocator, class T = Underlying<Type>>
-		class virtual_gpu_buffer : protected DataAllocator<T, AllocatorType>
+		template<class Type, class AllocatorType = block_allocator, class T = Underlying<Type>>
+		class VirtualGPUBuffer : protected data_allocator<T, AllocatorType>
 		{
 
-			using Base = DataAllocator<T, AllocatorType>;
+			using Base = data_allocator<T, AllocatorType>;
 			std::mutex m;
 
-			buffer_uploads uploads;
+			BufferUploads uploads;
 
-			update_tiling_info updates;
+			UpdateTilingInfo updates;
 
 		public:
-			using Handle = ::TypedHandle<T>;
+			using Handle = ::typed_handle<T>;
 			StructuredBufferView<Type>buffer;
-			using ptr = std::shared_ptr<virtual_gpu_buffer<Type, AllocatorType>>;
+			using ptr = std::shared_ptr<VirtualGPUBuffer<Type, AllocatorType>>;
 
 
 
-			// The member functions are defined outside the class so that `extern template` works, see Events::Event.
+			// The member functions are defined outside the class so that `extern template` works, see events::event.
 			virtual	std::span<T> acquire(size_t offset, size_t size) override;
 			virtual	void write(size_t offset, std::vector<T>& v)  override;
 
 			// Overloads of the above that skip a copy of the caller's vector (the one above must keep its signature:
-			// DataAllocator declares it). The span form copies once, from wherever it points (a stack value is fine).
+			// data_allocator declares it). The span form copies once, from wherever it points (a stack value is fine).
 			void write(size_t offset, std::span<const T> v);
 			void write(size_t offset, std::vector<T>&& v);
 
@@ -63,7 +63,7 @@ export
 			void allocate(Handle& result, size_t n);
 
 			void reserve(CommandList& list, size_t offset);
-			void free(Handle& h);
+			void free(Handle& h) override;
 			uint64 max_size();
 
 		/*	void debug_print(CommandList& list)
@@ -80,32 +80,32 @@ export
 			}*/
 
 			void prepare(std::shared_ptr<CommandList>& list);
-			virtual_gpu_buffer(Device& device, size_t max_size, counterType countType = counterType::NONE, HAL::ResFlags flags = HAL::ResFlags::ShaderResource);
+			VirtualGPUBuffer(Device& device, size_t max_size, CounterType count_type = CounterType::None, HAL::ResFlags flags = HAL::ResFlags::ShaderResource);
 		};
 
 		template<class Type, class AllocatorType, class T>
-		std::span<T> virtual_gpu_buffer<Type, AllocatorType, T>::acquire(size_t offset, size_t size)
+		std::span<T> VirtualGPUBuffer<Type, AllocatorType, T>::acquire(size_t offset, size_t size)
 		{
 			ASSERT(false);
 			return {};
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>& v)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>& v)
 		{
 			std::lock_guard<std::mutex> g(m);
 			uploads.add_copy(offset * sizeof(T), v.data(), v.size() * sizeof(T));
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::span<const T> v)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::write(size_t offset, std::span<const T> v)
 		{
 			std::lock_guard<std::mutex> g(m);
 			uploads.add_copy(offset * sizeof(T), v.data(), v.size_bytes());
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>&& v)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::write(size_t offset, std::vector<T>&& v)
 		{
 			auto data = std::make_shared<const std::vector<T>>(std::move(v));
 
@@ -114,27 +114,27 @@ export
 		}
 
 		template<class Type, class AllocatorType, class T>
-		auto virtual_gpu_buffer<Type, AllocatorType, T>::allocate(size_t n) -> Handle
+		auto VirtualGPUBuffer<Type, AllocatorType, T>::allocate(size_t n) -> Handle
 		{
 			std::lock_guard<std::mutex> g(m);
-			Handle result = Base::Allocate(n);
+			Handle result = Base::allocate(n);
 
 			if constexpr (use_virtual)	buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
 			return result;
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::allocate(Handle& result, size_t n)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::allocate(Handle& result, size_t n)
 		{
 			std::lock_guard<std::mutex> g(m);
 
-			result.Free();
-			result = Base::Allocate(n);
+			if (result) Base::free(result);   // not result.free(): that comes back to free() above, which locks m again
+			result = Base::allocate(n);
 			if constexpr (use_virtual) buffer.resource->get_tiled_manager().map_buffer_part(updates, result.get_offset() * sizeof(T), n * sizeof(T));
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::reserve(CommandList& list, size_t offset)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::reserve(CommandList& list, size_t offset)
 		{
 			std::lock_guard<std::mutex> g(m);
 			if constexpr (use_virtual)
@@ -146,20 +146,20 @@ export
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::free(Handle& h)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::free(Handle& h)
 		{
 			std::lock_guard<std::mutex> g(m);
-			Base::Free(h);
+			Base::free(h);
 		}
 
 		template<class Type, class AllocatorType, class T>
-		uint64 virtual_gpu_buffer<Type, AllocatorType, T>::max_size()
+		uint64 VirtualGPUBuffer<Type, AllocatorType, T>::max_size()
 		{
 			return Base::get_max_usage();
 		}
 
 		template<class Type, class AllocatorType, class T>
-		void virtual_gpu_buffer<Type, AllocatorType, T>::prepare(std::shared_ptr<CommandList>& list)
+		void VirtualGPUBuffer<Type, AllocatorType, T>::prepare(std::shared_ptr<CommandList>& list)
 		{
 			std::lock_guard<std::mutex> g(m);
 
@@ -172,23 +172,23 @@ export
 		}
 
 		template<class Type, class AllocatorType, class T>
-		virtual_gpu_buffer<Type, AllocatorType, T>::virtual_gpu_buffer(Device& device, size_t max_size, counterType countType, HAL::ResFlags flags) :Base(max_size)
+		VirtualGPUBuffer<Type, AllocatorType, T>::VirtualGPUBuffer(Device& device, size_t max_size, CounterType count_type, HAL::ResFlags flags) :Base(max_size)
 		{
 			if constexpr (use_virtual)
-				buffer = StructuredBufferView<Type>(device, uint(max_size), countType, flags, HeapType::RESERVED); // TODO uint size_t
+				buffer = StructuredBufferView<Type>(device, uint(max_size), count_type, flags, HeapType::RESERVED); // TODO uint size_t
 
 			else
-				buffer = StructuredBufferView<Type>(device, std::min(256_mb, max_size), countType, flags, HeapType::DEFAULT);
+				buffer = StructuredBufferView<Type>(device, std::min(256_mb, max_size), count_type, flags, HeapType::DEFAULT);
 
 		/*	if constexpr (use_virtual)
-			if(countType!= counterType::NONE)
+			if(count_type!= CounterType::None)
 			{
 				buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, 4);
 			}*/
-			// buffer = std::make_shared<HAL::StructureBuffer<T>>(max_size, counterType::NONE, D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_NONE, DefaultAllocator::get());
+			// buffer = std::make_shared<HAL::StructureBuffer<T>>(max_size, CounterType::None, D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_NONE, DefaultAllocator::get());
 		}
 
-		extern template class virtual_gpu_buffer<uint>;
+		extern template class VirtualGPUBuffer<uint>;
 
 
 	}

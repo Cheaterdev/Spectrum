@@ -11,7 +11,7 @@ using namespace HAL;
 
 class RenderApplication : public Application
 {
-	friend class Singleton<Application>;
+	friend class singleton<Application>;
 
 
 	std::shared_ptr<GraphRender> main_window;
@@ -26,7 +26,7 @@ protected:
 	RenderApplication()
 	{
 		THREAD_SCOPE(GUI);
-		FileSystem::get().register_provider(std::make_shared<native_file_provider>());
+		FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
 		GraphicsSystem::create();
 
 		main_window = std::make_shared<GraphRender>();
@@ -67,15 +67,15 @@ void SetupDebug()
 	FileTXTLogger::create();
 	VSOutputLogger::create();
 	//  ConsoleLogger::create();
-	Log::get().set_logging_level(Log::LEVEL_ALL);
+	Log::get().set_logging_level(Log::level_all);
 	// Here we can disable some of notification types
-	ClassLogger<resource_system>::get().set_logging_level(Log::LEVEL_INFO);
-	ClassLogger<Resource>::get().set_logging_level(Log::LEVEL_INFO);
-	ClassLogger<HAL::Resource>::get().set_logging_level(Log::LEVEL_INFO);
-	Log::get() << Log::LEVEL_INFO << "info text" << Log::endl;
-	Log::get() << Log::LEVEL_WARNING << "warning text" << Log::endl;
-	Log::get() << Log::LEVEL_DEBUG << "debug text" << Log::endl;
-	Log::get() << Log::LEVEL_ERROR << "error text" << Log::endl;
+	ClassLogger<ResourceSystem>::get().set_logging_level(Log::level_info);
+	ClassLogger<Resource>::get().set_logging_level(Log::level_info);
+	ClassLogger<HAL::Resource>::get().set_logging_level(Log::level_info);
+	Log::get() << Log::level_info << "info text" << Log::endl;
+	Log::get() << Log::level_warning << "warning text" << Log::endl;
+	Log::get() << Log::level_debug << "debug text" << Log::endl;
+	Log::get() << Log::level_error << "error text" << Log::endl;
 }
 
 struct test
@@ -128,16 +128,16 @@ int APIENTRY WinMain(HINSTANCE hinst,
 	auto result_code = 0;
 	SetupDebug();
 
-	EVENT("start");
+	log_event("start");
 	Log::get() << thread_pool::get().describe() << Log::endl;
 	Application::create<RenderApplication>();
-	EVENT("create");
+	log_event("create");
 
 
 	// There can be error while creating, so test
 	if (Application::is_good())
 	{
-		EVENT("run");
+		log_event("run");
 		Application::get().run(); // TODO: Create task and run engine (scheduling tasks)
 		Application::reset();
 	}
@@ -146,7 +146,7 @@ int APIENTRY WinMain(HINSTANCE hinst,
 		result_code = 1;
 
 	CounterManager::get().print();
-	EVENT("end");
+	log_event("end");
 	CoUninitialize();
 
 	return result_code;

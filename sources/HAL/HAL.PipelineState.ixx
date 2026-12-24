@@ -13,14 +13,14 @@ export namespace HAL
 	{
 		std::string name;
 		Layouts layout;
-		vertex_shader::ptr vertex;
-		pixel_shader::ptr pixel;
-		geometry_shader::ptr geometry;
-		hull_shader::ptr hull;
-		domain_shader::ptr domain;
+		VertexShader::ptr vertex;
+		PixelShader::ptr pixel;
+		GeometryShader::ptr geometry;
+		HullShader::ptr hull;
+		DomainShader::ptr domain;
 
-		mesh_shader::ptr mesh;
-		amplification_shader::ptr amplification;
+		MeshShader::ptr mesh;
+		AmplificationShader::ptr amplification;
 
 		HAL::PrimitiveTopologyType topology;
 
@@ -38,7 +38,7 @@ export namespace HAL
 		SERIALIZE_DECL();
 	};
 
-	class PipelineStateBase : public Trackable<API::TrackedPipeline>, public virtual Events::prop_handler, public API::PipelineStateBase
+	class PipelineStateBase : public trackable<API::TrackedPipeline>, public virtual events::prop_handler, public API::PipelineStateBase
 	{
 		friend class API::PipelineStateBase;
 	protected:
@@ -94,7 +94,7 @@ export namespace HAL
 	{
 		Layouts layout;
 
-		compute_shader::ptr shader;
+		ComputeShader::ptr shader;
 
 		std::string name;
 		bool operator==(const ComputePipelineStateDesc& r) const = default;
@@ -128,8 +128,8 @@ export namespace HAL
 
 	class PipelineStateCache
 	{
-		Cache<PipelineStateDesc, PipelineState::ptr> cache;
-		Cache<ComputePipelineStateDesc, ComputePipelineState::ptr> compute_cache;
+		::cache<PipelineStateDesc, PipelineState::ptr> cache;
+		::cache<ComputePipelineStateDesc, ComputePipelineState::ptr> compute_cache;
 
 		std::mutex m;
 		std::map<std::string, std::string> binary_cache;
@@ -165,7 +165,7 @@ export namespace HAL
 
 	struct LibraryObject
 	{
-		library_shader::ptr library;
+		LibraryShader::ptr library;
 		std::map<std::wstring, std::wstring> exports;
 
 		void export_shader(std::wstring name, std::wstring as = L"");
@@ -191,9 +191,9 @@ export namespace HAL
 
 		std::list<std::shared_ptr<StateObject>> collections;
 
-		uint MaxTraceRecursionDepth = 0;
-		uint MaxPayloadSizeInBytes = 0;
-		uint MaxAttributeSizeInBytes = 0;
+		uint max_trace_recursion_depth = 0;
+		uint max_payload_size_in_bytes = 0;
+		uint max_attribute_size_in_bytes = 0;
 
 	};
 
@@ -203,7 +203,7 @@ export namespace HAL
 
 		void on_change() override;
 
-		static HAL::shader_identifier identify(void* data);
+		static HAL::ShaderIdentifier identify(void* data);
 
 		// Set only while the extension constructor below runs: on_change() then adds `added_collections` to `base`
 		// (D3D12: AddToStateObject, which compiles only what is new) instead of building everything again. A
@@ -222,11 +222,11 @@ export namespace HAL
 		const StateObjectDesc desc;
 		using ptr = std::shared_ptr<StateObject>;
 
-		Events::Event<> event_change;
+		events::event<> event_change;
 		StateObject(StateObjectDesc& desc);
 
 		virtual ~StateObject() = default;
-		HAL::shader_identifier get_shader_id(std::wstring_view name);
+		HAL::ShaderIdentifier get_shader_id(std::wstring_view name);
 
 		// A state object that is `base` plus these collections. `base` stays valid and in use, and the shader
 		// identifiers of everything already in it are the same in the result when keeps_identifiers(), so only the new
@@ -255,8 +255,8 @@ export namespace HAL
 				HAL::PipelineStateDesc desc;
 				ar& NVP(desc);
 				Device* _dev = nullptr;
-				if constexpr (requires { cereal::get_user_data<UniversalContext>(ar); })
-					_dev = cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>();
+				if constexpr (requires { cereal::get_user_data<universal_context>(ar); })
+					_dev = cereal::get_user_data<universal_context>(ar).template get_context<Device*>();
 			//	if (!_dev) _dev = &Device::get();
 				pso = HAL::PipelineState::create(*_dev, desc, desc.name);
 
@@ -283,8 +283,8 @@ export namespace HAL
 			IF_LOAD()
 			{
 				Device* _dev = nullptr;
-				if constexpr (requires { cereal::get_user_data<UniversalContext>(ar); })
-					_dev = cereal::get_user_data<UniversalContext>(ar).template get_context<Device*>();
+				if constexpr (requires { cereal::get_user_data<universal_context>(ar); })
+					_dev = cereal::get_user_data<universal_context>(ar).template get_context<Device*>();
 
 				uint size;
 				ar& NVP(size);

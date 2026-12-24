@@ -21,7 +21,7 @@ export namespace GUI
 
             base::ptr content;
 
-            Events::Event<bool> on_expanded_changed;
+            events::event<bool> on_expanded_changed;
 
             collapsible_section(const std::string& title = "Section");
 

@@ -12,7 +12,7 @@ using oarchive = serialization_oarchive;
 
 export
 {
-	class Serializer
+	class serializer
 	{
 	public:
 		class serialization_istream
@@ -74,7 +74,7 @@ export
 			std::string result;
 
 			if (compress)
-				result = DataPacker::pack(stream.str());
+				result = data_packer::pack(stream.str());
 			else
 			{
 				result.resize(sizeof(uint32_t), 0);
@@ -103,7 +103,7 @@ export
 			std::string result;
 
 			if (compress)
-				result = DataPacker::pack(stream.str());
+				result = data_packer::pack(stream.str());
 			else
 			{
 				result.resize(sizeof(uint32_t), 0);
@@ -136,7 +136,7 @@ export
 		static std::string to_json(const T& object)
 		{
 			std::ostringstream stream(std::ios::out);
-			simple_log_archive oa(stream);
+			SimpleLogArchive oa(stream);
 
 			try
 			{
@@ -244,7 +244,7 @@ export
 			uint32_t S = *reinterpret_cast<uint32_t*>(const_cast<char*>(data.data()));
 
 			if (S)
-				return serialization_istream(DataPacker::unpack(data), 0);
+				return serialization_istream(data_packer::unpack(data), 0);
 
 			return serialization_istream(data, sizeof(uint32_t));
 		}
@@ -273,7 +273,7 @@ export
 	}
 
 	template<class T>
-	class BinaryData
+	class binary_data
 	{
 		std::shared_ptr<T> data;
 		std::string packed_data;
@@ -281,29 +281,29 @@ export
 		SERIALIZE()
 		{
 			if (data && Archive::is_saving::value)
-				packed_data = Serializer::serialize(*data);
+				packed_data = serializer::serialize(*data);
 
 			ar& NVP(packed_data);
 		}
 
 	public:
 		std::function<void(std::shared_ptr<T>)> on_create;
-		BinaryData() = default;
-		BinaryData(const std::shared_ptr<T>& _data) : data(_data) {}
+		binary_data() = default;
+		binary_data(const std::shared_ptr<T>& _data) : data(_data) {}
 
 		void test()
 		{
 			if (data)
-				packed_data = Serializer::serialize(data);
+				packed_data = serializer::serialize(data);
 
-			data = Serializer::deserialize_ptr<T>(packed_data);
+			data = serializer::deserialize_ptr<T>(packed_data);
 		}
 
 		std::shared_ptr<T> get()
 		{
 			if (!data)
 			{
-				data = Serializer::deserialize<T>(packed_data);
+				data = serializer::deserialize<T>(packed_data);
 
 				if (data)
 				{
@@ -318,7 +318,7 @@ export
 		}
 	};
 
-	class Hasher
+	class hasher
 	{
 	public:
 		static std::string hash(std::string_view str)
@@ -326,18 +326,18 @@ export
 			return to_string(crc32(str));
 		}
 
-		template<NonString T>
+		template<non_string T>
 		static std::string hash(const T& obj)
 		{
-			return hash(Serializer::serialize(obj));
+			return hash(serializer::serialize(obj));
 		}
 
 		// For names of cache files, where 32 bits collide too easily. hash() stays as it is: the GUIDs of engine assets are
 		// made from it.
-		template<NonString T>
+		template<non_string T>
 		static std::string file_name(const T& obj)
 		{
-			return std::format("{:016x}", fnv1a64(Serializer::serialize(obj)));
+			return std::format("{:016x}", fnv1a64(serializer::serialize(obj)));
 		}
 	};
 }

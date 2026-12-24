@@ -11,20 +11,20 @@ import :Math.Sphere;
 
 export
 {
-	enum INTERSECT_TYPE
+	enum class intersect_type
 	{
-		FULL_OUT = 0,
-		FULL_IN = 1,
-		IN_NEAR = 2
+		FullOut = 0,
+		FullIn = 1,
+		Near = 2
 	};
 
-	INTERSECT_TYPE intersect(const Frustum& f, const Sphere& s, const mat4x4* mat = nullptr);
-	INTERSECT_TYPE intersect(const Frustum& f, const AABB& aabb, const mat4x4* mat = nullptr);
-	INTERSECT_TYPE intersect(const AABB& aabb1, const AABB& aabb2, float threshold = 0.0f);
-	INTERSECT_TYPE intersect(const Frustum& f, const Primitive* primitive, const mat4x4* mat = nullptr);
+	intersect_type intersect(const frustum& f, const sphere& s, const mat4x4* mat = nullptr);
+	intersect_type intersect(const frustum& f, const AABB& aabb, const mat4x4* mat = nullptr);
+	intersect_type intersect(const AABB& aabb1, const AABB& aabb2, float threshold = 0.0f);
+	intersect_type intersect(const frustum& f, const primitive* primitive, const mat4x4* mat = nullptr);
 
 	template<class T>
-	std::shared_ptr<Primitive> get_best_primitive(T& functor, unsigned int size)
+	std::shared_ptr<primitive> get_best_primitive(T& functor, unsigned int size)
 	{
 		std::shared_ptr<AABB> aabb(new AABB(functor, size));
 		return aabb;

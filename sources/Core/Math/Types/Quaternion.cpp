@@ -15,8 +15,8 @@ quat::quat(vec3 dir, float angle)
 {
 	dir.normalize();
 	angle *= 0.5f;
-	w = Math::cos(angle);
-	dir *= Math::sin(angle);
+	w = math::cos(angle);
+	dir *= math::sin(angle);
 	x = dir.x;
 	y = dir.y;
 	z = dir.z;
@@ -37,7 +37,7 @@ float quat::norm() const
 
 float quat::magnitude() const
 {
-	return Math::sqrt(norm());
+	return math::sqrt(norm());
 }
 
 quat& quat::conjugate()
@@ -62,9 +62,9 @@ void quat::identity()
 
 void quat::to_axis_angle(vec3& axis, float& angle) const
 {
-	angle = Math::acos(w);
+	angle = math::acos(w);
 
-	float sinf_theta_inv = 1.0f / Math::sin(angle);
+	float sinf_theta_inv = 1.0f / math::sin(angle);
 
 	axis.x = x * sinf_theta_inv;
 	axis.y = y * sinf_theta_inv;

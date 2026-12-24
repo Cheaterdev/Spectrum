@@ -31,7 +31,7 @@ export namespace RT
 	#pragma pack(push, 1){{ rt.ns_open }}
 	struct _{{rt.name}}
 	{
-		static constexpr SIG_TYPE TYPE = SIG_TYPE::RT;
+		static constexpr SigType TYPE = SigType::RT;
 
 {%- for v in rt.values |list -%}
 {%-if v.options.dynamic is undefined  -%}

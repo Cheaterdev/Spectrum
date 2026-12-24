@@ -24,7 +24,7 @@ namespace GUI
 		const float minimal    = horizontal ? drag->minimal_size.x : drag->minimal_size.y;
 
 		float fraction = 1, t = 0;
-		if (container_size > Math::eps10)
+		if (container_size > math::eps10)
 		{
 			fraction = std::min(1.0f, filled_size / container_size);
 			const float range = container_size - filled_size;
@@ -94,7 +94,7 @@ namespace GUI
 				const float travel     = track_length() - (horizontal ? drag->size->x : drag->size->y);
 				const float p          = horizontal ? _pos.x : _pos.y;
 
-				on_move(travel > 0 ? Math::clamp(p / travel, 0.0f, 1.0f) : 0.0f);
+				on_move(travel > 0 ? math::clamp(p / travel, 0.0f, 1.0f) : 0.0f);
 			}
 		};
 		add_child(drag);

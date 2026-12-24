@@ -64,7 +64,7 @@ export
 
 	class Profiler;
 
-	class TimedBlock : public SharedObject<TimedBlock>
+	class TimedBlock : public shared_object<TimedBlock>
 	{
 		friend class TimedRoot;
 		friend class Profiler;
@@ -130,20 +130,20 @@ export
 		virtual ~CPUTimerListener()            = default;
 	};
 
-	class Profiler : public Singleton<Profiler>, public TimedRoot
+	class Profiler : public singleton<Profiler>, public TimedRoot
 	{
 		static thread_local unsigned pool_head;
 
 		// Slot 0 is the profiler window's (set_cpu_listener); the others are add_cpu_listener's, so a capture
 		// (TimingCapture) can run while the window is open.
-		static constexpr size_t MaxCpuListeners = 4;
-		std::array<std::atomic<CPUTimerListener*>, MaxCpuListeners> cpu_listeners{};
+		static constexpr size_t max_cpu_listeners = 4;
+		std::array<std::atomic<CPUTimerListener*>, max_cpu_listeners> cpu_listeners{};
 
 	public:
 		static thread_local TimedBlock* current_block;
 
-		Events::Event<std::pair<TimedBlock*, GPUTimerInterface*>> on_gpu_timer;
-		Events::Event<std::uint64_t> on_frame;
+		events::event<std::pair<TimedBlock*, GPUTimerInterface*>> on_gpu_timer;
+		events::event<std::uint64_t> on_frame;
 
 		void set_cpu_listener(CPUTimerListener* l) { cpu_listeners[0].store(l, std::memory_order_release); }
 		bool add_cpu_listener(CPUTimerListener* l);
@@ -180,7 +180,7 @@ export
 	//   PROFILE_CAPTURE("add asset", 30);         // the rest of this scope and the next 30 frames: the work the scope
 	//                                             // queues for the render thread lands in the capture too
 	// A capture started while another is running is ignored (the outer one keeps going).
-	class TimingCapture : public Singleton<TimingCapture>, public CPUTimerListener, public Events::prop_handler
+	class TimingCapture : public singleton<TimingCapture>, public CPUTimerListener, public events::prop_handler
 	{
 	public:
 		struct Event
@@ -244,5 +244,5 @@ export
 	};
 }
 
-extern template class Events::Event<std::pair<TimedBlock*, GPUTimerInterface*>>;
-extern template class Events::Event<std::uint64_t>;
+extern template class events::event<std::pair<TimedBlock*, GPUTimerInterface*>>;
+extern template class events::event<std::uint64_t>;

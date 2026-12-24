@@ -14,7 +14,7 @@ export
 	{
 		std::filesystem::path path;
 
-		struct header
+		struct Header
 		{
 			std::map<std::string, uint64> offsets;
 
@@ -25,7 +25,7 @@ export
 			}
 		};
 
-		header h;
+		Header h;
 
 		std::shared_ptr<std::fstream> ostream_ptr;
 
@@ -33,7 +33,7 @@ export
 		bool failed = false;
 		std::filesystem::path temp;
 		// The table of a staged replace, taken over by commit().
-		std::shared_ptr<header> staged;
+		std::shared_ptr<Header> staged;
 
 		void make_temp_name();
 		bool stage_append(const std::string& partition, const std::string& bytes);
@@ -65,7 +65,7 @@ export
 			}
 			catch (const std::exception& e)
 			{
-				Log::get() << Log::LEVEL_ERROR << "cannot write " << partition << " of " << path.string() << ": " << e.what() << Log::endl;
+				Log::get() << Log::level_error << "cannot write " << partition << " of " << path.string() << ": " << e.what() << Log::endl;
 				failed = true;
 			}
 			current() = outer;
@@ -83,12 +83,12 @@ export
 
 		void start_save();
 
-		// base_context lets callers pre-populate the UniversalContext before the
+		// base_context lets callers pre-populate the universal_context before the
 		// archive is opened (e.g. push Device*, RenderContext*, etc.).
 		// File-specific entries (fstream*, path) are always set here, overwriting
 		// any stale values the caller may have left in those slots.
 		template<class T>
-		bool get(std::string partition, T& target, UniversalContext* base_context = nullptr)
+		bool get(std::string partition, T& target, universal_context* base_context = nullptr)
 		{
 			const auto offset = h.offsets.find(partition);
 			if (offset == h.offsets.end()) return false;
@@ -99,13 +99,13 @@ export
 
 			stream.seekg(offset->second, std::ios::beg);
 
-			UniversalContext local;
-			UniversalContext& context = base_context ? *base_context : local;
+			universal_context local;
+			universal_context& context = base_context ? *base_context : local;
 
 			context.get_context<std::fstream*>() = &stream;
 			context.get_context<std::filesystem::path>() = path;
 
-			cereal::UserDataAdapter<UniversalContext, serialization_iarchive> oa(context, stream);
+			cereal::UserDataAdapter<universal_context, serialization_iarchive> oa(context, stream);
 
 			oa >> target;
 
@@ -114,7 +114,7 @@ export
 		}
 
 		template<class T>
-		T get(std::string partition, UniversalContext* base_context = nullptr)
+		T get(std::string partition, universal_context* base_context = nullptr)
 		{
 			T t;
 			get(partition, t, base_context);
@@ -142,7 +142,7 @@ export
 			}
 			catch (const std::exception& e)
 			{
-				Log::get() << Log::LEVEL_ERROR << "cannot write " << partition << " of " << path.string() << ": " << e.what() << Log::endl;
+				Log::get() << Log::level_error << "cannot write " << partition << " of " << path.string() << ": " << e.what() << Log::endl;
 				return false;
 			}
 			return stage_append(partition, bytes.str());

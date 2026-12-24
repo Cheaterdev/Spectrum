@@ -14,9 +14,9 @@ export
 	// purpose so it doesn't need to know about VSMClipmap/light direction
 	// at all).
 	//
-	// Inherits Events::prop_handler purely because register_handler
+	// Inherits events::prop_handler purely because register_handler
 	// requires it (matching mesh_renderer/VoxelGI, which do the same).
-	class VSMInvalidationTracker : public Events::prop_handler
+	class VSMInvalidationTracker : public events::prop_handler
 	{
 		std::mutex m;
 		// Must cover VSM::MaxLevels (one unified ladder -- any storage slot

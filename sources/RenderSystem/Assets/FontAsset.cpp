@@ -37,7 +37,7 @@ FontAsset::FontAsset(std::wstring file_name)
 	mark_changed();
 
 	std::weak_ptr<bool> r = tester;
-	FileSystem::get().get_provider<native_file_provider>()->on_change(to_path(file_name), [this, r]()
+	FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
 	{
 		if (r.lock())
 			reload_resource();
@@ -132,7 +132,7 @@ const std::vector<FontAsset::Sample>& FontAsset::samples()
 void FontAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"FontAsset", HAL::CommandListType::DIRECT, true));
 
@@ -159,7 +159,7 @@ void FontAsset::update_preview(HAL::Texture::ptr preview)
 
 	{
 		RT::Frame::SingleColor rt;
-		rt.GetColor() = preview->texture_2d().renderTarget;
+		rt.GetColor() = preview->texture_2d().render_target;
 		list->get_graphics().set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor);
 	}
 

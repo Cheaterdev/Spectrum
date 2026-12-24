@@ -13,14 +13,14 @@ export namespace HAL
 {
 	struct HeapDesc
 	{
-		size_t Size;
-		HeapType Type;
-		MemoryType Memory;
-		HeapFlags Flags;
+		size_t size;
+		HeapType type;
+		MemoryType memory;
+		HeapFlags flags;
 	};
 
 	class Buffer;
-	class Heap :public SharedObject<Heap>, public ObjectState<TrackedObjectState>, public TrackedObject, public API::Heap
+	class Heap :public shared_object<Heap>, public object_state<tracked_object_state>, public tracked_object, public API::Heap
 	{
 		friend class API::Heap;
 		HeapDesc desc;

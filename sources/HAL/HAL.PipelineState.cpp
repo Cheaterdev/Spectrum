@@ -49,7 +49,7 @@ namespace HAL
 	PipelineState::PipelineState(Device& device, PipelineStateDesc _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
-		root_signature = device.get_engine_root_layout_holder().GetSignature(desc.layout);
+		root_signature = device.get_engine_root_layout_holder().get_signature(desc.layout);
 		on_change();
 		register_shader(desc.pixel);
 		register_shader(desc.vertex);
@@ -165,7 +165,7 @@ namespace HAL
 		catch (const std::exception& e)
 		{
 			// Only driver blobs: without them every pipeline is compiled again, and the file is replaced on exit.
-			Log::get() << Log::LEVEL_WARNING << "The pipeline cache is damaged: " << e.what() << Log::endl;
+			Log::get() << Log::level_warning << "The pipeline cache is damaged: " << e.what() << Log::endl;
 			binary_cache.clear();
 		}
 
@@ -224,7 +224,7 @@ namespace HAL
 	ComputePipelineState::ComputePipelineState(Device& device, const ComputePipelineStateDesc& _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
-		root_signature = device.get_engine_root_layout_holder().GetSignature(desc.layout);
+		root_signature = device.get_engine_root_layout_holder().get_signature(desc.layout);
 		on_change();
 		register_shader(desc.shader);
 	}
@@ -234,9 +234,9 @@ namespace HAL
 		exports[name] = as;
 	}
 
-	HAL::shader_identifier StateObject::identify(void* data)
+	HAL::ShaderIdentifier StateObject::identify(void* data)
 	{
-		HAL::shader_identifier result;
+		HAL::ShaderIdentifier result;
 		std::memcpy(result.data(), data, result.size());
 		return result;
 	}

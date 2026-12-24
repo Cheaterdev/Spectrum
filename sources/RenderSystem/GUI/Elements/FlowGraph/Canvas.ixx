@@ -27,7 +27,7 @@ export namespace GUI
                     float beam_time = 0;
                     bool beaming = false;
                     link_type type;
-                    ::FlowGraph::parameter* p;
+                    ::FlowGraph::Parameter* p;
                     base::wptr line;
                     bool can_delete = false;
                     link_item();
@@ -72,12 +72,12 @@ export namespace GUI
                 void update(float dt);
             };
 
-            class canvas : public scroll_container, public ::FlowGraph::graph_listener
+            class canvas : public scroll_container, public ::FlowGraph::GraphListener
             {
                     std::map<::FlowGraph::Node*, component_window::ptr > nodes;
-                    std::map<::FlowGraph::parameter*, link_item::ptr > links;
-                    std::map<::FlowGraph::parameter*, component_window::ptr> link_node;
-                    std::map<::FlowGraph::window*, comment::ptr > windows;
+                    std::map<::FlowGraph::Parameter*, link_item::ptr > links;
+                    std::map<::FlowGraph::Parameter*, component_window::ptr> link_node;
+                    std::map<::FlowGraph::Window*, comment::ptr > windows;
 
 
                     std::vector<link_spline::ptr> linking;
@@ -93,7 +93,7 @@ export namespace GUI
 
                 public:
                     manager* main_manager;
-                    ::FlowGraph::graph* g;
+                    ::FlowGraph::Graph* g;
 
                              component_window::ptr graph_in;
                     component_window::ptr graph_out;
@@ -119,22 +119,22 @@ export namespace GUI
                     static inline std::function<void(canvas*)> on_open;
                     static inline std::function<void(canvas*)> on_close;
 
-                    void init(::FlowGraph::graph* g);
+                    void init(::FlowGraph::Graph* g);
 
-                    virtual void on_register(::FlowGraph::window*) override;
+                    virtual void on_register(::FlowGraph::Window*) override;
 
-                    virtual void on_remove(::FlowGraph::window*) override;
+                    virtual void on_remove(::FlowGraph::Window*) override;
 
-                    virtual void on_add_input(::FlowGraph::parameter*) override;
+                    virtual void on_add_input(::FlowGraph::Parameter*) override;
 
-                    virtual void on_remove_input(::FlowGraph::parameter*) override;
+                    virtual void on_remove_input(::FlowGraph::Parameter*) override;
 
-                    virtual void on_add_output(::FlowGraph::parameter*) override;
+                    virtual void on_add_output(::FlowGraph::Parameter*) override;
 
-                    virtual void on_remove_output(::FlowGraph::parameter*) override;
+                    virtual void on_remove_output(::FlowGraph::Parameter*) override;
 
-                    virtual void on_link(::FlowGraph::parameter*,  ::FlowGraph::parameter*) override;
-                    virtual void on_unlink(::FlowGraph::parameter*, ::FlowGraph::parameter*) override;
+                    virtual void on_link(::FlowGraph::Parameter*,  ::FlowGraph::Parameter*) override;
+                    virtual void on_unlink(::FlowGraph::Parameter*, ::FlowGraph::Parameter*) override;
 
                     virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
 

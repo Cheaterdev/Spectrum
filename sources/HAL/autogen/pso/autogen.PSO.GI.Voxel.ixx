@@ -47,7 +47,7 @@ export namespace PSOS
 					mpso.compute.entry_point = "CS";
 					mpso.compute.flags = HAL::ShaderOptions::None;
 			
-					SecondBounce.Apply(mpso, key);
+					SecondBounce.apply(mpso, key);
 					return mpso;
 				}
 
@@ -140,7 +140,7 @@ export namespace PSOS
 					mpso.compute.entry_point = "CS";
 					mpso.compute.flags = HAL::ShaderOptions::None;
 			
-					Count.Apply(mpso, key);
+					Count.apply(mpso, key);
 					return mpso;
 				}
 
@@ -281,7 +281,7 @@ export namespace PSOS
 					mpso.amplification.entry_point = "AS";
 					mpso.amplification.flags = HAL::ShaderOptions::None;
 			
-					Dynamic.Apply(mpso, key);
+					Dynamic.apply(mpso, key);
 
 					mpso.rtv_formats = {  };	
 					mpso.blend = {  };

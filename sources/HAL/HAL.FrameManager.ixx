@@ -14,7 +14,7 @@ namespace HAL {
 	class GPUEntityStorageInterface
 	{
 	public:
-		static constexpr uint DEFAULT_ALIGN = 256;
+		static constexpr uint default_align = 256;
 
 	public:
 		virtual ResourceHandle alloc_memory(size_t size, size_t alignment, HeapIndex options) = 0;
@@ -64,10 +64,10 @@ namespace HAL {
 		}
 
 
-		UploadInfo aquire_data(uint64 uploadBufferSize, HeapType heap_type, unsigned int alignment = DEFAULT_ALIGN, unsigned int offset = 0);
+		UploadInfo aquire_data(uint64 upload_buffer_size, HeapType heap_type, unsigned int alignment = default_align, unsigned int offset = 0);
 	public:
 
-		UploadInfo place_data(uint64 uploadBufferSize, unsigned int alignment = DEFAULT_ALIGN);
+		UploadInfo place_data(uint64 upload_buffer_size, unsigned int alignment = default_align);
 
 		template<class ...Args>
 		UploadInfo place_raw(Args... args)
@@ -121,7 +121,7 @@ namespace HAL {
 			offset += sizeof(T);
 		}
 
-		UploadInfo read_data(uint64 uploadBufferSize, unsigned int alignment = DEFAULT_ALIGN, unsigned int offset = 0);
+		UploadInfo read_data(uint64 upload_buffer_size, unsigned int alignment = default_align, unsigned int offset = 0);
 
 		TileHeapPosition create_tile(HeapType type, uint count = 1);
 	};
@@ -142,7 +142,7 @@ namespace HAL {
 		public DescriptorHeapPageManager<AllocationPolicy>,
 		public QueryHeapPageManager<AllocationPolicy>
 	{
-		static constexpr bool resetable = std::is_same_v<typename AllocationPolicy::AllocatorType, LinearAllocator> || std::is_same_v<typename MemoryAllocationPolicy::AllocatorType, LinearAllocator>;
+		static constexpr bool resetable = std::is_same_v<typename AllocationPolicy::AllocatorType, linear_allocator> || std::is_same_v<typename MemoryAllocationPolicy::AllocatorType, linear_allocator>;
 
 		GPUEntityStorage(Device& device);
 		ResourceHandle alloc_memory(size_t size, size_t alignment, HeapIndex options) override;
@@ -216,7 +216,7 @@ namespace HAL {
 		~StaticCompiledGPUData();
 	};
 
-	class FrameResources :public SharedObject<FrameResources>, public GPUEntityStorage<LocalAllocationPolicy>
+	class FrameResources :public shared_object<FrameResources>, public GPUEntityStorage<LocalAllocationPolicy>
 	{
 		friend class FrameResourceManager;
 
@@ -224,9 +224,9 @@ namespace HAL {
 		std::uint64_t frame_number = 0;
 		std::mutex m;
 
-		Pool<std::shared_ptr<GPUEntityStorage<LocalAllocationPolicy>>> gpu_resources;
+		pool<std::shared_ptr<GPUEntityStorage<LocalAllocationPolicy>>> gpu_resources;
 
-		enum_array<CommandListType, Pool<std::shared_ptr<CommandAllocator>>> command_allocators;
+		enum_array<CommandListType, pool<std::shared_ptr<CommandAllocator>>> command_allocators;
 
 	public:
 		using ptr = std::shared_ptr<FrameResources>;

@@ -50,9 +50,9 @@ export namespace HAL
         uint32_t min_storage_buffer_offset_alignment = 1;
     };
 
-    class Adapters : public Singleton<Adapters>
+    class Adapters : public singleton<Adapters>
     {
-        friend class Singleton<Adapters>;
+        friend class singleton<Adapters>;
         Adapters() = default;
     public:
         void enumerate(auto f)

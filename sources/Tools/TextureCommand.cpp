@@ -91,12 +91,12 @@ int command_textures(const CommandArgs& args)
 		for (const auto& file : files)
 		{
 			const HAL::texure_header header(to_path(file), true);
-			const std::string hash = Hasher::file_name(header);
+			const std::string hash = hasher::file_name(header);
 
 			auto texture = HAL::Texture::get_resource(header);
 			if (!texture || texture == HAL::Texture::null)
 			{
-				Log::get() << Log::LEVEL_ERROR << "textures: failed to load " << file << Log::endl;
+				Log::get() << Log::level_error << "textures: failed to load " << file << Log::endl;
 				++failed;
 				continue;
 			}
@@ -104,7 +104,7 @@ int command_textures(const CommandArgs& args)
 			const auto name = hash + ".bin";
 			if (!std::filesystem::exists(cache_dir / name))
 			{
-				Log::get() << Log::LEVEL_ERROR << "textures: " << file << " loaded but " << (cache_dir / name).string() << " is missing" << Log::endl;
+				Log::get() << Log::level_error << "textures: " << file << " loaded but " << (cache_dir / name).string() << " is missing" << Log::endl;
 				++missing;
 				continue;
 			}
@@ -192,7 +192,7 @@ int command_assets(const CommandArgs& args)
 				for (int i = 0; i < 6000 && !material->is_ready_to_draw(); ++i)
 					std::this_thread::sleep_for(std::chrono::milliseconds(10));
 				if (!material->is_ready_to_draw())
-					Log::get() << Log::LEVEL_ERROR << "assets: pipelines of " << convert(storage->get_name()) << " did not finish compiling" << Log::endl;
+					Log::get() << Log::level_error << "assets: pipelines of " << convert(storage->get_name()) << " did not finish compiling" << Log::endl;
 			}
 		}
 		else if (type != Asset_Type::TEXTURE && type != Asset_Type::MESH)

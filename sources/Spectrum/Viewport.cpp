@@ -227,10 +227,10 @@ void triangle_drawer::generate(Graph& graph)
 
 void triangle_drawer::draw(base::Context& t)
 {
-	auto saved_srv = texture.texture.texture2D;
-	if (t.result_texture_srv) texture.texture.texture2D = t.result_texture_srv;
+	auto saved_srv = texture.texture.texture_2d;
+	if (t.result_texture_srv) texture.texture.texture_2d = t.result_texture_srv;
 	image::draw(t);
-	texture.texture.texture2D = saved_srv;
+	texture.texture.texture_2d = saved_srv;
 }
 
 void triangle_drawer::on_bounds_changed(const rect& r)
@@ -238,7 +238,7 @@ void triangle_drawer::on_bounds_changed(const rect& r)
 	base::on_bounds_changed(r);
 	if (r.w <= 64 || r.h <= 64) return;
 	ivec2 size = r.size;
-	cam.set_projection_params(Math::pi / 4, float(r.w) / r.h, 1, 1500);
+	cam.set_projection_params(math::pi / 4, float(r.w) / r.h, 1, 1500);
 }
 
 // Floating panel (shadow + dark background), styled like the FlowGraph canvas
@@ -441,16 +441,16 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 	// DLSS-quality selector, writes g_upscaling_dlss_mode.
 	// "Off" isn't offered — DLSS on/off is via FSR/DLSS
 	// mutual exclusion elsewhere, not DLSSMode::Off.
-	if (nvidia::DLSS::get().available())
+	if (Nvidia::DLSS::get().available())
 	{
-		struct DlssOpt { const char* name; nvidia::DLSSMode mode; };
+		struct DlssOpt { const char* name; Nvidia::DLSSMode mode; };
 		static const DlssOpt dlss_opts[] = {
-			{ "Max Performance",   nvidia::DLSSMode::MaxPerformance },
-			{ "Balanced",          nvidia::DLSSMode::Balanced },
-			{ "Max Quality",       nvidia::DLSSMode::MaxQuality },
-			{ "Ultra Quality",     nvidia::DLSSMode::UltraQuality },
-			{ "Ultra Performance", nvidia::DLSSMode::UltraPerformance },
-			{ "DLAA",              nvidia::DLSSMode::DLAA },
+			{ "Max Performance",   Nvidia::DLSSMode::MaxPerformance },
+			{ "Balanced",          Nvidia::DLSSMode::Balanced },
+			{ "Max Quality",       Nvidia::DLSSMode::MaxQuality },
+			{ "Ultra Quality",     Nvidia::DLSSMode::UltraQuality },
+			{ "Ultra Performance", Nvidia::DLSSMode::UltraPerformance },
+			{ "DLAA",              Nvidia::DLSSMode::DLAA },
 		};
 
 		auto dlss_combo = std::make_shared<GUI::Elements::combo_box>();
@@ -460,8 +460,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 		{
 			// Skip modes SL reports unsupported (e.g. UltraQuality
 			// at 1920x1080 returns render_size (0,0)).
-			nvidia::DLSSOptimalSettings probe{};
-			if (!nvidia::DLSS::get().get_optimal_settings(o.mode, { 1920, 1080 }, /*hdr=*/true, probe))
+			Nvidia::DLSSOptimalSettings probe{};
+			if (!Nvidia::DLSS::get().get_optimal_settings(o.mode, { 1920, 1080 }, /*hdr=*/true, probe))
 				continue;
 
 			auto mode = o.mode;
@@ -535,8 +535,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			// sits, for display only — 1920x1080 is a representative
 			// probe (the real window size isn't known this early;
 			// same limitation as the DLSS-quality combobox above).
-			nvidia::DLSSOptimalSettings settings{};
-			if (nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, { 1920, 1080 }, true, settings) &&
+			Nvidia::DLSSOptimalSettings settings{};
+			if (Nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, { 1920, 1080 }, true, settings) &&
 			    settings.render_size_max.x > settings.render_size_min.x)
 			{
 				float t = float(settings.render_size.x - settings.render_size_min.x) /

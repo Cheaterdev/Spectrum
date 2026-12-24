@@ -5,7 +5,6 @@ import wrl;
 import d3d12;
 import Core;
 
-#undef THIS
 
 namespace HAL
 {

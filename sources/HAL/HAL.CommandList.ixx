@@ -22,7 +22,7 @@ export{
 	namespace HAL
 	{
 
-		class CommandListBase : public StateContext, public GPUEntityStorageProxy
+		class CommandListBase : public state_context, public GPUEntityStorageProxy
 		{
 		protected:
 			CommandListType type;
@@ -30,18 +30,18 @@ export{
 			std::vector<std::function<void()>> on_execute_funcs;
 
 
-			std::vector<TrackedObject::ptr> tracked_resources;
+			std::vector<tracked_object::ptr> tracked_resources;
 			FenceWaiter dstorage_fence;
 			DelayedCommandList* get_native_list();
 		public:
 			FrameResources::ptr frame_resources;
 			bool owns_frame_resources = false;
 			DelayedCommandList compiler;
-			template<TrackableClass T>
+			template<trackable_class T>
 			void track_object(T& obj)
 			{
 				// Unqualified: the state type is whatever this object stores per
-				// context -- TrackedObjectState for most things, a type derived
+				// context -- tracked_object_state for most things, a type derived
 				// from it where the object needs more (HAL::Resource keeps its
 				// per-list barrier tracking there). Naming the base explicitly
 				// would only compile for the former.
@@ -138,8 +138,8 @@ export{
 			void record_usage(const HAL::Resource* resource, const HAL::OperationUsage& usage);
 
 		public://temporarily to allow transition into read mode
-			void add_resource_usage(const HAL::Resource* resource, ResourceState state, uint subres = ALL_SUBRESOURCES);
-			void add_resource_usage(const HAL::Resource::ptr& resource, ResourceState state, uint subres = ALL_SUBRESOURCES);
+			void add_resource_usage(const HAL::Resource* resource, ResourceState state, uint subres = all_subresources);
+			void add_resource_usage(const HAL::Resource::ptr& resource, ResourceState state, uint subres = all_subresources);
 
 
 		public:
@@ -235,7 +235,7 @@ export{
 
 			void transition_present(const HAL::Resource* resource_ptr);
 
-			// whole_resource: record the use as ALL_SUBRESOURCES instead of the
+			// whole_resource: record the use as all_subresources instead of the
 			// mip/array range the view names. Set by a table member declared
 			// [Barrier = ALL] in its .prism -- see HAL::BoundResource.
 			void add_resource_usage(const ResourceInfo& info, BarrierSync operation = BarrierSync::NONE, bool whole_resource = false);
@@ -295,7 +295,7 @@ export{
 			virtual  void on_end(Timer* timer)override;
 		protected:
 #ifdef DEV
-			Exceptions::stack_trace begin_stack;
+			Exceptions::StackTrace begin_stack;
 #endif
 			Device& device;
 
@@ -318,7 +318,7 @@ export{
 
 			// timers
 			void insert_time(QueryHandle& handle, uint offset);
-			void resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<uint64>)>);
+			void resolve_times(QueryHeap* query_heap, uint32_t num_queries, std::function<void(std::span<uint64>)>);
 
 
 
@@ -347,7 +347,7 @@ export{
 		class SignatureDataSetter;
 
 
-		class CommandList : public Transitions, public Eventer, public Sendable, public SharedObject<CommandList>, public TypedObject<CommandList>
+		class CommandList : public Transitions, public Eventer, public Sendable, public shared_object<CommandList>, public TypedObject<CommandList>
 		{
 
 		public:
@@ -373,7 +373,7 @@ export{
 			PipelineStateBase* current_pipeline;
 			PipelineStateBase* first_pipeline;
 
-			std::list<HAL::update_tiling_info> tile_updates;
+			std::list<HAL::UpdateTilingInfo> tile_updates;
 
 
 
@@ -408,7 +408,7 @@ export{
 		public:
 			void end();
 
-			void update_tilings(HAL::update_tiling_info&& info);
+			void update_tilings(HAL::UpdateTilingInfo&& info);
 
 			void setup_debug(SignatureDataSetter*);
 			void print_debug();
@@ -435,7 +435,7 @@ export{
 
 			// Call at record time, right after a compiler.func() callback whose
 			// deferred body lets an external SDK rebind its own compute state
-			// on this list (see nvidia::DLSS::upscale()). Must NOT be called
+			// on this list (see Nvidia::DLSS::upscale()). Must NOT be called
 			// from inside that callback — see HAL.CommandList.cpp.
 			void invalidate_state();
 
@@ -474,14 +474,14 @@ export{
 			// caller clearing selected slices/mips of a resource it then uses as
 			// a whole does not diverge the group's per-subresource tracking.
 			// ClearColor unset: the resource's own clear value (get_clear_value()).
-			void clear_uav(const Handles::UAV& h, std::optional<vec4> ClearColor = {},
+			void clear_uav(const Handles::UAV& h, std::optional<vec4> clear_color = {},
 			               bool whole_resource = false);
 
 			// Uint variant -- clear_uav's ClearUnorderedAccessViewFloat call
 			// requires a FLOAT/UNORM/SNORM-typed view; a genuinely integer
 			// UAV (e.g. an R32G32B32A32_UINT result buffer) needs
 			// ClearUnorderedAccessViewUint instead. Same shape otherwise.
-			void clear_uav_uint(const Handles::UAV& h, uint4 ClearColor = uint4(0, 0, 0, 0),
+			void clear_uav_uint(const Handles::UAV& h, uint4 clear_color = uint4(0, 0, 0, 0),
 			                     bool whole_resource = false);
 
 			// Clears a DSV directly (ClearDepthStencilView-equivalent) without
@@ -530,7 +530,7 @@ export{
 			void copy_resource(const HAL::Resource::ptr& dest, const HAL::Resource::ptr& source);
 			void copy_texture(const HAL::Resource::ptr& dest, int, const HAL::Resource::ptr& source, int);
 			void copy_texture(const HAL::Resource::ptr& dest, ivec3, const HAL::Resource::ptr& source, ivec3, ivec3);
-			void copy_buffer(HAL::Resource* dest, uint64 s_dest, HAL::Resource* source, uint64 s_source, uint64 size);
+			void copy_buffer(HAL::Resource* dest, uint64 dest_offset, HAL::Resource* source, uint64 source_offset, uint64 size);
 
 			using BufferWrite = HAL::BufferWrite;
 
@@ -547,10 +547,10 @@ export{
 
 
 
-			std::future<bool> read_texture(const HAL::Resource* resource, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+			std::future<bool> read_texture(const HAL::Resource* resource, uint sub_resource, std::function<void(std::span<std::byte>, TextureFootprint)>);
 
-			std::future<bool> read_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
-			std::future<bool> read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+			std::future<bool> read_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, TextureFootprint)>);
+			std::future<bool> read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, TextureFootprint)>);
 
 			// The tiles of a reserved texture's subresource, as CopyTiles lays them out (64 KB each, row by row): the layout
 			// DirectStorage's tile destination expects. The tiles must be mapped.
@@ -674,7 +674,7 @@ export{
 			template<class T>
 			void set_pipeline(KeyPair<typename T::Keys> k = KeyPair<typename T::Keys>())
 			{
-				set_pipeline(base.get_device().get_engine_pso_holder().GetPSO<T>(k));
+				set_pipeline(base.get_device().get_engine_pso_holder().get_pso<T>(k));
 			}
 
 
@@ -684,7 +684,7 @@ export{
 				set(compiled.compile(*this));
 			}
 
-			template<SIG_TYPES_COMPILED::Slot Compiled>
+			template<SigTypesCompiled::Slot Compiled>
 			void set(const Compiled& compiled)
 			{
 				auto& table = tables[Compiled::Slot::ID];
@@ -705,7 +705,7 @@ export{
 		class GraphicsContext;
 		struct CompiledRT
 		{
-			static constexpr SIG_TYPE_COMPILED TYPE = SIG_TYPE_COMPILED::RT;
+			static constexpr SigTypeCompiled TYPE = SigTypeCompiled::RT;
 
 
 			HAL::Handles::RTV table_rtv;
@@ -757,7 +757,7 @@ export{
 			// resource was created with (Resource::get_clear_value(); colour per
 			// RTV, x = depth / y = stencil for the DSV), so a clear matches the
 			// optimized clear value and never takes D3D12's slow path (#820).
-			template<SIG_TYPES::RT RT>
+			template<SigTypes::RT RT>
 			CompiledRT set_rtv(const RT& rt, RTOptions options = RTOptions::Default, std::optional<float> depth = {}, std::optional<uint> stencil = {}, std::optional<vec4> clear_color = {})
 			{
 				auto compiled = rt.compile(*this);
@@ -769,7 +769,7 @@ export{
 
 			CommandList& get_base();
 
-			void set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType = HAL::PrimitiveTopologyFeed::LIST, bool adjusted = false, uint controlpoints = 0);
+			void set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type = HAL::PrimitiveTopologyFeed::LIST, bool adjusted = false, uint controlpoints = 0);
 
 			void set_scissor(sizer_long rect);
 			void set_viewport(Viewport viewport);
@@ -800,7 +800,7 @@ export{
 			void exec_indirect(HAL::StructuredBufferView<T>& buffer, uint max_commands, uint offset = 0)
 			{
 				execute_indirect(
-						base.get_device().get_engine_pso_holder().GetCommand(T::CommandID),
+						base.get_device().get_engine_pso_holder().get_command(T::CommandID),
 						max_commands,
 						buffer.resource.get(),
 						buffer.get_data_offset_in_bytes(offset),
@@ -845,17 +845,17 @@ export{
 			CommandList& get_base();
 
 			template<class T>
-			void clear(HAL::StructuredBufferView<T>& view, vec4 ClearColor = vec4(0, 0, 0, 0),
+			void clear(HAL::StructuredBufferView<T>& view, vec4 clear_color = vec4(0, 0, 0, 0),
 			           bool whole_resource = false)
 			{
-				get_base().clear_uav(view.rwRAW, ClearColor, whole_resource);
+				get_base().clear_uav(view.rw_raw, clear_color, whole_resource);
 			}
 
 			template<class T>
-			void clear_counter(HAL::StructuredBufferView<T>& view, vec4 ClearColor = vec4(0, 0, 0, 0),
+			void clear_counter(HAL::StructuredBufferView<T>& view, vec4 clear_color = vec4(0, 0, 0, 0),
 			                   bool whole_resource = false)
 			{
-				get_base().clear_uav(view.counter_view.rwRAW, ClearColor, whole_resource);
+				get_base().clear_uav(view.counter_view.rw_raw, clear_color, whole_resource);
 			}
 
 			void dispatch(int = 1, int = 1, int = 1);
@@ -895,7 +895,7 @@ export{
 					? BarrierSync::RAYTRACING : BarrierSync::COMPUTE_SHADING;
 
 				execute_indirect(
-						base.get_device().get_engine_pso_holder().GetCommand(T::CommandID),
+						base.get_device().get_engine_pso_holder().get_command(T::CommandID),
 						max_commands,
 						buffer.resource.get(),
 						buffer.get_data_offset_in_bytes(offset),

@@ -41,11 +41,11 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 	auto& device = RenderSystem::get().device();
 	for (int i = 0; i < bucket_count * 2; i++)
 	{
-		commands[i] = std::make_shared<virtual_gpu_buffer<DrawMeshCommand>>(device, max_debug_meshes, counterType::HELP_BUFFER,
+		commands[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(device, max_debug_meshes, CounterType::HelpBuffer,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 		commands[i]->buffer.resource->set_name("DebugView_Commands" + std::to_string(i));
 	}
-	lines = std::make_shared<virtual_gpu_buffer<Table::Dev::DebugLineSegment>>(device, max_debug_lines, counterType::NONE,
+	lines = std::make_shared<VirtualGPUBuffer<Table::Dev::DebugLineSegment>>(device, max_debug_lines, CounterType::None,
 		HAL::ResFlags::ShaderResource);
 	lines->buffer.resource->set_name("DebugView_Lines");
 
@@ -89,7 +89,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 			compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
 			compute.set(scene->compiledScene);
 			compute.set_pipeline<PSOS::Dev::DebugViewGather>();
-			compute.dispatch((int)Math::DivideByMultiple(mesh_count, 64), 1, 1);
+			compute.dispatch((int)math::divide_by_multiple(mesh_count, 64), 1, 1);
 		}
 
 		if (!frame_lines.empty())
@@ -100,8 +100,8 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 		}
 
 		RT::Frame::SingleColorDepth rt;
-		rt.GetColor() = color_target->texture_2d().renderTarget;
-		rt.GetDepth() = depth_target->texture_2d().depthStencil;
+		rt.GetColor() = color_target->texture_2d().render_target;
+		rt.GetDepth() = depth_target->texture_2d().depth_stencil;
 		auto targets = rt.compile(list);
 
 		// set_rtv records the target usage only in the operation it opens, and
@@ -123,8 +123,8 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera()     = frame_camera;
 			frameInfo.GetPrevCamera() = frame_camera;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			// The main view's threshold, so the mesh AS covers the same cluster
 			// range the captured masks were written for; buckets without masks
 			// then pick their LOD cut from the debug camera.
@@ -256,10 +256,10 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 	{
 		auto& device = RenderSystem::get().device();
 		color_target = std::make_shared<HAL::Texture>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { size }, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { size }, 1, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget));
 		depth_target = std::make_shared<HAL::Texture>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R32_TYPELESS, { size }, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, { size }, 1, 1,
 				HAL::ResFlags::DepthStencil));
 		color_target->resource->set_name("DebugView_Color");
 		depth_target->resource->set_name("DebugView_Depth");
@@ -283,7 +283,7 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 		cam.frame_move(0.0f);
 	}
 
-	cam.set_projection_params(Math::pi / 4, float(size.x) / float(size.y), 0.1f, 5000.0f);
+	cam.set_projection_params(math::pi / 4, float(size.x) / float(size.y), 0.1f, 5000.0f);
 	cam.update();
 	frame_camera = cam.camera_cb.current;
 }
@@ -457,7 +457,7 @@ void debug_view::on_key_action(key_action action, KeyCode key, key_mods mods)
 
 bool debug_view::on_wheel(mouse_wheel type, float value, vec2 pos)
 {
-	cam.move_speed = Math::clamp(cam.move_speed * (1.0f + value * 0.1f), 0.5f, 500.0f);
+	cam.move_speed = math::clamp(cam.move_speed * (1.0f + value * 0.1f), 0.5f, 500.0f);
 	return true;
 }
 

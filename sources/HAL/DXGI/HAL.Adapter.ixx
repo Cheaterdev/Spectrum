@@ -55,11 +55,11 @@ export namespace HAL
 		uint32_t min_storage_buffer_offset_alignment = 1;
 	};
 
-	class Adapters :public Singleton<Adapters>
+	class Adapters :public singleton<Adapters>
 	{
 		DXGI::Factory native_factory;
 
-		friend class Singleton<Adapters>;
+		friend class singleton<Adapters>;
 		Adapters();
 	public:
 

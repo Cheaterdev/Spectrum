@@ -16,7 +16,7 @@ using namespace HAL;
 // denoises whichever raw penumbra signal matches the selected shadow source
 // (ShadowRTX's, or VSM_ShadowResolve's own -- diagnostic-only for the VSM
 // case, see nrd_sig_test.prism's own PassNode comment), same shape as
-// NRD_REBLUR_Execute.cpp but against nvidia::NRD's separate sigma_instance
+// NRD_REBLUR_Execute.cpp but against Nvidia::NRD's separate sigma_instance
 // (HAL.NRD.ixx's own comment on why REBLUR and SIGMA are two independent
 // nrd::Instance objects, not one shared one).
 // setup() is fully generated (nrd_sig_test.prism's own [SetupCondition]).
@@ -37,7 +37,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph:
 		return;
 
 	auto& frame = graph.get_context<ViewportInfo>();
-	nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
+	Nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
 }
 
 void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
@@ -46,7 +46,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
 	auto& cam_info = context.graph->get_context<CameraInfo>();
 	camera* cam = cam_info.cam;
 
-	nvidia::NRDFrameInputs inputs;
+	Nvidia::NRDFrameInputs inputs;
 	inputs.view_z            = *data.NRD_ViewZ;
 	inputs.normal_roughness  = *data.NRD_NormalRoughness;
 	inputs.mv                = *data.NRD_Mv;
@@ -66,5 +66,5 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
 	inputs.jitter_prev = float2(cam->camera_cb.prev.jitter.x, cam->camera_cb.prev.jitter.y);
 	inputs.frame       = context.graph->get_context<TimeInfo>().frame;
 
-	nvidia::NRD::get().execute_shadow(*context.get_list(), inputs);
+	Nvidia::NRD::get().execute_shadow(*context.get_list(), inputs);
 }

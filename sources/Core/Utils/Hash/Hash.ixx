@@ -69,8 +69,8 @@ export
 	unsigned int crc32(std::string_view s);
 	uint64 fnv1a64(std::string_view s);
 
-	size_t HashIterate(size_t Next, size_t CurrentHash = 2166136261U)
+	size_t hash_iterate(size_t next, size_t current = 2166136261U)
 	{
-		return 16777619U * CurrentHash ^ Next;
+		return 16777619U * current ^ next;
 	}
 }

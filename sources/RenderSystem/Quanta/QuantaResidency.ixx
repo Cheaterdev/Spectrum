@@ -8,7 +8,7 @@ import :Streaming;
 // Quanta on the GPU: every mesh's group and node tables sit in shared buffers for as long as the mesh is in use,
 // and its pages go through a page table, so which pages are in the pages buffer can change at runtime.
 //
-// Four buffers of dwords, shared by all meshes (virtual_gpu_buffer, like universal_nodes_manager):
+// Four buffers of dwords, shared by all meshes (VirtualGPUBuffer, like universal_nodes_manager):
 //   pages       a group's blob starts at page_slots[group.page] + group.offset_in_page / 4
 //   groups      Quanta::Group records; `page` is a page id, `family` holds global group indices
 //   nodes       Quanta::Node records, `first_group` rewritten to an index into the shared `groups`
@@ -46,9 +46,9 @@ export namespace Quanta
 	{
 		friend class Residency;
 
-		TypedHandle<uint> page_id_handle;
-		TypedHandle<uint> group_handle;
-		TypedHandle<uint> node_handle;
+		typed_handle<uint> page_id_handle;
+		typed_handle<uint> group_handle;
+		typed_handle<uint> node_handle;
 
 	public:
 		std::shared_ptr<Mesh> mesh;
@@ -65,7 +65,7 @@ export namespace Quanta
 		~Resident() override;
 	};
 
-	class Residency : public Singleton<Residency>, private Streaming::Backend
+	class Residency : public singleton<Residency>, private Streaming::Backend
 	{
 		friend class Resident;
 
@@ -93,7 +93,7 @@ export namespace Quanta
 		// is one range of `pages` (kept in pool_ranges) cut into PageDwords-sized slots. Slots are never freed one by one:
 		// that is the demand pool, which only the texture backend uses (release_slot / restore_slot are not overridden here).
 		std::vector<uint64_t> pool;
-		std::vector<TypedHandle<uint>> pool_ranges;
+		std::vector<typed_handle<uint>> pool_ranges;
 
 		// What the pool has to hold: every page of the pinned meshes, the streamed meshes' roots (Streamer::root_slots),
 		// plus the budget the streamed ones share for the rest of their pages.
@@ -130,10 +130,10 @@ export namespace Quanta
 		void set_flags(Streaming::Resource& resource, uint32_t page, uint32_t flags, uint32_t shown_epoch) override;
 
 	public:
-		HAL::virtual_gpu_buffer<uint> pages;
-		HAL::virtual_gpu_buffer<uint> groups;
-		HAL::virtual_gpu_buffer<uint> nodes;
-		HAL::virtual_gpu_buffer<uint> page_slots;
+		HAL::VirtualGPUBuffer<uint> pages;
+		HAL::VirtualGPUBuffer<uint> groups;
+		HAL::VirtualGPUBuffer<uint> nodes;
+		HAL::VirtualGPUBuffer<uint> page_slots;
 
 		// What the Quanta draw reports (QuantaFeedback in meshrender.prism), two dwords per page id. It stays on the
 		// GPU: prepare() compacts it, and only the short lists are read back (Streaming::GpuFeedback).

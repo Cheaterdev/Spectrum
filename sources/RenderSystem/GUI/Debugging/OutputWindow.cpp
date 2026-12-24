@@ -162,19 +162,19 @@ namespace GUI
                     item->x_type = pos_x_type::LEFT;
                     item->magnet_text = FW1_TEXT_FLAG::FW1_LEFT | FW1_TEXT_FLAG::FW1_VCENTER;
 
-                    if (block->get_level_internal() == log_level_internal::level_error)
+                    if (block->get_level_internal() == LogLevelInternal::Error)
                         item->color = float4(200, 0, 0, 255)/float4(255,255,255,255);
 
-                    if (block->get_level_internal() == log_level_internal::level_debug)
+                    if (block->get_level_internal() == LogLevelInternal::Debug)
                         item->color = float4(0, 100, 0, 255)/float4(255,255,255,255);
 
-                    if (block->get_level_internal() == log_level_internal::level_warning)
+                    if (block->get_level_internal() == LogLevelInternal::Warning)
                         item->color = float4(150, 150, 0, 255)/float4(255,255,255,255);
 
-                    if (block->get_level_internal() == log_level_internal::level_none)
+                    if (block->get_level_internal() == LogLevelInternal::None)
                         item->color = float4(200, 200, 200, 255)/float4(255,255,255,255);
 
-                    if (block->get_level_internal() == log_level_internal::level_info)
+                    if (block->get_level_internal() == LogLevelInternal::Info)
                         item->color = float4(0, 0, 200, 255)/float4(255,255,255,255);
 
                     if (auto refs = find_file_refs(item->text.get()); !refs.empty())

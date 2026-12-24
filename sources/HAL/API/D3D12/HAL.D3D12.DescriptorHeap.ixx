@@ -26,9 +26,9 @@ export namespace HAL
 
     struct DescriptorHeapDesc
     {
-        uint Count;
-        DescriptorHeapType HeapType;
-        DescriptorHeapFlags Flags;
+        uint count;
+        DescriptorHeapType heap_type;
+        DescriptorHeapFlags flags;
     };
 
     class DescriptorHeap;
@@ -39,8 +39,8 @@ export namespace HAL
         {
             friend class Descriptor;
         public:
-            D3D::DescriptorHeap m_cpu_heap;
-            D3D::DescriptorHeap m_gpu_heap;
+            D3D::DescriptorHeap cpu_heap;
+            D3D::DescriptorHeap gpu_heap;
 
             const DescriptorHeapDesc desc;
             const Device& device;
@@ -60,9 +60,9 @@ export namespace HAL
 
             auto get_dx() const
             {
-                if (m_gpu_heap)
-                    return m_gpu_heap.Get();
-                return m_cpu_heap.Get();
+                if (gpu_heap)
+                    return gpu_heap.Get();
+                return cpu_heap.Get();
             }
         };
     }

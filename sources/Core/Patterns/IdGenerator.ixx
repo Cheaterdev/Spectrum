@@ -6,8 +6,8 @@ import stl.core;
 
 export
 {
-	template<class LockPolicy = Thread::Lockable>
-	class IdGenerator
+	template<class LockPolicy = thread::lockable>
+	class id_generator
 	{
 		int max_counter = 0;
 		std::list<int> free;
@@ -21,7 +21,7 @@ export
 } // end export: Clang rejects out-of-class member definitions inside `export { }`
 
 template<class LockPolicy>
-int IdGenerator<LockPolicy>::get()
+int id_generator<LockPolicy>::get()
 {
 	typename LockPolicy::guard g(m);
 
@@ -34,7 +34,7 @@ int IdGenerator<LockPolicy>::get()
 }
 
 template<class LockPolicy>
-void IdGenerator<LockPolicy>::put(int i)
+void id_generator<LockPolicy>::put(int i)
 {
 	typename LockPolicy::guard g(m);
 

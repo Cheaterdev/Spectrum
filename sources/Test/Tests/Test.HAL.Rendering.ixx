@@ -30,7 +30,7 @@ namespace {
 	{
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
@@ -39,7 +39,7 @@ namespace {
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		auto& gfx = list->get_graphics();
 		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
@@ -71,12 +71,12 @@ namespace {
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto color_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		auto depth_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::D32_FLOAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::D32_FLOAT, {W, H}, 1, 1,
 				HAL::ResFlags::DepthStencil),
 			HAL::HeapType::DEFAULT);
 
@@ -106,7 +106,7 @@ namespace {
 		vec3 dir = vec3(0.577f, 0.577f, 0.577f);
 		cam.target   = (mn + mx) / 2;
 		cam.position = cam.target + dir * (base_dist * camera_distance);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.01f, base_dist * (camera_distance + 2.5f) + 1.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.01f, base_dist * (camera_distance + 2.5f) + 1.0f);
 		cam.update();
 
 		auto frame = device.get_frame_manager().begin_frame();
@@ -123,8 +123,8 @@ namespace {
 		HAL::Texture2DView depth_view(depth_tex, *list);
 
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = color_view.renderTarget;
-		compiled.table_dsv = depth_view.depthStencil;
+		compiled.table_rtv = color_view.render_target;
+		compiled.table_dsv = depth_view.depth_stencil;
 
 		auto& gfx = list->get_graphics();
 		gfx.set_signature(Layouts::DefaultLayout);
@@ -140,8 +140,8 @@ namespace {
 			frameInfo.GetCamera()         = cam.camera_cb.current;
 			frameInfo.GetPrevCamera()     = cam.camera_cb.current;
 			frameInfo.GetLodThreshold()   = lod_threshold;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			gfx.set(frameInfo);
 		}
 		{
@@ -182,7 +182,7 @@ export namespace Test
 		constexpr uint HEIGHT = kReferenceHeight;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -193,7 +193,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		auto& gfx = list->get_graphics();
 		// Non-zero clear color so the test actually validates clearing — a black
@@ -215,7 +215,7 @@ export namespace Test
 		constexpr uint WIDTH = kReferenceWidth, HEIGHT = kReferenceHeight;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -227,7 +227,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		auto& gfx = list->get_graphics();
 		// Non-zero clear color so the test actually validates clearing — a black
@@ -250,12 +250,12 @@ export namespace Test
 		constexpr uint HEIGHT = kReferenceHeight;
 
 		auto color_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		auto depth_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::D32_FLOAT, {WIDTH, HEIGHT}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::D32_FLOAT, {WIDTH, HEIGHT}, 1, 1,
 				HAL::ResFlags::DepthStencil),
 			HAL::HeapType::DEFAULT);
 
@@ -269,8 +269,8 @@ export namespace Test
 		HAL::Texture2DView depth_view(depth_tex, *list);
 
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = color_view.renderTarget;
-		compiled.table_dsv = depth_view.depthStencil;
+		compiled.table_rtv = color_view.render_target;
+		compiled.table_dsv = depth_view.depth_stencil;
 
 		auto& gfx = list->get_graphics();
 		// Clear color + depth only (D32_FLOAT has no stencil; depth=0 = far in reversed-depth)
@@ -327,12 +327,12 @@ export namespace Test
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto color_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
 		auto depth_tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::D32_FLOAT, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::D32_FLOAT, {W, H}, 1, 1,
 				HAL::ResFlags::DepthStencil),
 			HAL::HeapType::DEFAULT);
 
@@ -354,7 +354,7 @@ export namespace Test
 		vec3 dir = vec3(0.577f, 0.577f, 0.577f);
 		cam.target   = (mn + mx) / 2;
 		cam.position = cam.target + dir * (base_dist * 1.5f);
-		cam.set_projection_params(Math::pi / 4, kReferenceAspect, 0.01f, base_dist * 4.0f + 1.0f);
+		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.01f, base_dist * 4.0f + 1.0f);
 		cam.update();
 
 		auto frame = device.get_frame_manager().begin_frame();
@@ -382,8 +382,8 @@ export namespace Test
 		HAL::Texture2DView depth_view(depth_tex, *list);
 
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = color_view.renderTarget;
-		compiled.table_dsv = depth_view.depthStencil;
+		compiled.table_rtv = color_view.render_target;
+		compiled.table_dsv = depth_view.depth_stencil;
 
 		auto& gfx = list->get_graphics();
 		gfx.set_signature(Layouts::DefaultLayout);
@@ -397,8 +397,8 @@ export namespace Test
 		{
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera() = cam.camera_cb.current;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			gfx.set(frameInfo);
 		}
 
@@ -445,7 +445,7 @@ export namespace Test
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
-			HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
+			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
@@ -456,7 +456,7 @@ export namespace Test
 
 		HAL::Texture2DView view(tex, *list);
 		HAL::CompiledRT compiled;
-		compiled.table_rtv = view.renderTarget;
+		compiled.table_rtv = view.render_target;
 
 		auto& gfx = list->get_graphics();
 		gfx.set_rtv(compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0,

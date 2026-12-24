@@ -154,7 +154,7 @@ export namespace GUI
                 using ptr = s_ptr<edit_text>;
                 using wptr = w_ptr<edit_text>;
 
-                Events::Event<std::string> on_change;
+                events::event<std::string> on_change;
 
                 std::string placeholder;
 

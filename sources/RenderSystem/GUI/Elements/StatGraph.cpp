@@ -320,7 +320,7 @@ namespace GUI
                 // path clears this RT to exactly that colour, and a mismatch
                 // costs a slow clear (D3D12 #820).
                 auto tex = std::make_shared<HAL::Texture>(device,
-                    HAL::ResourceDesc::Tex2D(
+                    HAL::ResourceDesc::tex2d(
                         HAL::Format::R8G8B8A8_UNORM,
                         {(uint)tex_size.x, (uint)tex_size.y}, 1, 1,
                         HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess | HAL::ResFlags::RenderTarget),
@@ -344,7 +344,7 @@ namespace GUI
             get_range(vmin, vmax);
 
             auto samples_view = sample_data.resource->create_view<HAL::StructuredBufferView<float>>(
-                *list, HAL::StructuredBufferViewDesc{sample_data.resource_offset, sample_data.size, HAL::counterType::NONE});
+                *list, HAL::StructuredBufferViewDesc{sample_data.resource_offset, sample_data.size, HAL::CounterType::None});
 
             float4 bg_top = background_color;
             float4 bg_bot = float4(
@@ -360,7 +360,7 @@ namespace GUI
                 graphics.set_signature(Layouts::DefaultLayout);
 
                 RT::Frame::SingleColor rt;
-                rt.GetColor() = gpu->output_view.renderTarget;
+                rt.GetColor() = gpu->output_view.render_target;
                 graphics.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor,
                                  0.0f, 0, background_color);
 
@@ -374,7 +374,7 @@ namespace GUI
                 sl.GetFillColor()  = fill_color;
                 sl.GetBgTop()      = bg_top;
                 sl.GetBgBot()      = bg_bot;
-                sl.GetSamples()   = samples_view.structuredBuffer;
+                sl.GetSamples()   = samples_view.structured_buffer;
 
                 graphics.set(sl);
                 graphics.set_pipeline<PSOS::Dev::StatGraphLines>();
@@ -398,8 +398,8 @@ namespace GUI
                 sg.GetFillBot()   = float4(fill_color.x, fill_color.y, fill_color.z, 0.0f);
                 sg.GetBgTop()     = bg_top;
                 sg.GetBgBot()     = bg_bot;
-                sg.GetSamples()   = samples_view.structuredBuffer;
-                sg.GetOutput()    = gpu->output_view.rwTexture2D;
+                sg.GetSamples()   = samples_view.structured_buffer;
+                sg.GetOutput()    = gpu->output_view.rw_texture_2d;
 
                 compute.set(sg);
                 compute.set_pipeline<PSOS::Dev::StatGraph>();
@@ -417,7 +417,7 @@ namespace GUI
         {
             rect b = get_render_bounds();
 
-            if (gpu && gpu->output_owner && draw_tex.texture.texture2D)
+            if (gpu && gpu->output_owner && draw_tex.texture.texture_2d)
             {
                 // GPU texture is ready — draw it
                 c.renderer->draw(c, draw_tex, b);

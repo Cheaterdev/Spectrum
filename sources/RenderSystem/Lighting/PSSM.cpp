@@ -73,7 +73,7 @@ PSSM::PSSM()
 		auto bounds_all = points_all.get_bounds_in(light_cam.get_view());
 
 		MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
-		mesh_ctx->priority    = TaskPriority::HIGH;
+		mesh_ctx->priority    = task_priority::High;
 		mesh_ctx->list        = command_list;
 		mesh_ctx->cam         = &light_cam;
 		mesh_ctx->render_type = RENDER_TYPE::DEPTH;
@@ -91,7 +91,7 @@ PSSM::PSSM()
 		
 		{
 			RT::Frame::DepthOnly rt;
-			rt.GetDepth() = data.global_depth->depthStencil;
+			rt.GetDepth() = data.global_depth->depth_stencil;
 			command_list->get_graphics().set_rtv(rt, RTOptions::Default | RTOptions::ClearDepth);
 		}
 
@@ -99,8 +99,8 @@ PSSM::PSSM()
 
 		{
 			Slots::Frame::FrameInfo frameInfo;
-			frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			frameInfo.GetCamera() = light_cam.camera_cb.current;
 			frameInfo.GetLodThreshold() = mesh_ctx->lod_threshold;
 			graphics.set(frameInfo);
@@ -153,7 +153,7 @@ PSSM::PSSM()
 			}
 				
 			MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
-			mesh_ctx->priority = TaskPriority::HIGH;
+			mesh_ctx->priority = task_priority::High;
 			mesh_ctx->list     = command_list;
 			mesh_ctx->cam      = &light_cam;
 
@@ -178,7 +178,7 @@ PSSM::PSSM()
 
 			{
 				RT::Frame::DepthOnly rt;
-				rt.GetDepth() = depth_tex.depthStencil;
+				rt.GetDepth() = depth_tex.depth_stencil;
 				command_list->get_graphics().set_rtv(rt, RTOptions::Default | RTOptions::ClearDepth);
 			}
 
@@ -186,8 +186,8 @@ PSSM::PSSM()
 
 			{
 				Slots::Frame::FrameInfo frameInfo;
-				frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-				frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+				frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				frameInfo.GetCamera() = light_cam.camera_cb.current;
 				frameInfo.GetLodThreshold() = mesh_ctx->lod_threshold;
 				graphics.set(frameInfo);
@@ -226,7 +226,7 @@ PSSM::PSSM()
 
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = data.LightMask->renderTarget;
+			rt.GetColor() = data.LightMask->render_target;
 			graphics.set_rtv(rt);
 		}
 
@@ -234,8 +234,8 @@ PSSM::PSSM()
 
 		{
 			Slots::Shadows::PSSM::PSSMData pssmdata;
-			pssmdata.GetLight_buffer()  = data.PSSM_Depths->texture2DArray;
-			pssmdata.GetLight_cameras() = data.PSSM_Cameras->structuredBuffer;
+			pssmdata.GetLight_buffer()  = data.PSSM_Depths->texture_2d_array;
+			pssmdata.GetLight_cameras() = data.PSSM_Cameras->structured_buffer;
 			graphics.set(pssmdata);
 		}
 
@@ -268,10 +268,10 @@ PSSM::PSSM()
 			Slots::Shadows::PSSM::PSSMLighting lighting;
 			gbuffer.SetTable(lighting.GetGbuffer());
 			if (data.ShadowMask)
-				lighting.GetLight_mask() = data.ShadowMask->texture2D;
+				lighting.GetLight_mask() = data.ShadowMask->texture_2d;
 			else
-				lighting.GetLight_mask() = data.LightMask->texture2D;
-			lighting.GetResult() = data.ResultTexture->rwTexture2D;
+				lighting.GetLight_mask() = data.LightMask->texture_2d;
+			lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 			compute.set(lighting);
 		}
 

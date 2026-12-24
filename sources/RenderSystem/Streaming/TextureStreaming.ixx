@@ -45,7 +45,7 @@ export namespace TextureStreaming
 	//
 	// The tile bytes are the GPU's own swizzle, which this assumes is the same on every GPU the asset is used on (see
 	// HAL::StorageRequest::Tiles). Asked for with Manager::bake(), which makes them on the GPU that saves the asset.
-	class TileFile : public HAL::texture_data_header
+	class TileFile : public HAL::TextureDataHeader
 	{
 	public:
 		struct Mip
@@ -102,7 +102,7 @@ export namespace TextureStreaming
 
 		SERIALIZE()
 		{
-			SAVE_PARENT(texture_data_header);
+			SAVE_PARENT(TextureDataHeader);
 
 			uint32_t mip_count = static_cast<uint32_t>(mips.size());
 			uint32_t packed_count = static_cast<uint32_t>(packed.size());
@@ -130,7 +130,7 @@ export namespace TextureStreaming
 
 			if constexpr (Archive::is_loading::value)
 			{
-				UniversalContext& context = cereal::get_user_data<UniversalContext>(ar);
+				universal_context& context = cereal::get_user_data<universal_context>(ar);
 				std::fstream* file = context.template get_context<std::fstream*>();
 				path = context.template get_context<std::filesystem::path>();
 
@@ -218,7 +218,7 @@ export namespace TextureStreaming
 
 	public:
 		HAL::Texture::ptr texture;             // reserved
-		HAL::texture_data::ptr source;         // the texels the tiles are cut from, or null when `file` has them
+		HAL::TextureData::ptr source;         // the texels the tiles are cut from, or null when `file` has them
 		std::shared_ptr<TileFile> file;        // the tiles, read from an asset file
 
 		uint32_t standard_mips() const { return static_cast<uint32_t>(mips.size()); }
@@ -248,7 +248,7 @@ export namespace TextureStreaming
 		~Streamed() override;
 	};
 
-	class Manager : public Singleton<Manager>, private Streaming::Backend
+	class Manager : public singleton<Manager>, private Streaming::Backend
 	{
 		friend class Streamed;
 
@@ -337,7 +337,7 @@ export namespace TextureStreaming
 		void release(Streamed& streamed);
 		void apply_pool_size();
 
-		std::shared_ptr<Streamed> create_streamed(const HAL::texture_data_header& header, const HAL::texture_data::ptr& data, const std::shared_ptr<TileFile>& file, const std::wstring& name);
+		std::shared_ptr<Streamed> create_streamed(const HAL::TextureDataHeader& header, const HAL::TextureData::ptr& data, const std::shared_ptr<TileFile>& file, const std::wstring& name);
 
 		// The file tiles of one start_loads on their way to their slots: mapped by one copy-queue list, then read by
 		// DirectStorage in one batch once that list has executed (it cannot write an unmapped tile). Every tile's poll
@@ -366,7 +366,7 @@ export namespace TextureStreaming
 		{
 			// A file tile read by DirectStorage: mapped to its slot first.
 			bool direct = false;
-			HAL::update_tiling_info map;
+			HAL::UpdateTilingInfo map;
 			HAL::StorageRequest request;
 			uint32_t tile_mip = 0, tile_x = 0, tile_y = 0;   // of `request`, in `file`
 
@@ -442,7 +442,7 @@ export namespace TextureStreaming
 		void set_pool_tiles(uint32_t tiles);
 
 		// A reserved texture made from `data`, with its coarsest mips resident and the rest to be asked for.
-		std::shared_ptr<Streamed> create(const HAL::texture_data::ptr& data, const std::wstring& name = L"streamed texture");
+		std::shared_ptr<Streamed> create(const HAL::TextureData::ptr& data, const std::wstring& name = L"streamed texture");
 
 		// The same from the tiles of an asset file: nothing of the texture stays in memory, and each tile is read from the file
 		// when it is wanted.
@@ -450,7 +450,7 @@ export namespace TextureStreaming
 
 		// The tiles of `data` in CopyTiles layout, ready to be saved: made on this GPU by filling a reserved texture and
 		// reading its tiles back. Slow, once per asset.
-		std::shared_ptr<TileFile> bake(const HAL::texture_data::ptr& data);
+		std::shared_ptr<TileFile> bake(const HAL::TextureData::ptr& data);
 
 		// What the draw needs of a texture: the mips from `mip` down to the coarsest. Its tiles are asked for; the tiles of
 		// finer mips are offered to the streamer for eviction, to be dropped only if something else needs their slots.

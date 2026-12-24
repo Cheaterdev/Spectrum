@@ -62,13 +62,13 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 			{
 				// rotate about the picked axis: drag plane is perpendicular to it
 				vec3 axis = get_axis(selected_axis - 3);
-				current_plane = Plane(axis, center_pos);
+				current_plane = plane(axis, center_pos);
 				rot_prev = get_current_pos() - center_pos;
 				rot_prev.normalize();
 			}
 			else
 			{
-				current_plane = Plane(get_normal(selected_axis), center_pos);
+				current_plane = plane(get_normal(selected_axis), center_pos);
 				mouse_pos = get_current_pos();
 			}
 
@@ -223,9 +223,9 @@ bool stencil_renderer::on_mouse_move(vec2 pos)
 		vec3 cur  = get_current_pos() - center_pos;
 		cur.normalize();
 
-		float cosA = Math::clamp(vec3::dot(rot_prev, cur), -1.0f, 1.0f);
+		float cosA = math::clamp(vec3::dot(rot_prev, cur), -1.0f, 1.0f);
 		float sinA = vec3::dot(axis, vec3::cross(rot_prev, cur));
-		float dphi = Math::acos(cosA) * (sinA < 0 ? 1.0f : -1.0f);
+		float dphi = math::acos(cosA) * (sinA < 0 ? 1.0f : -1.0f);
 		rot_prev = cur;
 
 		if (selected.size() && dphi != 0.0f)
@@ -286,8 +286,8 @@ float3 stencil_renderer::get_axis(int axis)
 
 float3 stencil_renderer::get_current_pos()
 {
-	//    Plane p(get_normal(selected_axis), center_pos);
-	Ray r(cam.position, direction);
+	//    plane p(get_normal(selected_axis), center_pos);
+	ray r(cam.position, direction);
 	vec3 res;
 	r.intersect(current_plane, res);
 	return res;
@@ -402,8 +402,8 @@ void stencil_renderer::build_rings(float radius, float thickness)
 
 		for (int i = 0; i < N; i++)
 		{
-			float ang = (float(i) / N) * Math::m_2_pi;
-			vec3  dir = U[a] * Math::cos(ang) + V[a] * Math::sin(ang);
+			float ang = (float(i) / N) * math::two_pi;
+			vec3  dir = U[a] * math::cos(ang) + V[a] * math::sin(ang);
 			verts.push_back(vec4(dir * r0, 0)); // inner
 			verts.push_back(vec4(dir * r1, 0)); // outer
 		}
@@ -490,7 +490,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 		graphics.set_scissor(data.ResultTexture->get_scissor());
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = data.ResultTexture->renderTarget;
+			rt.GetColor() = data.ResultTexture->render_target;
 			graphics.set_rtv(rt);
 		}
 
@@ -501,7 +501,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 			Slots::Editor::GizmoResolveData resolve;
 			resolve.GetSource()        = *data.GizmoColor;
 			resolve.GetOutline_color() = { 1.0f * overlay_intensity, 0.5f * overlay_intensity, 0, float(outline_opacity) };
-			resolve.GetEdge()          = data.OutlineEdge->texture2D;
+			resolve.GetEdge()          = data.OutlineEdge->texture_2d;
 			graphics.set(resolve);
 		}
 		graphics.draw(4);
@@ -533,11 +533,11 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 			compute.set_pipeline<PSOS::Editor::OutlineTemporal>();
 
 			Slots::Editor::OutlineData params;
-			params.GetMask()           = data.GizmoColor->texture2D;
-			params.GetDepth()          = data.GBuffer_Depth->texture2D;
-			params.GetMotion()         = data.GBuffer_Speed->texture2D;
-			params.GetHistory()        = data.OutlineHistory->texture2D;
-			params.GetEdge()           = data.OutlineEdge->rwTexture2D;
+			params.GetMask()           = data.GizmoColor->texture_2d;
+			params.GetDepth()          = data.GBuffer_Depth->texture_2d;
+			params.GetMotion()         = data.GBuffer_Speed->texture_2d;
+			params.GetHistory()        = data.OutlineHistory->texture_2d;
+			params.GetEdge()           = data.OutlineEdge->rw_texture_2d;
 			params.GetWidth()          = outline_width;
 			params.GetHistory_weight() = outline_history_weight;
 			params.GetReset()          = reset ? 1u : 0u;
@@ -549,8 +549,8 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 			compute.set_pipeline<PSOS::Editor::OutlineCopy>();
 
 			Slots::Editor::OutlineCopy params;
-			params.GetSource() = data.OutlineEdge->texture2D;
-			params.GetTarget() = data.OutlineHistory->rwTexture2D;
+			params.GetSource() = data.OutlineEdge->texture_2d;
+			params.GetTarget() = data.OutlineHistory->rw_texture_2d;
 			compute.set(params);
 			compute.dispatch(size, ivec2{ 8, 8 });
 		}
@@ -573,7 +573,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 				ivec2 size = data.GBuffer_ObjectID->get_size();
 				ivec3 px   = { int(uv.x * size.x), int(uv.y * size.y), 0 };
 				copy.read_texture(data.GBuffer_ObjectID->resource.get(), px, { 1, 1, 1 }, 0,
-					[this](std::span<std::byte> memory, texture_layout)
+					[this](std::span<std::byte> memory, TextureFootprint)
 				{
 					uint id = *reinterpret_cast<const uint*>(memory.data());
 					run([this, id]() { mouse_on_object = find_object(id); });
@@ -595,7 +595,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 		graphics.set_scissor(data.GizmoColor->get_scissor());
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = data.GizmoColor->renderTarget;
+			rt.GetColor() = data.GizmoColor->render_target;
 			graphics.set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0, 0, 0, 0));
 		}
 
@@ -641,14 +641,14 @@ void stencil_renderer::draw_mask(HAL::GraphicsContext& graphics, Passes::Editor:
 	{
 		Slots::Frame::FrameInfo frameInfo;
 		frameInfo.GetCamera()         = mask_cam.camera_cb.current;
-		frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-		frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+		frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+		frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 		graphics.set(frameInfo);
 	}
 	{
 		Slots::Editor::MaskDepth mask;
 		const ivec2 target_size = data.GizmoColor->get_size();
-		mask.GetScene_depth()     = data.GBuffer_Depth->texture2D;
+		mask.GetScene_depth()     = data.GBuffer_Depth->texture_2d;
 		mask.GetInv_target_size() = { 1.0f / target_size.x, 1.0f / target_size.y };
 		mask.GetJitter_uv()       = { main_jitter.x, -main_jitter.y };
 		mask.GetObject_ids()      = *data.GBuffer_ObjectID;
@@ -694,8 +694,8 @@ void stencil_renderer::draw_gizmo(HAL::GraphicsContext& graphics)
 		{
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera() = axis_cam.camera_cb.current;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			graphics.set(frameInfo);
 		}
 		graphics.set_pipeline<PSOS::Editor::DrawAxis>();
@@ -793,7 +793,7 @@ void stencil_renderer::update_frame(FrameGraph::Graph& graph)
 			const size_t part = static_cast<size_t>(selected.front().second);
 			if (part < instance.rendering.size())
 			{
-				const bool has_quanta = instance.rendering[part].quanta_dispatch_mesh_arguments.ThreadGroupCountX > 0;
+				const bool has_quanta = instance.rendering[part].quanta_dispatch_mesh_arguments.thread_group_count_x > 0;
 				if (!has_quanta)
 					text = "Regular mesh (meshlets, no Quanta data)";
 				else if (Quanta::draw_enabled())

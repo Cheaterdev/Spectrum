@@ -12,7 +12,7 @@ import Core;
 member_item::ptr HAL::describe_table_elements(const std::type_info& type, void* data, uint64 count)
 {
 {%- for t in types %}
-	if (type == typeid(Underlying<{{t}}>)) return ObjectTreeSerializer::describe(std::span(static_cast<Underlying<{{t}}>*>(data), count));
+	if (type == typeid(Underlying<{{t}}>)) return object_tree_serializer::describe(std::span(static_cast<Underlying<{{t}}>*>(data), count));
 {%- endfor %}
 	return nullptr;
 }

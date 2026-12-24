@@ -51,19 +51,19 @@ std::shared_ptr<GraphicsSystem> GraphicsSystem::create_singleton()
 GraphicsSystem::~GraphicsSystem()
 {
     RenderSystem::get().device().wait_idle();
-    nvidia::NRD::reset();
-    nvidia::Streamline::reset();
+    Nvidia::NRD::reset();
+    Nvidia::Streamline::reset();
     GUI::NinePatch::reset();
     GUI::Renderer::reset_backdrop();
     AssetRenderer::reset();
     Skin::reset();
     HAL::Texture::reset_manager();
-    HAL::pixel_shader::reset_manager();
-    HAL::vertex_shader::reset_manager();
-    HAL::domain_shader::reset_manager();
-    HAL::hull_shader::reset_manager();
-    HAL::geometry_shader::reset_manager();
-    HAL::compute_shader::reset_manager();
+    HAL::PixelShader::reset_manager();
+    HAL::VertexShader::reset_manager();
+    HAL::DomainShader::reset_manager();
+    HAL::HullShader::reset_manager();
+    HAL::GeometryShader::reset_manager();
+    HAL::ComputeShader::reset_manager();
     GUI::Elements::FlowGraph::manager::reset();
     Profiler::reset();
     Text::Engine::reset();

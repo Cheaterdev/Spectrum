@@ -9,7 +9,7 @@ import :UniqueVector;
 
 export
 {
-	class member_item : public ::tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>
+	class member_item : public ::Tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>
 	{
 	public:
 		std::wstring name;
@@ -31,29 +31,29 @@ export
 	};
 }
 
-extern template class ::tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>;   // in Tree.cpp
+extern template class ::Tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>;   // in Tree.cpp
 
 export
 {
-	// Not registered with cereal, for the same reason as simple_log_archive (LogArchive.ixx).
-	class ObjectTreeSerializer : public cereal::OutputArchive<ObjectTreeSerializer>
+	// Not registered with cereal, for the same reason as SimpleLogArchive (LogArchive.ixx).
+	class object_tree_serializer : public cereal::OutputArchive<object_tree_serializer>
 	{
 		member_item::ptr current = nullptr;
 		member_item::ptr root;
 	public:
-		static constexpr bool PRETTY = true;
+		static constexpr bool pretty = true;
 
 		template<typename T>
 		static member_item::ptr describe(const T& value)
 		{
-			ObjectTreeSerializer s(value);
+			object_tree_serializer s(value);
 
 			return s.root;
 		}
 
 	private:
 		template<typename T>
-		ObjectTreeSerializer(const T& value) : cereal::OutputArchive<ObjectTreeSerializer>(this)
+		object_tree_serializer(const T& value) : cereal::OutputArchive<object_tree_serializer>(this)
 		{
 			root = std::make_shared<member_item>(convert(get_typename(value)));
 			current = root;
@@ -98,7 +98,7 @@ export
 				member->type = convert(get_typename<typename T::value_type>());
 
 				current = member;
-				if constexpr (can_save<ObjectTreeSerializer, typename T::value_type>)
+				if constexpr (CanSave<object_tree_serializer, typename T::value_type>)
 				{
 					save(t[i]);
 				}
@@ -163,7 +163,7 @@ export
 } // end export: Clang rejects an out-of-class member definition inside `export { }`
 
 template<class T>
-void ObjectTreeSerializer::save(const cereal::NameValuePair<T>& t)
+void object_tree_serializer::save(const cereal::NameValuePair<T>& t)
 {
 	member_item::ptr prev = current;
 
@@ -177,7 +177,7 @@ void ObjectTreeSerializer::save(const cereal::NameValuePair<T>& t)
 
 		current = member;
 	}
-	if constexpr (can_save<ObjectTreeSerializer, T>)
+	if constexpr (CanSave<object_tree_serializer, T>)
 	{
 		save(t.value);
 	}
@@ -194,35 +194,35 @@ export
 	namespace cereal
 	{
 		template<arithmetic T>
-		void serialize(ObjectTreeSerializer& archive, T& m)
+		void serialize(object_tree_serializer& archive, T& m)
 		{
 			archive.save(m);
 		}
 
 		template<class T>
-		void serialize(ObjectTreeSerializer& archive, cereal::NameValuePair<T>& m)
+		void serialize(object_tree_serializer& archive, cereal::NameValuePair<T>& m)
 		{
 			if (std::strcmp(m.name, "cereal_class_version") == 0) return;
 			archive.save(m);
 		}
 
 		template<class T>
-		void serialize(ObjectTreeSerializer& archive, cereal::SizeTag<T>& m)
+		void serialize(object_tree_serializer& archive, cereal::SizeTag<T>& m)
 		{
 		}
 
-		void serialize(ObjectTreeSerializer& archive, std::wstring& m)
+		void serialize(object_tree_serializer& archive, std::wstring& m)
 		{
 			archive.save(m);
 		}
 
 		template<is_span T>
-		void serialize(ObjectTreeSerializer& archive, const T& m)
+		void serialize(object_tree_serializer& archive, const T& m)
 		{
 			archive.save_array(m);
 		}
 
-		void serialize(ObjectTreeSerializer& archive, std::string& m)
+		void serialize(object_tree_serializer& archive, std::string& m)
 		{
 			archive.save(m);
 		}

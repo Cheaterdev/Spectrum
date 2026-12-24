@@ -33,9 +33,9 @@ export
 	// Visitor of a std::variant made of lambdas.
 	template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
 
-	template<class T> concept NonString = !std::is_convertible_v<T, std::string_view> && !std::is_convertible_v<T, std::wstring_view>;
-	template<class T> concept HaveEqual = requires (T a, T b) { a == b; };
-	template<class T> concept Printable = requires (std::ostream& s, const T& t) { s << t; };
+	template<class T> concept non_string = !std::is_convertible_v<T, std::string_view> && !std::is_convertible_v<T, std::wstring_view>;
+	template<class T> concept have_equal = requires (T a, T b) { a == b; };
+	template<class T> concept printable = requires (std::ostream& s, const T& t) { s << t; };
 	template<class T> concept arithmetic = std::is_arithmetic_v<T>;
 
 	template<class T>

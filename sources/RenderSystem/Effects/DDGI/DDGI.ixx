@@ -31,10 +31,10 @@ void ddgi_bind_feedback(Slots::GI::Voxel::VoxelOutput& output, Data& data, Frame
 {
 	if (graph.get_context<Table::GI::DDGI::DDGISelectors>().enabled)
 	{
-		output.GetDdgi_irradiance()        = data.DDGI_ProbeIrradiance->texture2DArray;
-		output.GetDdgi_visibility()        = data.DDGI_ProbeVisibility->texture2DArray;
-		output.GetDdgi_residency()         = data.DDGI_ProbeResidency->structuredBuffer;
-		output.GetDdgi_residency_pending() = data.DDGI_ProbeResidencyPending->rwStructuredBuffer;
+		output.GetDdgi_irradiance()        = data.DDGI_ProbeIrradiance->texture_2d_array;
+		output.GetDdgi_visibility()        = data.DDGI_ProbeVisibility->texture_2d_array;
+		output.GetDdgi_residency()         = data.DDGI_ProbeResidency->structured_buffer;
+		output.GetDdgi_residency_pending() = data.DDGI_ProbeResidencyPending->rw_structured_buffer;
 		return;
 	}
 	output.GetDdgi_cascade0().GetFlags().x = 0;

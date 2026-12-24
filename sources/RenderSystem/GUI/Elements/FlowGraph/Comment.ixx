@@ -20,7 +20,7 @@ export namespace GUI
                     resizer::ptr resiz;
 
                     button::ptr close_button;
-                    ::FlowGraph::window* wnd;
+                    ::FlowGraph::Window* wnd;
 
                     friend class canvas;
 
@@ -34,7 +34,7 @@ export namespace GUI
                     using wptr = w_ptr<comment>;
 
                     virtual void draw(Context& c) override;
-                    comment(canvas* canva, ::FlowGraph::window* wnd);
+                    comment(canvas* canva, ::FlowGraph::Window* wnd);
 
                     virtual void on_pos_changed(const vec2& r) override;
 

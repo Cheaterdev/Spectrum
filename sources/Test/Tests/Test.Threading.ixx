@@ -139,7 +139,7 @@ export namespace Test
 	TEST(Core.Threading, SingleThreadExecutorKeepsOrder)
 	{
 		std::vector<int> order;
-		SingleThreadExecutor executor;
+		single_thread_executor executor;
 		for (int i = 0; i < 100; i++)
 			executor.enqueue([&order, i]() { order.push_back(i); });
 
@@ -172,7 +172,7 @@ export namespace Test
 	// Synchronization primitives tests
 	TEST(Core.Threading, SpinLockBasic)
 	{
-		SpinLock lock;
+		spin_lock lock;
 		lock.lock();
 		ASSERT_TRUE(true);
 		lock.unlock();
@@ -181,23 +181,23 @@ export namespace Test
 
 	TEST(Core.Threading, SpinLockProtection)
 	{
-		SpinLock lock;
+		spin_lock lock;
 		int shared_value = 0;
 
 		{
-			std::lock_guard<SpinLock> guard(lock);
+			std::lock_guard<spin_lock> guard(lock);
 			shared_value = 42;
 		}
 
 		{
-			std::lock_guard<SpinLock> guard(lock);
+			std::lock_guard<spin_lock> guard(lock);
 			ASSERT_EQ(shared_value, 42);
 		}
 	}
 
 	TEST(Core.Threading, SpinLockConcurrentAccess)
 	{
-		SpinLock lock;
+		spin_lock lock;
 		std::atomic<int> counter(0);
 		std::vector<std::future<void>> futures;
 
@@ -206,7 +206,7 @@ export namespace Test
 			futures.push_back(thread_pool::get().enqueue([&lock, &counter]() {
 				for (int j = 0; j < 10; ++j)
 				{
-					std::lock_guard<SpinLock> guard(lock);
+					std::lock_guard<spin_lock> guard(lock);
 					counter.fetch_add(1, std::memory_order_relaxed);
 				}
 			}));
@@ -221,8 +221,8 @@ export namespace Test
 
 	TEST(Core.Threading, LockableGuard)
 	{
-		using Guard = Thread::Lockable::guard;
-		using Mutex = Thread::Lockable::mutex;
+		using Guard = thread::lockable::guard;
+		using Mutex = thread::lockable::mutex;
 
 		Mutex mtx;
 		int value = 0;
@@ -347,7 +347,7 @@ export namespace Test
 	TEST(Core.Threading, CacheCreatesEachValueOnce)
 	{
 		std::atomic<int> created(0);
-		Cache<int, std::shared_ptr<int>> cache;
+		cache<int, std::shared_ptr<int>> cache;
 		cache.create_func = [&](const int& key)   // not through the constructor: MSVC cannot capture `cache` in there
 		{
 			created.fetch_add(1);
@@ -375,7 +375,7 @@ export namespace Test
 	TEST(Core.Threading, CacheRetriesAfterException)
 	{
 		int calls = 0;
-		Cache<int, std::shared_ptr<int>> cache([&](const int&)
+		cache<int, std::shared_ptr<int>> cache([&](const int&)
 		{
 			if (++calls == 1)
 				throw std::runtime_error("first try fails");
@@ -399,7 +399,7 @@ export namespace Test
 	TEST(Core.Threading, VoidCreatesOnce)
 	{
 		std::atomic<int> created(0);
-		Void<int> value([&]()
+		lazy<int> value([&]()
 		{
 			created.fetch_add(1);
 			std::this_thread::sleep_for(std::chrono::milliseconds(20));

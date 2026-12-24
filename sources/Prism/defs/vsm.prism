@@ -911,9 +911,9 @@ namespace Shadows
 			# only implements the resource-tracking wrapper for plain
 			# StructuredBuffer (confirmed the hard way: C2039, Handlers has no
 			# AppendStructuredBuffer). The underlying HAL::StructuredBufferView<T>
-			# already carries both .structuredBuffer and .appendStructuredBuffer
+			# already carries both .structured_buffer and .append_structured_buffer
 			# sub-views regardless of which one the FrameGraph field declares --
-			# VSM_GatherDispatch's render() uses ->appendStructuredBuffer directly.
+			# VSM_GatherDispatch's render() uses ->append_structured_buffer directly.
 			# GPU-appended (Phase 5.12), not CPU-uploaded -- UnorderedAccess, not
 			# CopyDest. `true` = counted: clear_counter() and exec_indirect()'s
 			# GPU-computed count both read the real counter an AppendStructuredBuffer
@@ -1000,7 +1000,7 @@ namespace Shadows
 		# position lists (VSMBlockerTilesAppend). The matching indirect dispatch
 		# args for stage 2/stage 3 are no longer built by a shader here at all --
 		# VSM.cpp's render() copies each list's own AppendStructuredBuffer counter
-		# directly into a VSM-owned DispatchArguments buffer's ThreadGroupCountX
+		# directly into a VSM-owned DispatchArguments buffer's thread_group_count_x
 		# (same pattern as PassDefaults.cpp's ShadowsFlowNode/Graph::indirect_dispatch_args),
 		# in the SAME render() as the append above -- still required to stay
 		# together (an AppendStructuredBuffer's hidden GPU counter isn't reliably

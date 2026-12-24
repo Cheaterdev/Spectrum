@@ -2,17 +2,17 @@ module Core:Events;
 
 import stl.core;
 
-namespace Events
+namespace events
 {
-	// ---- Runner -----------------------------------------------------------------
+	// ---- runner -----------------------------------------------------------------
 
-	bool Runner::has_tasks()
+	bool runner::has_tasks()
 	{
 		std::lock_guard<std::mutex> g(m);
 		return !tasks.empty();
 	}
 
-	void Runner::process_tasks()
+	void runner::process_tasks()
 	{
 		std::list<std::function<void()>> copy;
 		{
@@ -26,7 +26,7 @@ namespace Events
 		}
 	}
 
-	void Runner::run(std::function<void()> f)
+	void runner::run(std::function<void()> f)
 	{
 		std::lock_guard<std::mutex> g(m);
 		tasks.emplace_back(f);
@@ -96,7 +96,7 @@ namespace Events
 
 		auto h = helper.get();
 		helper->owner = this;
-		helper->runner = dynamic_cast<Runner*>(owner);
+		helper->runner = dynamic_cast<runner*>(owner);
 		helper->remove_func = [this, h]()
 		{
 			std::lock_guard<std::recursive_mutex> g(m);
@@ -129,8 +129,8 @@ namespace Events
 				helper->clear_remove();
 	}
 
-	template class Event<>;
-	template class Event<bool>;
-	template class Event<float>;
-	template class Event<int>;
+	template class event<>;
+	template class event<bool>;
+	template class event<float>;
+	template class event<int>;
 }

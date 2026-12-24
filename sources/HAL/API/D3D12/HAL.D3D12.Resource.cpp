@@ -6,7 +6,6 @@ import dxgi;
 import wrl;
 import Core;
 
-#undef THIS
 
 HAL::ResourceDesc extract(D3D::Resource resource)
 {
@@ -14,29 +13,29 @@ HAL::ResourceDesc extract(D3D::Resource resource)
 
     if (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER)
     {
-        return HAL::ResourceDesc::Buffer(native_desc.Width, from_native(native_desc.Flags));
+        return HAL::ResourceDesc::buffer(native_desc.Width, from_native(native_desc.Flags));
     }
     else
     {
         if (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE1D)
         {
-            return HAL::ResourceDesc::Tex1D(from_native(native_desc.Format), { uint(native_desc.Width) }, native_desc.DepthOrArraySize, native_desc.MipLevels, from_native(native_desc.Flags));
+            return HAL::ResourceDesc::tex1d(from_native(native_desc.Format), { uint(native_desc.Width) }, native_desc.DepthOrArraySize, native_desc.MipLevels, from_native(native_desc.Flags));
         }
 
         if (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE2D)
         {
-            return HAL::ResourceDesc::Tex2D(from_native(native_desc.Format), { uint(native_desc.Width), native_desc.Height }, native_desc.DepthOrArraySize, native_desc.MipLevels, from_native(native_desc.Flags));
+            return HAL::ResourceDesc::tex2d(from_native(native_desc.Format), { uint(native_desc.Width), native_desc.Height }, native_desc.DepthOrArraySize, native_desc.MipLevels, from_native(native_desc.Flags));
         }
 
         if (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D)
         {
-            return HAL::ResourceDesc::Tex3D(from_native(native_desc.Format), { uint(native_desc.Width), native_desc.Height, native_desc.DepthOrArraySize }, native_desc.MipLevels, from_native(native_desc.Flags));
+            return HAL::ResourceDesc::tex3d(from_native(native_desc.Format), { uint(native_desc.Width), native_desc.Height, native_desc.DepthOrArraySize }, native_desc.MipLevels, from_native(native_desc.Flags));
         }
     }
 
     ASSERT(false);
 
-    return HAL::ResourceDesc::Buffer(0);
+    return HAL::ResourceDesc::buffer(0);
 }
 
 namespace HAL
@@ -54,11 +53,11 @@ namespace HAL
             return ptr;
         }
 
-        void Resource::init(Device& device, const ResourceDesc& _desc, const PlacementAddress& address, TextureLayout initialLayout, vec4 clear_value)
+        void Resource::init(Device& device, const ResourceDesc& _desc, const PlacementAddress& address, TextureLayout initial_layout, vec4 clear_value)
         {
-            auto THIS = static_cast<HAL::Resource*>(this);
-            auto& desc = THIS->desc;
-            auto& heap_type = THIS->heap_type;
+            auto self = static_cast<HAL::Resource*>(this);
+            auto& desc = self->desc;
+            auto& heap_type = self->heap_type;
 
             if (address.heap)
                 heap_type = address.heap->get_type();
@@ -66,11 +65,11 @@ namespace HAL
                 heap_type = HAL::HeapType::RESERVED;
             desc = _desc;
 
-            auto resourceDesc = to_native(desc);
+            auto resource_desc = to_native(desc);
 
             ResourceAllocationInfo info = device.get_alloc_info(_desc);
 
-            resourceDesc.Alignment = info.alignment;
+            resource_desc.Alignment = info.alignment;
 
             D3D12_CLEAR_VALUE value;
 
@@ -82,22 +81,22 @@ namespace HAL
             {
 
                 auto texture_desc = desc.as_texture();
-                //            castable_formats.emplace_back(to_native(texture_desc.Format));
-                //    castable_formats.emplace_back(to_native(texture_desc.Format.to_srv()));
-                //    castable_formats.emplace_back(to_native(texture_desc.Format.to_dsv()));
+                //            castable_formats.emplace_back(to_native(texture_desc.format));
+                //    castable_formats.emplace_back(to_native(texture_desc.format.to_srv()));
+                //    castable_formats.emplace_back(to_native(texture_desc.format.to_dsv()));
 
-                ASSERT((texture_desc.is1D() && resourceDesc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE1D)
-                    || (texture_desc.is2D() && resourceDesc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE2D)
-                    || (texture_desc.is3D() && resourceDesc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE3D)
+                ASSERT((texture_desc.is_1d() && resource_desc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE1D)
+                    || (texture_desc.is_2d() && resource_desc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE2D)
+                    || (texture_desc.is_3d() && resource_desc.Dimension == D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_TEXTURE3D)
                 );
 
-                if (check(desc.Flags & HAL::ResFlags::RenderTarget))
+                if (check(desc.flags & HAL::ResFlags::RenderTarget))
                 {
                     // Honour the requested optimized clear value (was hardcoded to
                     // black, so any ClearRenderTargetView with another colour got
                     // D3D12 #820 MISMATCHINGCLEARVALUE and took the slow path).
                     // Defaults to (0,0,0,0), so existing callers are unaffected.
-                    value.Format = to_native(texture_desc.Format.to_srv());
+                    value.Format = to_native(texture_desc.format.to_srv());
                     value.Color[0] = clear_value.x;
                     value.Color[1] = clear_value.y;
                     value.Color[2] = clear_value.z;
@@ -105,41 +104,41 @@ namespace HAL
                     pass_value = &value;
                 }
 
-                if (check(desc.Flags & HAL::ResFlags::DepthStencil))
+                if (check(desc.flags & HAL::ResFlags::DepthStencil))
                 {
                     // x = depth, y = stencil. The (0,0,0,0) default keeps the
                     // old hardcoded 0/0 -- reversed-Z, so 0 is the far plane.
-                    value.Format = to_native(texture_desc.Format.to_dsv());
+                    value.Format = to_native(texture_desc.format.to_dsv());
                     value.DepthStencil.Depth = clear_value.x;
                     value.DepthStencil.Stencil = (uint8)clear_value.y;
                     pass_value = &value;
                 }
 
-                if (!texture_desc.Format.is_shader_visible())
+                if (!texture_desc.format.is_shader_visible())
                 {
-                    THIS->desc.Flags &= (~HAL::ResFlags::ShaderResource);
+                    self->desc.flags &= (~HAL::ResFlags::ShaderResource);
                 }
 
                 if (heap_type == HeapType::UPLOAD)
                 {
-                    initialLayout = TextureLayout::SHADER_RESOURCE | TextureLayout::COPY_SOURCE;
+                    initial_layout = TextureLayout::SHADER_RESOURCE | TextureLayout::COPY_SOURCE;
                 }
                 else if (heap_type == HeapType::READBACK)
                 {
-                    initialLayout = TextureLayout::COPY_DEST;
+                    initial_layout = TextureLayout::COPY_DEST;
                 }
-                else     if (initialLayout == TextureLayout::UNDEFINED)
+                else     if (initial_layout == TextureLayout::UNDEFINED)
                 {
-                    if (check(desc.Flags & HAL::ResFlags::ShaderResource))
-                        initialLayout = TextureLayout::SHADER_RESOURCE;
-                    else if (check(desc.Flags & HAL::ResFlags::UnorderedAccess))
-                        initialLayout = TextureLayout::UNORDERED_ACCESS;
-                    else if (check(desc.Flags & HAL::ResFlags::DepthStencil))
-                        initialLayout = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::DEPTH_STENCIL_READ;
-                    else if (check(desc.Flags & HAL::ResFlags::RenderTarget))
-                        initialLayout = TextureLayout::RENDER_TARGET;
+                    if (check(desc.flags & HAL::ResFlags::ShaderResource))
+                        initial_layout = TextureLayout::SHADER_RESOURCE;
+                    else if (check(desc.flags & HAL::ResFlags::UnorderedAccess))
+                        initial_layout = TextureLayout::UNORDERED_ACCESS;
+                    else if (check(desc.flags & HAL::ResFlags::DepthStencil))
+                        initial_layout = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::DEPTH_STENCIL_READ;
+                    else if (check(desc.flags & HAL::ResFlags::RenderTarget))
+                        initial_layout = TextureLayout::RENDER_TARGET;
                     else
-                        initialLayout = TextureLayout::COPY_DEST; // probably update from CPU or copy
+                        initial_layout = TextureLayout::COPY_DEST; // probably update from CPU or copy
                 }
 
             // (Used to force SHADER_RESOURCE / COPY_SOURCE for
@@ -151,17 +150,17 @@ namespace HAL
             }
             else
             {
-                initialLayout = TextureLayout::UNDEFINED;
+                initial_layout = TextureLayout::UNDEFINED;
             }
 
-            D3D12_BARRIER_LAYOUT layout = to_native(initialLayout);
+            D3D12_BARRIER_LAYOUT layout = to_native(initial_layout);
 
             if (address.heap)
             {
                 TEST(device, device.native_device->CreatePlacedResource2(
                     address.heap->native_heap.Get(),
                     address.offset,
-                    &resourceDesc,
+                    &resource_desc,
                     layout,
                     pass_value,
                     uint(castable_formats.size()), castable_formats.data(),
@@ -169,55 +168,55 @@ namespace HAL
             }
             else
             {
-                auto resourceDesc1 = to_native_1(desc);
+                auto resource_desc1 = to_native_1(desc);
 
-                if (resourceDesc.Dimension != D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_BUFFER)
+                if (resource_desc.Dimension != D3D12_RESOURCE_DIMENSION::D3D12_RESOURCE_DIMENSION_BUFFER)
                 {
-                    resourceDesc1.Layout = D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE;
-                    //resourceDesc.Alignment = 4 * 1024;
+                    resource_desc1.Layout = D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE;
+                    //resource_desc.Alignment = 4 * 1024;
                 }
 
                 TEST(device, device.native_device->CreateReservedResource2(
-                    &resourceDesc1,
+                    &resource_desc1,
                     layout,
                     pass_value,
                     nullptr,
                     uint(castable_formats.size()), castable_formats.data(),
                     IID_PPV_ARGS(&native_resource)));
             }
-            auto prev_flags = THIS->desc.Flags;
-            init(NativeImportHandle{ native_resource }, initialLayout, device);
-            THIS->desc.Flags |= prev_flags;
+            auto prev_flags = self->desc.flags;
+            init(NativeImportHandle{ native_resource }, initial_layout, device);
+            self->desc.flags |= prev_flags;
         }
 
         void Resource::init(const NativeImportHandle& handle, TextureLayout layout, Device& device)
         {
             native_resource = handle.resource;
 
-            auto THIS = static_cast<HAL::Resource*>(this);
-            THIS->m_device = static_cast<HAL::Device*>(&device);
+            auto self = static_cast<HAL::Resource*>(this);
+            self->device = static_cast<HAL::Device*>(&device);
 
-            THIS->desc = extract(native_resource);
+            self->desc = extract(native_resource);
 
             if (layout == TextureLayout::PRESENT)
-                THIS->desc.Flags |= ResFlags::Swapchain;
+                self->desc.flags |= ResFlags::Swapchain;
 
-            if (THIS->desc.is_buffer())
+            if (self->desc.is_buffer())
                 this->address = GPUAddressPtr(native_resource->GetGPUVirtualAddress());
             else
                 this->address = 0;
 
 
-            if (THIS->heap_type == HeapType::RESERVED)
-                THIS->tiled_manager.init_tilings();
+            if (self->heap_type == HeapType::RESERVED)
+                self->tiled_manager.init_tilings();
 
         }
     }
 
-    void Resource::_init(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initialLayout, vec4 clear_value)
+    void Resource::_init(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initial_layout, vec4 clear_value)
     {
         auto t = CounterManager::get().start_count<Resource>();
-        m_device = &device;
+        this->device = &device;
         baked_clear_value = clear_value;
 
         alloc_info = device.get_alloc_info(desc);
@@ -225,7 +224,7 @@ namespace HAL
         PlacementAddress address = {};
         if (heap_type != HAL::HeapType::RESERVED)
         {
-            HeapIndex index = { HAL::MemoryType::COMMITED , heap_type };
+            HeapIndex index = { HAL::MemoryType::Committed , heap_type };
 
             alloc_handle = device.get_static_gpu_data().alloc_memory(alloc_info.size, alloc_info.alignment, index);
             address = { alloc_handle.get_heap().get(),alloc_handle.get_offset() };
@@ -234,18 +233,18 @@ namespace HAL
         // Forward the optimized clear value — it was being dropped here, so the
         // parameter plumbed through TextureResource/Resource never reached
         // resource creation.
-        init(device, desc, address, initialLayout, clear_value);
+        init(device, desc, address, initial_layout, clear_value);
     }
-    Resource::Resource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initialLayout, vec4 clear_value) : tiled_manager(this)
+    Resource::Resource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initial_layout, vec4 clear_value) : tiled_manager(this)
     {
-        _init(device, desc, heap_type, initialLayout, clear_value);
+        _init(device, desc, heap_type, initial_layout, clear_value);
 
     }
 
     Resource::Resource(Device& device, const ResourceDesc& desc, ResourceHandle handle, bool own) :tiled_manager(this)
     {
         auto t = CounterManager::get().start_count<Resource>();
-        m_device = &device;
+        this->device = &device;
 
         PlacementAddress address = { handle.get_heap().get(),handle.get_offset() };
 
@@ -260,24 +259,24 @@ namespace HAL
     Resource::Resource(Device& device, const ResourceDesc& desc, PlacementAddress address, vec4 clear_value) : tiled_manager(this)
     {
         auto t = CounterManager::get().start_count<Resource>();
-        m_device = &device;
+        this->device = &device;
         baked_clear_value = clear_value;
 
         init(device, desc, address, TextureLayout::UNDEFINED, clear_value);
     }
 
-    Resource::Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initialLayout) : tiled_manager(this)
+    Resource::Resource(Device& device, const API::NativeImportHandle& handle, TextureLayout initial_layout) : tiled_manager(this)
     {
         native_resource = handle.resource;
-        m_device = &device;
+        this->device = &device;
 
-        D3D12_HEAP_PROPERTIES HeapProperties;
-        D3D12_HEAP_FLAGS  HeapFlags;
-        get_dx()->GetHeapProperties(&HeapProperties, &HeapFlags);
+        D3D12_HEAP_PROPERTIES heap_properties;
+        D3D12_HEAP_FLAGS  heap_flags;
+        get_dx()->GetHeapProperties(&heap_properties, &heap_flags);
 
-        heap_type = from_native(HeapProperties.Type);
+        heap_type = from_native(heap_properties.Type);
 
-        init(handle, initialLayout, device);
+        init(handle, initial_layout, device);
 
     }
 
@@ -292,7 +291,7 @@ namespace HAL
 
     Resource::~Resource()
     {
-        alloc_handle.Free();
+        alloc_handle.free();
     }
 
 }

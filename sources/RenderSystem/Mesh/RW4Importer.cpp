@@ -90,7 +90,7 @@ namespace Assimp
 			if (!pScene->mRootNode)
 				pScene->mRootNode = new aiNode();
 
-			aiMatrix4x4::RotationX(-::Math::m_pi_2, pScene->mRootNode->mTransformation);
+			aiMatrix4x4::RotationX(-::math::half_pi, pScene->mRootNode->mTransformation);
 				mCurNode = pScene->mRootNode;
 
 			//	mCurNode->mMeshes = new unsigned int[1024 * 32];
@@ -489,7 +489,7 @@ namespace Assimp
 					{
 						has_normal = true;
 
-						typedef Vector<vector_data_t<char,3>> norm8;
+						typedef vector_t<vector_data_t<char,3>> norm8;
 
 
 						if(arrays->attrs[i].format == RAW4_FORMAT_S8)

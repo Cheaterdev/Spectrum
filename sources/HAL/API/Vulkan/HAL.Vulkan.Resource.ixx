@@ -104,7 +104,7 @@ export namespace HAL
 
             void init(Device& device, const ResourceDesc& desc,
                       const PlacementAddress& address,
-                      TextureLayout initialLayout = TextureLayout::UNDEFINED);
+                      TextureLayout initial_layout = TextureLayout::UNDEFINED);
             void init(const NativeImportHandle& handle,
                       TextureLayout layout,
                       Device& device);

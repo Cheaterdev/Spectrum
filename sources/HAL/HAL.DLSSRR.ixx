@@ -14,11 +14,11 @@ import :DLSS;
 import :Resource;
 import :CommandList;
 
-export namespace nvidia
+export namespace Nvidia
 {
-	class DLSSRR : public Singleton<DLSSRR>
+	class DLSSRR : public singleton<DLSSRR>
 	{
-		friend class Singleton<DLSSRR>;
+		friend class singleton<DLSSRR>;
 		DLSSRR();
 
 		PFun_slDLSSDGetOptimalSettings* fn_get_optimal_settings = nullptr;

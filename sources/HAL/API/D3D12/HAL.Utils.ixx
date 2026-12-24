@@ -118,7 +118,7 @@ export GPUAddressPtr to_native(const ResourceAddress& address);
 
 export D3D12_VIEWPORT to_native(Viewport v);
 
-export D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType, bool adjusted, uint controlpoints);
+export D3D_PRIMITIVE_TOPOLOGY to_native(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type, bool adjusted, uint controlpoints);
 
 export D3D12_HIT_GROUP_TYPE  to_native(HitGroupType type);
 
@@ -147,10 +147,10 @@ export namespace cereal
     template<class Archive>
     void serialize(Archive& ar, D3D12_AUTO_BREADCRUMB_NODE& g, const unsigned int)
     {
-        std::wstring CommandListDebugName = g.pCommandListDebugNameW ? g.pCommandListDebugNameW : L"";
-        std::wstring CommandQueueDebugName = g.pCommandQueueDebugNameW ? g.pCommandQueueDebugNameW : L"";
-        ar& NVP(CommandListDebugName);
-        ar& NVP(CommandQueueDebugName);
+        std::wstring command_list_debug_name = g.pCommandListDebugNameW ? g.pCommandListDebugNameW : L"";
+        std::wstring command_queue_debug_name = g.pCommandQueueDebugNameW ? g.pCommandQueueDebugNameW : L"";
+        ar& NVP(command_list_debug_name);
+        ar& NVP(command_queue_debug_name);
         if (g.pLastBreadcrumbValue && *g.pLastBreadcrumbValue < g.BreadcrumbCount - 1)
         {
             ar& NP("FAILED", true);

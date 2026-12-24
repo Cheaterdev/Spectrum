@@ -228,7 +228,7 @@ export namespace GUI
             public:
 
 
-				Events::Event<bool> on_toogle;
+				events::event<bool> on_toogle;
                 bool selected = false;
                 // The element's own row (the line the creator built), for the tree's selection bar.
                 base* row = nullptr;
@@ -283,7 +283,7 @@ export namespace GUI
 
                     creator->init_element(this, elem);  
                     add_child(other);
-                    elem->event_on_add_child.register_handler(this, [this](base_tree* child)
+                    elem->event_on_add_child.register_handler(this, [this](BaseTree* child)
                     {
                             init(this->creator, static_cast<TreeNode*>(child));
                     });
@@ -550,7 +550,7 @@ export namespace GUI
 
             public:
 
-                Events::Event<TreeNode*> on_select;
+                events::event<TreeNode*> on_select;
                 bool draggable = false;
                 //tree_contoller_base* controller;
                 using ptr = s_ptr<tree>;
@@ -560,7 +560,7 @@ export namespace GUI
                 void init(TreeNode* root)
                 {
                     //this->controller = controller;
-                    //  base_tree* root = controller->get_root();
+                    //  BaseTree* root = controller->get_root();
                     auto root_elem = add_tree(root);
              //       root->register_listener(root_elem.get());
                     root_elem->node = root;

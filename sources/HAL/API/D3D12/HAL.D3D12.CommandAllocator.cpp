@@ -10,13 +10,13 @@ namespace HAL {
     {
         D3D12_COMMAND_LIST_TYPE t = to_native(type);
         TEST(device,
-             device.get_native_device()->CreateCommandAllocator(t, IID_PPV_ARGS(&m_commandAllocator)));
+             device.get_native_device()->CreateCommandAllocator(t, IID_PPV_ARGS(&command_allocator)));
     }
 
     CommandAllocator::~CommandAllocator() {}
 
     void CommandAllocator::reset()
     {
-        m_commandAllocator->Reset();
+        command_allocator->Reset();
     }
 }

@@ -33,7 +33,7 @@ public:
 	// Stays put while capturing is off, which is what freezing means.
 	uint frame = 0;
 
-	HAL::virtual_gpu_buffer<uint>::ptr stamps;
+	HAL::VirtualGPUBuffer<uint>::ptr stamps;
 
 	CullCapture();
 

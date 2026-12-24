@@ -4,33 +4,33 @@ import :Threading;
 import :Profiling;
 import stl.core;
 
-struct thread_pool::Impl
+struct thread_pool::impl
 {
-	static constexpr int LaneCount = static_cast<int>(TaskLane::Count);
-	static constexpr int PriorityCount = 4;
+	static constexpr int lane_count = static_cast<int>(task_lane::Count);
+	static constexpr int priority_count = 4;
 
-	struct Item
+	struct queued_task
 	{
 		std::function<void()> function;
 		const wchar_t* name = nullptr;
 	};
 
-	struct Worker
+	struct worker_thread
 	{
 		std::thread thread;
 		std::condition_variable wake;
-		uint32_t lanes = 0;   // bit per TaskLane this worker serves
+		uint32_t lanes = 0;   // bit per task_lane this worker serves
 		bool idle = false;    // waiting, and nobody has signalled it yet
 	};
 
 	std::mutex m;
-	std::array<std::array<std::deque<Item>, PriorityCount>, LaneCount> queues;
-	std::vector<std::unique_ptr<Worker>> workers;
+	std::array<std::array<std::deque<queued_task>, priority_count>, lane_count> queues;
+	std::vector<std::unique_ptr<worker_thread>> workers;
 	bool stopping = false;
 
-	static uint32_t bit(TaskLane lane) { return 1u << static_cast<int>(lane); }
+	static uint32_t bit(task_lane lane) { return 1u << static_cast<int>(lane); }
 
-	Impl()
+	impl()
 	{
 		const size_t count = std::max<size_t>(2, std::thread::hardware_concurrency());
 
@@ -42,16 +42,16 @@ struct thread_pool::Impl
 
 		for (size_t i = 0; i < count; i++)
 		{
-			auto worker = std::make_unique<Worker>();
-			worker->lanes = bit(TaskLane::General);
+			auto worker = std::make_unique<worker_thread>();
+			worker->lanes = bit(task_lane::General);
 
 			if (i >= reserved)
 			{
 				const size_t j = i - reserved;
 				if (j < asset_workers)
-					worker->lanes |= bit(TaskLane::Asset);
+					worker->lanes |= bit(task_lane::Asset);
 				if (j >= open - std::min(open, background_workers))
-					worker->lanes |= bit(TaskLane::Background);
+					worker->lanes |= bit(task_lane::Background);
 			}
 			workers.push_back(std::move(worker));
 		}
@@ -61,7 +61,7 @@ struct thread_pool::Impl
 			workers[i]->thread = std::thread([this, i] { run(*workers[i], i); });
 	}
 
-	~Impl()
+	~impl()
 	{
 		{
 			std::lock_guard<std::mutex> g(m);
@@ -74,10 +74,10 @@ struct thread_pool::Impl
 				w->thread.join();
 	}
 
-	void submit(std::function<void()> function, TaskOptions options)
+	void submit(std::function<void()> function, enqueue_options options)
 	{
 		const int lane = static_cast<int>(options.lane);
-		const int priority = std::clamp(static_cast<int>(options.priority), 0, PriorityCount - 1);
+		const int priority = std::clamp(static_cast<int>(options.priority), 0, priority_count - 1);
 
 		std::lock_guard<std::mutex> g(m);
 		queues[lane][priority].push_back({ std::move(function), options.name });
@@ -92,21 +92,21 @@ struct thread_pool::Impl
 			}
 	}
 
-	bool has_work(const Worker& w) const
+	bool has_work(const worker_thread& w) const
 	{
-		for (int lane = 0; lane < LaneCount; lane++)
+		for (int lane = 0; lane < lane_count; lane++)
 			if (w.lanes & (1u << lane))
-				for (int priority = 0; priority < PriorityCount; priority++)
+				for (int priority = 0; priority < priority_count; priority++)
 					if (!queues[lane][priority].empty())
 						return true;
 		return false;
 	}
 
 	// Highest priority first over the lanes the worker serves, FIFO within a queue.
-	bool take(const Worker& w, Item& out)
+	bool take(const worker_thread& w, queued_task& out)
 	{
-		for (int priority = PriorityCount - 1; priority >= 0; priority--)
-			for (int lane = 0; lane < LaneCount; lane++)
+		for (int priority = priority_count - 1; priority >= 0; priority--)
+			for (int lane = 0; lane < lane_count; lane++)
 				if ((w.lanes & (1u << lane)) && !queues[lane][priority].empty())
 				{
 					out = std::move(queues[lane][priority].front());
@@ -116,14 +116,14 @@ struct thread_pool::Impl
 		return false;
 	}
 
-	void run(Worker& w, size_t index)
+	void run(worker_thread& w, size_t index)
 	{
-		SetThreadName("Pool worker " + std::to_string(index));
+		set_thread_name("Pool worker " + std::to_string(index));
 
 		std::unique_lock<std::mutex> lock(m);
 		for (;;)
 		{
-			Item item;
+			queued_task item;
 			if (take(w, item))
 			{
 				lock.unlock();
@@ -155,14 +155,14 @@ struct thread_pool::Impl
 
 		std::lock_guard<std::mutex> g(m);
 		std::string out = "thread pool: " + std::to_string(workers.size()) + " workers;";
-		for (int lane = 0; lane < LaneCount; lane++)
+		for (int lane = 0; lane < lane_count; lane++)
 		{
 			size_t served = 0;
 			for (auto& w : workers)
 				served += (w->lanes >> lane) & 1u;
 
 			out += std::string(" ") + lane_names[lane] + " " + std::to_string(served) + " workers, queued";
-			for (int priority = PriorityCount - 1; priority >= 0; priority--)
+			for (int priority = priority_count - 1; priority >= 0; priority--)
 				out += std::string(" ") + priority_names[priority] + " " + std::to_string(queues[lane][priority].size());
 			out += ";";
 		}
@@ -170,14 +170,14 @@ struct thread_pool::Impl
 	}
 };
 
-thread_pool::thread_pool() : pimpl(std::make_unique<Impl>()), stop(false) {}
+thread_pool::thread_pool() : pimpl(std::make_unique<impl>()), stop(false) {}
 
 thread_pool::~thread_pool()
 {
 	stop = true;
 }
 
-void thread_pool::submit_impl(std::function<void()> f, TaskOptions options)
+void thread_pool::submit_impl(std::function<void()> f, enqueue_options options)
 {
 	pimpl->submit(std::move(f), options);
 }
@@ -203,7 +203,7 @@ void scheduler::add(std::chrono::steady_clock::time_point time, std::function<vo
 
 void scheduler::run()
 {
-	SetThreadName(std::string("Main Scheduler"));
+	set_thread_name(std::string("Main Scheduler"));
 
 	std::unique_lock<std::mutex> lock(queue_mutex);
 	while (alive)

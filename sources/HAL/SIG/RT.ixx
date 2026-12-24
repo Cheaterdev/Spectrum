@@ -9,7 +9,7 @@ import :CommandList;
 import :Types;
 
 template<class Context>
-class RT_Compiler
+class RTCompiler
 {
 
 public:
@@ -21,7 +21,7 @@ public:
 	std::vector<const HAL::Handle*> rtvs;
 	std::optional<const HAL::Handle*> dsv;
 
-	RT_Compiler()
+	RTCompiler()
 	{
 
 	}
@@ -77,7 +77,7 @@ export
 			Compiled compiled;
 
 
-			RT_Compiler<Context> compiler;
+			RTCompiler<Context> compiler;
 			compiler.context = &context;
 			Table::compile(compiler);
 

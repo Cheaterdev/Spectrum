@@ -394,10 +394,12 @@ The second group of Core folders holds engine services, and a global snake_case
 **Leave as they are**: shader-like types (`float4`, `vec3`, `mat4x4`, `uint`),
 names the STL or a library looks up (`begin`, `value_type`), and third-party code.
 
-Much of the existing code does not follow this yet. New code does; existing names
-are changed only as a rename of their own, one layer per commit, never mixed into
-another change. `REGISTER_TYPE` writes the class name into saved files, so a
-renamed class must keep its old saved name or existing assets stop loading.
+Core and HAL follow this; RenderSystem and Spectrum mostly do not yet, nor do the
+names Prism generates (`GetX()`, `ID`, `Slot`). New code does;
+existing names are changed only as a rename of their own, one layer per commit,
+never mixed into another change. `REGISTER_TYPE` writes the class name into saved
+files, so a renamed class keeps its old saved name through
+`REGISTER_TYPE_AS(Type, "old name")`, or existing assets stop loading.
 
 ## Comments
 

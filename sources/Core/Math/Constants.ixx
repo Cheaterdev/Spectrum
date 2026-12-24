@@ -4,7 +4,7 @@ import stl.core;
 
 export
 {
-	namespace Math
+	namespace math
 	{
 		const float eps2 = 0.001f;
 		const float eps4 = 0.00001f;
@@ -15,11 +15,11 @@ export
 
 		const float pi = 3.141592653589793238462643383279f;
 		const float e = 2.718281828459045235360287471352f;
-		const float radToDeg = 180 / pi;
-		const float degToRad = pi / 180;
+		const float rad_to_deg = 180 / pi;
+		const float deg_to_rad = pi / 180;
 
-		const float m_pi_2 = pi / 2.0f;
-		const float m_2_pi = pi * 2.0f;
+		const float half_pi = pi / 2.0f;
+		const float two_pi = pi * 2.0f;
 
 		template<class T>
 		T clamp(const T& n, const T& min, const T& max)
@@ -66,44 +66,44 @@ export
 		}
 
 		template<typename T>
-		inline T AlignUpWithMask(T value, size_t mask)
+		inline T align_up_with_mask(T value, size_t mask)
 		{
 			return (T)(((size_t)value + mask) & ~mask);
 		}
 
 		template<typename T>
-		inline T AlignDownWithMask(T value, size_t mask)
+		inline T align_down_with_mask(T value, size_t mask)
 		{
 			return (T)((size_t)value & ~mask);
 		}
 
 		template<typename T>
-		inline T AlignUp(T value, size_t alignment)
+		inline T align_up(T value, size_t alignment)
 		{
 			ASSERT((alignment & (alignment - 1)) == 0);
-			return AlignUpWithMask(value, alignment - 1);
+			return align_up_with_mask(value, alignment - 1);
 		}
 
 		template<typename T>
-		inline T roundUp(T num, size_t factor)
+		inline T round_up(T num, size_t factor)
 		{
 			return static_cast<T>(num + factor - 1 - (num + factor - 1) % factor);
 		}
 
 		template<typename T>
-		inline T AlignDown(T value, size_t alignment)
+		inline T align_down(T value, size_t alignment)
 		{
-			return AlignDownWithMask(value, alignment - 1);
+			return align_down_with_mask(value, alignment - 1);
 		}
 
 		template<typename T>
-		inline bool IsAligned(T value, size_t alignment)
+		inline bool is_aligned(T value, size_t alignment)
 		{
 			return 0 == (size_t(value) & (alignment - 1));
 		}
 
 		template<typename T>
-		inline T DivideByMultiple(T value, size_t alignment)
+		inline T divide_by_multiple(T value, size_t alignment)
 		{
 			return (T)((value + alignment - 1) / alignment);
 		}

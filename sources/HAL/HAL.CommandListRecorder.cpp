@@ -36,7 +36,7 @@ namespace HAL
 				switch (cmd.type)
 				{
 				case CommandType::Transition:
-					if constexpr (BuildOptions::Dev)
+					if constexpr (BuildOptions::dev)
 						for (const auto& b : cmd.barrier->get_barriers())
 							HAL::Debug::BarrierBreakpoints::check_barrier(
 								b.resource ? std::string_view{b.resource->name} : std::string_view{},
@@ -141,7 +141,7 @@ namespace HAL
 	void DelayedCommandList::func_barrier(Barriers* barriers, uint op_index, bool after_op,
 	                                     HAL::BarrierSync op_type)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 		{
 			CommandRecord rec{ CommandType::Transition, {}, barriers };
 			rec.op_index = op_index;
@@ -155,50 +155,50 @@ namespace HAL
 
 	void DelayedCommandList::func(std::function<void(API::CommandList&)> f)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::Func, "Func"});
 		push_fn(CommandType::Func, std::move(f));
 	}
 
 	void DelayedCommandList::global_barrier()
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::GlobalBarrier, "GlobalBarrier"});
 		push_fn(CommandType::GlobalBarrier, [](API::CommandList& list) {
 			list.global_barrier();
 		});
 	}
 
-	void DelayedCommandList::clear_uav(const Handles::UAV& h, vec4 ClearColor)
+	void DelayedCommandList::clear_uav(const Handles::UAV& h, vec4 clear_color)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearUAV, "ClearUAV"});
 		push_fn(CommandType::ClearUAV, [=](API::CommandList& list) {
-			list.clear_uav(h, ClearColor);
+			list.clear_uav(h, clear_color);
 		});
 	}
 
-	void DelayedCommandList::clear_uav_uint(const Handles::UAV& h, uint4 ClearColor)
+	void DelayedCommandList::clear_uav_uint(const Handles::UAV& h, uint4 clear_color)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearUAV, "ClearUAVUint"});
 		push_fn(CommandType::ClearUAV, [=](API::CommandList& list) {
-			list.clear_uav_uint(h, ClearColor);
+			list.clear_uav_uint(h, clear_color);
 		});
 	}
 
-	void DelayedCommandList::clear_rtv(const Handles::RTV& h, vec4 ClearColor)
+	void DelayedCommandList::clear_rtv(const Handles::RTV& h, vec4 clear_color)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearRTV, "ClearRTV"});
 		push_fn(CommandType::ClearRTV, [=](API::CommandList& list) {
-			list.clear_rtv(h, ClearColor);
+			list.clear_rtv(h, clear_color);
 		});
 	}
 
 	void DelayedCommandList::clear_stencil(const Handles::DSV& dsv, uint8 stencil)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearStencil,
 				"ClearStencil s=" + std::to_string(stencil)});
 		push_fn(CommandType::ClearStencil, [=](API::CommandList& list) {
@@ -208,7 +208,7 @@ namespace HAL
 
 	void DelayedCommandList::clear_depth(const Handles::DSV& dsv, float depth)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearDepth,
 				"ClearDepth d=" + std::to_string(depth)});
 		push_fn(CommandType::ClearDepth, [=](API::CommandList& list) {
@@ -218,7 +218,7 @@ namespace HAL
 
 	void DelayedCommandList::clear_depth_rects(const Handles::DSV& dsv, float depth, std::vector<sizer_long> rects)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearDepth,
 				"ClearDepthRects d=" + std::to_string(depth) + " n=" + std::to_string(rects.size())});
 		push_fn(CommandType::ClearDepth, [dsv, depth, rc = std::move(rects)](API::CommandList& list) {
@@ -228,7 +228,7 @@ namespace HAL
 
 	void DelayedCommandList::clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearDepthStencil,
 				std::string("ClearDepthStencil") +
 				(depth   ? " d=" + std::to_string(fdepth)  : "") +
@@ -238,18 +238,18 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType, bool adjusted, uint controlpoints)
+	void DelayedCommandList::set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feed_type, bool adjusted, uint controlpoints)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetTopology, "SetTopology"});
 		Cmd cmd{}; cmd.type = CommandType::SetTopology;
-		cmd.set_topology = {topology, feedType, adjusted, controlpoints};
+		cmd.set_topology = {topology, feed_type, adjusted, controlpoints};
 		tasks.push_back(cmd);
 	}
 
 	void DelayedCommandList::set_stencil_ref(uint ref)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetStencilRef, "SetStencilRef " + std::to_string(ref)});
 		Cmd cmd{}; cmd.type = CommandType::SetStencilRef; cmd.stencil_ref = ref;
 		tasks.push_back(cmd);
@@ -262,7 +262,7 @@ namespace HAL
 
 	void DelayedCommandList::set_descriptor_heaps(DescriptorHeap* cbv, DescriptorHeap* sampler)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetDescriptorHeaps, "SetDescriptorHeaps"});
 		Cmd cmd{}; cmd.type = CommandType::SetDescriptorHeaps;
 		cmd.desc_heaps = {cbv, sampler};
@@ -271,25 +271,25 @@ namespace HAL
 
 	void DelayedCommandList::insert_time(const QueryHandle& handle, uint offset)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::InsertTime, "InsertTime off=" + std::to_string(offset)});
 		push_fn(CommandType::InsertTime, [=](API::CommandList& list) {
 			list.insert_time(handle, offset);
 		});
 	}
 
-	void DelayedCommandList::resolve_times(const QueryHeap* pQueryHeap, uint32_t NumQueries, ResourceAddress destination)
+	void DelayedCommandList::resolve_times(const QueryHeap* query_heap, uint32_t num_queries, ResourceAddress destination)
 	{
-		if constexpr (BuildOptions::Dev)
-			debug_recorder.push_back({CommandType::ResolveTime, "ResolveTime n=" + std::to_string(NumQueries)});
+		if constexpr (BuildOptions::dev)
+			debug_recorder.push_back({CommandType::ResolveTime, "ResolveTime n=" + std::to_string(num_queries)});
 		Cmd cmd{}; cmd.type = CommandType::ResolveTime;
-		cmd.resolve = {pQueryHeap, NumQueries, destination};
+		cmd.resolve = {query_heap, num_queries, destination};
 		tasks.push_back(cmd);
 	}
 
 	void DelayedCommandList::set_graphics_signature(const HAL::RootSignature::ptr& s)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetGraphicsSignature, "SetGraphicsSignature"});
 		push_fn(CommandType::SetGraphicsSignature, [=](API::CommandList& list) {
 			list.set_graphics_signature(s);
@@ -298,7 +298,7 @@ namespace HAL
 
 	void DelayedCommandList::set_compute_signature(const HAL::RootSignature::ptr& s)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetComputeSignature, "SetComputeSignature"});
 		push_fn(CommandType::SetComputeSignature, [=](API::CommandList& list) {
 			list.set_compute_signature(s);
@@ -307,7 +307,7 @@ namespace HAL
 
 	void DelayedCommandList::draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::Draw,
 				"Draw vc=" + std::to_string(vertex_count) +
 				" vo=" + std::to_string(vertex_offset) +
@@ -320,7 +320,7 @@ namespace HAL
 
 	void DelayedCommandList::draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count, uint instance_offset)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::DrawIndexed,
 				"DrawIndexed ic=" + std::to_string(index_count) +
 				" io=" + std::to_string(index_offset) +
@@ -333,7 +333,7 @@ namespace HAL
 
 	void DelayedCommandList::set_index_buffer(HAL::Views::IndexBuffer index)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetIndexBuffer, "SetIndexBuffer"});
 		push_fn(CommandType::SetIndexBuffer, [=](API::CommandList& list) {
 			list.set_index_buffer(index);
@@ -342,7 +342,7 @@ namespace HAL
 
 	void DelayedCommandList::graphics_set_const_buffer(uint i, const ResourceAddress& addr)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::GraphicsSetConstBuffer,
 				"GfxSetCB slot=" + std::to_string(i)});
 		Cmd cmd{}; cmd.type = CommandType::GraphicsSetConstBuffer;
@@ -352,7 +352,7 @@ namespace HAL
 
 	void DelayedCommandList::compute_set_const_buffer(uint i, const ResourceAddress& addr)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ComputeSetConstBuffer,
 				"CmpSetCB slot=" + std::to_string(i)});
 		Cmd cmd{}; cmd.type = CommandType::ComputeSetConstBuffer;
@@ -362,7 +362,7 @@ namespace HAL
 
 	void DelayedCommandList::graphics_set_constant(uint i, uint offset, uint value)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::GraphicsSetConstant,
 				"GfxSetConst slot=" + std::to_string(i) + " off=" + std::to_string(offset)});
 		Cmd cmd{}; cmd.type = CommandType::GraphicsSetConstant;
@@ -372,7 +372,7 @@ namespace HAL
 
 	void DelayedCommandList::compute_set_constant(uint i, uint offset, uint value)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ComputeSetConstant,
 				"CmpSetConst slot=" + std::to_string(i) + " off=" + std::to_string(offset)});
 		Cmd cmd{}; cmd.type = CommandType::ComputeSetConstant;
@@ -382,7 +382,7 @@ namespace HAL
 
 	void DelayedCommandList::dispatch_mesh(ivec3 v)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::DispatchMesh,
 				"DispatchMesh " + std::to_string(v.x) + " " + std::to_string(v.y) + " " + std::to_string(v.z)});
 		Cmd cmd{}; cmd.type = CommandType::DispatchMesh; cmd.dispatch_args = v;
@@ -391,7 +391,7 @@ namespace HAL
 
 	void DelayedCommandList::dispatch(ivec3 v)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::Dispatch,
 				"Dispatch " + std::to_string(v.x) + " " + std::to_string(v.y) + " " + std::to_string(v.z)});
 		Cmd cmd{}; cmd.type = CommandType::Dispatch; cmd.dispatch_args = v;
@@ -400,7 +400,7 @@ namespace HAL
 
 	void DelayedCommandList::set_scissors(sizer_long rect)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetScissor, "SetScissor"});
 		push_fn(CommandType::SetScissor, [=](API::CommandList& list) {
 			list.set_scissors(rect);
@@ -409,7 +409,7 @@ namespace HAL
 
 	void DelayedCommandList::set_scissors(std::vector<sizer_long> rects)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetScissor, "SetScissor"});
 		push_fn(CommandType::SetScissor, [rc = std::move(rects)](API::CommandList& list) {
 			list.set_scissors(rc);
@@ -418,7 +418,7 @@ namespace HAL
 
 	void DelayedCommandList::set_viewports(std::vector<Viewport> viewports)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetViewport, "SetViewport"});
 		push_fn(CommandType::SetViewport, [vp = std::move(viewports)](API::CommandList& list) {
 			list.set_viewports(vp);
@@ -427,7 +427,7 @@ namespace HAL
 
 	void DelayedCommandList::copy_resource(HAL::Resource* dest, HAL::Resource* source)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyResource, "CopyResource"});
 		Cmd cmd{}; cmd.type = CommandType::CopyResource;
 		cmd.copy_res = {dest, source};
@@ -436,7 +436,7 @@ namespace HAL
 
 	void DelayedCommandList::copy_buffer(HAL::Resource* dest, uint64 dest_offset, HAL::Resource* source, uint64 source_offset, uint64 size)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyBuffer,
 				"CopyBuffer sz=" + std::to_string(size)});
 		push_fn(CommandType::CopyBuffer, [=](API::CommandList& list) {
@@ -446,7 +446,7 @@ namespace HAL
 
 	void DelayedCommandList::set_pipeline(HAL::PipelineStateBase* pipeline)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetPipeline,
 				"SetPipeline " + std::string(pipeline->name.begin(), pipeline->name.end())});
 		auto info = pipeline->get_tracked();
@@ -457,7 +457,7 @@ namespace HAL
 
 	void DelayedCommandList::execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ExecuteIndirect,
 				"ExecuteIndirect max=" + std::to_string(max_commands)});
 		push_fn(CommandType::ExecuteIndirect, [=](API::CommandList& list) {
@@ -467,7 +467,7 @@ namespace HAL
 
 	void DelayedCommandList::set_rtv(int c, Handles::RTV rt, Handles::DSV h)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetRTV, "SetRTV count=" + std::to_string(c)});
 		push_fn(CommandType::SetRTV, [=](API::CommandList& list) {
 			list.set_rtv(c, rt, h);
@@ -476,7 +476,7 @@ namespace HAL
 
 	void DelayedCommandList::start_event(std::wstring_view str)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::StartEvent,
 				"StartEvent " + std::string(str.begin(), str.end())});
 		Cmd cmd{}; cmd.type = CommandType::StartEvent; cmd.event_str = str;
@@ -485,7 +485,7 @@ namespace HAL
 
 	void DelayedCommandList::end_event()
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::EndEvent, "EndEvent"});
 		Cmd cmd{}; cmd.type = CommandType::EndEvent;
 		tasks.push_back(cmd);
@@ -493,7 +493,7 @@ namespace HAL
 
 	void DelayedCommandList::build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescBottomInputs& bottom)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::BuildRAS, "BuildRAS BLAS"});
 		push_fn(CommandType::BuildRAS, [=](API::CommandList& list) {
 			list.build_ras(build_desc, bottom);
@@ -502,7 +502,7 @@ namespace HAL
 
 	void DelayedCommandList::build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescTopInputs& top)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::BuildRAS, "BuildRAS TLAS"});
 		push_fn(CommandType::BuildRAS, [=](API::CommandList& list) {
 			list.build_ras(build_desc, top);
@@ -511,7 +511,7 @@ namespace HAL
 
 	void DelayedCommandList::copy_texture(const Resource::ptr& dest, int dest_subres, const Resource::ptr& source, int source_subres)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyTexture,
 				"CopyTexture subres " + std::to_string(source_subres) + "->" + std::to_string(dest_subres)});
 		push_fn(CommandType::CopyTexture, [=](API::CommandList& list) {
@@ -521,16 +521,16 @@ namespace HAL
 
 	void DelayedCommandList::copy_texture(const Resource::ptr& to, ivec3 to_pos, const Resource::ptr& from, ivec3 from_pos, ivec3 size)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyTexture, "CopyTexture region"});
 		push_fn(CommandType::CopyTexture, [=](API::CommandList& list) {
 			list.copy_texture(to, to_pos, from, from_pos, size);
 		});
 	}
 
-	void DelayedCommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, texture_layout layout)
+	void DelayedCommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, TextureFootprint layout)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::UpdateTexture,
 				"UpdateTexture subres=" + std::to_string(sub_resource)});
 		push_fn(CommandType::UpdateTexture, [=](API::CommandList& list) {
@@ -538,9 +538,9 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::read_texture(const  HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, texture_layout layout)
+	void DelayedCommandList::read_texture(const  HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, TextureFootprint layout)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ReadTexture,
 				"ReadTexture subres=" + std::to_string(sub_resource)});
 		push_fn(CommandType::ReadTexture, [=](API::CommandList& list) {
@@ -550,7 +550,7 @@ namespace HAL
 
 	void DelayedCommandList::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress target)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ReadTiles,
 				"ReadTiles subres=" + std::to_string(sub_resource)});
 		push_fn(CommandType::ReadTiles, [=](API::CommandList& list) {
@@ -560,7 +560,7 @@ namespace HAL
 
 	void DelayedCommandList::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::WriteTiles,
 				"WriteTiles subres=" + std::to_string(sub_resource)});
 		push_fn(CommandType::WriteTiles, [=](API::CommandList& list) {
@@ -570,7 +570,7 @@ namespace HAL
 
 	void DelayedCommandList::discard(const HAL::Resource* resource)
 	{
-		if constexpr (BuildOptions::Dev)
+		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::Discard, "Discard"});
 		Cmd cmd{}; cmd.type = CommandType::Discard; cmd.discard_res = resource;
 		tasks.push_back(cmd);

@@ -4,7 +4,7 @@ import :Math.Vectors;
 import :Math.Matrices;
 import :Math.Plane;
 
-vec3 Frustum::get_min()
+vec3 frustum::get_min()
 {
 	vec3 min = global_points[0];
 
@@ -14,12 +14,12 @@ vec3 Frustum::get_min()
 	return min;
 }
 
-mat4x4 Frustum::get_transform() const
+mat4x4 frustum::get_transform() const
 {
 	return inverse_mat;
 }
 
-vec3 Frustum::get_max()
+vec3 frustum::get_max()
 {
 	vec3 max = global_points[0];
 
@@ -29,28 +29,28 @@ vec3 Frustum::get_max()
 	return max;
 }
 
-const primitive_types Frustum::get_type() const
+const primitive_types frustum::get_type() const
 {
 	return primitive_types::frustum;
 }
 
-Plane& Frustum::GetFrustumPlane(planes plane)
+plane& frustum::get_frustum_plane(planes plane)
 {
 	return p[plane];
 }
 
-const Plane& Frustum::GetFrustumPlane(planes plane) const
+const plane& frustum::get_frustum_plane(planes plane) const
 {
 	return p[plane];
 }
 
-void Frustum::normalize()
+void frustum::normalize()
 {
-	for (int i = 0; i < planes::COUNT; ++i)
+	for (int i = 0; i < planes::Count; ++i)
 		p[i].normalize();
 }
 
-void Frustum::calculate(const mat4x4& mat)
+void frustum::calculate(const mat4x4& mat)
 {
 	inverse_mat = mat;
 	inverse_mat.inverse();
@@ -81,20 +81,20 @@ void Frustum::calculate(const mat4x4& mat)
 		global_points[i] = vec3(t.xyz) / t.w;
 	}
 
-	p[0] = Plane(global_points[0], global_points[1], global_points[2]);
-	p[1] = Plane(global_points[6], global_points[7], global_points[5]);
-	p[2] = Plane(global_points[2], global_points[6], global_points[4]);
-	p[3] = Plane(global_points[7], global_points[3], global_points[5]);
-	p[4] = Plane(global_points[2], global_points[3], global_points[6]);
-	p[5] = Plane(global_points[1], global_points[0], global_points[4]);
+	p[0] = plane(global_points[0], global_points[1], global_points[2]);
+	p[1] = plane(global_points[6], global_points[7], global_points[5]);
+	p[2] = plane(global_points[2], global_points[6], global_points[4]);
+	p[3] = plane(global_points[7], global_points[3], global_points[5]);
+	p[4] = plane(global_points[2], global_points[3], global_points[6]);
+	p[5] = plane(global_points[1], global_points[0], global_points[4]);
 }
 
-std::shared_ptr<Primitive> Frustum::clone()
+std::shared_ptr<primitive> frustum::clone()
 {
-	return std::shared_ptr<Primitive>(new Frustum(*this));
+	return std::shared_ptr<primitive>(new frustum(*this));
 }
 
-REGISTER_TYPE(Frustum)
-CEREAL_REGISTER_POLYMORPHIC_RELATION(Primitive, Frustum)
-CEREAL_FORCE_REGISTER(Frustum);
-CEREAL_FORCE_REGISTER_RELATION(Primitive, Frustum);
+REGISTER_TYPE_AS(frustum, "Frustum")
+CEREAL_REGISTER_POLYMORPHIC_RELATION(primitive, frustum)
+CEREAL_FORCE_REGISTER(frustum);
+CEREAL_FORCE_REGISTER_RELATION(primitive, frustum);

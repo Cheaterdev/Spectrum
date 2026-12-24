@@ -2,7 +2,7 @@ module Graphics:Materials.UniversalMaterial;
 import Core;
 import HAL;
 
-static IdGenerator ids;
+static id_generator ids;
 using namespace HAL;
 
 // ---------------------------------------------------------------------------
@@ -66,42 +66,42 @@ void materials::universal_material::on_asset_change(std::shared_ptr<Asset> asset
 // FlowGraph callbacks — all delegate to on_graph_changed()
 // ---------------------------------------------------------------------------
 
-void materials::universal_material::on_register(::FlowGraph::window*)
+void materials::universal_material::on_register(::FlowGraph::Window*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_remove(::FlowGraph::window*)
+void materials::universal_material::on_remove(::FlowGraph::Window*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_add_input(::FlowGraph::parameter*)
+void materials::universal_material::on_add_input(::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_remove_input(::FlowGraph::parameter*)
+void materials::universal_material::on_remove_input(::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_add_output(::FlowGraph::parameter*)
+void materials::universal_material::on_add_output(::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_remove_output(::FlowGraph::parameter*)
+void materials::universal_material::on_remove_output(::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_link(::FlowGraph::parameter*, ::FlowGraph::parameter*)
+void materials::universal_material::on_link(::FlowGraph::Parameter*, ::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }
 
-void materials::universal_material::on_unlink(::FlowGraph::parameter*, ::FlowGraph::parameter*)
+void materials::universal_material::on_unlink(::FlowGraph::Parameter*, ::FlowGraph::Parameter*)
 {
 	on_graph_changed();
 }

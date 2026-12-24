@@ -179,27 +179,27 @@ void first_person_camera::add_look(vec2 delta)
     // screen +x -> look right (yaw+), screen +y (down) -> look down (pitch-)
     angles.x += delta.x * look_sensitivity;
     angles.y -= delta.y * look_sensitivity;
-    angles.y = Math::clamp(angles.y, -Math::m_pi_2 + Math::eps2, Math::m_pi_2 - Math::eps2);
+    angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
 void first_person_camera::look_at(vec3 point)
 {
     vec3 dir = point - position;
-    if (dir.length() < Math::eps2)
+    if (dir.length() < math::eps2)
         return;
     dir.normalize();
     // Inverse of frame_move's direction from angles.
     angles.x = std::atan2(dir.x, dir.z);
-    angles.y = std::asin(Math::clamp(dir.y, -1.0f, 1.0f));
+    angles.y = std::asin(math::clamp(dir.y, -1.0f, 1.0f));
 }
 
 void first_person_camera::frame_move(float dt)
 {
-    angles.y = Math::clamp(angles.y, -Math::m_pi_2 + Math::eps2, Math::m_pi_2 - Math::eps2);
+    angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
     vec3 direction;
-    direction.x = Math::sin(angles.x) * Math::cos(angles.y);
-    direction.z = Math::cos(angles.x) *  Math::cos(angles.y);
-    direction.y = Math::sin(angles.y);
+    direction.x = math::sin(angles.x) * math::cos(angles.y);
+    direction.z = math::cos(angles.x) *  math::cos(angles.y);
+    direction.y = math::sin(angles.y);
     vec3 up(0, 1, 0);
     vec3 right = vec3::cross(up, direction).normalize();
     up = vec3::cross(direction, right).normalize();
@@ -215,20 +215,20 @@ void first_person_camera::frame_move(float dt)
 void third_person_camera::input(float2 delta)
 {
     angles += 2.0f * delta;
-    angles.y = Math::clamp(angles.y, -Math::m_pi_2 + Math::eps2, Math::m_pi_2 - Math::eps2);
+    angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
 void third_person_camera::input(float value)
 {
-    zoom = Math::clamp(zoom*(1-value), 0.1f, 10.0f);
+    zoom = math::clamp(zoom*(1-value), 0.1f, 10.0f);
 }
 
 void third_person_camera::frame_move(float dt)
 {
     vec3 direction;
-    direction.x = Math::sin(angles.x) * Math::cos(angles.y);
-    direction.z = Math::cos(angles.x) *  Math::cos(angles.y);
-    direction.y = Math::sin(angles.y);
+    direction.x = math::sin(angles.x) * math::cos(angles.y);
+    direction.z = math::cos(angles.x) *  math::cos(angles.y);
+    direction.y = math::sin(angles.y);
     vec3 up(0, 1, 0);
     vec3 right = vec3::cross(up, direction).normalize();
     up = vec3::cross(direction, right).normalize();
@@ -284,7 +284,7 @@ void camera::update(float2 offset)
 	
 
 	for (int i = 0; i < 6; i++)
-		params.frustum.planes[i] = Frustum::GetFrustumPlane(planes(i));
+		params.frustum.planes[i] = frustum::get_frustum_plane(planes(i));
 
 
 	camera_cb.prev = camera_cb.current;

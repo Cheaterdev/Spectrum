@@ -13,8 +13,8 @@ import :Debug;
 
 namespace
 {
-    VkInstance                   g_instance        = VK_NULL_HANDLE;
-    VkDebugUtilsMessengerEXT     g_debug_messenger = VK_NULL_HANDLE;
+    VkInstance                   instance        = VK_NULL_HANDLE;
+    VkDebugUtilsMessengerEXT     debug_messenger = VK_NULL_HANDLE;
 
     VkBool32 debug_callback(
         VkDebugUtilsMessageSeverityFlagBitsEXT      severity,
@@ -23,7 +23,7 @@ namespace
         void* /*user*/)
     {
         if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
-            Log::get() << Log::LEVEL_WARNING << "[Vulkan] " << data->pMessage << Log::endl;
+            Log::get() << Log::level_warning << "[Vulkan] " << data->pMessage << Log::endl;
 
         if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT && (type & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT))
             HAL::Debug::ValidationLog::report(std::string("[Vulkan] ") + (data->pMessageIdName ? data->pMessageIdName : "")
@@ -34,15 +34,15 @@ namespace
 
 namespace HAL
 {
-    VkInstance               get_vk_instance()        { return g_instance; }
-    VkDebugUtilsMessengerEXT get_vk_debug_messenger() { return g_debug_messenger; }
+    VkInstance               get_vk_instance()        { return instance; }
+    VkDebugUtilsMessengerEXT get_vk_debug_messenger() { return debug_messenger; }
 
-    void EnableGPUDebug()
+    void enable_gpu_debug()
     {
         // Validation is configured during instance creation in init().
     }
 
-    void EnableShaderModel()
+    void enable_shader_model()
     {
         // No-op: SPIR-V shaders have no "shader model" negotiation.
     }
@@ -97,12 +97,12 @@ namespace HAL
             VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT };
         bool use_debug_utils = false;
 
-        if constexpr (Debug::CheckErrors)
+        if constexpr (Debug::check_errors)
         {
             if (layer_available("VK_LAYER_KHRONOS_validation"))
                 layers.push_back("VK_LAYER_KHRONOS_validation");
             else
-                Log::get() << Log::LEVEL_WARNING
+                Log::get() << Log::level_warning
                     << "[Vulkan] VK_LAYER_KHRONOS_validation not found — "
                        "install the Vulkan SDK for validation support" << Log::endl;
 
@@ -132,7 +132,7 @@ namespace HAL
         if (use_debug_utils)
             create_info.pNext = &debug_info;
 
-        VkResult result = vkCreateInstance(&create_info, nullptr, &g_instance);
+        VkResult result = vkCreateInstance(&create_info, nullptr, &instance);
         if (result != VK_SUCCESS)
         {
             Log::get().crash_error(
@@ -144,12 +144,12 @@ namespace HAL
         if (use_debug_utils)
         {
             auto fn = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
-                vkGetInstanceProcAddr(g_instance, "vkCreateDebugUtilsMessengerEXT"));
+                vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
             if (fn)
-                fn(g_instance, &debug_info, nullptr, &g_debug_messenger);
+                fn(instance, &debug_info, nullptr, &debug_messenger);
         }
 
-        // ---- Adapters singleton (uses g_instance for enumeration) -----------
+        // ---- Adapters singleton (uses instance for enumeration) -----------
         HAL::Adapters::create();
     }
 }

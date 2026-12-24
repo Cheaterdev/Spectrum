@@ -6,8 +6,8 @@ import RenderSystem;
 import HAL;
 import Core;
 
-export class RTX :public Singleton<RTX>, Events::prop_handler,
-	public Events::Runner
+export class RTX :public singleton<RTX>, events::prop_handler,
+	public events::runner
 {
 
 public:

@@ -47,7 +47,7 @@ export{
 
 		unsigned int index_offset;
 		unsigned int index_count;
-		std::shared_ptr<Primitive> primitive;
+		std::shared_ptr<::primitive> primitive;
 
 		unsigned int node_index;
 
@@ -84,7 +84,7 @@ export{
 
 		using ptr = std::shared_ptr<AssetLoadingContext>;
 
-		Task::ptr loading_task;
+		task_info::ptr loading_task;
 
 		virtual ~AssetLoadingContext() = default;
 	};
@@ -130,12 +130,12 @@ export{
 
 		uint node_index;
 			size_t material;
-				std::shared_ptr<Primitive> primitive;
+				std::shared_ptr<::primitive> primitive;
 
 	private:
 		SERIALIZE_DECL();
 	};
-	class MeshData : public loader<MeshData, std::string, AssetLoadingContext::ptr>
+	class MeshData : public Loader<MeshData, std::string, AssetLoadingContext::ptr>
 	{
 	public:
 		using ptr = std::shared_ptr<MeshData>;
@@ -148,9 +148,9 @@ export{
 		std::vector<std::shared_ptr<Quanta::Mesh>> quanta;
 		std::vector<MaterialAsset::ptr> materials;
 		MeshNode root_node;
-		std::shared_ptr<Primitive> primitive;
+		std::shared_ptr<::primitive> primitive;
 
-		static std::shared_ptr<MeshData> load_assimp(const std::string& file_name, resource_file_depender& files, AssetLoadingContext::ptr& context);
+		static std::shared_ptr<MeshData> load_assimp(const std::string& file_name, ResourceFileDepender& files, AssetLoadingContext::ptr& context);
 		static bool init_default_loaders();
 		virtual void calculate_size();
 	};
@@ -170,7 +170,7 @@ export{
 		HAL::Buffer::ptr buffer;
 
 
-		TypedHandle<HAL::InstanceDesc> ras_handle;
+		typed_handle<HAL::InstanceDesc> ras_handle;
 
 
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>		vertex_buffer_view;
@@ -187,14 +187,14 @@ export{
 		std::vector<std::shared_ptr<Quanta::Mesh>> quanta;
 		std::vector<MaterialAsset::ref> materials;
 
-		std::shared_ptr<Primitive> primitive;
+		std::shared_ptr<::primitive> primitive;
 		mat4x4 local_transform;
 		MeshNode root_node;
 		std::vector<MeshNode*> nodes;
 
 		virtual void shutdown() override;
 		virtual void save_partitions(FileDataStorage& storage) override;
-		virtual void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
+		virtual void load_partitions(FileDataStorage& storage, universal_context* context) override;
 		// A loaded mesh keeps its Quanta pages in the asset file. Saving copies them from the old file into the new one
 		// (written beside it, then put in its place); after_save() points the live meshes at their new positions.
 		virtual void after_save(FileDataStorage& storage) override;
@@ -248,9 +248,9 @@ export{
 		bool ras_inited = false;
 		//std::vector<RaytracingAccelerationStructure::ptr> raytracing_as;
 
-		TypedHandle<Table::Meshes::MeshCommandData::Compiled> meshpart_handle;
-		TypedHandle<Table::Meshes::RaytraceInstanceInfo::Compiled> instance_handle;
-		TypedHandle<HAL::InstanceDesc> ras_handle;
+		typed_handle<Table::Meshes::MeshCommandData::Compiled> meshpart_handle;
+		typed_handle<Table::Meshes::RaytraceInstanceInfo::Compiled> instance_handle;
+		typed_handle<HAL::InstanceDesc> ras_handle;
 
 		size_t nodes_count;
 		size_t rendering_count;
@@ -271,15 +271,15 @@ export{
 		};
 
 
-		TypedHandle<Table::Meshes::node_data::Compiled> nodes_handle;
+		typed_handle<Table::Meshes::node_data::Compiled> nodes_handle;
 		// Every part's range in universal_meshlet_mask_manager (MeshInfo::
 		// meshlet_mask_offset), one allocation for the whole instance.
-		TypedHandle<uint> meshlet_mask_handle;
+		typed_handle<uint> meshlet_mask_handle;
 		struct render_info
 		{
 
-			std::shared_ptr<Primitive> primitive;
-			std::shared_ptr<Primitive> primitive_global;
+			std::shared_ptr<::primitive> primitive;
+			std::shared_ptr<::primitive> primitive_global;
 			Slots::Meshes::MeshInfo mesh_info;
 
 			DrawIndexedArguments draw_arguments;
@@ -343,14 +343,14 @@ export{
 
 	};
 
-	class universal_rtx_manager :public Singleton<universal_rtx_manager>, public HAL::virtual_gpu_buffer<Table::Meshes::RaytraceInstanceInfo>
+	class universal_rtx_manager :public singleton<universal_rtx_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>
 	{
 		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::RaytraceInstanceInfo);
 	public:
 		universal_rtx_manager();
 	};
 
-	class universal_mesh_instance_manager :public Singleton<universal_mesh_instance_manager>, public HAL::virtual_gpu_buffer<Table::Meshes::MeshInstanceInfo>
+	class universal_mesh_instance_manager :public singleton<universal_mesh_instance_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::MeshInstanceInfo>
 	{
 		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::MeshInstanceInfo);
 	public:
@@ -358,7 +358,7 @@ export{
 	};
 
 
-	class universal_nodes_manager :public Singleton<universal_nodes_manager>, public HAL::virtual_gpu_buffer<Table::Meshes::node_data>
+	class universal_nodes_manager :public singleton<universal_nodes_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::node_data>
 	{
 		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::node_data);
 	public:
@@ -369,7 +369,7 @@ export{
 	// Per-meshlet cull results the debug view's capture records (see
 	// MeshletCaptureWrite in meshrender.prism): one frame-tagged entry per
 	// cluster. Written only while the debug view captures.
-	class universal_meshlet_mask_manager :public Singleton<universal_meshlet_mask_manager>, public HAL::virtual_gpu_buffer<uint>
+	class universal_meshlet_mask_manager :public singleton<universal_meshlet_mask_manager>, public HAL::VirtualGPUBuffer<uint>
 	{
 		static const size_t MAX_WORDS = 64_mb / sizeof(uint);
 	public:
@@ -378,14 +378,14 @@ export{
 		static uint words_for(uint meshlet_count) { return meshlet_count; }
 	};
 
-	class universal_material_info_part_manager :public Singleton<universal_material_info_part_manager>, public HAL::virtual_gpu_buffer<Table::Meshes::MaterialCommandData>
+	class universal_material_info_part_manager :public singleton<universal_material_info_part_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::MaterialCommandData>
 	{
 		static const size_t MAX_COMMANDS_SIZE = 100_mb / sizeof(Table::Meshes::MaterialCommandData);
 	public:
 		universal_material_info_part_manager();
 	};
 
-	class SceneFrameManager :public Singleton<SceneFrameManager>
+	class SceneFrameManager :public singleton<SceneFrameManager>
 	{
 
 	public:

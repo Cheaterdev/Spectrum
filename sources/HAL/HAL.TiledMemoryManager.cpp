@@ -5,10 +5,10 @@ import :Queue;
 
 namespace HAL {
 
-	void TiledResourceManager::map_buffer_part(update_tiling_info& target, size_t offset, size_t size)
+	void TiledResourceManager::map_buffer_part(UpdateTilingInfo& target, size_t offset, size_t size)
 	{
-		size_t begin = Math::AlignDown(offset, 64 * 1024) / (64 * 1024);
-		size_t end = Math::roundUp(offset + size, 64 * 1024) / (64 * 1024) - 1;
+		size_t begin = math::align_down(offset, 64 * 1024) / (64 * 1024);
+		size_t end = math::round_up(offset + size, 64 * 1024) / (64 * 1024) - 1;
 
 		PROFILE(L"map_buffer_part");
 
@@ -51,7 +51,7 @@ namespace HAL {
 		}
 	}
 
-	void TiledResourceManager::load_tile(update_tiling_info& target, uint3 pos, uint storage_index, bool recursive)
+	void TiledResourceManager::load_tile(UpdateTilingInfo& target, uint3 pos, uint storage_index, bool recursive)
 	{
 		auto& tile = tiles[storage_index][pos];
 
@@ -86,13 +86,13 @@ namespace HAL {
 		}
 	}
 
-	void  TiledResourceManager::zero_tile(update_tiling_info& target, uint3 pos, uint storage_index)
+	void  TiledResourceManager::zero_tile(UpdateTilingInfo& target, uint3 pos, uint storage_index)
 	{
 		auto& tile = tiles[storage_index][pos];
 
 		if (tile.heap_position.heap)
 		{
-			// Phase 5.9 fix: don't Free() the handle here -- the underlying
+			// Phase 5.9 fix: don't free() the handle here -- the underlying
 			// allocator (PagePool::free()) makes the sub-allocation reusable
 			// for a completely unrelated request immediately, with no GPU
 			// fence delay, but the GPU hasn't even been told about this
@@ -146,7 +146,7 @@ namespace HAL {
 		}
 	}
 
-	void TiledResourceManager::load_tiles_internal(update_tiling_info& target, uint3 from, uint3 to, uint storage_index, bool recursive)
+	void TiledResourceManager::load_tiles_internal(UpdateTilingInfo& target, uint3 from, uint3 to, uint storage_index, bool recursive)
 	{
 		for (uint x = from.x; x <= to.x; x++)
 			for (uint y = from.y; y <= to.y; y++)
@@ -158,7 +158,7 @@ namespace HAL {
 
 	void TiledResourceManager::load_tiles(CommandList* list, uint3 from, uint3 to, uint array_slice, uint mip)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 		load_tiles_internal(info, from, to, flat_index(array_slice, mip), true);
 		// TODO: make list
@@ -175,7 +175,7 @@ namespace HAL {
 	// atlas/HiZ) -- see the .ixx declaration comment.
 	void TiledResourceManager::zero_tiles(CommandList* list, uint3 from, uint3 to, uint array_slice, uint mip)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 
 		uint storage_index = flat_index(array_slice, mip);
@@ -198,7 +198,7 @@ namespace HAL {
 
 	void TiledResourceManager::load_tiles_batch(CommandList* list, uint3 from, uint3 to, const std::vector<int>& array_slices, uint mip)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 		for (int slice : array_slices)
 			load_tiles_internal(info, from, to, flat_index((uint)slice, mip), true);
@@ -214,7 +214,7 @@ namespace HAL {
 
 	void TiledResourceManager::zero_tiles_batch(CommandList* list, uint3 from, uint3 to, const std::vector<int>& array_slices, uint mip)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 		for (int slice : array_slices)
 		{
@@ -236,7 +236,7 @@ namespace HAL {
 
 	void TiledResourceManager::load_tiles(CommandList* list, std::list<uint3>& tiles, uint array_slice, uint mip, bool recursive)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 
 		uint storage_index = flat_index(array_slice, mip);
@@ -254,7 +254,7 @@ namespace HAL {
 	}
 	void TiledResourceManager::zero_tiles(CommandList* list, std::list<uint3>& tiles_to_remove, uint array_slice, uint mip)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 
 		uint storage_index = flat_index(array_slice, mip);
@@ -277,7 +277,7 @@ namespace HAL {
 
 	void TiledResourceManager::zero_tiles(CommandList& list)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 		info.resource = resource;
 		for (int i = 0; i < tiles.size(); i++)
 		{
@@ -303,7 +303,7 @@ namespace HAL {
 
 	void TiledResourceManager::copy_mappings(CommandList& list, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size)
 	{
-		update_tiling_info info;
+		UpdateTilingInfo info;
 
 		info.resource = resource;
 
@@ -314,7 +314,7 @@ namespace HAL {
 		(list).update_tilings(std::move(info));
 	}
 
-	void TiledResourceManager::map_tile(update_tiling_info& info, uint3 pos, TileHeapPosition heap_pos)
+	void TiledResourceManager::map_tile(UpdateTilingInfo& info, uint3 pos, TileHeapPosition heap_pos)
 	{
 		auto& tile = tiles[0][pos];
 
@@ -326,7 +326,7 @@ namespace HAL {
 		info.add_tile(tile);
 	}
 
-	void TiledResourceManager::map_tile(update_tiling_info& info, uint3 pos, uint storage_index, TileHeapPosition heap_pos)
+	void TiledResourceManager::map_tile(UpdateTilingInfo& info, uint3 pos, uint storage_index, TileHeapPosition heap_pos)
 	{
 		auto& tile = tiles[storage_index][pos];
 
@@ -337,7 +337,7 @@ namespace HAL {
 		info.add_tile(tile);
 	}
 
-	void TiledResourceManager::unmap_tile(update_tiling_info& info, uint3 pos, uint storage_index)
+	void TiledResourceManager::unmap_tile(UpdateTilingInfo& info, uint3 pos, uint storage_index)
 	{
 		auto& tile = tiles[storage_index][pos];
 
@@ -365,7 +365,7 @@ namespace HAL {
 	{
 		if (packed_mip_count)
 		{
-			update_tiling_info info;
+			UpdateTilingInfo info;
 			info.resource = resource;
 
 			if (!packed_tiles.heap_position.heap)
@@ -377,7 +377,7 @@ namespace HAL {
 		}
 	}
 
-	void TiledResourceManager::load_packed(update_tiling_info& info)
+	void TiledResourceManager::load_packed(UpdateTilingInfo& info)
 	{
 
 		if (packed_mip_count)
@@ -389,7 +389,7 @@ namespace HAL {
 		}
 	}
 
-	void TiledResourceManager::commit(update_tiling_info& info, CommandList* list)
+	void TiledResourceManager::commit(UpdateTilingInfo& info, CommandList* list)
 	{
 		// TODO: make list
 		if (list)
@@ -400,7 +400,7 @@ namespace HAL {
 			info.resource->get_device().get_queue(CommandListType::DIRECT)->update_tile_mappings(info);
 	}
 
-	void TiledResourceManager::on_tile_update(update_tiling_info& info)
+	void TiledResourceManager::on_tile_update(UpdateTilingInfo& info)
 	{
 		for (auto& [heap, tiles] : info.tiles)
 		{
@@ -409,7 +409,7 @@ namespace HAL {
 				// Fixed (Phase 5.9 audit): this used to index by
 				// tile.subresource (the REAL D3D12 subresource), which only
 				// coincides with our flat storage_index when the resource
-				// has no packed mips and PlaneSlice==0 -- use storage_index,
+				// has no packed mips and plane_slice==0 -- use storage_index,
 				// the field that's actually meant to index gpu_tiles[].
 				if (tile.storage_index == gpu_tiles.size())
 					gpu_packed_tile = tile;
@@ -436,14 +436,14 @@ namespace HAL {
 		// these unmaps has completed on the GPU. See the pending_free member
 		// comment in HAL.TiledMemoryManager.ixx.
 		for (auto& handle : info.pending_free)
-			handle.Free();
+			handle.free();
 		info.pending_free.clear();
 	}
 
 
 	// Implementations moved from HAL.TiledMemoryManager.ixx
 
-	void update_tiling_info::add_tile(ResourceTile tile)
+	void UpdateTilingInfo::add_tile(ResourceTile tile)
 	{
 		tiles[tile.heap_position.heap.get()].push_back(tile);
 	}

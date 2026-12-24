@@ -3,7 +3,7 @@ export module Core:Singleton;
 import stl.core;
 
 template<class T>
-concept HasCreationFunc = requires()
+concept has_creation_func = requires()
 {
 	T::create_singleton();
 };
@@ -11,7 +11,7 @@ concept HasCreationFunc = requires()
 export
 {
 	template<typename T>
-	class Singleton
+	class singleton
 	{
 		inline static std::atomic<T*> ptr = nullptr;   // set once the object is complete, so get() needs no lock after that
 		inline static std::vector<char> memory;
@@ -19,8 +19,8 @@ export
 		inline static std::mutex create_mutex;
 
 	protected:
-		Singleton() = default;
-		virtual ~Singleton() = default;
+		singleton() = default;
+		virtual ~singleton() = default;
 
 	public:
 		template<typename G = T>
@@ -38,7 +38,7 @@ export
 
 			if (!instance)
 			{
-				if constexpr (HasCreationFunc<T>)
+				if constexpr (has_creation_func<T>)
 				{
 					instance = T::create_singleton();
 					ptr = instance.get();

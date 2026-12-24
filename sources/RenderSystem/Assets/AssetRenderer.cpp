@@ -57,9 +57,9 @@ public:
 
             Slots::Shadows::VSM::SkyAmbientData ambient;
             gbuffer.SetTable(ambient.GetGbuffer());
-            ambient.GetSky()    = data.sky_cubemap_filtered->textureCube;
-            ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->textureCube;
-            ambient.GetResult() = data.ResultTexture->rwTexture2D;
+            ambient.GetSky()    = data.sky_cubemap_filtered->texture_cube;
+            ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->texture_cube;
+            ambient.GetResult() = data.ResultTexture->rw_texture_2d;
             compute.set(ambient);
 
             if (specular)
@@ -92,7 +92,7 @@ public:
 
             MeshRenderContext::ptr context(new MeshRenderContext());
             context->current_time = (size_t)time;
-            context->priority     = TaskPriority::HIGH;
+            context->priority     = task_priority::High;
             context->list         = command_list;
             context->cam          = cam.cam;
 
@@ -102,19 +102,19 @@ public:
 
             {
                 RT::Meshes::GBuffer rtv;
-                rtv.GetAlbedo()   = gbuffer.albedo.renderTarget;
-                rtv.GetNormals()  = gbuffer.normals.renderTarget;
-                rtv.GetSpecular() = gbuffer.specular.renderTarget;
-                rtv.GetMotion()   = gbuffer.speed.renderTarget;
-                rtv.GetObject_Id() = gbuffer.object_id.renderTarget;
-                rtv.GetMaterial() = gbuffer.material.renderTarget;
-                rtv.GetDepth()    = gbuffer.depth.depthStencil;
+                rtv.GetAlbedo()   = gbuffer.albedo.render_target;
+                rtv.GetNormals()  = gbuffer.normals.render_target;
+                rtv.GetSpecular() = gbuffer.specular.render_target;
+                rtv.GetMotion()   = gbuffer.speed.render_target;
+                rtv.GetObject_Id() = gbuffer.object_id.render_target;
+                rtv.GetMaterial() = gbuffer.material.render_target;
+                rtv.GetDepth()    = gbuffer.depth.depth_stencil;
                 gbuffer.compiled  = rtv.compile(*command_list);
             }
 
             {
                 RT::Frame::DepthOnly rtv;
-                rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depthStencil;
+                rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depth_stencil;
                 gbuffer.HalfBuffer.compiled = rtv.compile(*command_list);
             }
 
@@ -171,19 +171,19 @@ public:
             //// hack zone
             auto sky = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered);
             if (sky && sky->resource)
-                frameInfo.GetSky() = sky->get_handler<Handlers::TextureCube>()->textureCube;
+                frameInfo.GetSky() = sky->get_handler<Handlers::TextureCube>()->texture_cube;
 
             auto sky_diffuse = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered_diffuse);
             if (sky_diffuse && sky_diffuse->resource)
-                frameInfo.GetSky_diffuse() = sky_diffuse->get_handler<Handlers::TextureCube>()->textureCube;
+                frameInfo.GetSky_diffuse() = sky_diffuse->get_handler<Handlers::TextureCube>()->texture_cube;
             /////////
             frameInfo.GetSunDir().xyz = skyinfo.sunDir;
             frameInfo.GetDebugFlags() = debug_flags;
             frameInfo.GetTime() = { time.time, time.totalTime, 0, 0 };
             frameInfo.GetCamera()     = cam.cam->camera_cb.current;
             frameInfo.GetPrevCamera() = cam.cam->camera_cb.prev;
-            frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture3D;
-            frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture2D;
+            frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+            frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
             auto compiled = frameInfo.compile(*graph.builder.current_frame);
             graph.register_slot_setter(compiled);
         });
@@ -230,7 +230,7 @@ void AssetRenderer::draw(Scene::ptr scene, HAL::Texture::ptr result)
 
     cam.target   = (mn + mx) / 2;
     cam.position = cam.target + (vec3(30, 10, 30).normalize()) * ((mx - mn).length());
-    cam.set_projection_params(Math::pi / 4, 1, 1, 100 + (mn - mx).length());
+    cam.set_projection_params(math::pi / 4, 1, 1, 100 + (mn - mx).length());
     cam.update();
 
 
@@ -387,7 +387,7 @@ void SceneTextureRenderer::draw(Scene::ptr scene, HAL::Texture::ptr result)
         {
             auto make = [&] {
                 return std::make_shared<HAL::Texture>(RenderSystem::get().device(),
-                    HAL::ResourceDesc::Tex2D(HAL::Format::R8G8B8A8_UNORM, { result->get_size().xy }, 1, 6,
+                    HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { result->get_size().xy }, 1, 6,
                         HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess));
             };
 
@@ -440,20 +440,20 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
 
     // Orbit direction from yaw/pitch; distance scaled by zoom.
     vec3 dir;
-    dir.x = Math::cos(m_orbit.y) * Math::sin(m_orbit.x);
-    dir.y = Math::sin(m_orbit.y);
-    dir.z = Math::cos(m_orbit.y) * Math::cos(m_orbit.x);
+    dir.x = math::cos(m_orbit.y) * math::sin(m_orbit.x);
+    dir.y = math::sin(m_orbit.y);
+    dir.z = math::cos(m_orbit.y) * math::cos(m_orbit.x);
 
     cam.target   = (mn + mx) / 2;
     cam.position = cam.target + dir * (base_dist * m_zoom);
-    cam.set_projection_params(Math::pi / 4, aspect, 1, 100 + (mn - mx).length());
+    cam.set_projection_params(math::pi / 4, aspect, 1, 100 + (mn - mx).length());
     cam.update();
 
     {
         // Azimuth about +y from +x, elevation above the horizon: 45 / 35.3 degrees is the old fixed (1, 1, 1).
-        const float azimuth   = (float)settings->sun_azimuth * Math::pi / 180.0f;
-        const float elevation = (float)settings->sun_elevation * Math::pi / 180.0f;
-        skyinfo.sunDir = float3(Math::cos(elevation) * Math::cos(azimuth), Math::sin(elevation), Math::cos(elevation) * Math::sin(azimuth)).normalize();
+        const float azimuth   = (float)settings->sun_azimuth * math::pi / 180.0f;
+        const float elevation = (float)settings->sun_elevation * math::pi / 180.0f;
+        skyinfo.sunDir = float3(math::cos(elevation) * math::cos(azimuth), math::sin(elevation), math::cos(elevation) * math::sin(azimuth)).normalize();
         skyinfo.studio      = (PreviewEnvironment)settings->environment == PreviewEnvironment::Studio ? 1.0f : 0.0f;
         skyinfo.studio_fill = (float)settings->studio_fill;
     }
@@ -544,7 +544,7 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
     // would otherwise be its first operation (D3D12 #1422).
     {
         HAL::CompiledRT compiled_rt;
-        compiled_rt.table_rtv = result_view.renderTarget;
+        compiled_rt.table_rtv = result_view.render_target;
         list->get_graphics().set_rtv(compiled_rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor, 0.0f, 0, vec4(0, 0, 0, 0));
     }
 
@@ -552,9 +552,9 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
     compute.set_signature(Layouts::DefaultLayout);
 
     Slots::Editor::PreviewDiffParams params;
-    params.GetA()      = with_view.texture2D;
-    params.GetB()      = without_view.texture2D;
-    params.GetResult() = result_view.rwTexture2D;
+    params.GetA()      = with_view.texture_2d;
+    params.GetB()      = without_view.texture_2d;
+    params.GetResult() = result_view.rw_texture_2d;
     params.GetGain()   = 4.0f;
     compute.set(params);
 
@@ -566,10 +566,10 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
 void SceneTextureRenderer::orbit(vec2 delta)
 {
     m_orbit += delta;
-    m_orbit.y = Math::clamp(m_orbit.y, -Math::m_pi_2 + Math::eps2, Math::m_pi_2 - Math::eps2);
+    m_orbit.y = math::clamp(m_orbit.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
 void SceneTextureRenderer::zoom(float amount)
 {
-    m_zoom = Math::clamp(m_zoom * (1.0f - amount * 0.1f), 0.05f, 10.0f);
+    m_zoom = math::clamp(m_zoom * (1.0f - amount * 0.1f), 0.05f, 10.0f);
 }

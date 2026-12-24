@@ -8,7 +8,7 @@ export class BinaryAsset : public Asset
 {
         std::string data;
         std::wstring file_name;
-        resource_file_depender file_depends;
+        ResourceFileDepender file_depends;
 
 		std::shared_ptr<bool> tester;
         BinaryAsset();

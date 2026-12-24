@@ -3,11 +3,11 @@
 
 class PassNode : public::FlowGraph::Node, public GUI::Elements::FlowGraph::VisualGraph
 {
-	Graph& graph;
+	FrameGraph::Graph& graph;
 	std::wstring_view pass_name;
 
 public:
-	PassNode(Graph& graph, std::wstring_view pass_name) : graph(graph), pass_name(pass_name)
+	PassNode(FrameGraph::Graph& graph, std::wstring_view pass_name) : graph(graph), pass_name(pass_name)
 	{}
 
 	void operator()(::FlowGraph::GraphContext*) override
@@ -25,11 +25,11 @@ public:
 	}
 };
 
-void FrameFlowGraph::fill(Graph& graph)
+void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 {
 	struct res_stage
 	{};
-	std::map<ResourceAllocInfo*, ::FlowGraph::parameter::ptr> resource_stages;
+	std::map<ResourceAllocInfo*, ::FlowGraph::Parameter::ptr> resource_stages;
 	std::map<Pass*, float> pass_positions;
 	std::map<CommandListType, float> list_positions;
 

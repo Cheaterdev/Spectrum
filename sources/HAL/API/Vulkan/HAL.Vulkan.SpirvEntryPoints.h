@@ -1,5 +1,5 @@
 #pragma once
-// The entry points of a SPIR-V module: name and execution model (OpEntryPoint).
+// The entry points of a SPIR-V module: name and execution model (op_entry_point).
 // A DXR library compiled to SPIR-V carries one per raygen/miss/hit shader; the
 // ray tracing pipeline needs each one's stage, which nothing else records.
 
@@ -21,7 +21,7 @@ namespace HAL::Spirv
 	struct EntryPoint
 	{
 		uint32_t    execution_model = 0;
-		uint32_t    function_id     = 0;   // result id of its OpFunction
+		uint32_t    function_id     = 0;   // result id of its op_function
 		std::string name;
 	};
 
@@ -34,16 +34,16 @@ namespace HAL::Spirv
 		const size_t    count = size / 4;
 		if (words[0] != 0x07230203u) return result;   // SPIR-V magic
 
-		constexpr uint32_t OpEntryPoint = 15;
-		constexpr uint32_t OpFunction   = 54;          // entry points all precede the first function
+		constexpr uint32_t op_entry_point = 15;
+		constexpr uint32_t op_function   = 54;          // entry points all precede the first function
 
 		for (size_t i = 5; i < count;)
 		{
 			const uint32_t op  = words[i] & 0xFFFFu;
 			const uint32_t len = words[i] >> 16;
-			if (len == 0 || i + len > count || op == OpFunction) break;
+			if (len == 0 || i + len > count || op == op_function) break;
 
-			if (op == OpEntryPoint && len >= 4)
+			if (op == op_entry_point && len >= 4)
 			{
 				// Literal string: null-terminated, packed into the words after <model, id>.
 				const char*  str = reinterpret_cast<const char*>(words + i + 3);

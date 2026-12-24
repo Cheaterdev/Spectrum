@@ -104,9 +104,9 @@ export namespace HAL
             // Every pipeline shares one layout, created here (see init() for the
             // set/binding table it must match).  A shader-visible heap is one
             // descriptor set of set_layouts[set].
-            static constexpr uint32_t NUM_INLINE_SMP     = 7;   // Frame::FrameLayout static samplers
-            static constexpr uint32_t PUSH_CONSTANT_SIZE = 128; // Vulkan's guaranteed minimum
-            VkSampler             inline_samplers[NUM_INLINE_SMP] = {};
+            static constexpr uint32_t num_inline_smp     = 7;   // Frame::FrameLayout static samplers
+            static constexpr uint32_t push_constant_size = 128; // Vulkan's guaranteed minimum
+            VkSampler             inline_samplers[num_inline_smp] = {};
             VkDescriptorSetLayout resource_set_layout = VK_NULL_HANDLE;   // set 0
             VkDescriptorSetLayout sampler_set_layout  = VK_NULL_HANDLE;   // set 1
             VkPipelineLayout      pipeline_layout     = VK_NULL_HANDLE;
@@ -157,7 +157,7 @@ export namespace HAL
             bool             queue_supports_sparse(int i) const noexcept { return queue_sparse[i]; }
 
             // Sparse block size: D3D12's 64 KB tile, verified against the device at init.
-            static constexpr VkDeviceSize SPARSE_TILE_SIZE = 64 * 1024;
+            static constexpr VkDeviceSize sparse_tile_size = 64 * 1024;
             uint32_t         get_sparse_memory_type_bits() const noexcept { return sparse_memory_type_bits; }
 
             // ---- Bindless descriptor model accessors -------------------------
@@ -218,8 +218,8 @@ export namespace HAL
             // Whether a descriptor may be written with a null resource (D3D12 null view).
             bool                  supports_null_descriptor()   const noexcept { return null_descriptor; }
             bool                  supports_conservative_raster() const noexcept { return conservative_raster; }
-            static constexpr uint32_t get_push_constant_size()  noexcept { return PUSH_CONSTANT_SIZE; }
-            static constexpr uint32_t get_inline_sampler_count() noexcept { return NUM_INLINE_SMP; }
+            static constexpr uint32_t get_push_constant_size()  noexcept { return push_constant_size; }
+            static constexpr uint32_t get_inline_sampler_count() noexcept { return num_inline_smp; }
 
             // Queue a one-time UNDEFINED -> layout transition for a new image.
             // Flushed by the next Queue::execute on whichever queue submits first
@@ -230,13 +230,13 @@ export namespace HAL
             std::vector<VkImageMemoryBarrier2> take_pending_init_transitions();
 
             ResourceAllocationInfo get_alloc_info(const ResourceDesc& desc);
-            uint   Subresources(const ResourceDesc& desc) const;
+            uint   subresources(const ResourceDesc& desc) const;
             size_t get_vram();
             size_t get_upload_heap();
             size_t get_readback_heap();
 
-            RaytracingPrebuildInfo calculateBuffers(const RaytracingBuildDescBottomInputs& desc);
-            RaytracingPrebuildInfo calculateBuffers(const RaytracingBuildDescTopInputs& desc);
+            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescBottomInputs& desc);
+            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescTopInputs& desc);
 
             // The acceleration-structure object is made over [offset, end of the buffer) (acceleration_structure_at in
             // HAL.Vulkan.CommandList.cpp), so structures cannot be cut out of a larger buffer.

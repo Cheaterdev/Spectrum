@@ -3,31 +3,31 @@ module Core:Math.Primitive;
 import :Math.Vectors;
 import :Math.Matrices;
 
-const primitive_types Primitive::get_type() const
+const primitive_types primitive::get_type() const
 {
 	return primitive_types::unknown;
 }
 
-float Primitive::get_volume() const
+float primitive::get_volume() const
 {
 	return 0;
 }
 
-void Primitive::combine(Primitive*)
+void primitive::combine(primitive*)
 {
 }
 
-void Primitive::combine(Primitive*, mat4x4&)
+void primitive::combine(primitive*, mat4x4&)
 {
 }
 
-void Primitive::apply_transform(ptr, mat4x4&)
+void primitive::apply_transform(ptr, mat4x4&)
 {
 }
 
-void Primitive::set(Primitive*, mat4x4&)
+void primitive::set(primitive*, mat4x4&)
 {
 }
 
-REGISTER_TYPE(Primitive)
-CEREAL_FORCE_REGISTER(Primitive);
+REGISTER_TYPE_AS(primitive, "Primitive")
+CEREAL_FORCE_REGISTER(primitive);

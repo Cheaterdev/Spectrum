@@ -19,7 +19,7 @@ export
 			{
 				
 			protected:
-				ComPtr<IDXGISwapChain3> m_swapChain;
+				ComPtr<IDXGISwapChain3> swap_chain;
 				DXGI_SWAP_CHAIN_DESC desc;
 				HANDLE swapchain_waiter;
 
