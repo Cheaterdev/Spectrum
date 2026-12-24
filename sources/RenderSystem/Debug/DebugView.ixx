@@ -78,7 +78,7 @@ protected:
 	void think(float dt) override;
 	bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
 	bool on_mouse_move(vec2 pos) override;
-	void on_key_action(key_action action, long key, key_mods mods) override;
+	void on_key_action(key_action action, KeyCode key, key_mods mods) override;
 	bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
 
 private:

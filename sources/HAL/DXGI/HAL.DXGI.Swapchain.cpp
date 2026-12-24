@@ -5,15 +5,11 @@ import :DLSS;
 
 
 import d3d12;
+import dxgi;
+import windows;
 
 namespace HAL
 {
-	// With DXGI_SCALING_NONE, SetSourceSize does not crop: DXGI scales the source region up
-	// to the whole buffer size and the window then shows the top-left part of that, i.e.
-	// the picture is magnified by capacity/window. Leaving the source at the full buffer
-	// makes NONE show the buffer 1:1 from its top-left corner, cropped to the window.
-	constexpr bool kUseSetSourceSize = false;
-
 	SwapChain::SwapChain(Device& device, swap_chain_desc c_desc) :device(device)
 	{
 
@@ -23,22 +19,11 @@ namespace HAL
 		logical_size = { std::max<int>(1, r.right - r.left), std::max<int>(1, r.bottom - r.top) };
 		capacity = logical_size;
 		oversized = c_desc.oversized;
-		// TEMP-DEBUG: false = start with a window-sized buffer (rounded up to 256) instead of monitor-sized,
-		// to test whether the 3440x1440 FP16 buffer is what limits fps to ~166 (exact-size mode ran 800).
-		constexpr bool kCapacityToMonitor = false;
-		if (c_desc.oversized && !kCapacityToMonitor)
+		// Not monitor-sized: a big buffer costs ~4 ms/frame in the compositor (see resize()).
+		if (c_desc.oversized)
 		{
 			capacity.x = (capacity.x + 255) & ~255;
 			capacity.y = (capacity.y + 255) & ~255;
-		}
-		if (HMONITOR monitor = (c_desc.oversized && kCapacityToMonitor) ? MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST: macros aren't exported by the d3d12 module */) : nullptr)
-		{
-			MONITORINFO mi = { sizeof(mi) };
-			if (GetMonitorInfoW(monitor, &mi))
-			{
-				capacity.x = std::max<int>(capacity.x, mi.rcMonitor.right - mi.rcMonitor.left);
-				capacity.y = std::max<int>(capacity.y, mi.rcMonitor.bottom - mi.rcMonitor.top);
-			}
 		}
 
 		DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
@@ -46,23 +31,25 @@ namespace HAL
 		swapChainDesc.Height = capacity.y;
 		// NONE (flip model): the buffer is shown 1:1 from its top-left corner and cropped to
 		// the window, so an oversized buffer needs no ResizeBuffers when the window changes.
-		// (SetSourceSize was tried with STRETCH and the compositor ignored it.)
+		// Don't call SetSourceSize: with NONE it doesn't crop, DXGI scales the source region up to
+		// the whole buffer and the picture is magnified by capacity/window; with STRETCH the
+		// compositor ignored it.
 		swapChainDesc.Scaling = c_desc.oversized ? DXGI_SCALING_NONE : DXGI_SCALING_STRETCH;
 		swapChainDesc.Format = ::to_native(c_desc.format);
 		swapChainDesc.Stereo = c_desc.stereo && HAL::Adapters::get().get_factory()->IsWindowedStereoEnabled();
 		swapChainDesc.SampleDesc.Count = 1;
 		swapChainDesc.SampleDesc.Quality = 0;
 		swapChainDesc.BufferUsage = DXGI::USAGE_RENDER_TARGET_OUTPUT | DXGI::USAGE_BACK_BUFFER;
-		swapChainDesc.BufferCount = (c_desc.oversized ? 3 : 2) + static_cast<int>(swapChainDesc.Stereo);	// TEMP-DEBUG: 3 to test whether wait_for_free is vblank-paced
+		swapChainDesc.BufferCount = (c_desc.oversized ? 3 : 2) + static_cast<int>(swapChainDesc.Stereo);
 		swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
 
 		//swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 		{
 			// Needed for Present(0, ALLOW_TEARING) to run uncapped in windowed mode.
 			ComPtr<IDXGIFactory7> tear_factory;
-			BOOL allow_tearing = FALSE;
-			if (SUCCEEDED(CreateDXGIFactory2(0, IID_PPV_ARGS(&tear_factory))) &&
-				SUCCEEDED(tear_factory->CheckFeatureSupport(DXGI::FEATURE_PRESENT_ALLOW_TEARING, &allow_tearing, sizeof(allow_tearing))) && allow_tearing)
+			BOOL allow_tearing = false;
+			if (succeeded(CreateDXGIFactory2(0, IID_PPV_ARGS(&tear_factory))) &&
+				succeeded(tear_factory->CheckFeatureSupport(DXGI::FEATURE_PRESENT_ALLOW_TEARING, &allow_tearing, sizeof(allow_tearing))) && allow_tearing)
 				swapChainDesc.Flags |= DXGI::SWAP_CHAIN_FLAG_ALLOW_TEARING;
 		}
 
@@ -86,27 +73,14 @@ namespace HAL
 		}
 
 		m_swapChain->GetDesc(&desc);
-		HRESULT hr_src = kUseSetSourceSize ? m_swapChain->SetSourceSize(logical_size.x, logical_size.y) : S_OK;
-		{ // TEMP-DEBUG: remove after investigating the oversized swapchain
-			UINT sw = 0, sh = 0;
-			HRESULT hr_get = m_swapChain->GetSourceSize(&sw, &sh);
-			FILE* f = nullptr;
-			if (fopen_s(&f, "swapchain_debug.temp", "a") == 0 && f)
-			{
-				fprintf(f, "SetSourceSize(%d,%d) hr=0x%08x; GetSourceSize hr=0x%08x -> %ux%u; capacity=%dx%d; scaling=%d swapeffect=%d\n",
-					logical_size.x, logical_size.y, (unsigned)hr_src, (unsigned)hr_get, sw, sh, capacity.x, capacity.y,
-					(int)swapChainDesc.Scaling, (int)swapChainDesc.SwapEffect);
-				fclose(f);
-			}
-		}
 
 		// FP16 backbuffers are scRGB: linear Rec.709, 1.0 = 80 nits, values
 		// above 1 reach into HDR. DWM converts this for SDR displays too, so the
 		// same buffer works whether or not the monitor is in HDR mode.
 		if (swapChainDesc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT)
 		{
-			UINT support = 0;
-			if (SUCCEEDED(m_swapChain->CheckColorSpaceSupport(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709, &support))
+			uint support = 0;
+			if (succeeded(m_swapChain->CheckColorSpaceSupport(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709, &support))
 				&& (support & DXGI::SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT))
 				m_swapChain->SetColorSpace1(DXGI::COLOR_SPACE_RGB_FULL_G10_NONE_P709);
 			else
@@ -133,36 +107,18 @@ namespace HAL
 		//uint index = m_frameIndex;
 
 		auto native = m_swapChain;
-		const ivec2 visible = logical_size;
-		const bool set_every_frame = oversized && kUseSetSourceSize;
 		const bool immediate = present_immediate;
-		device.get_queue(CommandListType::DIRECT)->run([native, this, visible, set_every_frame, immediate](){
+		device.get_queue(CommandListType::DIRECT)->run([native, immediate](){
 			PROFILE(L"Present");
-			// TEMP-DEBUG: re-apply the source size right before each Present, and log what
-			// DXGI reports right after it (does Present reset it?).
-			if (set_every_frame)
-				native->SetSourceSize(visible.x, visible.y);
 			DXGI_SWAP_CHAIN_DESC1 sc_desc = {};
 			native->GetDesc1(&sc_desc);
 			const bool can_tear = (sc_desc.Flags & DXGI::SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
 			native->Present(immediate ? 0 : 1, immediate && can_tear ? DXGI::PRESENT_ALLOW_TEARING : 0);
-			if (set_every_frame)
-			{
-				static int n = 0;
-				UINT sw = 0, sh = 0;
-				native->GetSourceSize(&sw, &sh);
-				FILE* f = nullptr;
-				if (n++ < 5 && fopen_s(&f, "swapchain_debug.temp", "a") == 0 && f)
-				{
-					fprintf(f, "after Present: wanted %dx%d, GetSourceSize -> %ux%u\n", visible.x, visible.y, sw, sh);
-					fclose(f);
-				}
-			}
 			});
 	
 		frames[m_frameIndex].fence_event = device.get_queue(CommandListType::DIRECT)->signal();
 
-		m_frameIndex = (m_frameIndex + 1) % static_cast<UINT>(frames.size());
+		m_frameIndex = (m_frameIndex + 1) % static_cast<uint>(frames.size());
 	/*	DWORD result = WaitForSingleObjectEx(
 			swapchain_waiter,
 			1000, // 1 second timeout (shouldn't ever occur)
@@ -173,7 +129,7 @@ namespace HAL
 	void  SwapChain::on_change()
 	{
 		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
-		for (UINT n = 0; n < frames.size(); n++)
+		for (uint n = 0; n < frames.size(); n++)
 		{
 			D3D::Resource  render_target;
 			m_swapChain->GetBuffer(n, IID_PPV_ARGS(&render_target));
@@ -193,23 +149,23 @@ namespace HAL
 		// (DXGI does not expose it). Matches the DXGI output by GDI device name.
 		float query_sdr_white_nits(const wchar_t* gdi_device_name)
 		{
-			UINT32 path_count = 0, mode_count = 0;
-			if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &path_count, &mode_count) != ERROR_SUCCESS)
+			uint path_count = 0, mode_count = 0;
+			if (GetDisplayConfigBufferSizes(Windows::OnlyActiveDisplayPaths, &path_count, &mode_count) != WinError::None)
 				return 80.0f;
 
 			std::vector<DISPLAYCONFIG_PATH_INFO> paths(path_count);
 			std::vector<DISPLAYCONFIG_MODE_INFO> modes(mode_count);
-			if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &path_count, paths.data(), &mode_count, modes.data(), nullptr) != ERROR_SUCCESS)
+			if (QueryDisplayConfig(Windows::OnlyActiveDisplayPaths, &path_count, paths.data(), &mode_count, modes.data(), nullptr) != WinError::None)
 				return 80.0f;
 
-			for (UINT32 i = 0; i < path_count; ++i)
+			for (uint i = 0; i < path_count; ++i)
 			{
 				DISPLAYCONFIG_SOURCE_DEVICE_NAME source = {};
 				source.header.type      = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
 				source.header.size      = sizeof(source);
 				source.header.adapterId = paths[i].sourceInfo.adapterId;
 				source.header.id        = paths[i].sourceInfo.id;
-				if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS)
+				if (DisplayConfigGetDeviceInfo(&source.header) != WinError::None)
 					continue;
 				if (wcscmp(source.viewGdiDeviceName, gdi_device_name) != 0)
 					continue;
@@ -219,7 +175,7 @@ namespace HAL
 				white.header.size      = sizeof(white);
 				white.header.adapterId = paths[i].targetInfo.adapterId;
 				white.header.id        = paths[i].targetInfo.id;
-				if (DisplayConfigGetDeviceInfo(&white.header) != ERROR_SUCCESS)
+				if (DisplayConfigGetDeviceInfo(&white.header) != WinError::None)
 					return 80.0f;
 
 				// Documented encoding: 1000 == 80 nits.
@@ -237,7 +193,7 @@ namespace HAL
 		// output state from when it was created (IsCurrent() goes false but
 		// GetDesc1 stays stale), so HDR being toggled in Windows would be missed.
 		ComPtr<IDXGIFactory7> factory;
-		if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))))
+		if (failed(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))))
 			return;
 
 		RECT wr;
@@ -248,10 +204,10 @@ namespace HAL
 		long best_area = -1;
 
 		ComPtr<IDXGIAdapter1> adapter;
-		for (UINT a = 0; SUCCEEDED(factory->EnumAdapters1(a, &adapter)); ++a)
+		for (uint a = 0; succeeded(factory->EnumAdapters1(a, &adapter)); ++a)
 		{
 			ComPtr<IDXGIOutput> output;
-			for (UINT o = 0; SUCCEEDED(adapter->EnumOutputs(o, &output)); ++o)
+			for (uint o = 0; succeeded(adapter->EnumOutputs(o, &output)); ++o)
 			{
 				DXGI_OUTPUT_DESC od;
 				output->GetDesc(&od);
@@ -261,7 +217,7 @@ namespace HAL
 				if (w * h > best_area)
 				{
 					ComPtr<IDXGIOutput6> o6;
-					if (SUCCEEDED(output.As(&o6)))
+					if (succeeded(output.As(&o6)))
 					{
 						best_area = w * h;
 						best = o6;
@@ -274,7 +230,7 @@ namespace HAL
 		if (best)
 		{
 			DXGI_OUTPUT_DESC1 d;
-			if (SUCCEEDED(best->GetDesc1(&d)))
+			if (succeeded(best->GetDesc1(&d)))
 			{
 				info.hdr                 = d.ColorSpace == DXGI::COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
 				info.min_nits            = d.MinLuminance;
@@ -303,24 +259,9 @@ namespace HAL
 			return;
 
 		// Fast path: the backbuffers are big enough, only the visible region changes.
-		// Queued on the direct queue so it lands between the Presents of the frames
-		// before and after the change, instead of racing the queue thread's Present.
 		if (oversized && size.x <= capacity.x && size.y <= capacity.y)
 		{
 			logical_size = size;
-			if constexpr (!kUseSetSourceSize)
-				return;
-			auto native = m_swapChain;
-			device.get_queue(CommandListType::DIRECT)->run([native, size]() {
-				HRESULT hr = native->SetSourceSize(size.x, size.y);
-				UINT sw = 0, sh = 0; native->GetSourceSize(&sw, &sh); // TEMP-DEBUG
-				FILE* f = nullptr;
-				if (fopen_s(&f, "swapchain_debug.temp", "a") == 0 && f)
-				{
-					fprintf(f, "fast path: SetSourceSize(%d,%d) hr=0x%08x -> %ux%u\n", size.x, size.y, (unsigned)hr, sw, sh);
-					fclose(f);
-				}
-			});
 			return;
 		}
 
@@ -378,8 +319,6 @@ namespace HAL
 			desc.BufferDesc.Height,
 			desc.BufferDesc.Format,
 			desc.Flags);
-		if constexpr (kUseSetSourceSize)
-			m_swapChain->SetSourceSize(logical_size.x, logical_size.y);
 		on_change();
 	}
 }

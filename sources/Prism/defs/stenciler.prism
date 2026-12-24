@@ -217,7 +217,7 @@ namespace Editor
 		[Always = Read] Texture GBuffer_Depth;
 		[Always = RenderTarget] [Size = ViewportContext::upscale_size * 2] [Format = R16G16B16A16_FLOAT]
 		Texture GizmoColor;
-		[Always = UnorderedAccess] [Size = 1] StructuredBuffer<UINT> axis_id_buffer;
+		[Always = UnorderedAccess] [Size = 1] StructuredBuffer<uint> axis_id_buffer;
 	}
 
 	[Compute]

@@ -22,23 +22,23 @@ namespace
     struct named_key
     {
         const char* name;
-        long        code;
+        KeyCode     code;
     };
 
-    // Windows virtual-key codes for the keys that are not a single letter or digit.
+    // The keys that are not a single letter or digit.
     constexpr named_key named_keys[] =
     {
-        { "backspace", 0x08 }, { "tab", 0x09 }, { "enter", 0x0D }, { "esc", 0x1B }, { "space", 0x20 },
-        { "pageup", 0x21 }, { "pagedown", 0x22 }, { "end", 0x23 }, { "home", 0x24 },
-        { "left", 0x25 }, { "up", 0x26 }, { "right", 0x27 }, { "down", 0x28 },
-        { "insert", 0x2D }, { "delete", 0x2E },
+        { "backspace", KeyCode::Back }, { "tab", KeyCode::Tab }, { "enter", KeyCode::Return }, { "esc", KeyCode::Escape }, { "space", KeyCode::Space },
+        { "pageup", KeyCode::PageUp }, { "pagedown", KeyCode::PageDown }, { "end", KeyCode::End }, { "home", KeyCode::Home },
+        { "left", KeyCode::Left }, { "up", KeyCode::Up }, { "right", KeyCode::Right }, { "down", KeyCode::Down },
+        { "insert", KeyCode::Insert }, { "delete", KeyCode::Delete },
     };
 
     // Other spellings of the same keys.
     constexpr named_key aliases[] =
     {
-        { "bksp", 0x08 }, { "return", 0x0D }, { "escape", 0x1B },
-        { "pgup", 0x21 }, { "pgdn", 0x22 }, { "ins", 0x2D }, { "del", 0x2E },
+        { "bksp", KeyCode::Back }, { "return", KeyCode::Return }, { "escape", KeyCode::Escape },
+        { "pgup", KeyCode::PageUp }, { "pgdn", KeyCode::PageDown }, { "ins", KeyCode::Insert }, { "del", KeyCode::Delete },
     };
 }
 
@@ -67,28 +67,28 @@ namespace GUI
             if (has_key)
                 return std::nullopt;
 
-            long code = 0;
+            KeyCode code = KeyCode::None;
 
             if (part.size() == 1 && std::isalnum(static_cast<unsigned char>(part[0])))
-                code = std::toupper(static_cast<unsigned char>(part[0]));   // letters and digits: their ASCII codes
+                code = KeyCode(std::toupper(static_cast<unsigned char>(part[0])));   // letters and digits: their ASCII codes
             else if (part.size() >= 2 && part[0] == 'f' && std::all_of(part.begin() + 1, part.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); }))
             {
                 const int number = std::atoi(part.c_str() + 1);
                 if (number >= 1 && number <= 12)
-                    code = 0x70 + number - 1;                                  // F1 .. F12
+                    code = KeyCode(std::to_underlying(KeyCode::F1) + number - 1);
             }
 
-            if (!code)
+            if (code == KeyCode::None)
                 for (auto& k : named_keys)
                     if (part == k.name)
                         code = k.code;
 
-            if (!code)
+            if (code == KeyCode::None)
                 for (auto& k : aliases)
                     if (part == k.name)
                         code = k.code;
 
-            if (!code)
+            if (code == KeyCode::None)
                 return std::nullopt;
 
             chord.key = code;
@@ -108,10 +108,10 @@ namespace GUI
         if (shift) result += "Shift+";
         if (alt)   result += "Alt+";
 
-        if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z'))
+        if (is_letter_or_digit(key))
             result += char(key);
-        else if (key >= 0x70 && key <= 0x7B)
-            result += "F" + std::to_string(key - 0x70 + 1);
+        else if (key >= KeyCode::F1 && key <= KeyCode::F12)
+            result += "F" + std::to_string(std::to_underlying(key) - std::to_underlying(KeyCode::F1) + 1);
         else
         {
             std::string name = "?";
@@ -186,21 +186,21 @@ namespace GUI
         if (!hook_owner)
             hook_owner = std::make_shared<base>();
 
-        ui.add_key_hook(hook_owner, [this, &ui](key_action action, long key, key_mods mods)
+        ui.add_key_hook(hook_owner, [this, &ui](key_action action, KeyCode key, key_mods mods)
         {
             return dispatch(ui, action, key, mods);
         });
     }
 
-    bool command_registry::dispatch(user_interface& ui, key_action action, long key, key_mods mods) const
+    bool command_registry::dispatch(user_interface& ui, key_action action, KeyCode key, key_mods mods) const
     {
-        // Key presses only (not releases or the -1 a mouse press is to a hook), and not while
+        // Key presses only (not releases or the MousePress a hook gets), and not while
         // the ribbon's Alt mode is reading the keyboard.
-        if (action != key_action::DOWN || key <= 0 || ui.keys_captured)
+        if (action != key_action::DOWN || key <= KeyCode::None || ui.keys_captured)
             return false;
 
         // A modifier on its own is not a shortcut.
-        if (key == 0x10 || key == 0x11 || key == 0x12)
+        if (key == KeyCode::Shift || key == KeyCode::Control || key == KeyCode::Alt)
             return false;
 
         const key_chord chord = { key, mods.ctrl, mods.shift, mods.alt };

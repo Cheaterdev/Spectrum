@@ -104,10 +104,10 @@ struct test
 
 #include <shellscalingapi.h>
 
-int APIENTRY WinMain(_In_ HINSTANCE hinst,
-	_In_opt_ HINSTANCE,
-	_In_ LPTSTR,
-	_In_ int)
+int APIENTRY WinMain(HINSTANCE hinst,
+	HINSTANCE,
+	LPTSTR,
+	int)
 {
 //	setlocale(LC_ALL, "");
 	CoInitialize(NULL);
@@ -143,7 +143,7 @@ int APIENTRY WinMain(_In_ HINSTANCE hinst,
 	}
 
 	else
-		result_code = S_FALSE;
+		result_code = 1;
 
 	CounterManager::get().print();
 	EVENT("end");

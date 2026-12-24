@@ -6,3 +6,9 @@
 #ifndef TEST
 #  define TEST(device, x)  (device).process_result(x, STRINGIZE(x))
 #endif
+
+// The two arguments of a COM creation call. The one SDK macro kept: no C++ form of it reads better.
+// Only the name comes from here; IID_PPV_ARGS_Helper is the SDK's function.
+#ifndef IID_PPV_ARGS
+#  define IID_PPV_ARGS(ppType)  __uuidof(**(ppType)), IID_PPV_ARGS_Helper(ppType)
+#endif

@@ -150,7 +150,7 @@ namespace HAL
 		return barriers;
 	}
 
-	void Barriers::transition(const Resource* resource, ResourceState before, ResourceState after, UINT subres, BarrierFlags flags)
+	void Barriers::transition(const Resource* resource, ResourceState before, ResourceState after, uint subres, BarrierFlags flags)
 	{
 		ASSERT(resource);
 

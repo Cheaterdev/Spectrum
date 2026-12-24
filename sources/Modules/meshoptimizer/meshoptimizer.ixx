@@ -1,3 +1,3 @@
 export module meshoptimizer;
 
-export import "meshoptimizer.h";
+export import "meshoptimizer_includes.h";

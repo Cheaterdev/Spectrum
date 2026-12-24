@@ -1,7 +1,6 @@
 export module Core:StateContext;
 
 import stl.core;
-import stl.threading;
 import windows;
 import :IdGenerator;
 import :Threading;

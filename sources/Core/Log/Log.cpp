@@ -1,7 +1,6 @@
 module Core:Log;
 
 import stl.core;
-import stl.threading;
 import :Utils;
 import windows;
 
@@ -148,7 +147,7 @@ ConsoleLogger::ConsoleLogger()
 {
 	even = true;
 
-	if (!GetStdHandle(STD_OUTPUT_HANDLE))
+	if (!GetStdHandle(Windows::StdOutput))
 	{
 		AllocConsole();
 		SetConsoleTitleW(L"Spectrum Console");
@@ -157,7 +156,7 @@ ConsoleLogger::ConsoleLogger()
 
 ConsoleLogger::~ConsoleLogger()
 {
-	if (GetStdHandle(STD_OUTPUT_HANDLE))
+	if (GetStdHandle(Windows::StdOutput))
 		FreeConsole();
 }
 
@@ -171,45 +170,41 @@ void ConsoleLogger::on_log(const LogBlock& log)
 		prev_log_level = log.get_level_internal();
 	}
 
-	HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+	HANDLE hConsole = GetStdHandle(Windows::StdOutput);
 
-	if (hConsole != INVALID_HANDLE_VALUE)
+	if (hConsole != Windows::InvalidHandle)
 	{
-#define FOREGROUND_WHITE	FOREGROUND_GREEN|FOREGROUND_RED|FOREGROUND_BLUE
-#define FOREGROUND_YELLOW	FOREGROUND_GREEN|FOREGROUND_RED
-#define FOREGROUND_MAGENTA	FOREGROUND_BLUE|FOREGROUND_RED
-#define FOREGROUND_CYAN		FOREGROUND_BLUE|FOREGROUND_GREEN
 		// Setup color
-		WORD color;
+		ConsoleColor color;
 
 		switch (log.get_level_internal())
 		{
 		case log_level_internal::level_error:
-			color = FOREGROUND_RED | FOREGROUND_INTENSITY;
+			color = ConsoleColor::Red | ConsoleColor::Intensity;
 			break;
 
 		case log_level_internal::level_warning:
-			color = FOREGROUND_YELLOW;
+			color = ConsoleColor::Yellow;
 			break;
 
 		case log_level_internal::level_info:
-			color = FOREGROUND_WHITE;
+			color = ConsoleColor::White;
 			break;
 
 		case log_level_internal::level_debug:
-			color = FOREGROUND_GREEN;
+			color = ConsoleColor::Green;
 			break;
 
 		case log_level_internal::level_none:
 		default:
-			color = FOREGROUND_WHITE;
+			color = ConsoleColor::White;
 			break;
 		}
 
 		if (even)
-			color |= FOREGROUND_INTENSITY;
+			color |= ConsoleColor::Intensity;
 
-		SetConsoleTextAttribute(hConsole, color);
+		SetConsoleTextAttribute(hConsole, std::to_underlying(color));
 		// Print message
 		auto str = log.get_string() + "\n";
 		WriteConsoleA(hConsole, str.c_str(), static_cast<DWORD>(str.length()), nullptr, nullptr);

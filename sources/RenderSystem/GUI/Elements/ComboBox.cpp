@@ -3,7 +3,7 @@ import :MenuList;
 import :Renderer;
 
 
-import <windows/windows.h>;
+import windows;
 
 namespace
 {
@@ -18,10 +18,10 @@ namespace
 
         bool is_menu_component() override { return true; }
 
-        void on_key_action(key_action action, long key, key_mods mods) override
+        void on_key_action(key_action action, KeyCode key, key_mods mods) override
         {
-            if (action == key_action::DOWN && key == VK_RETURN && on_enter)  { on_enter();  return; }
-            if (action == key_action::DOWN && key == VK_ESCAPE && on_escape) { on_escape(); return; }
+            if (action == key_action::DOWN && key == KeyCode::Return && on_enter)  { on_enter();  return; }
+            if (action == key_action::DOWN && key == KeyCode::Escape && on_escape) { on_escape(); return; }
             edit_text::on_key_action(action, key, mods);
         }
     };

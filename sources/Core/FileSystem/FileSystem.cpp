@@ -1,7 +1,6 @@
 module Core:FileSystem;
 
 import stl.core;
-import stl.filesystem;
 import :Log;
 import :Utils;
 import :Scheduler;

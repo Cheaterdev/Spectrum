@@ -90,7 +90,7 @@ namespace HAL {
 	}
 
 
-	void ResourceInfo::for_each_subres(std::function<void(const HAL::Resource::ptr&, UINT)> f) const
+	void ResourceInfo::for_each_subres(std::function<void(const HAL::Resource::ptr&, uint)> f) const
 	{
 		std::visit(overloaded{
 			[&](const HAL::Views::ShaderResource& v) {
@@ -247,7 +247,7 @@ namespace HAL {
 	bool DescriptorHeapStorage::can_free() const { return handle.CanFree(); }
 	std::shared_ptr<DescriptorHeapStorage> DescriptorHeapStorage::get_tracked() { return get_ptr<DescriptorHeapStorage>(); }
 
-	Handle::Handle(std::shared_ptr<DescriptorHeapStorage> storage, UINT offset) : storage(storage), offset(offset) {}
+	Handle::Handle(std::shared_ptr<DescriptorHeapStorage> storage, uint offset) : storage(storage), offset(offset) {}
 
 	bool Handle::is_valid() const
 	{

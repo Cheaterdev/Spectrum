@@ -4,7 +4,8 @@ import GUI;
 
 import HAL;
 
-import <windows/windows.h>;
+import <windows/windows_includes.h>;
+import windows;
 class Window : public HAL::window_provider
 {
 	HWND hwnd;
@@ -62,7 +63,7 @@ class WinErrorLogger : public Log
 	{
 		std::string msg = message + " at \n" + std::string(str) + " \n Exit?";
 
-		if (MessageBox(NULL, msg.c_str(), "ERROR", MB_YESNO) == IDNO)
+		if (!ask_yes_no(msg.c_str(), "ERROR"))
 		{
 			if (Application::is_good())
 				Application::get().shutdown();

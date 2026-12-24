@@ -1,6 +1,6 @@
 export module HAL:API.ShaderCompiler;
 
-import DXCompiler;
+import dxc;
 import Core;
 
 export namespace HAL

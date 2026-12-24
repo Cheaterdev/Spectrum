@@ -55,11 +55,8 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 				);
 		}
 
-		// `unsigned long` is what the intrinsic writes; it is 8 bytes on Android, so a cast pointer to a uint32_t
-		// would overrun the variable (and corrupt its neighbors once optimized).
-		unsigned long AdditionalMipsScan = 0;
-		_BitScanForward(&AdditionalMipsScan, DstWidth | DstHeight);
-		const uint32_t AdditionalMips = (uint32_t)AdditionalMipsScan;
+		// How many times both sizes halve evenly.
+		const uint AdditionalMips = std::countr_zero(DstWidth | DstHeight);
 		uint32_t NumMips = 1 + (AdditionalMips > 3 ? 3 : AdditionalMips);
 
 		if (TopMip + NumMips > maps)
@@ -118,11 +115,8 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 				| PSOS::Utility::MipMapping::Gamma.Use(view.get_desc().as_texture().Format.is_srgb())
 				);
 		}
-		// `unsigned long` is what the intrinsic writes; it is 8 bytes on Android, so a cast pointer to a uint32_t
-		// would overrun the variable (and corrupt its neighbors once optimized).
-		unsigned long AdditionalMipsScan = 0;
-		_BitScanForward(&AdditionalMipsScan, DstWidth | DstHeight);
-		const uint32_t AdditionalMips = (uint32_t)AdditionalMipsScan;
+		// How many times both sizes halve evenly.
+		const uint AdditionalMips = std::countr_zero(DstWidth | DstHeight);
 		uint32_t NumMips = 1 + (AdditionalMips > 3 ? 3 : AdditionalMips);
 
 		if (TopMip + NumMips > maps)

@@ -131,7 +131,7 @@ namespace HAL
     }
 
     void DirectStorageQueue::signal_and_wait() { auto s = signal(); flush(); s.wait(); }
-    bool DirectStorageQueue::is_complete(UINT64 fence) { return requestCounter.get_completed_value() >= fence; }
+    bool DirectStorageQueue::is_complete(uint64 fence) { return requestCounter.get_completed_value() >= fence; }
     FenceWaiter DirectStorageQueue::get_waiter() { return FenceWaiter{ &requestCounter, 0 }; }
 
     // Each request is read and uploaded before the next starts: the last waiter covers the batch.
@@ -211,7 +211,7 @@ namespace HAL
                         sub,
                         reinterpret_cast<const char*>(data.data() + s.offset),
                         s.row_pitch,
-                        static_cast<UINT>(s.slice_pitch));
+                        static_cast<uint>(s.slice_pitch));
                 }
             },
             [](auto) { ASSERT(false); std::unreachable(); }

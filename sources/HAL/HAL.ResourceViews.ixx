@@ -142,8 +142,8 @@ export
 					                                                HAL::DescriptorHeapType::CBV_SRV_UAV,
 					                                                HAL::DescriptorHeapFlags::ShaderVisible
 				                                                }));
-				buffer.create(resource, format, static_cast<UINT>(desc.offset / sizeof(Underlying<T>)),
-				              static_cast<UINT>(desc.size / sizeof(Underlying<T>)));
+				buffer.create(resource, format, static_cast<uint>(desc.offset / sizeof(Underlying<T>)),
+				              static_cast<uint>(desc.size / sizeof(Underlying<T>)));
 
 				//
 				if (check(get_desc().Flags & HAL::ResFlags::UnorderedAccess))
@@ -152,8 +152,8 @@ export
 						                                                    HAL::DescriptorHeapType::CBV_SRV_UAV,
 						                                                    HAL::DescriptorHeapFlags::ShaderVisible
 					                                                    }));
-					rwBuffer.create(resource, format, static_cast<UINT>(desc.offset / sizeof(Underlying<T>)),
-					                static_cast<UINT>(desc.size / sizeof(Underlying<T>)));
+					rwBuffer.create(resource, format, static_cast<uint>(desc.offset / sizeof(Underlying<T>)),
+					                static_cast<uint>(desc.size / sizeof(Underlying<T>)));
 				}
 			}
 
@@ -181,7 +181,7 @@ export
 			{
 			}
 
-			void write(UINT64 offset, T* data, UINT64 count)
+			void write(uint64 offset, T* data, uint64 count)
 			{
 				std::memcpy(resource->buffer_data + offset, data, sizeof(Underlying<T>) * count);
 			}
@@ -239,13 +239,13 @@ export
 
 			sizer_long get_scissor();
 
-			UINT get_mip_count();
+			uint get_mip_count();
 
 			ivec2 get_size();
 
-			Texture2DView create_2d_slice(UINT slice, GPUEntityStorageInterface& frame);
+			Texture2DView create_2d_slice(uint slice, GPUEntityStorageInterface& frame);
 
-			Texture2DView create_mip(UINT mip, GPUEntityStorageInterface& frame);
+			Texture2DView create_mip(uint mip, GPUEntityStorageInterface& frame);
 		};
 
 
@@ -280,7 +280,7 @@ export
 
 			sizer_long get_scissor();
 
-			UINT get_mip_count();
+			uint get_mip_count();
 
 			ivec2 get_size();
 		};
@@ -314,9 +314,9 @@ export
 
 			ivec2 get_size();
 
-			Texture2DView get_face(UINT face);
+			Texture2DView get_face(uint face);
 
-			CubeView create_mip(UINT mip, GPUEntityStorageInterface& frame);
+			CubeView create_mip(uint mip, GPUEntityStorageInterface& frame);
 		};
 
 			struct ByteBufferViewDesc
@@ -337,7 +337,7 @@ export
 			ByteBufferView(const Resource::ptr& resource, GPUEntityStorageInterface& frame, ByteBufferViewDesc viewdesc);
 
 			template <class T>
-			void write(UINT64 offset, T* data, UINT64 count)
+			void write(uint64 offset, T* data, uint64 count)
 			{
 				std::memcpy(resource->buffer_data + offset, data, sizeof(Underlying<T>) * count);
 			}
@@ -347,8 +347,8 @@ export
 		class CounterView : public BufferView
 		{
 		public:
-			HLSL::StructuredBuffer<UINT> structuredBuffer;
-			HLSL::RWStructuredBuffer<UINT> rwStructuredBuffer;
+			HLSL::StructuredBuffer<uint> structuredBuffer;
+			HLSL::RWStructuredBuffer<uint> rwStructuredBuffer;
 			HLSL::RWBuffer<std::byte> rwRAW;
 			CounterView() = default;
 			uint64 offset;
@@ -497,27 +497,27 @@ export
 				if (check(get_desc().Flags & HAL::ResFlags::ShaderResource) && !check(
 					get_desc().Flags & HAL::ResFlags::Raytracing))
 				{
-					structuredBuffer.create(resource, static_cast<UINT>(offset / sizeof(Underlying<T>)),
-					                        static_cast<UINT>(size / sizeof(Underlying<T>)));
+					structuredBuffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
+					                        static_cast<uint>(size / sizeof(Underlying<T>)));
 				}
 
 
 				if (check(get_desc().Flags & HAL::ResFlags::UnorderedAccess) && !check(
 					get_desc().Flags & HAL::ResFlags::Raytracing))
 				{
-					rwStructuredBuffer.create(resource, static_cast<UINT>(offset / sizeof(Underlying<T>)),
-					                          static_cast<UINT>(size / sizeof(Underlying<T>)));
-					rwRAW.create(resource, Format::R8_UINT, static_cast<UINT>(offset), static_cast<UINT>(size));
+					rwStructuredBuffer.create(resource, static_cast<uint>(offset / sizeof(Underlying<T>)),
+					                          static_cast<uint>(size / sizeof(Underlying<T>)));
+					rwRAW.create(resource, Format::R8_UINT, static_cast<uint>(offset), static_cast<uint>(size));
 
 					if (desc.counted != counterType::NONE)
 					{
 										appendStructuredBuffer.create(get_counter_buffer(), get_counter_offset(), resource,
-						                              static_cast<UINT>(offset / sizeof(Underlying<T>)),
-						                              static_cast<UINT>(size / sizeof(Underlying<T>)));
+						                              static_cast<uint>(offset / sizeof(Underlying<T>)),
+						                              static_cast<uint>(size / sizeof(Underlying<T>)));
 
 						consumeStructuredBuffer.create(get_counter_buffer(), get_counter_offset(), resource,
-						                              static_cast<UINT>(offset / sizeof(Underlying<T>)),
-						                              static_cast<UINT>(size / sizeof(Underlying<T>)));
+						                              static_cast<uint>(offset / sizeof(Underlying<T>)),
+						                              static_cast<uint>(size / sizeof(Underlying<T>)));
 					}
 		
 				}
@@ -573,7 +573,7 @@ export
 
 			Handle get_uav_clear() { return rwRAW; }
 
-			void write(UINT64 offset, const T* data, UINT64 count)
+			void write(uint64 offset, const T* data, uint64 count)
 			{
 				std::memcpy(resource->buffer_data + offset, data, sizeof(Underlying<T>) * count);
 			}

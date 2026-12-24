@@ -25,7 +25,7 @@ for text in (core, win32):
         out.append(f"export inline constexpr const char* {m.group(1)} = {m.group(2)};")
 out.append("")
 
-# Plain numeric macros. VK_NULL_HANDLE, VK_REMAINING_* and VK_WHOLE_SIZE are exported by vulkan_includes.h.
+# Plain numeric macros. VK_NULL_HANDLE, VK_REMAINING_* and VK_WHOLE_SIZE are exported by vulkan.ixx.
 for name, value in (("VK_TRUE", "1U"), ("VK_FALSE", "0U"), ("VK_SHADER_UNUSED_KHR", "(~0U)")):
     out.append(f"export inline constexpr uint32_t {name} = {value};")
 out.append("")

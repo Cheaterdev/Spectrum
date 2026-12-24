@@ -59,7 +59,7 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 
 	HAL::RaytracingBuildDescTopInputs inputs;
 	inputs.Flags = RaytracingBuildFlags::ALLOW_UPDATE;
-	inputs.NumDescs = static_cast<UINT>(instances.size());
+	inputs.NumDescs = static_cast<uint>(instances.size());
 
 	if (instances.size())
 	{
@@ -107,7 +107,7 @@ void HAL::RaytracingAccelerationStructure::ensure_tlas_storage(Device& device, i
 	raytracing_handles[index].create(storage.resource);
 }
 
-void HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, UINT size, ResourceAddress address,
+void HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, uint size, ResourceAddress address,
 	bool need_rebuild)
 {
 	//	return;
@@ -126,7 +126,7 @@ void HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, UINT si
 	auto& device = tlas_storage[prev].resource->get_device();
 	auto topLevelPrebuildInfo = device.calculateBuffers(inputs);
 
-	UINT64 max = topLevelPrebuildInfo.ScratchDataSizeInBytes;
+	uint64 max = topLevelPrebuildInfo.ScratchDataSizeInBytes;
 
 	if (!need_rebuild) max = topLevelPrebuildInfo.UpdateScratchDataSizeInBytes;
 

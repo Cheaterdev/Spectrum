@@ -8,4 +8,4 @@
 // wrappers.
 export module nrd;
 
-export import "_nrd.h";
+export import "nrd_includes.h";

@@ -749,7 +749,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 	if (res_desc.is_texture())
 	{
 		// Read view size cached by update_layout on the UI thread.
-		uint2 SZ = { (UINT)m_view_w, (UINT)m_view_h };
+		uint2 SZ = { (uint)m_view_w, (uint)m_view_h };
 
 		// Create / resize render target — render-thread-owned via m_current_tex.
 		bool need_new = !m_current_tex ||
@@ -865,21 +865,21 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 					});
 				}
 
-				UINT mip_count   = res_desc.as_texture().MipLevels;
-				UINT array_count = res_desc.as_texture().ArraySize;
+				uint mip_count   = res_desc.as_texture().MipLevels;
+				uint array_count = res_desc.as_texture().ArraySize;
 				run_on_ui([this, mip_count, array_count]()
 				{
 					m_mip_count   = (int)mip_count;
 					m_array_count = (int)array_count;
 
 					m_mip_combo->remove_items();
-					for (UINT i = 0; i < mip_count; ++i)
+					for (uint i = 0; i < mip_count; ++i)
 					{
 						auto item = m_mip_combo->add_item("Mip " + std::to_string(i));
 						item->on_select = [this, i]() { select_mip((int)i); };
 					}
 					m_array_combo->remove_items();
-					for (UINT i = 0; i < array_count; ++i)
+					for (uint i = 0; i < array_count; ++i)
 					{
 						auto item = m_array_combo->add_item("Array " + std::to_string(i));
 						item->on_select = [this, i]() { select_array((int)i); };
@@ -923,9 +923,9 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			Slots::Dev::FrameGraph_Debug_Common common;
 			common.GetTarget()             = m_current_tex->texture_2d().rwTexture2D;
 			common.GetTargetSize()         = SZ;
-			common.GetSelectedMip()        = (UINT)m_sel_mip;
-			common.GetSelectedArrayIndex() = (UINT)m_sel_array;
-			common.GetChannelMask()        = (UINT)m_channel_mask;
+			common.GetSelectedMip()        = (uint)m_sel_mip;
+			common.GetSelectedArrayIndex() = (uint)m_sel_array;
+			common.GetChannelMask()        = (uint)m_channel_mask;
 			common.GetCursor()             = int2(cursor_x, cursor_y);
 			common.GetFlags()              = (m_linear ? 4u : 0u) | (m_checker ? 8u : 0u) | (m_normal ? 16u : 0u) | extra_flags;
 			common.GetExposure()           = m_exposure;
@@ -944,7 +944,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				snap_pan   = m_pan;
 				snap_scale = m_scale;
 			}
-			UINT array_size = res_desc.as_texture().ArraySize;
+			uint array_size = res_desc.as_texture().ArraySize;
 
 			// A resource with no ResFlags::ShaderResource (UAV-only or
 			// depth-stencil-only, e.g. GBuffer_Quality) has no SRV descriptor

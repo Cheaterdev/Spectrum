@@ -191,9 +191,9 @@ export namespace HAL
 
 		std::list<std::shared_ptr<StateObject>> collections;
 
-		UINT MaxTraceRecursionDepth = 0;
-		UINT MaxPayloadSizeInBytes = 0;
-		UINT MaxAttributeSizeInBytes = 0;
+		uint MaxTraceRecursionDepth = 0;
+		uint MaxPayloadSizeInBytes = 0;
+		uint MaxAttributeSizeInBytes = 0;
 
 	};
 

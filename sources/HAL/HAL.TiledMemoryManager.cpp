@@ -27,11 +27,11 @@ namespace HAL {
 			size_t run_end = x;
 			while (run_end + 1 <= end && !row[uint3(uint(run_end + 1), 0, 0)].heap_position.heap)
 				run_end++;
-			const UINT count = UINT(run_end - x + 1);
+			const uint count = uint(run_end - x + 1);
 
 			TileHeapPosition run = resource->get_device().get_static_gpu_data().create_tile(tile_heap_type, count);
 
-			for (UINT i = 0; i < count; i++)
+			for (uint i = 0; i < count; i++)
 			{
 				auto& tile = row[uint3(uint(x + i), 0, 0)];
 				tile.heap_position.heap = run.heap;
@@ -418,7 +418,7 @@ namespace HAL {
 					// A run of buffer tiles (map_buffer_part): the per-tile entries the single-tile path would have left.
 					ResourceTile one = tile;
 					one.heap_position.count = 1;
-					for (UINT i = 0; i < tile.heap_position.count; i++)
+					for (uint i = 0; i < tile.heap_position.count; i++)
 					{
 						one.pos = tile.pos + ivec3(int(i), 0, 0);
 						one.heap_position.offset = tile.heap_position.offset + i;
@@ -485,7 +485,7 @@ namespace HAL {
 			// via subres_list_pos, so this whole removal is O(1) too.
 			int pos      = subres_list_pos[storage_index];
 			int last_pos = (int)mapped_subresources.size() - 1;
-			UINT moved   = mapped_subresources[last_pos];
+			uint moved   = mapped_subresources[last_pos];
 
 			mapped_subresources[pos] = moved;
 			subres_list_pos[moved]   = pos;

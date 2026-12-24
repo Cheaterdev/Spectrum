@@ -4,6 +4,8 @@ import :Types;
 import :Sampler;
 import stl.core;
 import d3d12;
+import dxgi;
+import dstorage;
 import wrl;
 import Core;
 
@@ -157,9 +159,9 @@ export namespace cereal
         std::vector<D3D12_AUTO_BREADCRUMB_OP> ops;
         ops.assign(g.pCommandHistory, g.pCommandHistory + g.BreadcrumbCount);
 
-        UINT offset = g.pLastBreadcrumbValue ? (*g.pLastBreadcrumbValue) : g.BreadcrumbCount;
+        uint offset = g.pLastBreadcrumbValue ? (*g.pLastBreadcrumbValue) : g.BreadcrumbCount;
 
-        for (UINT i = 0; i < ops.size(); i++)
+        for (uint i = 0; i < ops.size(); i++)
         {
             auto op = ops[i];
             if (i <= offset) ar& NP("DONE", op);

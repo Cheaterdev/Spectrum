@@ -5,8 +5,7 @@ import :Utils;
 import :Log;
 import :Singleton;
 
-import stl.filesystem;
-import stl.memory;
+import stl.core;
 import :FileSystem;
 import :FileDepender;
 import :FileDataStorage;

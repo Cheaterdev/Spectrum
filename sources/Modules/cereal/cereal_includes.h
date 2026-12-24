@@ -1,7 +1,7 @@
 #pragma once
 // Must precede every #include: the header unit brings the STL include guards, so the STL is not
 // compiled into this one a second time.
-import "stl/core.h";
+import "stl/stl_includes.h";
 // ---- MSVC module COMDAT-key workaround (must come first) --------------------
 // polymorphic_impl.hpp contains non-template inline functions (e.g.
 // PolymorphicCasters::lookup_if_exists) that call StaticObject<T>::getInstance()

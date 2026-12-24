@@ -23,7 +23,6 @@
 export module Core:shared_ptr;
 
 export import stl.core;
-export import stl.memory;
 
 import :serialization;
 export namespace Core

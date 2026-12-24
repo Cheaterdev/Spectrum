@@ -72,7 +72,7 @@ namespace HAL
 		auto list = (get_device().get_upload_list());
 		std::future<bool> task;
 
-		//ivec3 offset, ivec3 box, UINT sub_resource, std::function<void(const char*, UINT64, UINT64, UINT64)>
+		//ivec3 offset, ivec3 box, uint sub_resource, std::function<void(const char*, uint64, uint64, uint64)>
 		task = list->get_copy().read_texture(this, i, [&data](std::span<std::byte> memory, texture_layout layout)
 			{
 				data.assign(memory.begin(), memory.end());

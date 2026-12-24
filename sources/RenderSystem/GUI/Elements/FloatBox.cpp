@@ -1,6 +1,6 @@
 module GUI:FloatBox;
 
-import <windows/windows.h>;
+import windows;
 
 namespace
 {
@@ -73,16 +73,16 @@ namespace GUI
             apply(parse().value_or(value) + steps * s, true);
         }
 
-        void float_box::on_key_action(key_action action, long key, key_mods mods)
+        void float_box::on_key_action(key_action action, KeyCode key, key_mods mods)
         {
             if (action == key_action::DOWN)
             {
                 switch (key)
                 {
-                case VK_RETURN: commit(); return;
-                case VK_ESCAPE: apply(value, false); return;
-                case VK_UP:     step_by(1, mods); return;
-                case VK_DOWN:   step_by(-1, mods); return;
+                case KeyCode::Return: commit(); return;
+                case KeyCode::Escape: apply(value, false); return;
+                case KeyCode::Up:     step_by(1, mods); return;
+                case KeyCode::Down:   step_by(-1, mods); return;
                 }
             }
             edit_text::on_key_action(action, key, mods);
@@ -95,8 +95,8 @@ namespace GUI
 
             // Wheel events carry no modifiers.
             key_mods mods;
-            mods.shift = GetKeyState(VK_SHIFT) < 0;
-            mods.ctrl  = GetKeyState(VK_CONTROL) < 0;
+            mods.shift = is_key_down(KeyCode::Shift);
+            mods.ctrl  = is_key_down(KeyCode::Control);
             step_by(notches > 0 ? 1.0f : -1.0f, mods);
             return true;
         }

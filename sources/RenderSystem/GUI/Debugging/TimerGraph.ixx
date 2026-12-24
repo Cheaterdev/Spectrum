@@ -107,7 +107,7 @@ export namespace GUI
 				bool ended = true;
 				bool need_start = false;
 
-				UINT64 started_frame;
+				uint64 started_frame;
 
 				//static thread_local block_data* data;
 

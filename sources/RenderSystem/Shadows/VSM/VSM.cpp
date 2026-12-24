@@ -747,7 +747,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		command_list->get_copy().update(*data.VSM_LevelDispatchInfo, 0, std::span{ m_level_dispatch_info });
 
-		UINT mesh_count = (UINT)scene->command_ids[(int)MESH_TYPE::ALL].size();
+		uint mesh_count = (uint)scene->command_ids[(int)MESH_TYPE::ALL].size();
 		if (mesh_count == 0)
 			return;
 
@@ -954,10 +954,10 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			PROFILE(L"update_texture");
-			UINT row_stride = (UINT)(pages_side * sizeof(uint32_t));
+			uint row_stride = (uint)(pages_side * sizeof(uint32_t));
 			for (auto& ru : row_updates)
 				command_list->get_copy().update_texture(
-					(*data.VSM_PageTable).resource, ivec3(0, 0, 0), ivec3(pages_side, pages_side, 1), (UINT)ru.level,
+					(*data.VSM_PageTable).resource, ivec3(0, 0, 0), ivec3(pages_side, pages_side, 1), (uint)ru.level,
 					reinterpret_cast<const char*>(ru.row.data()), row_stride);
 		}
 
@@ -1067,7 +1067,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 			// Every (level,mesh) pair's AS/MS dispatch in one call; each entry's
 			// draw id names its mesh and level (vsm_gather_dispatch.hlsl).
-			exec_draw_mesh_indirect(graphics, *data.VSM_DispatchCommands, (UINT)MaxDispatchEntries);
+			exec_draw_mesh_indirect(graphics, *data.VSM_DispatchCommands, (uint)MaxDispatchEntries);
 
 			// (Was a post-mortem on assert_shared_state / SubResourcesCPU folding.
 			//  That whole tracking layer is gone as of the 2026-08 barrier
@@ -1106,7 +1106,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 				camera light_view_cam = make_light_view_camera(frame_light_pos);
 				float4x4 light_view = light_view_cam.get_view();
-				UINT mesh_count = (UINT)scene->command_ids[(int)MESH_TYPE::ALL].size();
+				uint mesh_count = (uint)scene->command_ids[(int)MESH_TYPE::ALL].size();
 
 				// VSMDepthDrawMaterial's pixel shader is the material's real
 				// compiled PS (UniversalMaterial.hlsl) -- unlike the default
@@ -1154,9 +1154,9 @@ VSM::VSM() : VariableContext(L"VSM")
 						gatherData.GetLevel_count() = (uint)m_level_dispatch_info.size();
 						gatherData.GetLight_view()  = light_view;
 
-						UINT* ids = reinterpret_cast<UINT*>(gatherData.GetMaterial_pip_ids());
+						uint* ids = reinterpret_cast<uint*>(gatherData.GetMaterial_pip_ids());
 						for (int i = 0; i < 8; i++)
-							ids[i] = (i < total) ? (UINT)batch[i]->get_id() : ~0u;
+							ids[i] = (i < total) ? (uint)batch[i]->get_id() : ~0u;
 
 						for (int i = 0; i < 8; i++)
 							gatherData.GetMaterial_commands()[i] = vsm_material_commands_buffer[i];
@@ -1203,7 +1203,7 @@ VSM::VSM() : VariableContext(L"VSM")
 							graphics.set(pageHiZ);
 						}
 						graphics.set(scene->compiledScene);
-						exec_draw_mesh_indirect(graphics, vsm_material_commands_buffer[i], (UINT)MaxMaterialDispatchEntries);
+						exec_draw_mesh_indirect(graphics, vsm_material_commands_buffer[i], (uint)MaxMaterialDispatchEntries);
 					}
 				}
 			}
@@ -1266,7 +1266,7 @@ VSM::VSM() : VariableContext(L"VSM")
 						graphics.set(part.compiled_mesh_info);
 						graphics.set(part.mesh_instance_info);
 						graphics.set_index_buffer(part.index_buffer_view.get_index_buffer_view());
-						graphics.draw_indexed(part.draw_arguments.IndexCountPerInstance, 0, 0, (UINT)pages_per_level);
+						graphics.draw_indexed(part.draw_arguments.IndexCountPerInstance, 0, 0, (uint)pages_per_level);
 					}
 			}
 		}

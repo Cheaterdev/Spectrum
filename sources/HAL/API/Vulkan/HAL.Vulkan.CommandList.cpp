@@ -479,7 +479,7 @@ namespace HAL::API
         vkCmdEndRendering(vk_cmd);
     }
 
-    void CommandList::clear_depth_stencil(const Handles::DSV& dsv, bool d, bool s, float fd, UINT8 fs)
+    void CommandList::clear_depth_stencil(const Handles::DSV& dsv, bool d, bool s, float fd, uint8 fs)
     {
         if (d) clear_depth(dsv, fd);
     }
@@ -521,7 +521,7 @@ namespace HAL::API
             vkCmdEndRendering(vk_cmd);
         }
     }
-    void CommandList::clear_stencil(const Handles::DSV&, UINT8) { ASSERT(0); }
+    void CommandList::clear_stencil(const Handles::DSV&, uint8) { ASSERT(0); }
 
     void CommandList::global_barrier()
     {
@@ -847,8 +847,8 @@ namespace HAL::API
 
     // ---- Draw / dispatch ---------------------------------------------------
 
-    void CommandList::draw(UINT vertex_count, UINT vertex_offset,
-                            UINT instance_count, UINT instance_offset)
+    void CommandList::draw(uint vertex_count, uint vertex_offset,
+                            uint instance_count, uint instance_offset)
     {
         if (vk_cmd == VK_NULL_HANDLE || current_graphics_pipeline == VK_NULL_HANDLE) return;
         ensure_rendering_active();
@@ -858,8 +858,8 @@ namespace HAL::API
         vkCmdDraw(vk_cmd, vertex_count, instance_count, vertex_offset, instance_offset);
     }
 
-    void CommandList::draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset,
-                                    UINT instance_count, UINT instance_offset)
+    void CommandList::draw_indexed(uint index_count, uint index_offset, uint vertex_offset,
+                                    uint instance_count, uint instance_offset)
     {
         if (vk_cmd == VK_NULL_HANDLE || current_graphics_pipeline == VK_NULL_HANDLE) return;
         ensure_rendering_active();
@@ -981,7 +981,7 @@ namespace HAL::API
         vkCmdSetScissor(vk_cmd, 0, static_cast<uint32_t>(vk_scissors.size()), vk_scissors.data());
     }
 
-    void CommandList::set_stencil_ref(UINT ref)
+    void CommandList::set_stencil_ref(uint ref)
     {
         if (vk_cmd != VK_NULL_HANDLE)
             vkCmdSetStencilReference(vk_cmd, VK_STENCIL_FACE_FRONT_AND_BACK, ref);
@@ -989,7 +989,7 @@ namespace HAL::API
 
     // ---- Push constants ---------------------------------------------------
 
-    void CommandList::graphics_set_constant(UINT slot, UINT offset, UINT value)
+    void CommandList::graphics_set_constant(uint slot, uint offset, uint value)
     {
         if (vk_cmd == VK_NULL_HANDLE) return;
         const uint32_t idx = slot + offset;
@@ -1007,14 +1007,14 @@ namespace HAL::API
 
     // Push constants belong to the pipeline layout, not a bind point, so the
     // graphics and compute variants share one staging block.
-    void CommandList::compute_set_constant(UINT slot, UINT offset, UINT value)
+    void CommandList::compute_set_constant(uint slot, uint offset, uint value)
     {
         graphics_set_constant(slot, offset, value);
     }
 
     // Phase 5: push descriptors for inline CBV binding
-    void CommandList::graphics_set_const_buffer(UINT, const ResourceAddress&) { ASSERT(0); }
-    void CommandList::compute_set_const_buffer(UINT, const ResourceAddress&)  { ASSERT(0); }
+    void CommandList::graphics_set_const_buffer(uint, const ResourceAddress&) { ASSERT(0); }
+    void CommandList::compute_set_const_buffer(uint, const ResourceAddress&)  { ASSERT(0); }
 
     // ---- Copy operations ---------------------------------------------------
 
@@ -1143,8 +1143,8 @@ namespace HAL::API
     // D3D12 DispatchRays: the shader tables are the HAL's own buffers of
     // (32-byte group handle + local data) records, laid out the same way here.
     void CommandList::dispatch_rays(uint hit_size, uint miss_size, uint raygen_size,
-                                    ivec3 size, HAL::ResourceAddress hit_buffer, UINT hit_count,
-                                    HAL::ResourceAddress miss_buffer, UINT miss_count,
+                                    ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count,
+                                    HAL::ResourceAddress miss_buffer, uint miss_count,
                                     HAL::ResourceAddress raygen_buffer)
     {
         auto& dev = static_cast<API::Device&>(*m_device);
@@ -1188,7 +1188,7 @@ namespace HAL::API
     // must be expressed in texels = row_stride / bytes-per-texel (NOT 0, which would
     // assume tight packing and shear the image for non-aligned widths).
     static VkBufferImageCopy make_buffer_image_copy(const HAL::Resource& resource,
-                                                    ivec3 offset, ivec3 box, UINT sub_resource,
+                                                    ivec3 offset, ivec3 box, uint sub_resource,
                                                     const ResourceAddress& address,
                                                     const texture_layout& layout)
     {
@@ -1224,7 +1224,7 @@ namespace HAL::API
     }
 
     void CommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box,
-                                      UINT sub_resource, ResourceAddress address,
+                                      uint sub_resource, ResourceAddress address,
                                       texture_layout layout)
     {
         if (!resource || vk_cmd == VK_NULL_HANDLE || !address.resource) return;
@@ -1240,7 +1240,7 @@ namespace HAL::API
     }
 
     void CommandList::read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box,
-                                    UINT sub_resource, ResourceAddress target,
+                                    uint sub_resource, ResourceAddress target,
                                     texture_layout layout)
     {
         if (!resource || vk_cmd == VK_NULL_HANDLE || !target.resource) return;
@@ -1255,13 +1255,13 @@ namespace HAL::API
             VK_IMAGE_LAYOUT_GENERAL, staging.get_vk_buffer(), 1, &region);
     }
 
-    void CommandList::read_tiles(const HAL::Resource*, uint3, uint3, UINT, ResourceAddress)
+    void CommandList::read_tiles(const HAL::Resource*, uint3, uint3, uint, ResourceAddress)
     {
         // Streamed textures are D3D12-only (TextureStreaming::Manager::supported()).
         ASSERT(false);
     }
 
-    void CommandList::write_tiles(const HAL::Resource*, uint3, uint3, UINT, ResourceAddress)
+    void CommandList::write_tiles(const HAL::Resource*, uint3, uint3, uint, ResourceAddress)
     {
         ASSERT(false);
     }
@@ -1387,9 +1387,9 @@ namespace HAL::API
     // structs and carry no per-command root constants, so each maps straight to a
     // vkCmd*Indirect call.  A counter buffer (when present) selects the *Count
     // variant, matching D3D12 ExecuteIndirect's max(count, maxCommands) semantics.
-    void CommandList::execute_indirect(const IndirectCommand& command, UINT max_commands,
-                                        Resource* command_buffer, UINT64 command_offset,
-                                        Resource* counter_buffer, UINT64 counter_offset)
+    void CommandList::execute_indirect(const IndirectCommand& command, uint max_commands,
+                                        Resource* command_buffer, uint64 command_offset,
+                                        Resource* counter_buffer, uint64 counter_offset)
     {
         if (vk_cmd == VK_NULL_HANDLE || !command_buffer) return;
         auto& args_res = static_cast<API::Resource&>(*command_buffer);

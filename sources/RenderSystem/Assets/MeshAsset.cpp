@@ -210,7 +210,7 @@ void MeshAsset::init_gpu()
 			GeometryDesc geometryDesc = {};
 			geometryDesc.Type = HAL::GeometryType::TRIANGLES;
 			geometryDesc.IndexBuffer = mesh.index_buffer_view.get_resource_address();
-			geometryDesc.IndexCount = static_cast<uint>(mesh.index_buffer_view.desc.size/sizeof(UINT));
+			geometryDesc.IndexCount = static_cast<uint>(mesh.index_buffer_view.desc.size/sizeof(uint));
 			geometryDesc.IndexFormat = Format::R32_UINT;
 			geometryDesc.Transform3x4 = mat;
 			geometryDesc.VertexFormat = Format::R32G32B32_FLOAT;
@@ -277,7 +277,7 @@ void MeshAsset::build_rt_proxies()
 		mesh.rt_buffer = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::Buffer(allocator.get_max_usage(), HAL::ResFlags::ShaderResource | HAL::ResFlags::Immutable), HAL::HeapType::DEFAULT);
 		mesh.rt_vertex_buffer_view = mesh.rt_buffer->create_view<HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>>(
 			device.get_static_gpu_data(), StructuredBufferViewDesc{ vertex_handle.get_offset(), vertex_handle.get_size(), counterType::NONE });
-		mesh.rt_index_buffer_view = mesh.rt_buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+		mesh.rt_index_buffer_view = mesh.rt_buffer->create_view<HAL::StructuredBufferView<uint>>(
 			device.get_static_gpu_data(), StructuredBufferViewDesc{ index_handle.get_offset(), index_handle.get_size(), counterType::NONE });
 		mesh.rt_error = cut.error;
 
@@ -289,7 +289,7 @@ void MeshAsset::build_rt_proxies()
 			PROFILE(L"mesh_rt_proxy_upload_wait");
 			auto upload = device.get_upload_list();
 			upload->get_copy().update<Table::Meshes::mesh_vertex_input>(mesh.rt_vertex_buffer_view, 0, vertices);
-			upload->get_copy().update<UINT32>(mesh.rt_index_buffer_view, 0, cut.indices);
+			upload->get_copy().update<uint>(mesh.rt_index_buffer_view, 0, cut.indices);
 			upload->execute_and_wait();
 		}
 
@@ -362,13 +362,13 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	name = file_name.substr(file_name.find_last_of(L"\\") + 1);
 
 
-	UINT unique_ids = 0;
-	UINT primitive_ids = 0;
+	uint unique_ids = 0;
+	uint primitive_ids = 0;
 
-	//UINT meshlets_count = 0;
+	//uint meshlets_count = 0;
 
-	std::vector<UINT32> unique_ids_buffer;
-	std::vector<UINT32> priimitive_ids_buffer;
+	std::vector<uint> unique_ids_buffer;
+	std::vector<uint> priimitive_ids_buffer;
 
 
 	std::vector<Table::Meshes::Meshlet> meshlets;
@@ -379,17 +379,17 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	for (auto& mesh : data->meshes)
 	{
 	//	mesh.meshlets_offset = meshlets_count;
-	//	meshlets_count += static_cast<UINT>(mesh.meshlets.size());
+	//	meshlets_count += static_cast<uint>(mesh.meshlets.size());
 
 
 		for (auto& meshet : mesh.meshlets)
 		{
 
 			Table::Meshes::Meshlet::Compiled meshlet_row;
-			meshlet_row.primitiveCount = static_cast<UINT>(meshet.PrimitiveIndices.size() / 3);
+			meshlet_row.primitiveCount = static_cast<uint>(meshet.PrimitiveIndices.size() / 3);
 			meshlet_row.primitiveOffset = primitive_ids / 3;
 
-			meshlet_row.vertexCount = static_cast<UINT>(meshet.UniqueVertexIndices.size());
+			meshlet_row.vertexCount = static_cast<uint>(meshet.UniqueVertexIndices.size());
 			meshlet_row.vertexOffset = unique_ids;
 
 			meshlets.emplace_back(meshlet_row);
@@ -399,8 +399,8 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 			priimitive_ids_buffer.insert(priimitive_ids_buffer.end(), meshet.PrimitiveIndices.begin(), meshet.PrimitiveIndices.end());
 
 
-			unique_ids += static_cast<UINT>(meshet.UniqueVertexIndices.size());
-			primitive_ids += static_cast<UINT>(meshet.PrimitiveIndices.size());
+			unique_ids += static_cast<uint>(meshet.UniqueVertexIndices.size());
+			primitive_ids += static_cast<uint>(meshet.PrimitiveIndices.size());
 
 		}
 
@@ -417,8 +417,8 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	};
 	// Each mesh part's indices start a structured view too, so on the GPU they are
 	// padded apart to a legal view offset (Vulkan: minStorageBufferOffsetAlignment).
-	const size_t index_align = device.structured_buffer_alignment(sizeof(UINT32)) / sizeof(UINT32);
-	std::vector<UINT32> gpu_indices;
+	const size_t index_align = device.structured_buffer_alignment(sizeof(uint)) / sizeof(uint);
+	std::vector<uint> gpu_indices;
 	std::vector<size_t> gpu_index_offsets;
 	for (auto& mesh : data->meshes)
 	{
@@ -450,7 +450,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		});
 
 
-	index_buffer_view = buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+	index_buffer_view = buffer->create_view<HAL::StructuredBufferView<uint>>(
 		RenderSystem::get().device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			index_handle.get_offset(),
@@ -480,7 +480,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 			counterType::NONE
 		});
 
-	unique_indices = buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+	unique_indices = buffer->create_view<HAL::StructuredBufferView<uint>>(
 		RenderSystem::get().device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			unique_index_handle.get_offset(),
@@ -488,7 +488,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 			counterType::NONE
 		});
 
-	primitive_indices = buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+	primitive_indices = buffer->create_view<HAL::StructuredBufferView<uint>>(
 		RenderSystem::get().device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			primitive_index_handle.get_offset(),
@@ -499,12 +499,12 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 
 	auto list = (RenderSystem::get().device().get_upload_list());
 	list->get_copy().update<Table::Meshes::mesh_vertex_input>(vertex_buffer_view, 0, data->vertex_buffer);
-	list->get_copy().update<UINT32>(index_buffer_view, 0, gpu_indices);
+	list->get_copy().update<uint>(index_buffer_view, 0, gpu_indices);
 	list->get_copy().update<Table::Meshes::Meshlet>(this->meshlets, 0, meshlets);
 	list->get_copy().update<Table::Meshes::MeshletCullData>(meshlet_cull_datas, 0, meshlet_cull);
 	list->get_copy().update<Table::Meshes::MeshletGroup>(meshlet_groups, 0, meshlet_group_rows);
-	list->get_copy().update<UINT32>(unique_indices, 0, unique_ids_buffer);
-	list->get_copy().update<UINT32>(primitive_indices, 0, priimitive_ids_buffer);
+	list->get_copy().update<uint>(unique_indices, 0, unique_ids_buffer);
+	list->get_copy().update<uint>(primitive_indices, 0, priimitive_ids_buffer);
 
 	list->execute_and_wait();
 
@@ -533,11 +533,11 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 				});
 
 
-			compiled.index_buffer_view = buffer->create_view<HAL::StructuredBufferView<UINT32>>(
+			compiled.index_buffer_view = buffer->create_view<HAL::StructuredBufferView<uint>>(
 				RenderSystem::get().device().get_static_gpu_data(),
 				StructuredBufferViewDesc{
-					index_buffer_view.desc.offset  + gpu_index_offsets[meshes.size() - 1] * sizeof(UINT32),
-					mesh.index_count * sizeof(UINT32),
+					index_buffer_view.desc.offset  + gpu_index_offsets[meshes.size() - 1] * sizeof(uint),
+					mesh.index_count * sizeof(uint),
 					counterType::NONE
 				});
 			compiled.meshet_view.resource = buffer;
@@ -547,14 +547,14 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 				counterType::NONE
 			};
 
-			compiled.draw_arguments.StartIndexLocation = static_cast<uint>(compiled.index_buffer_view.desc.offset/sizeof(UINT));
+			compiled.draw_arguments.StartIndexLocation = static_cast<uint>(compiled.index_buffer_view.desc.offset/sizeof(uint));
 			compiled.draw_arguments.IndexCountPerInstance = mesh.index_count;
 			compiled.draw_arguments.BaseVertexLocation = 0;
 			compiled.draw_arguments.InstanceCount = 1;
 			compiled.draw_arguments.StartInstanceLocation = 0;
 
 
-			compiled.dispatch_mesh_arguments.ThreadGroupCountX = static_cast<UINT>(Math::DivideByMultiple(mesh.base_meshlet_count, 32));
+			compiled.dispatch_mesh_arguments.ThreadGroupCountX = static_cast<uint>(Math::DivideByMultiple(mesh.base_meshlet_count, 32));
 			compiled.dispatch_mesh_arguments.ThreadGroupCountY = 1;
 			compiled.dispatch_mesh_arguments.ThreadGroupCountZ = 1;
 
@@ -871,8 +871,8 @@ void MeshAssetInstance::on_add(scene_object* parent)
 			meshpart[i].meshlet_count = info.meshlet_count;
 
 
-			render_scene->command_ids[static_cast<int>(type)].insert(static_cast<UINT>(meshpart_handle.get_offset()) + i);
-			render_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].insert(static_cast<UINT>(meshpart_handle.get_offset()) + i);
+			render_scene->command_ids[static_cast<int>(type)].insert(static_cast<uint>(meshpart_handle.get_offset()) + i);
+			render_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].insert(static_cast<uint>(meshpart_handle.get_offset()) + i);
 
 
 			i++;
@@ -895,8 +895,8 @@ void MeshAssetInstance::on_remove()
 		int i = 0;
 		for (auto& info : rendering)
 		{
-			old_scene->command_ids[static_cast<int>(type)].erase(static_cast<UINT>(meshpart_handle.get_offset()) + i);
-			old_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].erase(static_cast<UINT>(meshpart_handle.get_offset()) + i);
+			old_scene->command_ids[static_cast<int>(type)].erase(static_cast<uint>(meshpart_handle.get_offset()) + i);
+			old_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].erase(static_cast<uint>(meshpart_handle.get_offset()) + i);
 			i++;
 		}
 		meshpart_handle.Free();
@@ -971,8 +971,8 @@ bool MeshAssetInstance::update_transforms()
 		int i = 0;
 		for (auto& info : rendering)
 		{
-			/*	uint index = static_cast<UINT>(info.mesh_info.GetNode_offset());*/
-			uint index = static_cast<UINT>(info.mesh_info.GetNode_offset()) - static_cast<UINT>(nodes_handle.get_offset());
+			/*	uint index = static_cast<uint>(info.mesh_info.GetNode_offset());*/
+			uint index = static_cast<uint>(info.mesh_info.GetNode_offset()) - static_cast<uint>(nodes_handle.get_offset());
 			auto& p = info.primitive;
 
 			if (!info.primitive_global)
@@ -983,7 +983,7 @@ bool MeshAssetInstance::update_transforms()
 			info.primitive_global->apply_transform(p, info.global_mat);
 
 			//auto& my_node = gpu_nodes[info.mesh_info.GetNode_offset()];
-			auto& my_node = gpu_nodes[static_cast<UINT>(info.mesh_info.GetNode_offset() - nodes_handle.get_offset())];
+			auto& my_node = gpu_nodes[static_cast<uint>(info.mesh_info.GetNode_offset() - nodes_handle.get_offset())];
 			my_node.node_global_matrix = info.global_mat;
 			my_node.node_global_matrix_prev = prev_mat;
 
@@ -1162,18 +1162,18 @@ void MeshAssetInstance::update_nodes()
 			//	node_buffer[node->index] = mat;
 				//if(nodes_ptr) 
 
-			info.mesh_info.GetVertex_offset_local() = static_cast<UINT>(info.vertex_buffer_view.desc.offset/sizeof(Table::Meshes::mesh_vertex_input));
+			info.mesh_info.GetVertex_offset_local() = static_cast<uint>(info.vertex_buffer_view.desc.offset/sizeof(Table::Meshes::mesh_vertex_input));
 
-			info.mesh_info.GetMeshlet_offset_local() = static_cast<UINT>((mesh_asset->meshes[m].meshet_view.desc.offset-mesh_asset->meshlets.desc.offset)/sizeof(Table::Meshes::Meshlet));
-
-
+			info.mesh_info.GetMeshlet_offset_local() = static_cast<uint>((mesh_asset->meshes[m].meshet_view.desc.offset-mesh_asset->meshlets.desc.offset)/sizeof(Table::Meshes::Meshlet));
 
 
 
-			info.mesh_info.GetNode_offset() = static_cast<UINT>(nodes_handle.get_offset() + nodes.size() - 1);
+
+
+			info.mesh_info.GetNode_offset() = static_cast<uint>(nodes_handle.get_offset() + nodes.size() - 1);
 
 			info.mesh_info.GetMeshlet_count() = mesh_asset->meshes[m].base_meshlet_count;
-			info.mesh_info.GetLod_meshlet_count() = static_cast<UINT>(mesh_asset->meshes[m].meshet_view.desc.size/sizeof(Table::Meshes::Meshlet));
+			info.mesh_info.GetLod_meshlet_count() = static_cast<uint>(mesh_asset->meshes[m].meshet_view.desc.size/sizeof(Table::Meshes::Meshlet));
 			info.mesh_info.GetObject_id() = first_object_id + static_cast<uint>(rendering.size());
 			info.mesh_info.GetMeshlet_mask_offset() = mask_offset;
 			info.mesh_info.GetLod_group_offset() = mesh_asset->meshes[m].lod_group_offset;
@@ -1184,8 +1184,8 @@ void MeshAssetInstance::update_nodes()
 			info.meshlet_offset = info.mesh_info.GetMeshlet_offset_local();
 			info.meshlet_count = info.mesh_info.GetMeshlet_count();
 
-			/*	auto& my_node = gpu_nodes[static_cast<UINT>(info.mesh_info.GetNode_offset())];*/
-			auto& my_node = gpu_nodes[static_cast<UINT>(info.mesh_info.GetNode_offset() - nodes_handle.get_offset())];
+			/*	auto& my_node = gpu_nodes[static_cast<uint>(info.mesh_info.GetNode_offset())];*/
+			auto& my_node = gpu_nodes[static_cast<uint>(info.mesh_info.GetNode_offset() - nodes_handle.get_offset())];
 			my_node.node_global_matrix = info.global_mat;
 			my_node.node_inverse_matrix = info.global_mat;
 			my_node.node_inverse_matrix.inverse();
@@ -1195,7 +1195,7 @@ void MeshAssetInstance::update_nodes()
 			my_node.aabb.min = float4(info.primitive->get_min(), 0);
 			my_node.aabb.max = float4(info.primitive->get_max(), 0);
 
-			info.material_id = static_cast<UINT>(mesh_asset->meshes[m].material);
+			info.material_id = static_cast<uint>(mesh_asset->meshes[m].material);
 			info.material = overrided_material[info.material_id]->get_ptr<MaterialAsset>().get();
 			info.compiled_mesh_info = info.mesh_info.compile(RenderSystem::get().device().get_static_gpu_data());
 			info.mesh_instance_info = mesh_instance_info;
@@ -1203,14 +1203,14 @@ void MeshAssetInstance::update_nodes()
 
 			//ASSERT(info.ras);
 
-			info.node_id = static_cast<UINT>(instance_handle.get_offset() + nodes.size() - 1);
-			auto& my_instance = gpu_instances[static_cast<UINT>(nodes.size()) - 1];
+			info.node_id = static_cast<uint>(instance_handle.get_offset() + nodes.size() - 1);
+			auto& my_instance = gpu_instances[static_cast<uint>(nodes.size()) - 1];
 			// The hit shaders read the triangles the BLAS was built from.
 			const auto& compiled_part = mesh_asset->meshes[m];
 			my_instance.vertexes = (compiled_part.rt_buffer ? compiled_part.rt_vertex_buffer_view : info.vertex_buffer_view).structuredBuffer.get_offset();
 			my_instance.indices = (compiled_part.rt_buffer ? compiled_part.rt_index_buffer_view : info.index_buffer_view).structuredBuffer.get_offset();
 			my_instance.material_id = static_cast<materials::universal_material*>(info.material)->get_material_id();
-			my_instance.node_offset = static_cast<UINT>(info.mesh_info.GetNode_offset());
+			my_instance.node_offset = static_cast<uint>(info.mesh_info.GetNode_offset());
 
 			rendering.push_back(info);
 		}

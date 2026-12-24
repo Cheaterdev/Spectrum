@@ -55,7 +55,7 @@ public:
 export  class AssetRenderer : public Singleton<AssetRenderer>
 {
     FrameGraph::Graph graph;
-    UINT frame = 0;
+    uint frame = 0;
 
         friend class Singleton<AssetRenderer>;
         main_renderer::ptr scene_renderer;
@@ -105,7 +105,7 @@ export  class AssetRenderer : public Singleton<AssetRenderer>
 export class SceneTextureRenderer
 {
         FrameGraph::Graph graph;
-        UINT frame = 0;
+        uint frame = 0;
 
         main_renderer::ptr scene_renderer;
         camera cam;

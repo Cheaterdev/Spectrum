@@ -1,36 +1,17 @@
 module Core:Threading;
 
-import stl.threading;
 import stl.core;
 import windows;
 
-void SetThreadName(DWORD dwThreadID, const char* threadName)
-{
-	THREADNAME_INFO info;
-	info.dwType = 0x1000;
-	info.szName = threadName;
-	info.dwThreadID = dwThreadID;
-	info.dwFlags = 0;
-
-	__try
-	{
-		RaiseException(MS_VC_EXCEPTION, 0, sizeof(info) / sizeof(ULONG_PTR), reinterpret_cast<ULONG_PTR*>(&info));
-	}
-
-	__except (1)
-	{
-	}
-}
-
 void SetThreadName(const std::string& threadName)
 {
-	SetThreadName(GetCurrentThreadId(), threadName.c_str());
+	set_thread_name(GetCurrentThreadId(), threadName.c_str());
 }
 
 void SetThreadName(std::thread* thread, const char* threadName)
 {
 	DWORD threadId = ::GetThreadId(static_cast<HANDLE>(thread->native_handle()));
-	SetThreadName(threadId, threadName);
+	set_thread_name(threadId, threadName);
 }
 
 thread_local ThreadType ThreadScope::thread_type = ThreadType::NONE;

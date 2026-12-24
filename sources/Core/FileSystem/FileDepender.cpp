@@ -1,7 +1,6 @@
 module Core:FileDepender;
 
 import stl.core;
-import stl.filesystem;
 import :FileSystem;
 import :Log;
 import :Utils;

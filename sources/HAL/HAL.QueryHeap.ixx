@@ -28,7 +28,7 @@ export namespace HAL
 	public:
 		using ptr = std::shared_ptr<QueryHeap>;
 		QueryHeap(Device& device, const QueryHeapDesc & desc);
-		std::vector<UINT64> read_back_data;
+		std::vector<uint64> read_back_data;
 
 
 		std::shared_ptr<QueryHeap> get_tracked();

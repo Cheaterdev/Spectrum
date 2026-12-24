@@ -42,13 +42,13 @@ namespace HAL
     // VoxelGI, is unaffected.
     void TiledResourceManager::init_tilings()
     {
-        UINT num_tiles = 1;
+        uint num_tiles = 1;
         D3D12_PACKED_MIP_INFO mip_info;
         D3D12_TILE_SHAPE tile_shape;
         // Mip count alone, not mip*array -- generous upper bound on any
         // sane texture's mip chain (see the array-slice-0-suffices comment
         // above for why per-slice entries aren't needed here).
-        UINT num_sub_res = 32;
+        uint num_sub_res = 32;
         D3D12_SUBRESOURCE_TILING tilings[32];
 
         auto desc = resource->get_desc();
@@ -93,27 +93,27 @@ namespace HAL
             else
             {
                 auto& tex_desc  = desc.as_texture();
-                UINT array_size = std::max<UINT>(1, tex_desc.ArraySize);
-                UINT mip_count  = mip_info.NumStandardMips;
+                uint array_size = std::max<uint>(1, tex_desc.ArraySize);
+                uint mip_count  = mip_info.NumStandardMips;
 
                 tiles.resize((size_t)mip_count * array_size);
                 gpu_tiles.resize((size_t)mip_count * array_size);
 
                 packed_tiles.pos        = { 0, 0, 0 };
                 packed_tiles.subresource = mip_info.NumStandardMips;
-                packed_tiles.storage_index = (UINT)tiles.size();
+                packed_tiles.storage_index = (uint)tiles.size();
 
-                for (UINT slice = 0; slice < array_size; slice++)
+                for (uint slice = 0; slice < array_size; slice++)
                 {
-                    for (UINT mip = 0; mip < mip_count; mip++)
+                    for (uint mip = 0; mip < mip_count; mip++)
                     {
-                        UINT flat = mip + slice * mip_count;
+                        uint flat = mip + slice * mip_count;
                         // Real D3D12 subresource -- differs from `flat`
                         // once packed mips exist (MipLevels > mip_count) or
                         // there's more than one array slice; reuses the
                         // canonical CalcSubresource this codebase already
                         // has rather than re-deriving the stride here.
-                        UINT d3d_subres = tex_desc.CalcSubresource(mip, slice, 0);
+                        uint d3d_subres = tex_desc.CalcSubresource(mip, slice, 0);
 
                         tiles[flat].resize(uint3(tilings[mip].WidthInTiles,
                                               tilings[mip].HeightInTiles,

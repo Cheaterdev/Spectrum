@@ -73,7 +73,7 @@ export namespace Test
 
 		// FrameGraph setup.
 		FrameGraph::Graph graph;
-		UINT frame_idx = 0;
+		uint frame_idx = 0;
 
 		{
 			auto& vp = graph.get_context<ViewportInfo>();

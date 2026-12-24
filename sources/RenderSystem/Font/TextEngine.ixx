@@ -88,6 +88,19 @@ export namespace Text
 
     class Editor;
 
+    // A drop shadow drawn by the glyph shader in the same pass (no second draw): the glyphs'
+    // coverage again, moved by offset window pixels and tinted color (straight alpha; the
+    // text's own alpha scales it), under the text. Alpha 0 = none. The quads grow to hold
+    // it, so it may reach outside the clip rectangle.
+    // Not nested in Engine: Clang rejects `= {}` as a default argument there while the class is incomplete.
+    struct Shadow
+    {
+        float4 color  = float4(0, 0, 0, 0);
+        vec2   offset = vec2(0, 0);
+        // A five-tap blur this many window pixels out (0 = crisp); the quads grow by it too.
+        float  blur   = 0.0f;
+    };
+
     class Engine : public Singleton<Engine>
     {
         friend class Singleton<Engine>;
@@ -152,18 +165,6 @@ export namespace Text
         // raw_output writes the sRGB color as is, for off-screen targets such as
         // asset previews; otherwise it goes through ui_output() for the scRGB
         // swapchain, which needs the UI pass's DisplayOutput bound.
-        // A drop shadow drawn by the glyph shader in the same pass (no second draw): the glyphs'
-        // coverage again, moved by offset window pixels and tinted color (straight alpha; the
-        // text's own alpha scales it), under the text. Alpha 0 = none. The quads grow to hold
-        // it, so it may reach outside clip.
-        struct Shadow
-        {
-            float4 color  = float4(0, 0, 0, 0);
-            vec2   offset = vec2(0, 0);
-            // A five-tap blur this many window pixels out (0 = crisp); the quads grow by it too.
-            float  blur   = 0.0f;
-        };
-
         void draw(HAL::CommandList::ptr& list, const Layout& layout, vec2 pos, float4 color, sizer clip, vec2 window_size,
                   bool raw_output = false, const Shadow& shadow = {});
     };

@@ -247,7 +247,7 @@ namespace HAL
 {
     // ---- Common HAL::Device methods ----------------------------------------
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, UINT sub_resource)
+    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
     {
         auto& desc = rdesc.as_texture();
         // Use the actual mip level's dimensions (and depth for 3D) — NOT mip 0.
@@ -265,13 +265,13 @@ namespace HAL
         };
     }
 
-    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, UINT first_subresource, UINT count)
+    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
     {
         // The D3D12 footprints, not this backend's tight copy rows: the layout is the file format (see texture_range_layout).
         return copyable_footprints(rdesc.as_texture(), first_subresource, count);
     }
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, UINT sub_resource, ivec3 box)
+    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
     {
         auto& desc = rdesc.as_texture();
         auto info = desc.Format.surface_info({ (uint)box.x, (uint)box.y });

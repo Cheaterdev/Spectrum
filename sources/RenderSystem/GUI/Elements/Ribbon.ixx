@@ -412,7 +412,7 @@ export namespace GUI
                 // 0 = off, 1 = tab letters, 2 = button letters.
                 int  get_key_level() const { return key_level; }
                 // The reaction to a key (the UI's key hook); true = consumed.
-                bool on_key(key_action action, long key, key_mods mods);
+                bool on_key(key_action action, KeyCode key, key_mods mods);
 
                 virtual void think(float dt) override;
                 virtual void on_pre_render(Context& c) override;

@@ -494,7 +494,7 @@ namespace HAL
         std::map<std::wstring, uint32_t>                 stage_of_export;
         std::list<std::string>                           entry_names;   // stable storage for pName
         std::vector<std::wstring>                        group_names;
-        UINT recursion = 1;
+        uint recursion = 1;
 
         auto add_group = [&](std::wstring name, VkRayTracingShaderGroupTypeKHR type, uint32_t general, uint32_t closest, uint32_t any) {
             VkRayTracingShaderGroupCreateInfoKHR g{ VK_STRUCTURE_TYPE_RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR };

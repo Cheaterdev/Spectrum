@@ -6,7 +6,7 @@ import :Math.Quaternion;
 import :Math.Matrices;
 import :Math.Primitive;
 
-import stl.memory;
+import stl.core;
 import :serialization;
 
 import :Math.AABB;

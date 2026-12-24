@@ -145,12 +145,12 @@ export namespace HAL
 
 		DirectStorageQueue& get_ds_queue() const;
 
-		texture_layout get_texture_layout(const ResourceDesc& desc, UINT sub_resource, ivec3 box);
+		texture_layout get_texture_layout(const ResourceDesc& desc, uint sub_resource, ivec3 box);
 
 
-		texture_layout get_texture_layout(const ResourceDesc& rdesc, UINT sub_resource);
+		texture_layout get_texture_layout(const ResourceDesc& rdesc, uint sub_resource);
 
-		texture_range_layout get_texture_range_layout(const ResourceDesc& rdesc, UINT first_subresource, UINT count);
+		texture_range_layout get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count);
 
 		std::vector<std::byte> compress(std::span<std::byte>);
 

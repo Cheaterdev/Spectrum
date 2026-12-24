@@ -3,7 +3,7 @@ import RenderSystem;
 import Graphics;
 
 
-import <windows/windows.h>;
+import <windows/windows_includes.h>;
 import windows;
 
 import HAL;
@@ -828,7 +828,7 @@ namespace GUI
             parent->set_update_layout();
     }
 
-    void base::on_key_action(key_action action, long key, key_mods mods)
+    void base::on_key_action(key_action action, KeyCode key, key_mods mods)
     {
     }
 
@@ -1921,12 +1921,12 @@ namespace GUI
 
                 press_interpret[i_button] = true;
 
-                // A mouse press is a "key" of -1 to the key hooks (the ribbon leaves its Alt
+                // A mouse press is a "key" of its own to the key hooks (the ribbon leaves its Alt
                 // key tips on it); what they answer doesn't matter here.
                 const auto hooks = key_hooks;
                 for (auto& hook : hooks)
                     if (hook.first.lock())
-                        hook.second(key_action::DOWN, -1, key_mods());
+                        hook.second(key_action::DOWN, KeyCode::MousePress, key_mods());
             }
 
             if (action == mouse_action::UP)
@@ -2171,7 +2171,7 @@ namespace GUI
 		key_hooks.emplace_back(owner, std::move(hook));
 	}
 
-	void user_interface::key_action_event_internal(key_action action, long key, key_mods mods)
+	void user_interface::key_action_event_internal(key_action action, KeyCode key, key_mods mods)
 	{
 		// A hook may change the list (a ribbon opening a menu...): walk a copy.
 		const auto hooks = key_hooks;
@@ -2232,7 +2232,7 @@ namespace GUI
 		::SetCursor(LoadCursor(nullptr, cursors[static_cast<int>(cursor)]));
 	}
 
-    void user_interface::key_action_event(key_action action, long key, key_mods mods)
+    void user_interface::key_action_event(key_action action, KeyCode key, key_mods mods)
     {
         run_on_ui([this, action, key, mods]()
         {
@@ -2673,25 +2673,6 @@ void PassDefault<Passes::UI::UI_Render>::render(
             ? HAL::RTOptions::Default | HAL::RTOptions::ClearColor
             : HAL::RTOptions::Default;
         command_list->get_graphics().set_rtv(rt, rt_options);
-
-        { // TEMP-DEBUG: what the UI pass sees (written when it changes)
-            static ivec2 last_tex = { -1, -1 }, last_vis = { -1, -1 };
-            static vec2 last_scaled = { -1, -1 };
-            const ivec2 tex_size = texture.get_size();
-            if (tex_size.x != last_tex.x || tex_size.y != last_tex.y || ui_ctx.target_size.x != last_vis.x
-                || ui_ctx.target_size.y != last_vis.y || ui_ctx.scaled_size.x != last_scaled.x || ui_ctx.scaled_size.y != last_scaled.y)
-            {
-                last_tex = tex_size; last_vis = ui_ctx.target_size; last_scaled = ui_ctx.scaled_size;
-                FILE* f = nullptr;
-                if (fopen_s(&f, "ui_debug.temp", "a") == 0 && f)
-                {
-                    fprintf(f, "UI_Render pass %u: texture %dx%d, target_size %dx%d, scaled_size %.1fx%.1f\n",
-                        (unsigned)data.pass_index, tex_size.x, tex_size.y, ui_ctx.target_size.x, ui_ctx.target_size.y,
-                        ui_ctx.scaled_size.x, ui_ctx.scaled_size.y);
-                    fclose(f);
-                }
-            }
-        }
 
         if (ui_ctx.target_size.x > 0 && ui_ctx.target_size.y > 0)
         {

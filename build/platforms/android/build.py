@@ -50,7 +50,7 @@ def layer(name, as_names=None):
 # Grows layer by layer as each one is ported.
 TARGETS = {
     "modules": dict(
-        dirs=["Modules/stl", "Modules/magic_enum", "Modules/crc32", "Modules/cereal",
+        dirs=["Modules/stl", "Modules/magic_enum", "Modules/crc32c", "Modules/cereal",
               "Modules/crossguid", "Modules/zlib", "Modules/vulkan", "Modules/meshoptimizer", "Modules/skribidi"],
         extra=[f"{PLATFORM_DIR}/shims/windows.ixx", f"{PLATFORM_DIR}/shims/ppl.ixx"],   # Android stand-ins
         **layer("modules"),
@@ -152,7 +152,12 @@ PLAIN_TU = {"Modules/vulkan/vulkan.cpp", "HAL/API/Vulkan/Android/HAL.Vulkan.Surf
 # already included, but their macros are missing), so the include is dropped and the
 # header unit is imported right after the module declaration instead.
 VK_GMF_INCLUDE_RE = re.compile(
-    r'^\s*#\s*include\s*(?:<vulkan/vulkan\.h>|<vma/vk_mem_alloc\.h>|<fstream>|"HAL\.Vulkan\.SpirvEntryPoints\.h"|"(?:autogen/)?(?:resource_ids|pass_ids|context_deps)\.h")[^\n]*$', re.M)
+    r'^\s*#\s*include\s*(?:<vulkan/vulkan\.h>|<vma/vk_mem_alloc\.h>|<fstream>|"HAL\.Vulkan\.SpirvEntryPoints\.h"|"(?:autogen/)?(?:resource_ids|pass_ids|context_deps)\.h"|<MaterialX\w+/\w+\.h>)[^\n]*$', re.M)
+# Library headers with no Modules/ wrapper that a global module fragment includes (MaterialX.cpp).
+COMBINED_EXTRA_LIBRARY_HEADERS = {
+    "rendersystem": ["MaterialXCore/Document.h", "MaterialXCore/Definition.h", "MaterialXFormat/File.h",
+                     "MaterialXFormat/Util.h", "MaterialXFormat/XmlIo.h"],
+}
 # project headers that ride along in the combined header unit (after the Vulkan headers)
 COMBINED_EXTRA_HEADERS = {
     "hal": ["HAL/API/Vulkan/HAL.Vulkan.SpirvEntryPoints.h"],
@@ -164,9 +169,13 @@ COMBINED_EXTRA_HEADERS = {
 MODULE_DECL_RE = re.compile(r"^(\s*(?:export\s+)?module\s+[A-Za-z_][\w.]*(?::[A-Za-z_][\w.]*)?\s*;)", re.M)
 PLAIN_TU_RE = re.compile(r"^\s*module\s*(?:vulkan)?\s*;[^\n]*$", re.M)
 
-# `import <windows/windows.h>;` appears in GUI/camera code next to `import windows;`.
+# `import <windows/windows_includes.h>;` appears in GUI/camera code next to `import windows;`.
 # Whatever Win32 surface they need comes from sources/Platform/Android/shims/windows.ixx.
-WINDOWS_HEADER_UNITS = {"windows/windows.h"}
+WINDOWS_HEADER_UNITS = {"windows/windows_includes.h"}
+
+# vulkan_exports.inc re-exports Vulkan's `static const Vk...` flag values, which an MSVC header unit cannot carry. Clang's
+# does, and declaring them again is an error ("non-static declaration follows static declaration").
+VK_STATIC_CONST_RE = re.compile(r"^export inline constexpr Vk\w+ [^\n]*$", re.M)
 
 # Plain .cpp files that `import GUI;` and then define members of GUI's classes. MSVC lets a
 # non-module file do that; in Clang the class is attached to the module, so the file has to
@@ -293,24 +302,6 @@ def apply_platform_rules(text):
 
 
 HEADER_COPIES = OUT / "hdr"   # patched copies of headers that are loaded as header units
-EXPORT_PARTS = {}              # patched header path -> `export ...` text moved out of it
-EXPORT_LINE_RE = re.compile(r"^\s*export\b", re.M)
-
-
-def split_exports(text):
-    """MSVC lets a header unit contain `export` declarations; Clang requires a module
-    purview for them. Split the header at its first `export` (plus the #undef lines
-    right before it): the include part stays the header unit, the rest is returned
-    to be appended to the wrapper module that imports it."""
-    m = EXPORT_LINE_RE.search(text)
-    if not m:
-        return text, ""
-    lines = text[:m.start()].split("\n")
-    # lines[-1] is the (empty) start of the export line itself
-    cut = len(lines) - 1
-    while cut > 0 and (lines[cut - 1].lstrip().startswith(("#undef", "//")) or not lines[cut - 1].strip()):
-        cut -= 1
-    return "\n".join(lines[:cut]) + "\n", "\n".join(lines[cut:]) + text[m.start():]
 
 
 # A Modules/ wrapper header imports the STL header unit so MSVC does not compile the STL into every
@@ -321,16 +312,15 @@ HEADER_IMPORT_RE = re.compile(r'^[ \t]*import\s+"[^"]+"\s*;', re.M)
 def maybe_patch_header(c):
     """Header units are read by path, so a header needing platform rules is copied."""
     text = c.read_text(encoding="utf-8-sig", errors="ignore")
-    head, exports = split_exports(text)
-    patched = HEADER_IMPORT_RE.sub("//", apply_platform_rules(head))
+    patched = HEADER_IMPORT_RE.sub("//", apply_platform_rules(text))
+    if c.name == "vulkan_exports.inc":
+        patched = VK_STATIC_CONST_RE.sub("", patched)
     if patched == text:
         return c
     out = HEADER_COPIES / c.name
     HEADER_COPIES.mkdir(parents=True, exist_ok=True)
     if not out.exists() or out.read_text(encoding="utf-8-sig", errors="ignore") != patched:
         write_text(out, patched)
-    if exports:
-        EXPORT_PARTS[fwd(out)] = exports
     return out
 
 
@@ -362,7 +352,7 @@ INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 def forced_header_keys(order):
     """Everything the forced-include Defines.h chain pulls in textually."""
-    keys, todo = set(), [SRC / TARGETS[t]["forced"] for t in order]
+    keys, todo = set(), [SRC / TARGETS[t]["forced"] for t in order if TARGETS[t]["forced"]]
     while todo:
         f = todo.pop()
         if not f.is_file() or fwd(f.resolve()) in keys:
@@ -463,12 +453,7 @@ def patched_source(p, gen_dir, wrapper=False, drop=frozenset(), ifaces={}):
             return f"{mm.group(1)}//" if key in drop else mm.group(0)
         patched = WRAP_IMPORT_RE.sub(drop_import, patched)
     if wrapper:
-        moved = []
-
         def to_combined(mm):
-            _, kind, hdr = resolve_header_unit(mm.group(3), p)
-            if kind == "user" and fwd(hdr) in EXPORT_PARTS:
-                moved.append(EXPORT_PARTS[fwd(hdr)])
             return f'{mm.group(1)}{mm.group(2) or ""}import "{COMBINED_HEADER}";'
         patched = WRAP_IMPORT_RE.sub(to_combined, patched)
 
@@ -478,9 +463,7 @@ def patched_source(p, gen_dir, wrapper=False, drop=frozenset(), ifaces={}):
                 return mm.group(0)
             copy = maybe_patch_header(hdr.resolve())
             return mm.group(0) if copy == hdr.resolve() else mm.group(0).replace(mm.group(1), fwd(copy))
-        patched = INCLUDE_RE.sub(to_patched_header, patched)   # _cereal.cpp includes _cereal.h textually
-        if moved:
-            patched += "\n// ---- `export` declarations moved out of the header unit (see split_exports)\n" + "\n".join(moved)
+        patched = INCLUDE_RE.sub(to_patched_header, patched)   # cereal_bindings.cpp includes cereal_includes.h textually
     if rel(p) in PLAIN_TU:
         patched = PLAIN_TU_RE.sub("", patched)
     elif not wrapper and VK_GMF_INCLUDE_RE.search(patched):
@@ -609,7 +592,8 @@ PASS_MEMBER_SPLIT = {
         move=re.compile(r"^void\s+PassDefault<Passes::UI::\w+>::render\(", re.M),
         copy=re.compile(r"^static\s+uint32_t\s+ui_per_thread\([^)]*\)\s*\{", re.M),   # the definition, not the forward declaration
         out="GUI__UiPassMembers.cpp",
-        prelude="using GUI::Renderer;   // the original sits in module GUI, where this is found unqualified"),
+        prelude="using GUI::Renderer;   // the original sits in module GUI, where these are found unqualified\n"
+                "using GUI::draw_bounds_scope;"),
     # Sky.cpp keeps SkyRender's constructor in Graphics:Sky; the generated-pass members it defines go to FrameGraph.
     "RenderSystem/Effects/Sky.cpp": dict(
         move=re.compile(r"^void\s+Pass(?:Setup)?Default<Passes::Environment::\w+>::\w+\(", re.M),
@@ -630,6 +614,20 @@ PASS_MEMBER_SPLIT = {
         out="Graphics__PreScenePassMembers.cpp",
         module_import="Graphics",
         prelude="using namespace FrameGraph;"),
+    # All of SSS.cpp's passes, with the unnamed namespace of helpers they share.
+    "RenderSystem/Effects/Subsurface/SSS.cpp": dict(
+        move=re.compile(r"^void\s+PassDefault<Passes::Subsurface::\w+>::render\(", re.M),
+        copy=re.compile(r"^namespace\s*\{", re.M),
+        out="Graphics__SubsurfacePassMembers.cpp",
+        module_import="Graphics",
+        prelude="using namespace FrameGraph;\nusing namespace HAL;"),
+    # QuantaSplat.cpp keeps the Quanta toggles in Graphics:QuantaSplat.
+    "RenderSystem/Quanta/QuantaSplat.cpp": dict(
+        move=re.compile(r"^(?:void|FrameGraph::SetupResult)\s+PassDefault<Passes::Dev::QuantaSplat>::(?:setup|render)\(", re.M),
+        copy=re.compile(r"(?!)"),
+        out="Graphics__QuantaSplatPassMembers.cpp",
+        module_import="Graphics",
+        prelude="using namespace FrameGraph;\nusing namespace HAL;"),
 }
 
 
@@ -794,6 +792,7 @@ def main():
     if "hal" in order:
         specs.insert(0, "#include <fstream>")   # HAL TUs include it in their global module fragment
     for t in order:
+        specs += [f"#include <{h}>" for h in COMBINED_EXTRA_LIBRARY_HEADERS.get(t, [])]
         for h in COMBINED_EXTRA_HEADERS.get(t, []):
             path = SRC / h
             if path.name == "context_deps.h":
@@ -867,7 +866,8 @@ def main():
         return [f"-fmodule-file={fwd(hu[k]['pcm'])}" for k in sorted(set(keys)) if k in ok_hu]
 
     def forced_for(t):
-        return [f"-include{fwd(SRC / TARGETS[t]['forced'])}"]
+        forced = TARGETS[t]["forced"]   # Modules has none
+        return [f"-include{fwd(SRC / forced)}"] if forced else []
 
     tu = {}
     for t, p in allfiles:
@@ -999,6 +999,9 @@ def main():
             continue
         lib = out / "lib" / f"lib{t}.a"
         libs.append(lib)
+        # `ar r` only adds and replaces: the object of a renamed or deleted source would stay in and define its symbols twice.
+        if lib.exists() and set(run([AR, "t", lib]).stdout.split()) - {o.name for o in objs[t]}:
+            lib.unlink()
         lines.append(f"build {ninja_path(lib)}: ar {' '.join(ninja_path(o) for o in objs[t])}\n")
     defaults = list(libs)
     if "app" in order and objs["app"]:

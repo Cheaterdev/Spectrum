@@ -47,7 +47,7 @@ class FrameGraphTimelineCanvas : public dock_base
     struct PassInfo
     {
         LiteralWStr          name;
-        UINT                 call_id   = 0;
+        uint                 call_id   = 0;
         HAL::CommandListType queue     = HAL::CommandListType::DIRECT;
         bool                 put_fence  = false;
         bool                 disabled   = false;
@@ -57,7 +57,7 @@ class FrameGraphTimelineCanvas : public dock_base
         // a pass waits (flush before) or has put_fence (flush after).
         int                  ecl_group  = -1;
         // Cross-queue deps resolved at rebuild time — no raw pointers.
-        std::vector<std::pair<HAL::CommandListType, UINT>> cross_queue_deps;
+        std::vector<std::pair<HAL::CommandListType, uint>> cross_queue_deps;
         // Copied from Pass::debug_commands during rebuild(); barrier_point == nullptr.
         std::vector<HAL::CommandRecord> debug_commands;
 
@@ -70,7 +70,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
     struct ResourceCell
     {
-        UINT  call_id     = 0;
+        uint  call_id     = 0;
         bool  is_write    = false;
         bool  has_barrier = false;
         bool  is_created  = false;
@@ -97,7 +97,7 @@ class FrameGraphTimelineCanvas : public dock_base
     FrameGraph::Graph&         graph;
     std::vector<PassInfo>      m_passes;
     std::vector<ResourceTrack> m_resources;
-    UINT                       m_max_call_id = 0;
+    uint                       m_max_call_id = 0;
     bool                       m_ready       = false;
     bool                       m_compiled    = false;
 
@@ -107,8 +107,8 @@ class FrameGraphTimelineCanvas : public dock_base
     float m_zoom   = 1.0f;
 
     // Selection state — updated on thumbnail/pass click.
-    UINT m_sel_call_id      = std::numeric_limits<UINT>::max();
-    std::vector<UINT> m_sel_wait_call_ids;
+    uint m_sel_call_id      = std::numeric_limits<uint>::max();
+    std::vector<uint> m_sel_wait_call_ids;
     int  m_sel_ri           = -1;
 
     // -----------------------------------------------------------------------
@@ -380,9 +380,9 @@ class FrameGraphTimelineCanvas : public dock_base
             // Selection highlights — same columns as in the grid, clipped to lane height.
             const float bx = sb.x + owner.m_scroll->contents->pos->x;
             const float lane_h = LANE_COUNT * LANE_H;
-            for (UINT wid : owner.m_sel_wait_call_ids)
+            for (uint wid : owner.m_sel_wait_call_ids)
                 owner.dr(c, C_SEL_WAIT_PASS, owner.dep_x(wid, bx), sb.y, owner.col_w(), lane_h);
-            if (owner.m_sel_call_id != std::numeric_limits<UINT>::max())
+            if (owner.m_sel_call_id != std::numeric_limits<uint>::max())
                 owner.dr(c, C_SEL_PASS, owner.dep_x(owner.m_sel_call_id, bx), sb.y, owner.col_w(), lane_h);
 
             // Pass blocks — X follows content scroll, Y is fixed to viewport top.
@@ -867,7 +867,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
         ResourceBarrierContent(const ResourceTrack& track,
                                 const std::vector<PassInfo>& passes,
-                                UINT clicked_call_id)
+                                uint clicked_call_id)
         {
             docking     = GUI::dock::FILL;
             width_size  = GUI::size_type::MATCH_PARENT;
@@ -1223,11 +1223,11 @@ class FrameGraphTimelineCanvas : public dock_base
         using ptr = std::shared_ptr<ResourcePreviewContent>;
 
         FrameGraph::ResourceAllocInfo* m_alloc   = nullptr;
-        UINT                           m_call_id = 0;
+        uint                           m_call_id = 0;
         Events::prop_helper*           m_handler = nullptr;
         resource_preview::ptr          m_preview;
 
-        ResourcePreviewContent(FrameGraph::ResourceAllocInfo* alloc, UINT call_id,
+        ResourcePreviewContent(FrameGraph::ResourceAllocInfo* alloc, uint call_id,
                                const std::string& pass_name)
             : m_alloc(alloc), m_call_id(call_id), m_preview(std::make_shared<resource_preview>())
         {
@@ -1248,7 +1248,7 @@ class FrameGraphTimelineCanvas : public dock_base
                 [this](FrameGraph::Pass* pass, FrameGraph::FrameContext* context)
                 {
                     if (pass->call_id != m_call_id) return;
-                    if (m_alloc->is_new && pass->id == std::numeric_limits<UINT>::max()) return;
+                    if (m_alloc->is_new && pass->id == std::numeric_limits<uint>::max()) return;
                     // The FrameGraph reassigns alloc->view every frame: aliasing
                     // can move the allocation, a resize recreates it. Re-resolve
                     // before rendering or the preview shows another resource's
@@ -1324,7 +1324,7 @@ class FrameGraphTimelineCanvas : public dock_base
     {
         label::ptr           lbl;
         pass_button::ptr     btn;
-        UINT                 call_id;
+        uint                 call_id;
         HAL::CommandListType queue;
     };
     std::vector<PassLabel> m_pass_labels;
@@ -1762,9 +1762,9 @@ private:
         }
 
         // Disabled passes — synthetic call_ids placed after the enabled section.
-        std::unordered_map<const FrameGraph::Pass*, UINT> disabled_col;
+        std::unordered_map<const FrameGraph::Pass*, uint> disabled_col;
         {
-            UINT next_col = m_max_call_id + 2;
+            uint next_col = m_max_call_id + 2;
             for (auto& sp : g.builder.passes)
             {
                 if (sp->enabled) continue;
@@ -1809,7 +1809,7 @@ private:
             // lo = the last other-queue call_id that any same-queue pass at <= this call_id
             // waited on. We accumulate across all predecessors so that passes with no deps
             // of their own still inherit the fence established by an earlier pass.
-            UINT lo = 0;
+            uint lo = 0;
             for (auto& other : m_passes)
             {
                 if (other.disabled || other.queue != pass.queue || other.call_id > pass.call_id) continue;
@@ -1817,7 +1817,7 @@ private:
                     lo = std::max(lo, dep_id);
             }
             // hi = call_id of the first other-queue pass that waits on this queue at >= pass.call_id.
-            UINT hi = m_max_call_id + 1;
+            uint hi = m_max_call_id + 1;
             for (auto& other : m_passes)
             {
                 if (other.disabled || other.queue == pass.queue) continue;
@@ -1886,7 +1886,7 @@ private:
             if (sp->enabled) continue;
             auto it = disabled_col.find(sp.get());
             if (it == disabled_col.end()) continue;
-            UINT col = it->second;
+            uint col = it->second;
             for (auto& [version, flags] : sp->used.resources)
             {
                 auto* alloc = g.builder.get(version);
@@ -2116,7 +2116,7 @@ private:
             float cy = LANE_COUNT * LANE_H + 6.0f + ri * ROW_H + (ROW_H - CELL_H) * 0.5f;
 
             FrameGraph::ResourceAllocInfo* last_write_alloc      = nullptr;
-            UINT                           last_write_call_id    = 0;
+            uint                           last_write_call_id    = 0;
             std::shared_ptr<Texture>       last_write_thumb_tex;
             std::shared_ptr<CounterTarget> counter_target;
 
@@ -2231,7 +2231,7 @@ private:
                                 (FrameGraph::Pass* pass, FrameGraph::FrameContext* context) mutable
                                 {
                                     if (pass->call_id != call_id) return;
-                                    if (alloc->is_new && pass->id == std::numeric_limits<UINT>::max()) return;
+                                    if (alloc->is_new && pass->id == std::numeric_limits<uint>::max()) return;
                                     if ((frame++ % 20) != 0) return;
 
                                     auto* sb = dynamic_cast<HAL::StructuredBufferViewBase*>(alloc->view.get());
@@ -2263,7 +2263,7 @@ private:
 
                 // Read cells open the preview from the last write pass.
                 FrameGraph::ResourceAllocInfo* src_alloc   = cell.is_write ? cell.alloc      : last_write_alloc;
-                UINT                           src_call_id = cell.is_write ? cell.call_id    : last_write_call_id;
+                uint                           src_call_id = cell.is_write ? cell.call_id    : last_write_call_id;
 
                 img->on_click = [this,
                                   ri         = ri,
@@ -2318,7 +2318,7 @@ private:
                 if (!cell.preview || !cell.alloc || !cell.thumb_tex) continue;
                 if (!cell.is_write && !cell.alloc->is_history_prev) continue;
 
-                UINT  capture_call_id = cell.call_id;
+                uint  capture_call_id = cell.call_id;
                 auto* info            = cell.alloc;
                 auto  thumb_tex       = cell.thumb_tex;
 
@@ -2334,7 +2334,7 @@ private:
                         // reallocated (is_new) Static resource — heap garbage. A real
                         // pass writing it previews fine even though is_new stays set.
                         // ExternalPass is the only pass with id == UINT_MAX.
-                        if (info->is_new && pass->id == std::numeric_limits<UINT>::max()) return;
+                        if (info->is_new && pass->id == std::numeric_limits<uint>::max()) return;
 
                         if (!icon_done)
                         {
@@ -2580,7 +2580,7 @@ private:
     // -----------------------------------------------------------------------
     float col_w() const { return COL_W_BASE * m_zoom; }
 
-    float dep_x(UINT call_id, float bx) const
+    float dep_x(uint call_id, float bx) const
     {
         return bx + LABEL_W + call_id * col_w();
     }
@@ -2651,7 +2651,7 @@ private:
 
         auto view = data.resource->create_view<HAL::StructuredBufferView<::Table::UI::VSLine>>(
             *c.command_list,
-            StructuredBufferViewDesc{ (UINT)data.resource_offset, (UINT)data.size,
+            StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,
                                       counterType::NONE });
 
         Slots::UI::LineRender linedata;
@@ -2672,13 +2672,13 @@ private:
         const float bx = b.x, by = b.y, bh = b.h;
 
         // Selected and waited-for pass column highlights (drawn first, behind everything).
-        for (UINT wid : m_sel_wait_call_ids)
+        for (uint wid : m_sel_wait_call_ids)
             dr(c, C_SEL_WAIT_PASS, dep_x(wid, bx), by, col_w(), bh);
-        if (m_sel_call_id != std::numeric_limits<UINT>::max())
+        if (m_sel_call_id != std::numeric_limits<uint>::max())
             dr(c, C_SEL_PASS, dep_x(m_sel_call_id, bx), by, col_w(), bh);
 
         // vertical grid lines
-        for (UINT cid = 0; cid <= m_max_call_id + 1; cid++)
+        for (uint cid = 0; cid <= m_max_call_id + 1; cid++)
             dr(c, C_GRID, dep_x(cid, bx), by, 1.0f, bh);
 
         // resource tracks
@@ -2694,10 +2694,10 @@ private:
 
             // lifetime spine
             {
-                constexpr UINT NONE = std::numeric_limits<UINT>::max();
-                UINT id_start   = NONE;
-                UINT id_last    = NONE;
-                UINT id_deleted = NONE;
+                constexpr uint NONE = std::numeric_limits<uint>::max();
+                uint id_start   = NONE;
+                uint id_last    = NONE;
+                uint id_deleted = NONE;
 
                 for (auto& cell : tr.cells)
                 {

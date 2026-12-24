@@ -22,7 +22,7 @@ class c_contents : public GUI::base
         {
         	return 	owner->on_mouse_action(action, button, pos);
         }
-        virtual void on_key_action(key_action action, long key, key_mods mods) override
+        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override
         {
         	owner->on_key_action(action, key, mods);
         }
@@ -188,7 +188,7 @@ class mover : public GUI::base
         }
 
 
-        virtual void on_key_action(key_action action, long key, key_mods mods) override
+        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override
         {
         }
 

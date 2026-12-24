@@ -67,7 +67,7 @@ namespace
 		g_touch.second_down = false;
 	}
 
-	LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+	LRESULT CALLBACK window_proc(HWND hwnd, uint message, WPARAM wparam, LPARAM lparam)
 	{
 		switch (message)
 		{
@@ -134,7 +134,7 @@ namespace
 		RegisterClassW(&wc);
 
 		RECT rect = { 0, 0, width, height };
-		AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, FALSE);
+		AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, false);
 		window.hwnd = CreateWindowExW(0, wc.lpszClassName, L"Spectrum demo", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
 			CW_USEDEFAULT, CW_USEDEFAULT, rect.right - rect.left, rect.bottom - rect.top, nullptr, nullptr, wc.hInstance, nullptr);
 		if (window.hwnd)

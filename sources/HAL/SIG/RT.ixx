@@ -84,7 +84,7 @@ export
 
 			if (compiler.rtvs.size()) {
 				compiled.table_rtv = context.template alloc_descriptor<HAL::Handles::RTV>(static_cast<uint>(compiler.rtvs.size()), HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::RTV, HAL::DescriptorHeapFlags::None });
-				for (UINT i = 0; i < (UINT)compiled.table_rtv.get_count(); i++)
+				for (uint i = 0; i < (uint)compiled.table_rtv.get_count(); i++)
 				{
 					compiled.table_rtv[i].place(*compiler.rtvs[i]);
 				}

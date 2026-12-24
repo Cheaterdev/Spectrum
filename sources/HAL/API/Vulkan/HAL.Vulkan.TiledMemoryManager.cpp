@@ -18,7 +18,7 @@ namespace HAL
         const auto& layout = resource->get_sparse_layout();
         constexpr auto tile_size = API::Device::SPARSE_TILE_SIZE;
 
-        auto fill = [](grid<uint3, ResourceTile>& g, uint3 size, UINT subresource, UINT storage_index) {
+        auto fill = [](grid<uint3, ResourceTile>& g, uint3 size, uint subresource, uint storage_index) {
             g.resize(size);
             for (uint x = 0; x < size.x; x++)
                 for (uint y = 0; y < size.y; y++)
@@ -48,12 +48,12 @@ namespace HAL
         }
 
         auto& tex = desc.as_texture();
-        const UINT array_size = std::max<UINT>(1, tex.ArraySize);
-        const UINT mip_count  = std::min<UINT>(layout.mip_tail_first, tex.MipLevels);
+        const uint array_size = std::max<uint>(1, tex.ArraySize);
+        const uint mip_count  = std::min<uint>(layout.mip_tail_first, tex.MipLevels);
 
         tile_shape = { layout.granularity.width, layout.granularity.height, layout.granularity.depth };
 
-        packed_mip_count          = static_cast<UINT>((layout.mip_tail_size + tile_size - 1) / tile_size);
+        packed_mip_count          = static_cast<uint>((layout.mip_tail_size + tile_size - 1) / tile_size);
         packed_subresource_offset = mip_count;
         unpacked_mip_count        = mip_count;
 
@@ -62,10 +62,10 @@ namespace HAL
 
         packed_tiles.pos           = { 0, 0, 0 };
         packed_tiles.subresource   = mip_count;
-        packed_tiles.storage_index = (UINT)tiles.size();
+        packed_tiles.storage_index = (uint)tiles.size();
 
-        for (UINT slice = 0; slice < array_size; slice++)
-            for (UINT mip = 0; mip < mip_count; mip++)
+        for (uint slice = 0; slice < array_size; slice++)
+            for (uint mip = 0; mip < mip_count; mip++)
             {
                 const uint3 mip_dim = uint3::max({ 1, 1, 1 }, uint3(
                     tex.Dimensions.x >> mip,
@@ -79,8 +79,8 @@ namespace HAL
 
                 // Same subresource numbering as D3D12 (mip + slice * MipLevels);
                 // Queue::update_tile_mappings decodes it back to mip and layer.
-                const UINT flat   = mip + slice * mip_count;
-                const UINT subres = tex.CalcSubresource(mip, slice, 0);
+                const uint flat   = mip + slice * mip_count;
+                const uint subres = tex.CalcSubresource(mip, slice, 0);
                 fill(tiles[flat], tile_count, subres, flat);
                 fill(gpu_tiles[flat], tile_count, subres, flat);
             }

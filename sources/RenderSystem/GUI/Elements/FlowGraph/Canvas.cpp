@@ -1,7 +1,7 @@
 ﻿module GUI:FlowGraph.Canvas;
 import RenderSystem;
 
-import <windows/windows.h>;
+import windows;
 
 import  :FlowGraph.FlowManager;
 
@@ -238,7 +238,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 		auto data = c.command_list->place_data(sizeof(Table::UI::VSLine) * vertexes.size(), sizeof(Table::UI::VSLine));
 		c.command_list->write<Table::UI::VSLine>(data, vertexes);
 
-		auto view = data.resource->create_view<HAL::StructuredBufferView<Table::UI::VSLine>>(*c.command_list, StructuredBufferViewDesc{ (UINT)data.resource_offset, (UINT)data.size,counterType::NONE });
+		auto view = data.resource->create_view<HAL::StructuredBufferView<Table::UI::VSLine>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,counterType::NONE });
 		{
 			Slots::UI::LineRender linedata;
 			linedata.GetVb() = view;
@@ -596,10 +596,10 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 	return true;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_key_action(key_action action, long key, key_mods mods)
+void GUI::Elements::FlowGraph::canvas::on_key_action(key_action action, KeyCode key, key_mods mods)
 {
 	if (action != key_action::DOWN) return;
-	if (key == VK_DELETE)
+	if (key == KeyCode::Delete)
 	{
 		auto copy = linking;
 
@@ -619,7 +619,7 @@ void GUI::Elements::FlowGraph::canvas::on_key_action(key_action action, long key
 
 	}
 
-	if (key == VK_SPACE)
+	if (key == KeyCode::Space)
 	{
 		g->auto_layout();
 		for (auto& [node, win] : nodes)

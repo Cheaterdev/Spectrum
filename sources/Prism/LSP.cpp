@@ -221,8 +221,8 @@ namespace
 
 	// stdin/stdout via Win32 handles rather than iostreams: the protocol needs
 	// exact byte counts, and CRT text mode would rewrite \n in both directions.
-	HANDLE in_handle = GetStdHandle(STD_INPUT_HANDLE);
-	HANDLE out_handle = GetStdHandle(STD_OUTPUT_HANDLE);
+	HANDLE in_handle = GetStdHandle(Windows::StdInput);
+	HANDLE out_handle = GetStdHandle(Windows::StdOutput);
 
 	bool read_bytes(char* dst, size_t size)
 	{

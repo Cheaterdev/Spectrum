@@ -204,7 +204,7 @@ void VoxelGI::update_frame(FrameGraph::Graph& graph)
 		all_scene_regen_counter--;
 
 	static bool prev = false;
-	bool cur = !!GetAsyncKeyState('P');
+	bool cur = is_key_down(KeyCode('P'));
 	if (!cur && prev)
 		need_start_new = true;
 	prev = cur;

@@ -304,7 +304,7 @@ void TextureAsset::try_register()
 		Asset::try_register();
 }
 
-inline void TextureAsset::reload_resource()
+void TextureAsset::reload_resource()
 {
 	texture->reload_resource();
 	reset_streamed();

@@ -714,7 +714,7 @@ namespace GUI
 				}
 
 				// ── Profiler hooks ─────────────────────────────────────────────
-				Profiler::get().on_frame.register_handler(this, [this](UINT64 frame)
+				Profiler::get().on_frame.register_handler(this, [this](uint64 frame)
 				{
 					PROFILE(L"Profiler");
 					m.lock();

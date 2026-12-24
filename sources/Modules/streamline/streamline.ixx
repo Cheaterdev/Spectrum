@@ -15,6 +15,6 @@
 // `PFun_sl*` typedef for every entry point precisely for this case.
 export module streamline;
 
-// Via _streamline.h, not the SDK headers directly: the per-feature headers are
+// Via streamline_includes.h, not the SDK headers directly: the per-feature headers are
 // not self-contained and cannot be imported as standalone header units.
-export import "_streamline.h";
+export import "streamline_includes.h";

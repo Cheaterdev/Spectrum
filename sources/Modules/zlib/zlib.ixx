@@ -1,3 +1,3 @@
 export module zlib;
 
-export import "zlib.h";
+export import "zlib_includes.h";

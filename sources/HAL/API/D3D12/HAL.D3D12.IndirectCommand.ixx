@@ -124,7 +124,7 @@ export namespace HAL
 
             D3D12_COMMAND_SIGNATURE_DESC commandSignatureDesc = {};
             commandSignatureDesc.pArgumentDescs = argumentDescs;
-            commandSignatureDesc.NumArgumentDescs = _countof(argumentDescs);
+            commandSignatureDesc.NumArgumentDescs = sizeof...(Args);
             commandSignatureDesc.ByteStride = total_size; //(0 + ... + sizeof(Underlying<Args>));
 
             //    ASSERT(commandSignatureDesc.ByteStride == size);

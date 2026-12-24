@@ -1,8 +1,6 @@
 export module Core:Singleton;
 
-import stl.memory;
 import stl.core;
-import stl.threading;
 
 // Use this class only if you really need shared_ptr of singleton's instance.
 // "With Great Power Comes Great Responsibility" (c)

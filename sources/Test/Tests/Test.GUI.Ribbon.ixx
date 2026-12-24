@@ -5,6 +5,7 @@ export module Test.GUI.Ribbon;
 export import Test.Framework;
 export import Test.HAL.TextureUtils;
 
+import windows;
 import Core;
 import HAL;
 import RenderSystem;
@@ -661,17 +662,17 @@ export namespace Test
 	{
 		auto ctrl_s = GUI::key_chord::parse("ctrl + s");
 		ASSERT_TRUE(ctrl_s.has_value());
-		ASSERT_TRUE(ctrl_s->ctrl && !ctrl_s->shift && !ctrl_s->alt && ctrl_s->key == 'S');
+		ASSERT_TRUE(ctrl_s->ctrl && !ctrl_s->shift && !ctrl_s->alt && ctrl_s->key == KeyCode('S'));
 		ASSERT_TRUE(ctrl_s->to_string() == "Ctrl+S");
 
 		auto all = GUI::key_chord::parse("Alt+Shift+Ctrl+F5");
-		ASSERT_TRUE(all.has_value() && all->ctrl && all->shift && all->alt && all->key == 0x74);
+		ASSERT_TRUE(all.has_value() && all->ctrl && all->shift && all->alt && all->key == KeyCode::F5);
 		ASSERT_TRUE(all->to_string() == "Ctrl+Shift+Alt+F5");
 
-		ASSERT_TRUE(GUI::key_chord::parse("Del")->key == 0x2E);
-		ASSERT_TRUE(GUI::key_chord::parse("Esc")->key == 0x1B);
-		ASSERT_TRUE(GUI::key_chord::parse("Ctrl+Left")->key == 0x25);
-		ASSERT_TRUE(GUI::key_chord::parse("7")->key == '7');
+		ASSERT_TRUE(GUI::key_chord::parse("Del")->key == KeyCode::Delete);
+		ASSERT_TRUE(GUI::key_chord::parse("Esc")->key == KeyCode::Escape);
+		ASSERT_TRUE(GUI::key_chord::parse("Ctrl+Left")->key == KeyCode::Left);
+		ASSERT_TRUE(GUI::key_chord::parse("7")->key == KeyCode('7'));
 		ASSERT_TRUE(GUI::key_chord::parse("Ctrl+Del")->to_string() == "Ctrl+Delete");
 
 		// Text that is not a shortcut.
@@ -737,7 +738,7 @@ export namespace Test
 		auto field = std::make_shared<GUI::Elements::edit_text>();
 		ui.add_child(field);
 
-		auto press = [&](long code, bool ctrl)
+		auto press = [&](KeyCode code, bool ctrl)
 		{
 			key_mods mods;
 			mods.ctrl = ctrl;
@@ -745,28 +746,28 @@ export namespace Test
 			ui.key_action_event_internal(key_action::UP, code, mods);
 		};
 
-		press('S', true);
+		press(KeyCode('S'), true);
 		ASSERT_TRUE(saves == 1);
-		press('S', false);                                                   // no Ctrl: another chord
+		press(KeyCode('S'), false);                                                   // no Ctrl: another chord
 		ASSERT_TRUE(saves == 1);
 
 		allowed = false;
-		press('S', true);                                                    // disabled: not run
+		press(KeyCode('S'), true);                                                    // disabled: not run
 		ASSERT_TRUE(saves == 1);
 		allowed = true;
 
-		press('G', false);                                                   // a plain key, nothing focused
+		press(KeyCode('G'), false);                                                   // a plain key, nothing focused
 		ASSERT_TRUE(grids == 1);
 
 		field->focus();
-		press('G', false);                                                   // typing in a field: left alone
+		press(KeyCode('G'), false);                                                   // typing in a field: left alone
 		ASSERT_TRUE(grids == 1);
-		press('S', true);                                                    // with Ctrl it still runs
+		press(KeyCode('S'), true);                                                    // with Ctrl it still runs
 		ASSERT_TRUE(saves == 2);
 		field->unfocus();
 
 		ui.keys_captured = true;                                             // the ribbon's Alt mode
-		press('S', true);
+		press(KeyCode('S'), true);
 		ASSERT_TRUE(saves == 2);
 	}
 
@@ -906,13 +907,13 @@ export namespace Test
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 		};
-		auto key = [&](long code, key_action action)
+		auto key = [&](KeyCode code, key_action action)
 		{
 			ui.key_action_event_internal(action, code, key_mods());
 			frame(0.016f);
 		};
-		auto tap = [&](long code) { key(code, key_action::DOWN); key(code, key_action::UP); };
-		constexpr long alt = 0x12, escape = 0x1B;
+		auto tap = [&](KeyCode code) { key(code, key_action::DOWN); key(code, key_action::UP); };
+		constexpr KeyCode alt = KeyCode::Alt, escape = KeyCode::Escape;
 
 		for (int i = 0; i < 6; i++)
 			frame(0.03f);
@@ -922,27 +923,27 @@ export namespace Test
 		ASSERT_TRUE(rb->get_key_level() == 1);
 		ASSERT_TRUE(ui.keys_captured);                                        // typed characters go nowhere meanwhile
 
-		tap('V');                                                              // View
+		tap(KeyCode('V'));                                                              // View
 		ASSERT_TRUE(rb->selected() == 1);
 		ASSERT_TRUE(rb->get_key_level() == 2);
 
 		const auto targets = view->key_targets();
 		ASSERT_TRUE(targets.size() == 1);
 		ASSERT_TRUE(targets[0]->get_key_tip().size() == 1);
-		tap(targets[0]->get_key_tip()[0]);                                     // the button's letter runs it
+		tap(KeyCode(targets[0]->get_key_tip()[0]));                                     // the button's letter runs it
 		ASSERT_TRUE(views == 1);
 		ASSERT_TRUE(rb->get_key_level() == 0);
 		ASSERT_TRUE(!ui.keys_captured);
 
 		// Alt with another key is not a tap.
 		key(alt, key_action::DOWN);
-		tap('H');
+		tap(KeyCode('H'));
 		key(alt, key_action::UP);
 		ASSERT_TRUE(rb->get_key_level() == 0);
 
 		// Escape goes back a step, then out.
 		tap(alt);
-		tap('H');
+		tap(KeyCode('H'));
 		ASSERT_TRUE(rb->selected() == 0 && rb->get_key_level() == 2);
 		tap(escape);
 		ASSERT_TRUE(rb->get_key_level() == 1);
@@ -951,26 +952,26 @@ export namespace Test
 
 		// Arrow keys change tab.
 		tap(alt);
-		tap(0x27);                                                             // Right
+		tap(KeyCode::Right);                                                             // Right
 		ASSERT_TRUE(rb->selected() == 1);
-		tap(0x25);                                                             // Left
+		tap(KeyCode::Left);                                                             // Left
 		ASSERT_TRUE(rb->selected() == 0);
 		tap(escape);
 
 		// In the strip the arrows move a focus ring over the buttons; Enter runs the focused one.
 		tap(alt);
-		tap('H');
+		tap(KeyCode('H'));
 		const auto home_targets = home->key_targets();
 		ASSERT_TRUE(home_targets.size() == 2);
 		ASSERT_TRUE(home_targets[0]->has_key_focus() && !home_targets[1]->has_key_focus());
-		tap(0x27);                                                             // Right
+		tap(KeyCode::Right);                                                             // Right
 		ASSERT_TRUE(!home_targets[0]->has_key_focus() && home_targets[1]->has_key_focus());
-		tap(0x27);                                                             // already on the last one
+		tap(KeyCode::Right);                                                             // already on the last one
 		ASSERT_TRUE(home_targets[1]->has_key_focus());
-		tap(0x25);                                                             // Left
+		tap(KeyCode::Left);                                                             // Left
 		ASSERT_TRUE(home_targets[0]->has_key_focus());
-		tap(0x28);                                                             // Down: the next one
-		tap(0x0D);                                                             // Enter
+		tap(KeyCode::Down);                                                             // Down: the next one
+		tap(KeyCode::Return);                                                             // Enter
 		ASSERT_TRUE(deletes == 1);
 		ASSERT_TRUE(rb->get_key_level() == 0);
 		ASSERT_TRUE(!home_targets[1]->has_key_focus());                        // the ring goes with the mode

@@ -1571,24 +1571,21 @@ namespace GUI
 
             // The keyboard reaches the ribbon through the UI's key hooks, focus or not.
             if (parent && user_ui)
-                user_ui->add_key_hook(get_ptr(), [this](key_action action, long key, key_mods mods) { return on_key(action, key, mods); });
+                user_ui->add_key_hook(get_ptr(), [this](key_action action, KeyCode key, key_mods mods) { return on_key(action, key, mods); });
         }
 
         // Windows virtual-key codes: letters and digits are their ASCII codes.
-        bool ribbon::on_key(key_action action, long key, key_mods mods)
+        bool ribbon::on_key(key_action action, KeyCode key, key_mods mods)
         {
-            constexpr long vk_return = 0x0D, vk_menu = 0x12, vk_escape = 0x1B, vk_space = 0x20,
-                           vk_left = 0x25, vk_up = 0x26, vk_right = 0x27, vk_down = 0x28;
-
             // A mouse press: the keyboard is not in charge any more.
-            if (key == -1)
+            if (key == KeyCode::MousePress)
             {
                 if (key_level > 0)
                     leave_key_mode();
                 return false;
             }
 
-            if (key == vk_menu)
+            if (key == KeyCode::Alt)
             {
                 if (action == key_action::DOWN)
                 {
@@ -1623,7 +1620,7 @@ namespace GUI
             if (action != key_action::DOWN)
                 return true;
 
-            if (key == vk_escape)
+            if (key == KeyCode::Escape)
             {
                 if (key_level == 2)
                 {
@@ -1643,9 +1640,9 @@ namespace GUI
             // Over the tab titles: Left / Right change tab, Down or Enter go into the strip.
             if (key_level == 1)
             {
-                if (key == vk_left || key == vk_right)
+                if (key == KeyCode::Left || key == KeyCode::Right)
                 {
-                    const int step = key == vk_right ? 1 : -1;
+                    const int step = key == KeyCode::Right ? 1 : -1;
                     for (int i = current + step; i >= 0 && i < int(tabs.size()); i += step)
                         if (tabs[i].visible)
                         {
@@ -1657,7 +1654,7 @@ namespace GUI
                     return true;
                 }
 
-                if ((key == vk_down || key == vk_return) && current >= 0)
+                if ((key == KeyCode::Down || key == KeyCode::Return) && current >= 0)
                 {
                     if (minimized)
                         open_strip();
@@ -1674,16 +1671,16 @@ namespace GUI
             {
                 const auto targets = tabs[current].page->key_targets();
 
-                if (key == vk_left || key == vk_right || key == vk_up || key == vk_down)
+                if (key == KeyCode::Left || key == KeyCode::Right || key == KeyCode::Up || key == KeyCode::Down)
                 {
-                    const int step = (key == vk_right || key == vk_down) ? 1 : -1;
+                    const int step = (key == KeyCode::Right || key == KeyCode::Down) ? 1 : -1;
                     key_focus = std::clamp(key_focus + step, 0, std::max(0, int(targets.size()) - 1));
                     for (int i = 0; i < int(targets.size()); i++)
                         targets[i]->set_key_focus(i == key_focus);
                     return true;
                 }
 
-                if ((key == vk_return || key == vk_space) && key_focus >= 0 && key_focus < int(targets.size()))
+                if ((key == KeyCode::Return || key == KeyCode::Space) && key_focus >= 0 && key_focus < int(targets.size()))
                 {
                     auto focused_button = targets[key_focus];
                     leave_key_mode();
@@ -1692,7 +1689,7 @@ namespace GUI
                 }
             }
 
-            const bool typable = (key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z');
+            const bool typable = is_letter_or_digit(key);
             if (typable)
             {
                 const std::string typed(1, char(key));

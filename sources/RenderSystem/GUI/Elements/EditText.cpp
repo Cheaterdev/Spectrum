@@ -1,6 +1,6 @@
 module GUI:EditText;
 
-import <windows/windows.h>;
+import windows;
 
 import :Renderer;
 import :MenuList;
@@ -10,18 +10,18 @@ namespace
 	std::string utf16_to_utf8(std::wstring_view s)
 	{
 		if (s.empty()) return {};
-		const int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0, nullptr, nullptr);
+		const int n = WideCharToMultiByte(std::to_underlying(CodePage::Utf8), 0, s.data(), (int)s.size(), nullptr, 0, nullptr, nullptr);
 		std::string out(n, '\0');
-		WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), out.data(), n, nullptr, nullptr);
+		WideCharToMultiByte(std::to_underlying(CodePage::Utf8), 0, s.data(), (int)s.size(), out.data(), n, nullptr, nullptr);
 		return out;
 	}
 
 	std::wstring utf8_to_utf16(std::string_view s)
 	{
 		if (s.empty()) return {};
-		const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
+		const int n = MultiByteToWideChar(std::to_underlying(CodePage::Utf8), 0, s.data(), (int)s.size(), nullptr, 0);
 		std::wstring out(n, L'\0');
-		MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), out.data(), n);
+		MultiByteToWideChar(std::to_underlying(CodePage::Utf8), 0, s.data(), (int)s.size(), out.data(), n);
 		return out;
 	}
 
@@ -132,7 +132,7 @@ void GUI::Elements::edit_text::goto_line(uint32_t line, uint32_t column)
 	follow_caret = true;
 }
 
-void GUI::Elements::edit_text::on_key_action(key_action action, long key, key_mods mods)
+void GUI::Elements::edit_text::on_key_action(key_action action, KeyCode key, key_mods mods)
 {
 	if (action != key_action::DOWN) return;
 	std::lock_guard<std::mutex> guard(m);
@@ -281,7 +281,7 @@ bool GUI::Elements::edit_text::on_drop(drag_n_drop_package::ptr package, vec2 po
 
 	// Mouse events carry no modifiers, and this runs on the UI thread rather
 	// than the window thread GetKeyState() tracks.
-	const bool copy = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+	const bool copy = is_key_down(KeyCode::Control);
 
 	std::lock_guard<std::mutex> guard(m);
 	events.emplace_back(drop_input{ pos, source, copy });
@@ -300,7 +300,7 @@ void GUI::Elements::edit_text::open_context_menu(vec2 pos)
 	auto menu = std::make_shared<menu_list>();
 	w_ptr<edit_text> weak = get_ptr<edit_text>();
 
-	auto add = [&](const char* name, long key, bool ctrl)
+	auto add = [&](const char* name, KeyCode key, bool ctrl)
 		{
 			menu->add_item(name)->on_click = [weak, key, ctrl](menu_list_element::ptr)
 				{
@@ -316,18 +316,18 @@ void GUI::Elements::edit_text::open_context_menu(vec2 pos)
 
 	const bool selection = editor.has_selection();
 
-	if (!read_only && editor.can_undo()) add("Undo", 'Z', true);
-	if (!read_only && editor.can_redo()) add("Redo", 'Y', true);
-	if (!read_only && selection)         add("Cut", 'X', true);
-	if (selection)                       add("Copy", 'C', true);
-	if (!read_only)                      add("Paste", 'V', true);
-	if (!read_only && selection)         add("Delete", VK_DELETE, false);
-	add("Select All", 'A', true);
+	if (!read_only && editor.can_undo()) add("Undo", KeyCode('Z'), true);
+	if (!read_only && editor.can_redo()) add("Redo", KeyCode('Y'), true);
+	if (!read_only && selection)         add("Cut", KeyCode('X'), true);
+	if (selection)                       add("Copy", KeyCode('C'), true);
+	if (!read_only)                      add("Paste", KeyCode('V'), true);
+	if (!read_only && selection)         add("Delete", KeyCode::Delete, false);
+	add("Select All", KeyCode('A'), true);
 
 	if (selection && formatting && !read_only)
 	{
-		add("Bold", 'B', true);
-		add("Italic", 'I', true);
+		add("Bold", KeyCode('B'), true);
+		add("Italic", KeyCode('I'), true);
 
 		auto colors = menu->add_item("Color")->get_menu();
 		auto add_color = [&](const char* name, std::optional<float4> color)
@@ -359,7 +359,7 @@ void GUI::Elements::edit_text::copy_selection()
 	user_ui->set_clipboard(utf8_to_utf16(editor.get_selected_text()));
 }
 
-void GUI::Elements::edit_text::process_key(long key, key_mods mods)
+void GUI::Elements::edit_text::process_key(KeyCode key, key_mods mods)
 {
 	// AltGr arrives as Ctrl+Alt and produces printable WM_CHARs on many layouts,
 	// so it must not be taken for a Ctrl shortcut.
@@ -369,20 +369,20 @@ void GUI::Elements::edit_text::process_key(long key, key_mods mods)
 	using Key = Text::Editor::Key;
 	switch (key)
 	{
-	case VK_LEFT:   editor.key(Key::Left, shift, ctrl); return;
-	case VK_RIGHT:  editor.key(Key::Right, shift, ctrl); return;
-	case VK_UP:     editor.key(Key::Up, shift, ctrl); return;
-	case VK_DOWN:   editor.key(Key::Down, shift, ctrl); return;
-	case VK_HOME:   editor.key(Key::Home, shift, ctrl); return;
-	case VK_END:    editor.key(Key::End, shift, ctrl); return;
-	case VK_BACK:   if (!read_only) editor.key(Key::Backspace, shift, ctrl); return;
-	case VK_DELETE: if (!read_only) editor.key(Key::Delete, shift, ctrl); return;
+	case KeyCode::Left:   editor.key(Key::Left, shift, ctrl); return;
+	case KeyCode::Right:  editor.key(Key::Right, shift, ctrl); return;
+	case KeyCode::Up:     editor.key(Key::Up, shift, ctrl); return;
+	case KeyCode::Down:   editor.key(Key::Down, shift, ctrl); return;
+	case KeyCode::Home:   editor.key(Key::Home, shift, ctrl); return;
+	case KeyCode::End:    editor.key(Key::End, shift, ctrl); return;
+	case KeyCode::Back:   if (!read_only) editor.key(Key::Backspace, shift, ctrl); return;
+	case KeyCode::Delete: if (!read_only) editor.key(Key::Delete, shift, ctrl); return;
 
-	case VK_RETURN:
+	case KeyCode::Return:
 		if (multiline && !read_only) editor.key(Key::Enter, shift, ctrl);
 		return;
 
-	case VK_TAB:
+	case KeyCode::Tab:
 		// Tab arrives only as a key: on_char drops control characters.
 		if (multiline && !ctrl && !read_only) editor.insert(U'\t');
 		return;
@@ -392,38 +392,38 @@ void GUI::Elements::edit_text::process_key(long key, key_mods mods)
 
 	switch (key)
 	{
-	case 'A':
+	case KeyCode('A'):
 		editor.select_all();
 		break;
 
-	case 'B':
+	case KeyCode('B'):
 		if (formatting && !read_only) editor.toggle_bold();
 		break;
 
-	case 'I':
+	case KeyCode('I'):
 		if (formatting && !read_only) editor.toggle_italic();
 		break;
 
-	case 'C':
+	case KeyCode('C'):
 		copy_selection();
 		break;
 
-	case 'X':
+	case KeyCode('X'):
 		copy_selection();
 		if (!read_only) editor.delete_selection();
 		break;
 
-	case 'V':
+	case KeyCode('V'):
 		if (!read_only && user_ui && user_ui->get_clipboard)
 			editor.insert(utf16_to_utf8(user_ui->get_clipboard()));
 		break;
 
-	case 'Z':
+	case KeyCode('Z'):
 		if (read_only) break;
 		if (shift) editor.redo(); else editor.undo();
 		break;
 
-	case 'Y':
+	case KeyCode('Y'):
 		if (!read_only) editor.redo();
 		break;
 	}

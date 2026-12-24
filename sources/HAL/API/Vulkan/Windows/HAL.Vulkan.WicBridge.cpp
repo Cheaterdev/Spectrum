@@ -2,6 +2,7 @@
 // bridge (Platform/Android/png_bridge.cpp) provides. A plain (non-module) translation unit so <wincodec.h>
 // and its macros stay out of the HAL module, which declares them with extern "C++".
 #include <wincodec.h>
+#include "Modules/windows/win_result.h"
 #include <wrl/client.h>
 
 #include <cstdint>
@@ -19,7 +20,7 @@ namespace
         CoInitializeEx(nullptr, COINIT_MULTITHREADED); // S_FALSE if already inited — fine
 
         ComPtr<IWICImagingFactory> factory;
-        if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))))
+        if (failed(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))))
             return nullptr;
         return factory;
     }
@@ -34,11 +35,11 @@ bool hal_png_encode(const uint8_t* pixels, uint32_t width, uint32_t height, uint
         return false;
 
     ComPtr<IStream> stream;
-    if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &stream)))
+    if (failed(CreateStreamOnHGlobal(nullptr, true, &stream)))
         return false;
 
     ComPtr<IWICBitmapEncoder> encoder;
-    if (FAILED(factory->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder)))
+    if (failed(factory->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder)))
         return false;
     encoder->Initialize(stream.Get(), WICBitmapEncoderNoCache);
 
@@ -63,17 +64,17 @@ bool hal_png_encode(const uint8_t* pixels, uint32_t width, uint32_t height, uint
     // whatever format the PNG frame actually chose. (WritePixels would blindly reinterpret the bytes as the
     // frame's native format, swapping R<->B when WIC falls back to BGRA.)
     ComPtr<IWICBitmap> bitmap;
-    if (FAILED(factory->CreateBitmapFromMemory(width, height, src_fmt, stride_bytes, stride_bytes * height,
+    if (failed(factory->CreateBitmapFromMemory(width, height, src_fmt, stride_bytes, stride_bytes * height,
             const_cast<BYTE*>(pixels), &bitmap)))
         return false;
 
-    if (FAILED(frame->WriteSource(bitmap.Get(), nullptr)))
+    if (failed(frame->WriteSource(bitmap.Get(), nullptr)))
         return false;
     frame->Commit();
     encoder->Commit();
 
     STATSTG stat{};
-    if (FAILED(stream->Stat(&stat, STATFLAG_NONAME)))
+    if (failed(stream->Stat(&stat, STATFLAG_NONAME)))
         return false;
     const ULONG size = static_cast<ULONG>(stat.cbSize.QuadPart);
 
@@ -94,7 +95,7 @@ bool hal_png_decode(const void* data, size_t size, uint32_t& width, uint32_t& he
         return false;
 
     ComPtr<IStream> stream;
-    if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &stream)))
+    if (failed(CreateStreamOnHGlobal(nullptr, true, &stream)))
         return false;
     ULONG written = 0;
     stream->Write(data, static_cast<ULONG>(size), &written);
@@ -102,11 +103,11 @@ bool hal_png_decode(const void* data, size_t size, uint32_t& width, uint32_t& he
     stream->Seek(zero, STREAM_SEEK_SET, nullptr);
 
     ComPtr<IWICBitmapDecoder> decoder;
-    if (FAILED(factory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand, &decoder)))
+    if (failed(factory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand, &decoder)))
         return false;
 
     ComPtr<IWICBitmapFrameDecode> frame;
-    if (FAILED(decoder->GetFrame(0, &frame)))
+    if (failed(decoder->GetFrame(0, &frame)))
         return false;
 
     UINT w = 0, h = 0;
@@ -114,12 +115,12 @@ bool hal_png_decode(const void* data, size_t size, uint32_t& width, uint32_t& he
 
     ComPtr<IWICFormatConverter> converter;
     factory->CreateFormatConverter(&converter);
-    if (FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
+    if (failed(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
             WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)))
         return false;
 
     rgba.resize(static_cast<size_t>(w) * h * 4);
-    if (FAILED(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(rgba.size()), rgba.data())))
+    if (failed(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(rgba.size()), rgba.data())))
         return false;
 
     width  = w;

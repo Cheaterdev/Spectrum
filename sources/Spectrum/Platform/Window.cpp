@@ -58,9 +58,9 @@ namespace
     }
 
     // GetDpiForWindow needs Windows 10 1607; 96 (100%) when it is not there.
-    UINT window_dpi(HWND hwnd)
+    uint window_dpi(HWND hwnd)
     {
-        using dpi_fn = UINT(WINAPI*)(HWND);
+        using dpi_fn = uint(WINAPI*)(HWND);
         static const auto get_dpi = reinterpret_cast<dpi_fn>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow"));
         return get_dpi ? get_dpi(hwnd) : 96;
     }
@@ -105,7 +105,7 @@ namespace
 
         std::vector<uint8_t> mask((size_t(size + 31) / 32 * 4) * size, 0);   // ignored: the colour bitmap has alpha
         ICONINFO info = {};
-        info.fIcon    = TRUE;
+        info.fIcon    = true;
         info.hbmMask  = CreateBitmap(size, size, 1, 1, mask.data());
         info.hbmColor = CreateBitmap(size, size, 1, 32, pixels.data());
         HICON icon = CreateIconIndirect(&info);
@@ -120,7 +120,7 @@ namespace
     }
 }
 
-LRESULT CALLBACK MyWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK MyWndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
 {
     // Recover the pointer to our class, don't forget to type cast it back
     Window* winptr = reinterpret_cast<Window*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
@@ -178,7 +178,8 @@ void Window::InitWindow(int width, int height, LPCTSTR name)
         y = monitor.rcWork.top + (area_height - height) / 2;
     }
 
-    HWND hWindow = CreateWindowExW((WS_EX_WINDOWEDGE | WS_EX_NOREDIRECTIONBITMAP) ,	/* TEMP-DEBUG experiment 2: no GDI redirection surface behind the swapchain */ wname.c_str(), wname.c_str(), WS_OVERLAPPEDWINDOW, x, y, width, height, NULL, NULL, GetModuleHandle(NULL), NULL);
+    // WS_EX_NOREDIRECTIONBITMAP: no GDI surface behind the swapchain.
+    HWND hWindow = CreateWindowExW(WS_EX_WINDOWEDGE | WS_EX_NOREDIRECTIONBITMAP, wname.c_str(), wname.c_str(), WS_OVERLAPPEDWINDOW, x, y, width, height, NULL, NULL, GetModuleHandle(NULL), NULL);
     SetWindowLongPtrW(hWindow, GWLP_USERDATA, (LONG_PTR)this);
     hwnd = hWindow;
 
@@ -243,7 +244,7 @@ LRESULT Window::MsgProc(MSG msg)
             size = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
 			on_resize(size);
             if (sizing)
-                dwm_flush();	// TEMP-DEBUG experiment 1: back on, with the immediate present (was disabled to measure the resize rate)
+                dwm_flush();
             break;
         case WM_MOUSEMOVE:
         {
@@ -319,13 +320,13 @@ LRESULT Window::MsgProc(MSG msg)
 
         case  WM_KEYDOWN:
         {
-			if(input_handler)input_handler->key_action_event(key_action::DOWN, (long)msg.wParam, current_key_mods());
+			if(input_handler)input_handler->key_action_event(key_action::DOWN, KeyCode(msg.wParam), current_key_mods());
             break;
         }
 
         case  WM_KEYUP:
         {
-			if(input_handler)input_handler->key_action_event(key_action::UP, (long)msg.wParam, current_key_mods());
+			if(input_handler)input_handler->key_action_event(key_action::UP, KeyCode(msg.wParam), current_key_mods());
             break;
         }
 
@@ -385,7 +386,7 @@ LRESULT Window::MsgProc(MSG msg)
             if (LOWORD(msg.lParam) == HTCLIENT && input_handler)
             {
                 input_handler->apply_cursor();
-                return TRUE;
+                return 1;
             }
             return DefWindowProcW(msg.hwnd, msg.message, msg.wParam, msg.lParam);
 
@@ -398,7 +399,7 @@ LRESULT Window::MsgProc(MSG msg)
             {
                 const bool repeat = msg.message == WM_SYSKEYDOWN && (msg.lParam & (1 << 30)) != 0;
                 if (!repeat)
-                    input_handler->key_action_event(msg.message == WM_SYSKEYDOWN ? key_action::DOWN : key_action::UP, (long)msg.wParam, current_key_mods());
+                    input_handler->key_action_event(msg.message == WM_SYSKEYDOWN ? key_action::DOWN : key_action::UP, KeyCode(msg.wParam), current_key_mods());
                 return 0;
             }
             break;

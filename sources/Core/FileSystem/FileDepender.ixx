@@ -2,8 +2,7 @@ export module Core:FileDepender;
 
 import :Utils;
 
-import stl.filesystem;
-import stl.memory;
+import stl.core;
 import windows;
 
 import :serialization;

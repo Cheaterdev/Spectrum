@@ -51,7 +51,7 @@ namespace HAL
 
 /*	FenceWaiter Queue::signal_internal()
 	{
-		const UINT64 fence = ++m_fenceValue;
+		const uint64 fence = ++m_fenceValue;
 		 API::Queue::signal(commandListCounter, fence);
 
 		 return FenceWaiter{ &commandListCounter, fence, type};
@@ -91,7 +91,7 @@ namespace HAL
 	}
 
 
-	bool Queue::is_complete(UINT64 fence)
+	bool Queue::is_complete(uint64 fence)
 	{
 		return commandListCounter.get_completed_value() >= fence;
 	}
@@ -104,7 +104,7 @@ namespace HAL
 		return signal_internal();
 	}	 */
 
-	void Queue::execute_internal(UINT64 fence_value, std::vector<CommandList::ptr> lists)
+	void Queue::execute_internal(uint64 fence_value, std::vector<CommandList::ptr> lists)
 	{
 				std::unique_lock<std::mutex> lock(queue_mutex);
 
@@ -184,7 +184,7 @@ namespace HAL
 		
 	}
 	  
-	FenceWaiter Queue::signal(Fence& fence, UINT64 value)
+	FenceWaiter Queue::signal(Fence& fence, uint64 value)
 	{
 		ASSERT(false);
 		std::unique_lock<std::mutex> lock(submit_mutex);
@@ -201,7 +201,7 @@ namespace HAL
 	{
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const UINT64 value = ++m_fenceValue;
+		const uint64 value = ++m_fenceValue;
 		gpu_execute_thread.enqueue([this, value]() {
 			std::unique_lock<std::mutex> lock(queue_mutex);
 			API::Queue::signal(commandListCounter, value);
@@ -217,7 +217,7 @@ namespace HAL
 		PROFILE(L"signal_and_wait");
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const UINT64 value = ++m_fenceValue;
+		const uint64 value = ++m_fenceValue;
 
 		//wait for GPU
 		gpu_execute_thread.enqueue([this, value]() {
@@ -244,7 +244,7 @@ namespace HAL
 	{
 		std::unique_lock<std::mutex> lock(submit_mutex);
 
-		const UINT64 fence = ++m_fenceValue;
+		const uint64 fence = ++m_fenceValue;
 
 		// Move the batch through: caller -> executor closure -> execute_internal.
 		gpu_execute_thread.enqueue([this, lists = group.get_lists(), fence]() mutable {
@@ -261,5 +261,5 @@ namespace HAL
 			gpu_execute_thread.enqueue(std::move(f));
 		}
 
-	UINT64 Queue::get_frequency() const { return frequency; }
+	uint64 Queue::get_frequency() const { return frequency; }
 }

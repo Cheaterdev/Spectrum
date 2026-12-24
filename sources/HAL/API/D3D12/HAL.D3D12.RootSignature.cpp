@@ -90,7 +90,7 @@ namespace HAL
             flags = D3D12_ROOT_SIGNATURE_FLAGS::D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE;
         }
         CD3DX12_VERSIONED_ROOT_SIGNATURE_DESC rootSignatureDesc;
-        rootSignatureDesc.Init_1_1(static_cast<UINT>(parameters.size()), parameters.data(), static_cast<UINT>(descs.size()), descs.data(), flags);
+        rootSignatureDesc.Init_1_1(static_cast<uint>(parameters.size()), parameters.data(), static_cast<uint>(descs.size()), descs.data(), flags);
         this->desc = desc;
 
         ComPtr<ID3DBlob> signature;

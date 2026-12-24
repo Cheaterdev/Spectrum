@@ -72,7 +72,7 @@ namespace HAL
 				? ResourceStates::SHADER_RESOURCE
 				: ResourceStates::UNORDERED_ACCESS;
 
-			for (UINT s = 0; s < r->get_desc().as_texture().Subresources(); s++)
+			for (uint s = 0; s < r->get_desc().as_texture().Subresources(); s++)
 				list->add_resource_usage(r.get(), desired, s);
 		}
 

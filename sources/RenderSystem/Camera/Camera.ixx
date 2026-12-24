@@ -3,7 +3,7 @@ export module Graphics:Camera;
 import HAL;
 import Core;
 
-import "windows/windows.h";
+import windows;
 export class camera : public Frustum
 {
     public:

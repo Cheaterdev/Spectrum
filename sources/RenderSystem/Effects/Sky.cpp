@@ -168,7 +168,7 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 	}
 
 	// One mip of a cubemap as a single UAV spanning all six faces.
-	auto slice_span = [&](HAL::CubeView& cube, UINT mip)
+	auto slice_span = [&](HAL::CubeView& cube, uint mip)
 	{
 		HAL::TextureViewDesc subres;
 		subres.MipSlice        = mip;
@@ -187,8 +187,8 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 
 		auto& filtered = *data.sky_cubemap_filtered;
 
-		const UINT count = filtered.get_desc().as_texture().MipLevels;
-		const UINT base  = (UINT)filtered.get_size().x;
+		const uint count = filtered.get_desc().as_texture().MipLevels;
+		const uint base  = (uint)filtered.get_size().x;
 
 		// EnvFilter carries one array UAV per mip; the 64^2 cubemap is 7 mips.
 		ASSERT(count <= 8);
@@ -197,14 +197,14 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 
 		// Value-initialised: only the first `count` targets are filled.
 		Slots::Environment::EnvFilter filter{};
-		filter.GetSize().x = (UINT)data.sky_cubemap->resource->get_desc().as_texture().Dimensions.x;
+		filter.GetSize().x = (uint)data.sky_cubemap->resource->get_desc().as_texture().Dimensions.x;
 		filter.GetSize().y = count;
 		filter.GetSize().z = base;
 
-		UINT total = 0;
-		for (UINT m = 0; m < count; m++)
+		uint total = 0;
+		for (uint m = 0; m < count; m++)
 		{
-			UINT size = std::max(base >> m, 1u);
+			uint size = std::max(base >> m, 1u);
 
 			filter.GetTargets()[m] = slice_span(filtered, m).rwTexture2DArray;
 			total += size * size * 6;
@@ -224,9 +224,9 @@ void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 		compute.set_pipeline<PSOS::Environment::CubemapENVDiffuse>();
 
 		Slots::Environment::EnvFilter filter{};
-		filter.GetSize().x     = (UINT)size.x;
+		filter.GetSize().x     = (uint)size.x;
 		filter.GetSize().y     = 1;
-		filter.GetSize().z     = (UINT)size.x;
+		filter.GetSize().z     = (uint)size.x;
 		filter.GetTargets()[0] = slice_span(diffuse, 0).rwTexture2DArray;
 		compute.set(filter);
 

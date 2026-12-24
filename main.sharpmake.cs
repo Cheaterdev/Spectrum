@@ -42,7 +42,7 @@ namespace Spectrum
         {
             public string Name;      // key in targets.json
             public Type Project;
-            public string Dir;       // under sources/, also where its Defines.h (the forced include) lives
+            public string Dir;       // under sources/, also where its Defines.h (the forced include) lives, if it has one
             public string[] Deps;    // names of the layers this one depends on
         }
 
@@ -80,7 +80,8 @@ namespace Spectrum
         static readonly string[] VcpkgPorts =
         {
             "zlib", "magic-enum", "crossguid", "crc32c", "cereal", "bshoshany-thread-pool",
-            "vulkan-headers", "vulkan-memory-allocator", "meshoptimizer", "clusterlod", "skribidi"
+            "vulkan-headers", "vulkan-memory-allocator", "meshoptimizer", "clusterlod", "skribidi",
+            "materialx"
         };
 
         // Ports only the Android build links directly (Windows has WIC/DirectXTex for these jobs).
@@ -106,7 +107,7 @@ namespace Spectrum
                 layers[l.Name] = new JsonObject
                 {
                     ["root"] = l.Dir,
-                    ["forced"] = l.Dir + "/Defines.h",
+                    ["forced"] = File.Exists(Path.Combine(root, "sources", l.Dir, "Defines.h")) ? l.Dir + "/Defines.h" : null,
                     ["deps"] = new JsonArray(l.Deps.Select(d => (JsonNode)JsonValue.Create(d)).ToArray()),
                 };
             WriteIfChanged(Path.Combine(outDir, "targets.json"), new JsonObject { ["layers"] = layers });
@@ -269,12 +270,16 @@ namespace Spectrum
 			conf.Defines.Add("_SCL_SECURE_NO_WARNINGS");
             conf.Defines.Add("_CRT_SECURE_NO_WARNINGS");
             conf.Defines.Add("NOMINMAX");
+            conf.Defines.Add("NTDDI_VERSION=NTDDI_WIN10_RS1");
+            // Drops guiddef.h's operator==(REFGUID, REFGUID). `import windows;` exports it already (windows_includes.h undefines
+            // this first), and a second one from a plain #include is C2732 (linkage contradiction).
+            conf.Defines.Add("_SYS_GUID_OPERATOR_EQ_");
             conf.Defines.Add("_SILENCE_CXX17_RESULT_OF_DEPRECATION_WARNING");
             conf.Defines.Add("_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING");
        
             conf.Defines.Add("SPECTRUM_ENABLE_EXCEPTIONS");  // fixed: was "EXEPTIONS"
             // CEREAL_THREAD_SAFE removed: it makes cereal include <mutex> which in MSVC 14.51+
-            // transitively pulls <stop_token> into _cereal.h's header unit IFC.
+            // transitively pulls <stop_token> into cereal_includes.h's header unit IFC.
             // That causes C1116 when any TU imports both cereal and a threading header unit.
             // cereal's internal polymorphic registry (what this flag protects) is populated
             // during single-threaded static init, so removing it is safe.
@@ -363,9 +368,7 @@ namespace Spectrum
         {
             base.ConfigureAll(conf, target);
             // Aftermath is third-party NVIDIA code with no custom Defines.h.
-            // Replace the base forced include with the bottom of the chain.
             conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
-            conf.ForcedIncludes.Add(@"[project.SharpmakeCsPath]\sources\Modules\Defines.h");
             conf.LibraryFiles.Add(@"[project.SourceRootPath]\lib\x64\GFSDK_Aftermath_Lib.x64.lib");
             conf.TargetCopyFiles.Add(@"[project.SourceRootPath]\lib\x64\GFSDK_Aftermath_Lib.x64.dll");
             conf.IncludePaths.Add(@"[project.SourceRootPath]/include");
@@ -387,6 +390,9 @@ namespace Spectrum
         {
             base.ConfigureAll(conf, target);
             conf.IncludePaths.Add(@"[project.SourceRootPath]/include");
+
+            // No Defines.h: a wrapper's configuration macros are in its own <lib>_includes.h, compiler-wide ones in Common.
+            conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
 
 			conf.ExportAdditionalLibrariesEvenForStaticLib = false;
 
@@ -451,7 +457,7 @@ namespace Spectrum
             if (target.Backend == Backend.D3D12)
                 conf.SourceFilesBuildExcludeRegex.Add(@".*\\Modules\\vulkan\\.*");
             else // Vulkan
-                conf.SourceFilesBuildExcludeRegex.Add(@".*\\Modules\\d3d12\\.*");
+                conf.SourceFilesBuildExcludeRegex.Add(@".*\\Modules\\(d3d12|dxgi|dstorage|directxtex)\\.*");
 
             conf.Options.Add(new Sharpmake.Options.Vc.Compiler.DisableSpecificWarnings("5260")); // adding inline to header units
 

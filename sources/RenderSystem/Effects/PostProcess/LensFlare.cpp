@@ -18,14 +18,14 @@ namespace
 	Variable<float>              g_ghost_intensity  = { 0.01f, "Ghosts", &lens_flare_context(), 0.0f, 0.1f };
 	Variable<float>              g_halo_intensity   = { 0.005f, "Halo", &lens_flare_context(), 0.0f, 0.1f };
 	// Screen-height units.
-	Variable<float>              g_halo_radius      = { 0.45f, "Halo radius", &lens_flare_context(), 0.1f, 1.0f };
-	Variable<float>              g_chromatic        = { 0.02f, "Chromatic", &lens_flare_context(), 0.0f, 0.1f };
+	Variable<float>              g_halo_radius      = { 0.379f, "Halo radius", &lens_flare_context(), 0.1f, 1.0f };
+	Variable<float>              g_chromatic        = { 0.015f, "Chromatic", &lens_flare_context(), 0.0f, 0.1f };
 	Variable<Post::FlareStreaks> g_streaks          = { Post::FlareStreaks::Star6, "Streaks", &lens_flare_context() };
-	Variable<float>              g_streak_intensity = { 0.2f, "Streak intensity", &lens_flare_context(), 0.0f, 2.0f };
+	Variable<float>              g_streak_intensity = { 0.12f, "Streak intensity", &lens_flare_context(), 0.0f, 2.0f };
 	// Weight of each successive (4x longer) streak level: 1 = every level
 	// equal, so the tail runs to the screen edge; lower = shorter streaks.
-	Variable<float>              g_streak_falloff   = { 1.0f, "Streak falloff", &lens_flare_context(), 0.3f, 1.0f };
-	Variable<float>              g_streak_rotation  = { 15.0f, "Streak rotation (deg)", &lens_flare_context(), 0.0f, 90.0f };
+	Variable<float>              g_streak_falloff   = { 0.419f, "Streak falloff", &lens_flare_context(), 0.3f, 1.0f };
+	Variable<float>              g_streak_rotation  = { 24.3f, "Streak rotation (deg)", &lens_flare_context(), 0.0f, 90.0f };
 
 	// Kawase: the tap spacing grows 4x per iteration; each level's taps span
 	// 3.5 steps (lens_flare.hlsl's CS_Streak), so level k reaches

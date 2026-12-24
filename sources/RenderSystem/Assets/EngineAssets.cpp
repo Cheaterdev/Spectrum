@@ -24,19 +24,19 @@ namespace EngineAssets
 		});
 
 	EngineAsset<MeshAsset> preview_sphere(L"preview_sphere", [] {
-		return (new MeshAsset(to_path(L"resources\\preview\\preview_sphere.obj")));
+		return (new MeshAsset(to_path(L"resources\\preview\\preview_sphere.obj").wstring()));
 		});
 
 	EngineAsset<MeshAsset> preview_rounded_cube(L"preview_rounded_cube", [] {
-		return (new MeshAsset(to_path(L"resources\\preview\\preview_rounded_cube.obj")));
+		return (new MeshAsset(to_path(L"resources\\preview\\preview_rounded_cube.obj").wstring()));
 		});
 
 	EngineAsset<MeshAsset> preview_slab(L"preview_slab", [] {
-		return (new MeshAsset(to_path(L"resources\\preview\\preview_slab.obj")));
+		return (new MeshAsset(to_path(L"resources\\preview\\preview_slab.obj").wstring()));
 		});
 
 	EngineAsset<MeshAsset> preview_cloth(L"preview_cloth", [] {
-		return (new MeshAsset(to_path(L"resources\\preview\\preview_cloth.obj")));
+		return (new MeshAsset(to_path(L"resources\\preview\\preview_cloth.obj").wstring()));
 		});
 
 	EngineAsset<MeshAsset> plane(L"plane", [] {

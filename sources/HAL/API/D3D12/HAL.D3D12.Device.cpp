@@ -6,19 +6,22 @@ import :Utils;
 import :HeapAllocators;
 
 import d3d12;
+import dxgi;
+import dstorage;
+import windows;
 import Core;
 
 #undef THIS
 namespace HAL
 {
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, UINT sub_resource)
+    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource)
     {
         auto& desc = rdesc.as_texture();
 
-        UINT64 RequiredSize = 0;
+        uint64 RequiredSize = 0;
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT Layouts;
-        UINT NumRows;
-        UINT64 RowSizesInBytes;
+        uint NumRows;
+        uint64 RowSizesInBytes;
         D3D::ResourceDesc Desc = ::to_native(rdesc);
         get_native_device()->GetCopyableFootprints1(&Desc, sub_resource, 1, 0, &Layouts, &NumRows,
                                                     &RowSizesInBytes, &RequiredSize);
@@ -29,12 +32,12 @@ namespace HAL
         };
     }
 
-    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, UINT first_subresource, UINT count)
+    texture_range_layout Device::get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count)
     {
         std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(count);
-        std::vector<UINT> numRows(count);
-        std::vector<UINT64> rowSizes(count);
-        UINT64 totalSize = 0;
+        std::vector<uint> numRows(count);
+        std::vector<uint64> rowSizes(count);
+        uint64 totalSize = 0;
         D3D::ResourceDesc Desc = ::to_native(rdesc);
         get_native_device()->GetCopyableFootprints1(&Desc, first_subresource, count, 0, footprints.data(), numRows.data(),
                                                     rowSizes.data(), &totalSize);
@@ -42,7 +45,7 @@ namespace HAL
         texture_range_layout result;
         result.total_size = totalSize;
         result.subresources.resize(count);
-        for (UINT i = 0; i < count; i++)
+        for (uint i = 0; i < count; i++)
         {
             auto& s = result.subresources[i];
             s.offset = footprints[i].Offset;
@@ -56,25 +59,25 @@ namespace HAL
         return result;
     }
 
-    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, UINT sub_resource, ivec3 box)
+    texture_layout Device::get_texture_layout(const ResourceDesc& rdesc, uint sub_resource, ivec3 box)
     {
         auto& desc = rdesc.as_texture();
 
-        UINT rows_count = box.y;
+        uint rows_count = box.y;
 
         // box.y is in texels; every block-compressed format packs rows in
         // groups of 4 texels per block row, not just BC7.
         if (desc.Format.is_compressed())
             rows_count = (rows_count + 3) / 4;
-        UINT64 RequiredSize = 0;
+        uint64 RequiredSize = 0;
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT Layouts;
-        UINT NumRows;
-        UINT64 RowSizesInBytes;
+        uint NumRows;
+        uint64 RowSizesInBytes;
         D3D::ResourceDesc Desc = ::to_native(rdesc);
         get_native_device()->GetCopyableFootprints1(&Desc, sub_resource, 1, 0, &Layouts, &NumRows,
                                                     &RowSizesInBytes, &RequiredSize);
-        UINT64 res_stride = Math::AlignUp(RowSizesInBytes, D3D12::TEXTURE_DATA_PITCH_ALIGNMENT);
-        UINT64 size = res_stride * rows_count * box.z;
+        uint64 res_stride = Math::AlignUp(RowSizesInBytes, D3D12::TEXTURE_DATA_PITCH_ALIGNMENT);
+        uint64 size = res_stride * rows_count * box.z;
 
         return {
             size, rows_count, static_cast<uint>(res_stride), static_cast<uint>(res_stride * rows_count),
@@ -177,7 +180,7 @@ namespace HAL
 
         void Device::process_result(HRESULT hr, std::string_view line) const
         {
-            if (FAILED(hr))
+            if (failed(hr))
             {
                 Log::get().crash_error(hr, line);
 
@@ -193,9 +196,7 @@ namespace HAL
                 // breadcrumbs before ASSERT/__debugbreak() below stops
                 // everything, or this diagnostic never makes it to log.txt.
                 HRESULT removed_reason = get_device_removed_reason();
-                if (removed_reason == DXGI_ERROR_DEVICE_REMOVED || removed_reason == DXGI_ERROR_DEVICE_HUNG
-                    || removed_reason == DXGI_ERROR_DEVICE_RESET || hr == DXGI_ERROR_DEVICE_REMOVED
-                    || hr == DXGI_ERROR_DEVICE_HUNG || hr == DXGI_ERROR_DEVICE_RESET)
+                if (is_device_lost(removed_reason) || is_device_lost(hr))
                 {
                     Log::get() << "D3D12 DEVICE REMOVED: reason = " << std::system_category().message(removed_reason) << Log::endl;
                     const_cast<Device*>(this)->dump_dred();
@@ -210,7 +211,7 @@ namespace HAL
         {
             auto inputs = to_native(desc);
 
-            inputs.NumDescs = static_cast<UINT>(inputs.descs.size());
+            inputs.NumDescs = static_cast<uint>(inputs.descs.size());
             inputs.pGeometryDescs = inputs.descs.data();
 
             D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO info;
@@ -234,7 +235,7 @@ namespace HAL
 
             IDXGIDebug* debugDev = nullptr;
             HRESULT hr = DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debugDev));
-            if (SUCCEEDED(hr) && debugDev)
+            if (succeeded(hr) && debugDev)
                 debugDev->ReportLiveObjects(DXGI::DEBUG_ALL, DXGI::DEBUG_RLO_ALL);
         }
 
@@ -380,7 +381,7 @@ namespace HAL
             if constexpr (HAL::Debug::ValidationErrors)
             {
                 ComPtr<ID3D12InfoQueue> d3dInfoQueue;
-                if (SUCCEEDED(native_device.As(&d3dInfoQueue)))
+                if (succeeded(native_device.As(&d3dInfoQueue)))
                 {
                     D3D12_MESSAGE_ID hide[] =
                     {
@@ -397,7 +398,7 @@ namespace HAL
                     };
 
                     D3D12_INFO_QUEUE_FILTER filter = {};
-                    filter.DenyList.NumIDs = _countof(hide);
+                    filter.DenyList.NumIDs = static_cast<uint>(std::size(hide));
                     filter.DenyList.pIDList = hide;
                     d3dInfoQueue->AddStorageFilterEntries(&filter);
                 }
@@ -407,7 +408,7 @@ namespace HAL
                 // makes barrier work (where the validation layer IS the test) hard
                 // to iterate on from a plain console run.
                 ComPtr<ID3D12InfoQueue1> d3dInfoQueue1;
-                if (SUCCEEDED(native_device.As(&d3dInfoQueue1)))
+                if (succeeded(native_device.As(&d3dInfoQueue1)))
                 {
                     DWORD cookie = 0;
                     d3dInfoQueue1->RegisterMessageCallback(

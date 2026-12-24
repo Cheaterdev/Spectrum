@@ -40,7 +40,7 @@ export namespace GUI
                 // Clamps and shows v; doesn't fire on_value_change.
                 void  set_value(float v);
 
-                virtual void on_key_action(key_action action, long key, key_mods mods) override;
+                virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override;
                 virtual bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
                 virtual void on_focus_changed(bool focused) override;
         };

@@ -42,7 +42,7 @@ export
 		struct OperationUsage
 		{
 			const ResourceInfo* info = nullptr;
-			UINT subres = ALL_SUBRESOURCES;
+			uint subres = ALL_SUBRESOURCES;
 
 			// How the resource is used here. Kept even though the operation
 			// already carries a BarrierSync: the sync class alone does not
@@ -73,7 +73,7 @@ export
 
 			OperationUsage() = default;
 			OperationUsage(const ResourceInfo* info, ResourceState state) : info(info), state(state) {}
-			OperationUsage(UINT subres, ResourceState state) : subres(subres), state(state) {}
+			OperationUsage(uint subres, ResourceState state) : subres(subres), state(state) {}
 		};
 
 		struct TrackedResourceState : TrackedObjectState
@@ -150,7 +150,7 @@ export
 		std::optional<ResourceState> merge_state(const ResourceState& source, const ResourceState& need);
 		std::optional<TextureLayout> merge_layout(const TextureLayout& source, const TextureLayout& need);
 
-		enum class BarrierFlags : UINT
+		enum class BarrierFlags : uint
 		{
 			NONE = 0,
 			BEGIN = 1,
@@ -234,7 +234,7 @@ export
 
 			// Flat subresource index (or ALL_SUBRESOURCES). Decomposes into a
 			// range and merges with the previous barrier where possible.
-			void transition(const Resource* resource, ResourceState before, ResourceState after, UINT subres, BarrierFlags flags = BarrierFlags::SINGLE);
+			void transition(const Resource* resource, ResourceState before, ResourceState after, uint subres, BarrierFlags flags = BarrierFlags::SINGLE);
 
 			// Explicit range. Same merging.
 			void transition(const Resource* resource, ResourceState before, ResourceState after, SubresRange range, BarrierFlags flags = BarrierFlags::SINGLE);

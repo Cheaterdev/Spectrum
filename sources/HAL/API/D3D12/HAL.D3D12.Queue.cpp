@@ -1,6 +1,8 @@
 ﻿module HAL:API.Queue;
 
 import d3d12;
+import dstorage;
+import windows;
 import Core;
 import :Queue;
 #undef THIS
@@ -11,7 +13,7 @@ namespace HAL
     // or exceeds the staging buffer silently decodes to all-zero (no error, no
     // validation warning) instead of failing loudly - this is what caused the
     // 8192^2-texture mip-0-black bug. Assert instead of letting that recur.
-    static constexpr UINT64 DS_STAGING_BUFFER_SIZE = 128 * 1024 * 1024;
+    static constexpr uint64 DS_STAGING_BUFFER_SIZE = 128 * 1024 * 1024;
 
     // NOTE: the shared HAL::Queue(CommandListType, Device&) constructor is
     // defined in the backend-neutral sources/HAL/HAL.Queue.cpp (it just calls
@@ -24,8 +26,8 @@ namespace HAL
         std::vector<D3D12_TILED_RESOURCE_COORDINATE> startCoordinates;
         std::vector<D3D12_TILE_REGION_SIZE> regionSizes;
         std::vector<D3D12_TILE_RANGE_FLAGS> rangeFlags;
-        std::vector<UINT> heapRangeStartOffsets;
-        std::vector<UINT> rangeTileCounts;
+        std::vector<uint> heapRangeStartOffsets;
+        std::vector<uint> rangeTileCounts;
 
         for (auto& [heap, tiles] : infos.tiles)
         {
@@ -79,18 +81,18 @@ namespace HAL
                 else
                     rangeFlags.push_back(D3D12_TILE_RANGE_FLAG_NULL);
 
-                heapRangeStartOffsets.push_back((UINT)tile.heap_position.offset);
-                rangeTileCounts.push_back((UINT)TRS.NumTiles);
+                heapRangeStartOffsets.push_back((uint)tile.heap_position.offset);
+                rangeTileCounts.push_back((uint)TRS.NumTiles);
                 previous = &tile;
             }
 
             native->UpdateTileMappings(
                 (infos.resource)->get_dx(),
-                UINT(startCoordinates.size()),
+                uint(startCoordinates.size()),
                 startCoordinates.data(),
                 regionSizes.data(),
                 heap ? heap->native_heap.Get() : nullptr,
-                UINT(rangeFlags.size()),
+                uint(rangeFlags.size()),
                 rangeFlags.data(),
                 heapRangeStartOffsets.data(),
                 rangeTileCounts.data(),
@@ -128,8 +130,8 @@ namespace HAL
 
     ClockCalibrationInfo Queue::get_clock_time() const
     {
-        UINT64 cpu_start;
-        UINT64 gpu_start;
+        uint64 cpu_start;
+        uint64 gpu_start;
         native->GetClockCalibration(&gpu_start, &cpu_start);
         return { cpu_start, gpu_start, frequency };
     }
@@ -188,7 +190,7 @@ namespace HAL
         s.wait();
     }
 
-    bool DirectStorageQueue::is_complete(UINT64 fence)
+    bool DirectStorageQueue::is_complete(uint64 fence)
     {
         return requestCounter.get_completed_value() >= fence;
     }
@@ -216,7 +218,7 @@ namespace HAL
 
             D3D::StorageFile file;
             HRESULT hr = factory->OpenFile(key.c_str(), IID_PPV_ARGS(&file));
-            if (FAILED(hr))
+            if (failed(hr))
             {
                 Log::get() << "DirectStorage: cannot open " << path.string() << " (hr " << static_cast<uint32_t>(hr) << ")" << Log::endl;
                 return {};
@@ -289,10 +291,10 @@ namespace HAL
                 request.Destination.Tiles.TiledRegionStartCoordinate.Subresource = tiles.subresource;
                 request.Destination.Tiles.TileRegionSize = {};
                 request.Destination.Tiles.TileRegionSize.NumTiles = tiles.tile_count.x * tiles.tile_count.y * tiles.tile_count.z;
-                request.Destination.Tiles.TileRegionSize.UseBox = TRUE;
+                request.Destination.Tiles.TileRegionSize.UseBox = true;
                 request.Destination.Tiles.TileRegionSize.Width = tiles.tile_count.x;
-                request.Destination.Tiles.TileRegionSize.Height = static_cast<UINT16>(tiles.tile_count.y);
-                request.Destination.Tiles.TileRegionSize.Depth = static_cast<UINT16>(tiles.tile_count.z);
+                request.Destination.Tiles.TileRegionSize.Height = static_cast<uint16>(tiles.tile_count.y);
+                request.Destination.Tiles.TileRegionSize.Depth = static_cast<uint16>(tiles.tile_count.z);
             },
             [&](auto other)
             {
@@ -312,7 +314,7 @@ namespace HAL
         // file page after page, keeps its files open.
         D3D::StorageFile file;
         HRESULT hr = factory->OpenFile(srequest.file.wstring().c_str(), IID_PPV_ARGS(&file));
-        if (FAILED(hr))
+        if (failed(hr))
             Log::get() << "DirectStorage: cannot open " << srequest.file.string() << " (hr " << static_cast<uint32_t>(hr) << ")" << Log::endl;
 
         std::lock_guard<std::mutex> g(queue_mutex);

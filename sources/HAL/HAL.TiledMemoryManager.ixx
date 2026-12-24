@@ -48,10 +48,10 @@ export
 			std::vector<grid<uint3, ResourceTile>> tiles;
 
 			ResourceTile packed_tiles;
-			UINT packed_mip_count;
-			UINT unpacked_mip_count;
+			uint packed_mip_count;
+			uint unpacked_mip_count;
 
-			UINT packed_subresource_offset = 0;
+			uint packed_subresource_offset = 0;
 
 			std::vector<grid<uint3, ResourceTile>> gpu_tiles;
 			ResourceTile gpu_packed_tile;
@@ -77,7 +77,7 @@ export
 			// add/remove during load_tile/zero_tile are O(1) swap-erase
 			// instead of a linear search.
 			std::vector<uint32_t> mapped_tile_count;
-			std::vector<UINT>     mapped_subresources;
+			std::vector<uint>     mapped_subresources;
 			std::vector<int>      subres_list_pos;
 
 			// 0->1 / 1->0 transition bookkeeping for the mask above -- called
@@ -190,7 +190,7 @@ export
 			// Compact, order-preserving list of every currently-mapped
 			// flat_index -- iterate this instead of [0, declared_count) when
 			// visiting every mapped subresource of a reserved resource.
-			const std::vector<UINT>& get_mapped_subresources() const { return mapped_subresources; }
+			const std::vector<uint>& get_mapped_subresources() const { return mapped_subresources; }
 
 			void copy_mappings(CommandList& list, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size);
 

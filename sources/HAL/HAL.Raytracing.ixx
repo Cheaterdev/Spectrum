@@ -90,7 +90,7 @@ export
 
 
 			void new_frame();
-			void update(std::shared_ptr<CommandList> list, UINT size, HAL::ResourceAddress address, bool need_rebuild);
+			void update(std::shared_ptr<CommandList> list, uint size, HAL::ResourceAddress address, bool need_rebuild);
 
 			HAL::ResourceAddress get_gpu_address() const;
 			HLSL::RaytracingAccelerationStructure get_handle() const;

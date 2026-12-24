@@ -72,7 +72,7 @@ public:
     HAL::virtual_gpu_buffer<Table::Meshes::MeshCommandData>::ptr mesh_infos;// (MAX_COMMANDS_SIZE)
     HAL::virtual_gpu_buffer<HAL::InstanceDesc>::ptr raytrace;
 
-	my_unique_vector<UINT> command_ids[10];
+	my_unique_vector<uint> command_ids[10];
 
 	// Derived from the scene contents, which change far less often than once a
 	// frame -- rebuilt on demand rather than from scratch every update().
@@ -168,8 +168,8 @@ public:
     HAL::Buffer::ptr count_buffer() { return ids->buffer.get_counter_buffer(); }
 
 private:
-    HAL::virtual_gpu_buffer<UINT>::ptr nodes;
-    HAL::virtual_gpu_buffer<UINT>::ptr treelets;
-    HAL::virtual_gpu_buffer<UINT>::ptr ids;
+    HAL::virtual_gpu_buffer<uint>::ptr nodes;
+    HAL::virtual_gpu_buffer<uint>::ptr treelets;
+    HAL::virtual_gpu_buffer<uint>::ptr ids;
     uint64_t uploaded = 0;
 };

@@ -138,8 +138,8 @@ export{
 			void record_usage(const HAL::Resource* resource, const HAL::OperationUsage& usage);
 
 		public://temporarily to allow transition into read mode
-			void add_resource_usage(const HAL::Resource* resource, ResourceState state, UINT subres = ALL_SUBRESOURCES);
-			void add_resource_usage(const HAL::Resource::ptr& resource, ResourceState state, UINT subres = ALL_SUBRESOURCES);
+			void add_resource_usage(const HAL::Resource* resource, ResourceState state, uint subres = ALL_SUBRESOURCES);
+			void add_resource_usage(const HAL::Resource::ptr& resource, ResourceState state, uint subres = ALL_SUBRESOURCES);
 
 
 		public:
@@ -318,7 +318,7 @@ export{
 
 			// timers
 			void insert_time(QueryHandle& handle, uint offset);
-			void resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<UINT64>)>);
+			void resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<uint64>)>);
 
 
 
@@ -499,7 +499,7 @@ export{
 			// individually.
 			// depth / stencil unset: the resource's own clear value (x / y).
 			void clear_dsv(const Handles::DSV& h, bool clear_depth = true, bool clear_stencil = false,
-			               std::optional<float> depth = {}, std::optional<UINT8> stencil = {},
+			               std::optional<float> depth = {}, std::optional<uint8> stencil = {},
 			               bool whole_resource = false);
 
 		};
@@ -523,7 +523,7 @@ export{
 			void update_buffer(HAL::Resource::ptr resource, uint64 offset, const char* data, uint64 size);
 		public:
 			// todo: make it better
-			std::future<bool> read_buffer(HAL::Resource* resource, uint64 offset, UINT64 size, std::function<void(std::span<std::byte>)>);
+			std::future<bool> read_buffer(HAL::Resource* resource, uint64 offset, uint64 size, std::function<void(std::span<std::byte>)>);
 
 		public:
 			void copy_resource(HAL::Resource* dest, HAL::Resource* source);
@@ -541,23 +541,23 @@ export{
 
 
 			//TODO: remove
-			void update_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource, const char* data, UINT row_stride, UINT slice_stride = 0);
+			void update_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource, const char* data, uint row_stride, uint slice_stride = 0);
 
-			void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, const char* data, UINT row_stride, UINT slice_stride = 0);
+			void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, const char* data, uint row_stride, uint slice_stride = 0);
 
 
 
-			std::future<bool> read_texture(const HAL::Resource* resource, UINT sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+			std::future<bool> read_texture(const HAL::Resource* resource, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
 
-			std::future<bool> read_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
-			std::future<bool> read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+			std::future<bool> read_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
+			std::future<bool> read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, std::function<void(std::span<std::byte>, texture_layout)>);
 
 			// The tiles of a reserved texture's subresource, as CopyTiles lays them out (64 KB each, row by row): the layout
 			// DirectStorage's tile destination expects. The tiles must be mapped.
-			std::future<bool> read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::function<void(std::span<std::byte>)>);
+			std::future<bool> read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, std::function<void(std::span<std::byte>)>);
 
 			// The reverse: tiles in that layout (a whole number of 64 KB tiles, x fastest) into mapped tiles of a reserved texture.
-			void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::span<const std::byte> data);
+			void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, std::span<const std::byte> data);
 			std::future<bool> read_query(std::shared_ptr<QueryHeap>&, unsigned int offset, unsigned int count, std::function<void(std::span<std::byte>)>);
 
 
@@ -571,7 +571,7 @@ export{
 
 
 			template<class T>
-			std::future<bool> read(HAL::StructuredBufferView<T>& view, uint64 offset, UINT64 count, std::function<void(std::span<T>)> f)
+			std::future<bool> read(HAL::StructuredBufferView<T>& view, uint64 offset, uint64 count, std::function<void(std::span<T>)> f)
 			{
 				return read_buffer(view.resource.get(), view.desc.offset + offset * sizeof(typename HAL::StructuredBufferView<T>::UnderlyingType), count * sizeof(typename HAL::StructuredBufferView<T>::UnderlyingType),
 					[f](std::span<std::byte> memory)
@@ -639,7 +639,7 @@ export{
 			SignatureDataSetter(CommandList& base);
 
 
-			virtual void set_const_buffer(UINT i, UINT offset, UINT v) = 0;
+			virtual void set_const_buffer(uint i, uint offset, uint v) = 0;
 
 			void reset_tables();
 
@@ -650,7 +650,7 @@ export{
 			void commit_tables(BarrierSync operation, UsedSlots* slots = nullptr, const UsedSlots* check_scope = nullptr);
 			virtual void on_set_signature(const RootSignature::ptr& signature) = 0;
 
-			void set_cb(UINT index, const Handles::CBV& cb, BarrierSync operation);
+			void set_cb(uint index, const Handles::CBV& cb, BarrierSync operation);
 
 		public:
 
@@ -735,7 +735,7 @@ export{
 			void end();
 			void on_execute();
 
-			void set_const_buffer(UINT i, UINT offset, UINT v)override;
+			void set_const_buffer(uint i, uint offset, uint v)override;
 
 			HAL::Views::IndexBuffer index;
 			CompiledRT compiled_rt;
@@ -747,7 +747,7 @@ export{
 
 			void validate();
 			void record_target_usage();
-			void execute_indirect(IndirectCommand& command_types, UINT max_commands, HAL::Resource* command_buffer, UINT64 command_offset = 0, HAL::Resource* counter_buffer = nullptr, UINT64 counter_offset = 0);
+			void execute_indirect(IndirectCommand& command_types, uint max_commands, HAL::Resource* command_buffer, uint64 command_offset = 0, HAL::Resource* counter_buffer = nullptr, uint64 counter_offset = 0);
 
 		public:
 			std::vector<HAL::Format> get_formats() const;
@@ -785,19 +785,19 @@ export{
 			void dispatch_mesh(ivec3 v);
 			void dispatch_mesh(DispatchMeshArguments args);
 
-			void set_stencil_ref(UINT ref);
+			void set_stencil_ref(uint ref);
 
 			std::vector<Viewport> get_viewports();
 
 			void set_index_buffer(HAL::Views::IndexBuffer view);
 
-			void draw(UINT vertex_count, UINT vertex_offset = 0, UINT instance_count = 1, UINT instance_offset = 0);
-			void draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset, UINT instance_count = 1, UINT instance_offset = 0);
+			void draw(uint vertex_count, uint vertex_offset = 0, uint instance_count = 1, uint instance_offset = 0);
+			void draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count = 1, uint instance_offset = 0);
 
 
 
 			template<IndirectCommandType T>
-			void exec_indirect(HAL::StructuredBufferView<T>& buffer, UINT max_commands, UINT offset = 0)
+			void exec_indirect(HAL::StructuredBufferView<T>& buffer, uint max_commands, uint offset = 0)
 			{
 				execute_indirect(
 						base.get_device().get_engine_pso_holder().GetCommand(T::CommandID),
@@ -834,11 +834,11 @@ export{
 
 
 
-			virtual void set_const_buffer(UINT i, UINT offset, UINT v) override;
+			virtual void set_const_buffer(uint i, uint offset, uint v) override;
 
 			void on_set_signature(const RootSignature::ptr&) override;
 
-			void execute_indirect(IndirectCommand& command_types, UINT max_commands, HAL::Resource* command_buffer, UINT64 command_offset = 0, HAL::Resource* counter_buffer = nullptr, UINT64 counter_offset = 0, BarrierSync operation = BarrierSync::COMPUTE_SHADING, const UsedSlots* check_scope = nullptr);
+			void execute_indirect(IndirectCommand& command_types, uint max_commands, HAL::Resource* command_buffer, uint64 command_offset = 0, HAL::Resource* counter_buffer = nullptr, uint64 counter_offset = 0, BarrierSync operation = BarrierSync::COMPUTE_SHADING, const UsedSlots* check_scope = nullptr);
 
 		public:
 
@@ -874,7 +874,7 @@ export{
 			// for them before the next transition -- DDGIProbeTrace hung the
 			// GPU on exactly that barrier (DRED, ExecuteIndirect DISPATCH_RAYS).
 			template<class Hit, class Miss, class Raygen>
-			void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, UINT hit_count, HAL::ResourceAddress miss_buffer, UINT miss_count, HAL::ResourceAddress raygen_buffer, const UsedSlots* check_scope = nullptr)
+			void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer, const UsedSlots* check_scope = nullptr)
 			{
 				base.pre_command<true, false>(*this, BarrierSync::RAYTRACING, nullptr, check_scope);
 
@@ -889,7 +889,7 @@ export{
 
 
 			template<class T>
-			void exec_indirect(HAL::StructuredBufferView<T>& buffer, UINT max_commands, UINT offset = 0, const UsedSlots* check_scope = nullptr)
+			void exec_indirect(HAL::StructuredBufferView<T>& buffer, uint max_commands, uint offset = 0, const UsedSlots* check_scope = nullptr)
 			{
 				constexpr BarrierSync operation = T::CommandID == IndirectCommands::DispatchRaysArguments
 					? BarrierSync::RAYTRACING : BarrierSync::COMPUTE_SHADING;

@@ -38,7 +38,7 @@ export namespace GUI
             private:
                 struct key_input
                 {
-                    long     key;
+                    KeyCode  key;
                     key_mods mods;
                 };
                 struct mouse_input
@@ -137,7 +137,7 @@ export namespace GUI
                 void process_mouse(const mouse_input& e, vec2 pos);
                 void process_drop(const drop_input& e, vec2 pos);
                 vec2 to_editor(vec2 window_pos, float scale);
-                void process_key(long key, key_mods mods);
+                void process_key(KeyCode key, key_mods mods);
                 void copy_selection();
                 void open_context_menu(vec2 pos);
                 rect content_rect(Context& c);
@@ -218,7 +218,7 @@ export namespace GUI
                 virtual bool on_mouse_move(vec2 pos) override;
                 virtual bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
 
-                virtual void on_key_action(key_action action, long key, key_mods mods) override;
+                virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override;
                 virtual void on_char(char32_t ch) override;
 
                 virtual void on_pre_render(Context& c) override;

@@ -477,7 +477,7 @@ namespace HAL
 
         std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> dest_starts;
         std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> src_starts;
-        std::vector<UINT> sizes;
+        std::vector<uint> sizes;
         dest_starts.reserve(ranges.size());
         src_starts.reserve(ranges.size());
         sizes.reserve(ranges.size());
@@ -485,12 +485,12 @@ namespace HAL
         for (auto& [from, to] : ranges)
         {
             if (to <= from) continue;
-            UINT count = static_cast<UINT>(to - from);
+            uint count = static_cast<uint>(to - from);
 
             auto dst = gpu_cpu_start;
-            dst.Offset(static_cast<INT>(from), handle_size);
+            dst.Offset(static_cast<int>(from), handle_size);
             auto src = cpu_start;
-            src.Offset(static_cast<INT>(from), handle_size);
+            src.Offset(static_cast<int>(from), handle_size);
 
             dest_starts.push_back(dst);
             src_starts.push_back(src);
@@ -501,8 +501,8 @@ namespace HAL
 
         D3D12_DESCRIPTOR_HEAP_TYPE type = (D3D12_DESCRIPTOR_HEAP_TYPE)::to_native(desc.HeapType);
         device.native_device->CopyDescriptors(
-            static_cast<UINT>(dest_starts.size()), dest_starts.data(), sizes.data(),
-            static_cast<UINT>(src_starts.size()), src_starts.data(), sizes.data(),
+            static_cast<uint>(dest_starts.size()), dest_starts.data(), sizes.data(),
+            static_cast<uint>(src_starts.size()), src_starts.data(), sizes.data(),
             type);
 
         if constexpr (Debug::CheckErrors)    TEST(device, device.native_device->GetDeviceRemovedReason());

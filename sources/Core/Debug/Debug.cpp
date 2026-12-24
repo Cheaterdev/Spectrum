@@ -1,7 +1,6 @@
 module Core:Debug;
 
 import stl.core;
-import stl.threading;
 import :Log;
 
 bool ObjectTracker::alive = true;

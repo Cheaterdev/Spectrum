@@ -3,7 +3,7 @@ module HAL:ShaderCompiler;
 import wrl;
 import Core;
 import d3d12;        // ID3D12ShaderReflection / ID3D12LibraryReflection
-import DXCompiler;
+import dxc;
 import :Slots;       // get_slot
 
 // D3D12 implementation of the reflect_shader() seam declared in

@@ -30,7 +30,7 @@ namespace Editor
 			Handlers::Texture GizmoColor = ResourceID::GizmoColor;
 
 
-			Handlers::StructuredBuffer<UINT> axis_id_buffer = ResourceID::axis_id_buffer;
+			Handlers::StructuredBuffer<uint> axis_id_buffer = ResourceID::axis_id_buffer;
 
 
 			// Resources this pass always needs whenever it runs, generated from

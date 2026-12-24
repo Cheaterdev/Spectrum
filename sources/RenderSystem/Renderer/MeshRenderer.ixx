@@ -17,7 +17,7 @@ export
 // draw's command by DrawIndex through this IndirectDraw binding; on D3D12 the
 // command signature writes the draw id into the same slot per draw, over it.
 // After set_pipeline, which resets the slot to DRAW_ID_NONE.
-inline void exec_draw_mesh_indirect(HAL::GraphicsContext& graphics, HAL::StructuredBufferView<DrawMeshCommand>& commands, UINT max_commands)
+inline void exec_draw_mesh_indirect(HAL::GraphicsContext& graphics, HAL::StructuredBufferView<DrawMeshCommand>& commands, uint max_commands)
 {
 	Slots::Meshes::IndirectDraw draw;
 	draw.GetCommands() = commands.structuredBuffer;
@@ -81,12 +81,12 @@ class mesh_renderer : public renderer, public Events::prop_handler, VariableCont
 		// for a CPU-sized direct dispatch (count known on CPU — no indirect).
 		// capture_stage: when non-null, the gather stamps every mesh it draws into
 		// `capture` with this stage.
-		void  render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage = std::nullopt, bool walk_lod = false);
+		void  render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage = std::nullopt, bool walk_lod = false);
 		// The GBuffer draw on a GPU without mesh shaders: every mesh part of the scene drawn directly (indexed,
 		// one draw each, no GPU culling) through its material's vertex-stage pipeline.
 		void  render_vertex_front_end(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene);
 		void  draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene);
-		void  generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count);
+		void  generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count);
 		void  gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisibleToo);
 		// Culls the scene's mesh parts of the context's type against its camera's frustum through Scene::Bvh. False when
 		// there is no BVH to use or no camera: the caller scans the whole list. On true, bvh_culler holds the list.
@@ -110,9 +110,9 @@ class mesh_renderer : public renderer, public Events::prop_handler, VariableCont
 		HAL::StructuredBufferView<DrawIndexedArguments> draw_boxes_first;
 		HAL::StructuredBufferView<vec4> vertex_buffer;
 		HAL::IndexBuffer index_buffer;
-		virtual_gpu_buffer<UINT>::ptr visible_boxes;
-		virtual_gpu_buffer<UINT>::ptr meshes_ids;
-		virtual_gpu_buffer<UINT>::ptr meshes_invisible_ids;
+		virtual_gpu_buffer<uint>::ptr visible_boxes;
+		virtual_gpu_buffer<uint>::ptr meshes_ids;
+		virtual_gpu_buffer<uint>::ptr meshes_invisible_ids;
 
 		Slots::Meshes::GatherPipelineGlobal::Compiled gather_visible;
 		Slots::Meshes::GatherPipelineGlobal::Compiled gather_invisible;

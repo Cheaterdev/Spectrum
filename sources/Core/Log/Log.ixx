@@ -1,8 +1,6 @@
 export module Core:Log;
 import :Data;
-import stl.threading;
 import stl.core;
-import stl.memory;
 import windows;
 import :Singleton;
 
@@ -12,6 +10,7 @@ import :Utils;
 import :serialization;
 
 export import cereal;
+export import simple_log_archive;
 
 export {
 

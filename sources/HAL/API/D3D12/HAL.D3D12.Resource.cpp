@@ -2,6 +2,7 @@
 
 import :FrameManager;
 import d3d12;
+import dxgi;
 import wrl;
 import Core;
 
@@ -110,7 +111,7 @@ namespace HAL
                     // old hardcoded 0/0 -- reversed-Z, so 0 is the far plane.
                     value.Format = to_native(texture_desc.Format.to_dsv());
                     value.DepthStencil.Depth = clear_value.x;
-                    value.DepthStencil.Stencil = (UINT8)clear_value.y;
+                    value.DepthStencil.Stencil = (uint8)clear_value.y;
                     pass_value = &value;
                 }
 

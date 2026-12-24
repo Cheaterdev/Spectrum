@@ -5,6 +5,7 @@ import :Types;
 import :Sampler;
 import stl.core;
 import d3d12;
+import dxgi;
 import wrl;
 import Core;
 
@@ -914,7 +915,7 @@ RaytracingDescNative to_native(const RaytracingBuildDescBottomInputs& inputs)
     result.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE::D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL;
     result.Flags = ::to_native(inputs.Flags);
     result.DescsLayout = D3D12_ELEMENTS_LAYOUT::D3D12_ELEMENTS_LAYOUT_ARRAY;
-    result.NumDescs = static_cast<UINT>(result.descs.size());
+    result.NumDescs = static_cast<uint>(result.descs.size());
     result.pGeometryDescs = result.descs.data();
 
     return std::move(result);

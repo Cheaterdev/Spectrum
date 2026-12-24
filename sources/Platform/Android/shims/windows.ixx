@@ -39,20 +39,33 @@ struct HANDLE
     friend constexpr bool operator==(HANDLE, HANDLE) = default;
 };
 
-inline constexpr HANDLE INVALID_HANDLE_VALUE{~uintptr_t(0)};
+// ---- The names of Modules/windows/windows.ixx, with the Windows values spelled out ----
+enum class ConsoleColor : WORD
+{
+    Blue = 0x1, Green = 0x2, Red = 0x4, Yellow = Red | Green, White = Red | Green | Blue, Intensity = 0x8,
+};
 
-inline constexpr WORD FOREGROUND_BLUE      = 0x0001;
-inline constexpr WORD FOREGROUND_GREEN     = 0x0002;
-inline constexpr WORD FOREGROUND_RED       = 0x0004;
-inline constexpr WORD FOREGROUND_INTENSITY = 0x0008;
-inline constexpr WORD BACKGROUND_BLUE      = 0x0010;
-inline constexpr WORD BACKGROUND_GREEN     = 0x0020;
-inline constexpr WORD BACKGROUND_RED       = 0x0040;
-inline constexpr WORD BACKGROUND_INTENSITY = 0x0080;
+enum class CodePage : unsigned int { Ansi = 0, Utf8 = 65001 };
 
-inline constexpr DWORD STD_INPUT_HANDLE  = DWORD(-10);
-inline constexpr DWORD STD_OUTPUT_HANDLE = DWORD(-11);
-inline constexpr DWORD STD_ERROR_HANDLE  = DWORD(-12);
+// Letters and digits are their ASCII codes: KeyCode('A').
+enum class KeyCode : int
+{
+    MousePress = -1,   // not a key: how the GUI's key hooks are told about one
+    None = 0,
+    Back = 0x08, Tab = 0x09, Return = 0x0D, Shift = 0x10, Control = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20,
+    PageUp = 0x21, PageDown = 0x22, End = 0x23, Home = 0x24, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28,
+    Insert = 0x2D, Delete = 0x2E, F1 = 0x70, F5 = 0x74, F12 = 0x7B,
+};
+
+// Debug hotkeys poll the keyboard; there is no hardware keyboard to poll.
+inline bool is_key_down(KeyCode) { return false; }
+
+namespace Windows
+{
+    inline constexpr HANDLE InvalidHandle{~uintptr_t(0)};
+    inline constexpr DWORD StdInput  = DWORD(-10);
+    inline constexpr DWORD StdOutput = DWORD(-11);
+}
 
 // MSVC CRT; lives here because the files using it all `import windows`.
 inline int strerror_s(char* buffer, size_t size, int errnum)
@@ -86,20 +99,13 @@ inline BOOL WriteConsoleA(HANDLE, const void* buffer, DWORD chars, DWORD*, void*
 
 inline void OutputDebugStringA(LPCSTR text) { __android_log_write(ANDROID_LOG_DEBUG, "Spectrum", text); }
 
-namespace Windows
-{
-    inline constexpr unsigned int MB_OK    = 0x00000000u;
-    inline constexpr unsigned int MB_YESNO = 0x00000004u;
-    inline constexpr int IDOK  = 1;
-    inline constexpr int IDYES = 6;
-    inline constexpr int IDNO  = 7;
-}
-
 // No dialogs here: log the message and take the affirmative answer.
-inline int MessageBoxA(HWND, LPCSTR text, LPCSTR caption, unsigned int type)
+inline void show_error(const char* text) { __android_log_write(ANDROID_LOG_ERROR, "Spectrum", text); }
+
+inline bool ask_yes_no(const char* text, const char* caption)
 {
-    __android_log_print(ANDROID_LOG_WARN, "Spectrum", "[%s] %s", caption ? caption : "", text ? text : "");
-    return (type & Windows::MB_YESNO) ? Windows::IDYES : Windows::IDOK;
+    __android_log_print(ANDROID_LOG_WARN, "Spectrum", "[%s] %s", caption, text);
+    return true;
 }
 
 // Mouse cursors: the system draws the pointer on Android (touch); these only keep the GUI's
@@ -121,8 +127,6 @@ inline unsigned int GetWindowsDirectoryA(char* buffer, unsigned int size)
         memcpy(buffer, dir, n + 1);
     return n;
 }
-
-inline constexpr unsigned int CP_UTF8 = 65001;
 
 // UTF-16 (Windows) <-> UTF-8: wchar_t is 32-bit on Android, so this is UTF-32 <-> UTF-8.
 inline int WideCharToMultiByte(unsigned int, DWORD, const wchar_t* src, int src_len, char* dst, int dst_len,
@@ -162,16 +166,10 @@ inline int MultiByteToWideChar(unsigned int, DWORD, const char* src, int src_len
     return written;
 }
 
-// Core names threads with the MSVC trick: RaiseException(0x406D1388) inside __try/__except
-// (mapped to try/catch in Modules/Defines.h). Decode the THREADNAME_INFO payload and
-// apply it; bionic can only rename the calling thread (prctl).
-inline void RaiseException(DWORD code, DWORD, DWORD arg_count, const ULONG_PTR* args)
+// bionic can only rename the calling thread (prctl).
+inline void set_thread_name(DWORD thread_id, const char* name)
 {
-    if (code != 0x406D1388 || arg_count < 3)
-        return;
-    const char* name = reinterpret_cast<const char*>(args[1]);
-    DWORD thread_id = static_cast<DWORD>(args[2] & 0xFFFFFFFFu);
-    if (thread_id == DWORD(-1) || thread_id == GetCurrentThreadId())
+    if (thread_id == GetCurrentThreadId())
         prctl(PR_SET_NAME, name);
 }
 

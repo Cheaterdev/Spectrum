@@ -14,20 +14,20 @@ namespace HAL
         // (validation error #858) on the CPU side, before the call, so a DEV
         // build ASSERTs and __debugbreak()s here with a real call stack
         // instead of only failing later inside ExecuteCommandLists.
-        static void assert_copy_fits_subresource(ID3D12Resource* native, UINT sub_resource, ivec3 offset, ivec3 box)
+        static void assert_copy_fits_subresource(ID3D12Resource* native, uint sub_resource, ivec3 offset, ivec3 box)
         {
             auto native_desc = native->GetDesc();
-            UINT mip_levels = native_desc.MipLevels ? native_desc.MipLevels : 1;
-            UINT mip_slice = sub_resource % mip_levels;
-            UINT dst_w = ((UINT)native_desc.Width >> mip_slice) ? ((UINT)native_desc.Width >> mip_slice) : 1u;
-            UINT dst_h = (native_desc.Height >> mip_slice) ? (native_desc.Height >> mip_slice) : 1u;
-            UINT dst_d = (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D)
-                ? (((UINT)native_desc.DepthOrArraySize >> mip_slice) ? ((UINT)native_desc.DepthOrArraySize >> mip_slice) : 1u)
+            uint mip_levels = native_desc.MipLevels ? native_desc.MipLevels : 1;
+            uint mip_slice = sub_resource % mip_levels;
+            uint dst_w = ((uint)native_desc.Width >> mip_slice) ? ((uint)native_desc.Width >> mip_slice) : 1u;
+            uint dst_h = (native_desc.Height >> mip_slice) ? (native_desc.Height >> mip_slice) : 1u;
+            uint dst_d = (native_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D)
+                ? (((uint)native_desc.DepthOrArraySize >> mip_slice) ? ((uint)native_desc.DepthOrArraySize >> mip_slice) : 1u)
                 : 1u;
 
-            bool fits = (UINT)offset.x + (UINT)box.x <= dst_w
-                     && (UINT)offset.y + (UINT)box.y <= dst_h
-                     && (UINT)offset.z + (UINT)box.z <= dst_d;
+            bool fits = (uint)offset.x + (uint)box.x <= dst_w
+                     && (uint)offset.y + (uint)box.y <= dst_h
+                     && (uint)offset.z + (uint)box.z <= dst_d;
 
             ASSERT(fits);
         }
@@ -105,7 +105,7 @@ namespace HAL
             }
 
             auto dx_resource = uav.Resource->native_resource.Get();
-            m_commandList->ClearUnorderedAccessViewFloat(native_gpu(h), native_cpu(h), dx_resource, reinterpret_cast<FLOAT*>(ClearColor.data()), 0, nullptr);
+            m_commandList->ClearUnorderedAccessViewFloat(native_gpu(h), native_cpu(h), dx_resource, reinterpret_cast<float*>(ClearColor.data()), 0, nullptr);
         }
 
         void CommandList::clear_uav_uint(const Handles::UAV& h, uint4 ClearColor)
@@ -123,7 +123,7 @@ namespace HAL
             }
 
             auto dx_resource = uav.Resource->native_resource.Get();
-            m_commandList->ClearUnorderedAccessViewUint(native_gpu(h), native_cpu(h), dx_resource, reinterpret_cast<UINT*>(ClearColor.data()), 0, nullptr);
+            m_commandList->ClearUnorderedAccessViewUint(native_gpu(h), native_cpu(h), dx_resource, reinterpret_cast<uint*>(ClearColor.data()), 0, nullptr);
         }
 
         void CommandList::clear_rtv(const Handles::RTV& h, vec4 ClearColor)
@@ -131,7 +131,7 @@ namespace HAL
             m_commandList->ClearRenderTargetView(native_cpu(h), ClearColor.data(), 0, nullptr);
         }
 
-        void CommandList::clear_stencil(const Handles::DSV& dsv, UINT8 stencil)
+        void CommandList::clear_stencil(const Handles::DSV& dsv, uint8 stencil)
         {
             m_commandList->ClearDepthStencilView(native_cpu(dsv), D3D12_CLEAR_FLAG_STENCIL, 0, stencil, 0, nullptr);
         }
@@ -144,10 +144,10 @@ namespace HAL
         void CommandList::clear_depth_rects(const Handles::DSV& dsv, float depth, std::vector<sizer_long> rects)
         {
             m_commandList->ClearDepthStencilView(native_cpu(dsv), D3D12_CLEAR_FLAG_DEPTH, depth, 0,
-                static_cast<UINT>(rects.size()), reinterpret_cast<const D3D12_RECT*>(rects.data()));
+                static_cast<uint>(rects.size()), reinterpret_cast<const D3D12_RECT*>(rects.data()));
         }
 
-        void CommandList::clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, UINT8 fstencil)
+        void CommandList::clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil)
         {
             m_commandList->ClearDepthStencilView(native_cpu(dsv), D3D12_CLEAR_FLAGS((depth * D3D12_CLEAR_FLAG_DEPTH) | (stencil * D3D12_CLEAR_FLAG_STENCIL)), fdepth, fstencil, 0, nullptr);
         }
@@ -161,7 +161,7 @@ namespace HAL
             this->native_topology = native;
         }
 
-        void CommandList::set_stencil_ref(UINT ref)
+        void CommandList::set_stencil_ref(uint ref)
         {
             m_commandList->OMSetStencilRef(ref);
         }
@@ -200,12 +200,12 @@ namespace HAL
             m_commandList->SetComputeRootSignature(s->get_native().Get());
         }
 
-        void CommandList::draw(UINT vertex_count, UINT vertex_offset, UINT instance_count, UINT instance_offset)
+        void CommandList::draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset)
         {
             m_commandList->DrawInstanced(vertex_count, instance_count, vertex_offset, instance_offset);
         }
 
-        void CommandList::draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset, UINT instance_count, UINT instance_offset)
+        void CommandList::draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count, uint instance_offset)
         {
             m_commandList->DrawIndexedInstanced(index_count, instance_count, index_offset, vertex_offset, instance_offset);
         }
@@ -219,22 +219,22 @@ namespace HAL
             m_commandList->IASetIndexBuffer(&native);
         }
 
-        void CommandList::graphics_set_const_buffer(UINT i, const ResourceAddress& adress)
+        void CommandList::graphics_set_const_buffer(uint i, const ResourceAddress& adress)
         {
             m_commandList->SetGraphicsRootConstantBufferView(i, to_native(adress));
         }
 
-        void CommandList::compute_set_const_buffer(UINT i, const ResourceAddress& adress)
+        void CommandList::compute_set_const_buffer(uint i, const ResourceAddress& adress)
         {
             m_commandList->SetComputeRootConstantBufferView(i, to_native(adress));
         }
 
-        void CommandList::graphics_set_constant(UINT i, UINT offset, UINT value)
+        void CommandList::graphics_set_constant(uint i, uint offset, uint value)
         {
             m_commandList->SetGraphicsRoot32BitConstant(i, value, offset);
         }
 
-        void CommandList::compute_set_constant(UINT i, UINT offset, UINT value)
+        void CommandList::compute_set_constant(uint i, uint offset, uint value)
         {
             m_commandList->SetComputeRoot32BitConstant(i, value, offset);
         }
@@ -260,7 +260,7 @@ namespace HAL
             // no rasterizer ScissorEnable toggle in D3D12, unlike D3D11) -- a
             // multi-viewport draw with only 1 scissor rect bound silently
             // discards every primitive outside viewport 0.
-            m_commandList->RSSetScissorRects(static_cast<UINT>(rects.size()), reinterpret_cast<D3D12_RECT*>(rects.data()));
+            m_commandList->RSSetScissorRects(static_cast<uint>(rects.size()), reinterpret_cast<D3D12_RECT*>(rects.data()));
         }
 
         void CommandList::set_viewports(std::vector<Viewport> viewports)
@@ -271,7 +271,7 @@ namespace HAL
             {
                 vps[i] = to_native(viewports[i]);
             }
-            m_commandList->RSSetViewports(static_cast<UINT>(vps.size()), vps.data());
+            m_commandList->RSSetViewports(static_cast<uint>(vps.size()), vps.data());
         }
 
         void CommandList::copy_resource(HAL::Resource* dest, HAL::Resource* source)
@@ -307,7 +307,7 @@ namespace HAL
             }
         }
 
-        void CommandList::execute_indirect(const IndirectCommand& command_types, UINT max_commands, Resource* command_buffer, UINT64 command_offset, Resource* counter_buffer, UINT64 counter_offset)
+        void CommandList::execute_indirect(const IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset)
         {
             m_commandList->ExecuteIndirect(
                 command_types.command_signature.Get(),
@@ -382,15 +382,15 @@ namespace HAL
             {
                 auto src_native = source->get_dx();
                 auto src_desc = src_native->GetDesc();
-                UINT src_mip_levels = src_desc.MipLevels ? src_desc.MipLevels : 1;
-                UINT src_mip_slice = (UINT)source_subres % src_mip_levels;
+                uint src_mip_levels = src_desc.MipLevels ? src_desc.MipLevels : 1;
+                uint src_mip_slice = (uint)source_subres % src_mip_levels;
                 ivec3 src_size(
-                    (int)(((UINT)src_desc.Width >> src_mip_slice) ? ((UINT)src_desc.Width >> src_mip_slice) : 1u),
+                    (int)(((uint)src_desc.Width >> src_mip_slice) ? ((uint)src_desc.Width >> src_mip_slice) : 1u),
                     (int)((src_desc.Height >> src_mip_slice) ? (src_desc.Height >> src_mip_slice) : 1u),
                     (int)((src_desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D)
-                        ? (((UINT)src_desc.DepthOrArraySize >> src_mip_slice) ? ((UINT)src_desc.DepthOrArraySize >> src_mip_slice) : 1u)
+                        ? (((uint)src_desc.DepthOrArraySize >> src_mip_slice) ? ((uint)src_desc.DepthOrArraySize >> src_mip_slice) : 1u)
                         : 1u));
-                assert_copy_fits_subresource(dest->get_dx(), (UINT)dest_subres, ivec3(0, 0, 0), src_size);
+                assert_copy_fits_subresource(dest->get_dx(), (uint)dest_subres, ivec3(0, 0, 0), src_size);
             }
 
             CD3DX12_TEXTURE_COPY_LOCATION Dst(dest->get_dx(), dest_subres);
@@ -415,7 +415,7 @@ namespace HAL
             m_commandList->CopyTextureRegion(&Dst, to_pos.x, to_pos.y, to_pos.z, &Src, &box);
         }
 
-        void CommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress address, texture_layout layout)
+        void CommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, texture_layout layout)
         {
             auto buffer_desc = address.resource->get_desc().as_buffer();
             // rows_count, not box.y: block-compressed formats have box.y / 4 rows
@@ -439,7 +439,7 @@ namespace HAL
             m_commandList->CopyTextureRegion(&Dst, offset.x, offset.y, offset.z, &Src, nullptr);
         }
 
-        void CommandList::read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress target, texture_layout layout)
+        void CommandList::read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, texture_layout layout)
         {
             CD3DX12_TEXTURE_COPY_LOCATION source(resource->get_dx(), sub_resource);
             CD3DX12_TEXTURE_COPY_LOCATION dest;
@@ -454,15 +454,15 @@ namespace HAL
             dest.PlacedFootprint.Footprint.Width   = box.x;
             dest.PlacedFootprint.Footprint.Height  = box.y;
             dest.PlacedFootprint.Footprint.Depth   = box.z;
-            dest.PlacedFootprint.Footprint.RowPitch = static_cast<UINT>(layout.row_stride);
+            dest.PlacedFootprint.Footprint.RowPitch = static_cast<uint>(layout.row_stride);
             dest.PlacedFootprint.Footprint.Format  = ::to_native(layout.format.to_srv());
 
-            D3D12_BOX src_box = { (UINT)offset.x, (UINT)offset.y, (UINT)offset.z,
-                                  (UINT)(offset.x + box.x), (UINT)(offset.y + box.y), (UINT)(offset.z + box.z) };
+            D3D12_BOX src_box = { (uint)offset.x, (uint)offset.y, (uint)offset.z,
+                                  (uint)(offset.x + box.x), (uint)(offset.y + box.y), (uint)(offset.z + box.z) };
             m_commandList->CopyTextureRegion(&dest, 0, 0, 0, &source, &src_box);
         }
 
-        void CommandList::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress target)
+        void CommandList::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress target)
         {
             D3D12_TILED_RESOURCE_COORDINATE start = {};
             start.X = first_tile.x;
@@ -472,16 +472,16 @@ namespace HAL
 
             D3D12_TILE_REGION_SIZE region = {};
             region.NumTiles = tile_count.x * tile_count.y * tile_count.z;
-            region.UseBox = TRUE;
+            region.UseBox = true;
             region.Width = tile_count.x;
-            region.Height = static_cast<UINT16>(tile_count.y);
-            region.Depth = static_cast<UINT16>(tile_count.z);
+            region.Height = static_cast<uint16>(tile_count.y);
+            region.Depth = static_cast<uint16>(tile_count.z);
 
             m_commandList->CopyTiles(resource->get_dx(), &start, &region, target.resource->get_dx(), target.resource_offset,
                 D3D12_TILE_COPY_FLAG_SWIZZLED_TILED_RESOURCE_TO_LINEAR_BUFFER);
         }
 
-        void CommandList::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress source)
+        void CommandList::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source)
         {
             D3D12_TILED_RESOURCE_COORDINATE start = {};
             start.X = first_tile.x;
@@ -491,16 +491,16 @@ namespace HAL
 
             D3D12_TILE_REGION_SIZE region = {};
             region.NumTiles = tile_count.x * tile_count.y * tile_count.z;
-            region.UseBox = TRUE;
+            region.UseBox = true;
             region.Width = tile_count.x;
-            region.Height = static_cast<UINT16>(tile_count.y);
-            region.Depth = static_cast<UINT16>(tile_count.z);
+            region.Height = static_cast<uint16>(tile_count.y);
+            region.Depth = static_cast<uint16>(tile_count.z);
 
             m_commandList->CopyTiles(resource->get_dx(), &start, &region, source.resource->get_dx(), source.resource_offset,
                 D3D12_TILE_COPY_FLAG_LINEAR_BUFFER_TO_SWIZZLED_TILED_RESOURCE);
         }
 
-        void CommandList::dispatch_rays(uint hit_size, uint miss_size, uint raygen_sige, ivec3 size, HAL::ResourceAddress hit_buffer, UINT hit_count, HAL::ResourceAddress miss_buffer, UINT miss_count, HAL::ResourceAddress raygen_buffer)
+        void CommandList::dispatch_rays(uint hit_size, uint miss_size, uint raygen_sige, ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer)
         {
             D3D12_DISPATCH_RAYS_DESC dispatchDesc = {};
             dispatchDesc.HitGroupTable.StartAddress   = to_native(hit_buffer);
@@ -624,7 +624,7 @@ namespace HAL
             // rather than a vector -- this used to heap-allocate for two
             // entries on every barrier point.
             D3D12_BARRIER_GROUP native[2];
-            UINT native_count = 0;
+            uint native_count = 0;
 
             if (!buffers.empty())
             {

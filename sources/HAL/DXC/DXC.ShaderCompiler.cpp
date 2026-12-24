@@ -3,8 +3,8 @@ module HAL:ShaderCompiler;
 import wrl;
 import Core;
 
-import windows;       // COM base types (IUnknown, INoMarshal), MessageBoxA, LPCWSTR
-import DXCompiler;
+import windows;       // COM base types (IUnknown, INoMarshal), LPCWSTR
+import dxc;
 import crc32c;
 
 // Shader reflection is the only D3D12-coupled part of compilation (it uses the
@@ -29,12 +29,12 @@ namespace HAL
 #define DXC_MICROCOM_REF_FIELD(m_dwRef)                                        \
   volatile std::atomic_int m_dwRef = {0};
 #define DXC_MICROCOM_ADDREF_IMPL(m_dwRef)                                      \
-  ULONG STDMETHODCALLTYPE AddRef() override {                                  \
+  ULONG AddRef() override {                                  \
     return (ULONG)++m_dwRef;                                                   \
   }
 #define DXC_MICROCOM_ADDREF_RELEASE_IMPL(m_dwRef)                              \
   DXC_MICROCOM_ADDREF_IMPL(m_dwRef)                                            \
-  ULONG STDMETHODCALLTYPE Release() override {                                 \
+  ULONG Release() override {                                 \
     ULONG result = (ULONG)--m_dwRef;                                           \
     if (result == 0)                                                           \
       delete this;                                                             \
@@ -44,29 +44,29 @@ namespace HAL
 
 
 	template<typename TObject>
-	HRESULT DoBasicQueryInterface_recurse(TObject* self, REFIID iid, void** ppvObject) {
-		return E_NOINTERFACE;
+	HRESULT DoBasicQueryInterface_recurse(TObject* self, const IID& iid, void** ppvObject) {
+		return to_native(WinResult::NoInterface);
 	}
 	template<typename TObject, typename TInterface, typename... Ts>
-	HRESULT DoBasicQueryInterface_recurse(TObject* self, REFIID iid, void** ppvObject) {
-		if (ppvObject == nullptr) return E_POINTER;
-		if (IsEqualIID(iid, __uuidof(TInterface))) {
+	HRESULT DoBasicQueryInterface_recurse(TObject* self, const IID& iid, void** ppvObject) {
+		if (ppvObject == nullptr) return to_native(WinResult::BadPointer);
+		if (IsEqualGUID(iid, __uuidof(TInterface))) {
 			*(TInterface**)ppvObject = self;
 			self->AddRef();
-			return S_OK;
+			return to_native(WinResult::None);
 		}
 		return DoBasicQueryInterface_recurse<TObject, Ts...>(self, iid, ppvObject);
 	}
 	template<typename... Ts, typename TObject>
-	HRESULT DoBasicQueryInterface(TObject* self, REFIID iid, void** ppvObject) {
-		if (ppvObject == nullptr) return E_POINTER;
+	HRESULT DoBasicQueryInterface(TObject* self, const IID& iid, void** ppvObject) {
+		if (ppvObject == nullptr) return to_native(WinResult::BadPointer);
 
 		// Support INoMarshal to void GIT shenanigans.
-		if (IsEqualIID(iid, __uuidof(IUnknown)) ||
-			IsEqualIID(iid, __uuidof(INoMarshal))) {
+		if (IsEqualGUID(iid, __uuidof(IUnknown)) ||
+			IsEqualGUID(iid, __uuidof(INoMarshal))) {
 			*ppvObject = reinterpret_cast<IUnknown*>(self);
 			reinterpret_cast<IUnknown*>(self)->AddRef();
-			return S_OK;
+			return to_native(WinResult::None);
 		}
 
 		return DoBasicQueryInterface_recurse<TObject, Ts...>(self, iid, ppvObject);
@@ -100,26 +100,26 @@ namespace HAL
 
 			DXC_MICROCOM_ADDREF_RELEASE_IMPL(m_dwRef)
 				virtual ~shader_include_dxil() {}
-			HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject) {
+			HRESULT QueryInterface(const IID& riid, void** ppvObject) {
 				return DoBasicQueryInterface<::IDxcIncludeHandler>(this, riid, ppvObject);
 			}
 
 
-			virtual HRESULT STDMETHODCALLTYPE LoadSource(
-				_In_ LPCWSTR pFilename,                                   // Candidate filename.
-				_COM_Outptr_result_maybenull_ IDxcBlob** ppIncludeSource  // Resultant source object for included file, nullptr if not found.
+			virtual HRESULT LoadSource(
+				LPCWSTR pFilename,          // Candidate filename.
+				IDxcBlob** ppIncludeSource  // Resultant source object for included file, nullptr if not found.
 			) override
 			{
 				if (!includer)
 				{
-					return E_FAIL;
+					return to_native(WinResult::Fail);
 				}
 
 				auto data = includer->load_file(convert(pFilename));
 
 				if (!data)
 				{
-					return E_FAIL;
+					return to_native(WinResult::Fail);
 				}
 
 				auto ppData = reinterpret_cast<const void*>(data->data());
@@ -127,9 +127,9 @@ namespace HAL
 				includes.insert(std::move(data));
 				included_names.insert(std::filesystem::path(pFilename).stem().string());
 				ComPtr<IDxcBlobEncoding> pEncodingIncludeSource;
-				HAL::ShaderCompiler::get().library->CreateBlobFromPinned((LPBYTE)ppData, pBytes, CP_ACP, &pEncodingIncludeSource);
+				HAL::ShaderCompiler::get().library->CreateBlobFromPinned((LPBYTE)ppData, pBytes, std::to_underlying(CodePage::Ansi), &pEncodingIncludeSource);
 				*ppIncludeSource = pEncodingIncludeSource.Detach();
-				return S_OK;
+				return to_native(WinResult::None);
 			}
 
 		};
@@ -302,7 +302,7 @@ namespace HAL
 		const std::vector<LPCWSTR>& base_args, IDxcIncludeHandler* include_handler, const std::string& file_name,
 		std::string* errors)
 	{
-		DxcBuffer buffer{ .Ptr = text.data(), .Size = text.size(), .Encoding = CP_UTF8 };
+		DxcBuffer buffer{ .Ptr = text.data(), .Size = text.size(), .Encoding = std::to_underlying(CodePage::Utf8) };
 
 		std::vector<LPCWSTR> args = base_args;
 		args.push_back(L"-P");
@@ -311,7 +311,7 @@ namespace HAL
 		HRESULT hr = compiler->Compile(&buffer, args.data(), static_cast<uint32_t>(args.size()), include_handler, IID_PPV_ARGS(&result));
 
 		result->GetStatus(&hr);
-		if (FAILED(hr))
+		if (failed(hr))
 		{
 			IDxcBlobEncoding* error;
 			result->GetErrorBuffer(&error);
@@ -331,7 +331,7 @@ namespace HAL
 			Log::get() << Log::LEVEL_ERROR << errorMsg << Log::endl;
 
 			if (!Application::test_mode)
-				MessageBoxA(nullptr, errorMsg.c_str(), "Error!", MB_OK);
+				show_error(errorMsg.c_str());
 			return std::nullopt;
 		}
 
@@ -400,7 +400,7 @@ namespace HAL
 		{
 			.Ptr = shaderText.data(),
 			.Size = shaderText.size(),
-			.Encoding = CP_UTF8,
+			.Encoding = std::to_underlying(CodePage::Utf8),
 		};
 		std::vector<std::wstring> compilationArguments;
 
@@ -522,7 +522,7 @@ namespace HAL
 
 		// Verify the result
 		compiledShaderBuffer->GetStatus(&hr);
-		if (FAILED(hr))
+		if (failed(hr))
 		{
 			IDxcBlobEncoding* error;
 			hr = compiledShaderBuffer->GetErrorBuffer(&error);
@@ -551,7 +551,7 @@ namespace HAL
 			Log::get() << Log::LEVEL_ERROR << errorMsg << Log::endl;
 
 			if (!Application::test_mode)
-				MessageBoxA(nullptr, errorMsg.c_str(), "Error!", MB_OK);
+				show_error(errorMsg.c_str());
 			return {};
 		}
 		ComPtr<IDxcBlob> resultBlob;

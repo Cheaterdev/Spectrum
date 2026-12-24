@@ -383,7 +383,7 @@ namespace HAL
 		proxy->resolve_timers([&, this](const QueryType& type, uint64 from, uint64 to, QueryHeap::ptr heap)
 			{
 				ASSERT(from == 0);
-				resolve_times(heap.get(), static_cast<uint>(to), [heap](std::span<UINT64> data)
+				resolve_times(heap.get(), static_cast<uint>(to), [heap](std::span<uint64> data)
 					{
 						std::copy(data.begin(), data.end(), heap->read_back_data.begin());
 					});
@@ -489,15 +489,15 @@ namespace HAL
 		compiler.insert_time(handle, offset);
 	}
 
-	void Eventer::resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<UINT64>)> f)
+	void Eventer::resolve_times(QueryHeap* pQueryHeap, uint32_t NumQueries, std::function<void(std::span<uint64>)> f)
 	{
-		auto info = read_data(NumQueries * sizeof(UINT64), GPUEntityStorageInterface::DEFAULT_ALIGN,
+		auto info = read_data(NumQueries * sizeof(uint64), GPUEntityStorageInterface::DEFAULT_ALIGN,
 		                      static_cast<uint>(type));
 
 		compiler.resolve_times(pQueryHeap, NumQueries, info);
 		on_execute_funcs.emplace_back([info, f, NumQueries]()
 		{
-			auto data = reinterpret_cast<UINT64*>(info.get_cpu_data());
+			auto data = reinterpret_cast<uint64*>(info.get_cpu_data());
 			f(std::span(data, NumQueries));
 		});
 	}
@@ -513,7 +513,7 @@ namespace HAL
 	}
 
 
-	void GraphicsContext::set_const_buffer(UINT i, UINT offset, UINT v)
+	void GraphicsContext::set_const_buffer(uint i, uint offset, uint v)
 	{
 		list->graphics_set_constant(i, offset, v);
 	}
@@ -625,7 +625,7 @@ namespace HAL
 			const vec4 baked = resource_clear_value<Views::DepthStencil>(table_dsv[0]);
 			list->clear_depth_stencil(table_dsv[0], check(options & RTOptions::ClearDepth),
 			                          check(options & RTOptions::ClearStencil),
-			                          depth ? *depth : baked.x, stencil ? (UINT8)*stencil : (UINT8)baked.y);
+			                          depth ? *depth : baked.x, stencil ? (uint8)*stencil : (uint8)baked.y);
 		}
 
 		{ PROFILE(L"post_command"); base.post_command<false, false>(*this, BarrierSync::DRAW); }
@@ -738,7 +738,7 @@ namespace HAL
 		}
 	}
 
-	void GraphicsContext::draw(UINT vertex_count, UINT vertex_offset, UINT instance_count, UINT instance_offset)
+	void GraphicsContext::draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset)
 	{
 		PROFILE_GPU(L"draw");
 
@@ -747,8 +747,8 @@ namespace HAL
 		base.post_command<false, true>(*this, BarrierSync::DRAW);
 	}
 
-	void GraphicsContext::draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset, UINT instance_count,
-	                                   UINT instance_offset)
+	void GraphicsContext::draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count,
+	                                   uint instance_offset)
 	{
 		if (instance_count == 0) return;
 		PROFILE_GPU(L"draw_indexed");
@@ -909,14 +909,14 @@ namespace HAL
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
 
-	void CopyContext::update_texture(Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource,
-	                                 const char* data, UINT row_stride, UINT slice_stride)
+	void CopyContext::update_texture(Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource,
+	                                 const char* data, uint row_stride, uint slice_stride)
 	{
 		update_texture(resource.get(), offset, box, sub_resource, data, row_stride, slice_stride);
 	}
 
-	void CopyContext::update_texture(Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, const char* data,
-	                                 UINT row_stride, UINT slice_stride)
+	void CopyContext::update_texture(Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, const char* data,
+	                                 uint row_stride, uint slice_stride)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
 
@@ -931,13 +931,13 @@ namespace HAL
 			const uint64 src_slice = slice_stride ? slice_stride : uint64(row_stride) * layout.rows_count;
 			const auto* src = reinterpret_cast<const std::byte*>(data);
 			std::byte* dst = info.get_cpu_data();
-			const UINT depth = static_cast<UINT>(box.z);
+			const uint depth = static_cast<uint>(box.z);
 
 			if (depth > 0 && layout.row_stride == row_stride && layout.slice_stride == src_slice)
 				std::memcpy(dst, src, uint64(layout.slice_stride) * (depth - 1) + uint64(layout.row_stride) * (layout.rows_count - 1) + row_bytes);
 			else
-				for (UINT z = 0; z < depth; ++z)
-					for (UINT y = 0; y < layout.rows_count; ++y)
+				for (uint z = 0; z < depth; ++z)
+					for (uint y = 0; y < layout.rows_count; ++y)
 						std::memcpy(dst + uint64(layout.slice_stride) * z + uint64(layout.row_stride) * y,
 						            src + src_slice * z + uint64(row_stride) * y,
 						            row_bytes);
@@ -950,13 +950,13 @@ namespace HAL
 		base.post_command<false, false>(*this, BarrierSync::COPY);
 	}
 
-	std::future<bool> CopyContext::read_texture(Resource::ptr resource, ivec3 offset, ivec3 box, UINT sub_resource,
+	std::future<bool> CopyContext::read_texture(Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource,
 	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
 	{
 		return read_texture(resource.get(), offset, box, sub_resource, f);
 	}
 
-	std::future<bool> CopyContext::read_texture(const Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource,
+	std::future<bool> CopyContext::read_texture(const Resource* resource, ivec3 offset, ivec3 box, uint sub_resource,
 	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
@@ -981,7 +981,7 @@ namespace HAL
 		return result->get_future();
 	}
 
-	std::future<bool> CopyContext::read_texture(const HAL::Resource* resource, UINT sub_resource,
+	std::future<bool> CopyContext::read_texture(const HAL::Resource* resource, uint sub_resource,
 	                                            std::function<void(std::span<std::byte>, texture_layout)> f)
 	{
 		base.pre_command<false, false>(*this, BarrierSync::COPY);
@@ -1006,7 +1006,7 @@ namespace HAL
 		return result->get_future();
 	}
 
-	std::future<bool> CopyContext::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource,
+	std::future<bool> CopyContext::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource,
 	                                          std::function<void(std::span<std::byte>)> f)
 	{
 		constexpr uint64 TileBytes = 64 * 1024;
@@ -1032,7 +1032,7 @@ namespace HAL
 		return result->get_future();
 	}
 
-	void CopyContext::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, std::span<const std::byte> data)
+	void CopyContext::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, std::span<const std::byte> data)
 	{
 		constexpr uint64 TileBytes = 64 * 1024;
 		ASSERT(data.size() == uint64(tile_count.x) * tile_count.y * tile_count.z * TileBytes);
@@ -1376,7 +1376,7 @@ namespace HAL
 		}
 			}
 
-	void Transitions::add_resource_usage(const Resource::ptr& resource, ResourceState to, UINT subres)
+	void Transitions::add_resource_usage(const Resource::ptr& resource, ResourceState to, uint subres)
 	{
 		add_resource_usage(resource.get(), to, subres);
 	}
@@ -1496,7 +1496,7 @@ namespace HAL
 		usages.back().step = op_step;
 	}
 
-	void Transitions::add_resource_usage(const Resource* resource, ResourceState to, UINT subres)
+	void Transitions::add_resource_usage(const Resource* resource, ResourceState to, uint subres)
 	{
 		if (!resource) return;
 
@@ -1805,8 +1805,8 @@ namespace HAL
 	}
 
 
-	void GraphicsContext::execute_indirect(IndirectCommand& command_types, UINT max_commands, Resource* command_buffer,
-	                                       UINT64 command_offset, Resource* counter_buffer, UINT64 counter_offset)
+	void GraphicsContext::execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer,
+	                                       uint64 command_offset, Resource* counter_buffer, uint64 counter_offset)
 	{
 		ASSERT(command_buffer);
 		//	ASSERT(dynamic_cast<PipelineState*>(get_base().current_pipeline));
@@ -1842,8 +1842,8 @@ namespace HAL
 			  base.post_command<true, false>(get_base().get_compute(), BarrierSync::COMPUTE_SHADING); }
 	}
 
-	void ComputeContext::execute_indirect(IndirectCommand& command_types, UINT max_commands, Resource* command_buffer,
-	                                      UINT64 command_offset, Resource* counter_buffer, UINT64 counter_offset, BarrierSync operation,
+	void ComputeContext::execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer,
+	                                      uint64 command_offset, Resource* counter_buffer, uint64 counter_offset, BarrierSync operation,
 	                                      const UsedSlots* check_scope)
 	{
 		ASSERT(command_buffer);
@@ -1921,7 +1921,7 @@ namespace HAL
 		base.post_command<false, false>(*this, BarrierSync::BUILD_RAYTRACING_ACCELERATION_STRUCTURE);
 	}
 
-	void ComputeContext::set_const_buffer(UINT i, UINT offset, UINT v)
+	void ComputeContext::set_const_buffer(uint i, uint offset, uint v)
 	{
 		list->compute_set_constant(i, offset, v);
 	}
@@ -2189,7 +2189,7 @@ namespace HAL
 		proxy->resolve_timers([&, this](const QueryType& type, uint64 from, uint64 to, QueryHeap::ptr heap)
 		{
 			ASSERT(from == 0);
-			resolve_times(heap.get(), static_cast<uint>(to), [heap](std::span<UINT64> data)
+			resolve_times(heap.get(), static_cast<uint>(to), [heap](std::span<uint64> data)
 			{
 				std::copy(data.begin(), data.end(), heap->read_back_data.begin());
 			});
@@ -2293,7 +2293,7 @@ namespace HAL
 		set_signature(base.get_device().get_engine_root_layout_holder().GetSignature(layout));
 	}
 
-	void SignatureDataSetter::set_cb(UINT index, const Handles::CBV& cb, BarrierSync operation)
+	void SignatureDataSetter::set_cb(uint index, const Handles::CBV& cb, BarrierSync operation)
 	{
 		get_base().add_resource_usage(cb.get_resource_info(), operation);
 		set_const_buffer(index, 0, cb.get_offset());
@@ -2319,7 +2319,7 @@ namespace HAL
 		list->set_topology(topology, feedType, adjusted, controlpoints);
 	}
 
-	void GraphicsContext::set_stencil_ref(UINT ref)
+	void GraphicsContext::set_stencil_ref(uint ref)
 	{
 		list->set_stencil_ref(ref);
 	}
@@ -2391,7 +2391,7 @@ namespace HAL
 	}
 
 	void CommandList::clear_dsv(const Handles::DSV& h, bool clear_depth, bool clear_stencil,
-	                            std::optional<float> depth, std::optional<UINT8> stencil,
+	                            std::optional<float> depth, std::optional<uint8> stencil,
 	                            bool whole_resource)
 	{
 		// begin_op (not a bracketing barrier-point pair) so consecutive
@@ -2405,7 +2405,7 @@ namespace HAL
 		add_resource_usage(h.get_resource_info(), BarrierSync::DEPTH_STENCIL, whole_resource);
 		const vec4 baked = resource_clear_value<Views::DepthStencil>(h);
 		compiler.clear_depth_stencil(h, clear_depth, clear_stencil,
-		                             depth ? *depth : baked.x, stencil ? *stencil : (UINT8)baked.y);
+		                             depth ? *depth : baked.x, stencil ? *stencil : (uint8)baked.y);
 	}
 
 	void CommandList::add_heaviest_barrier()
@@ -2554,7 +2554,7 @@ namespace HAL
 
 			// A bare subresource index (a use with no descriptor -- copies name
 			// one directly) as the rectangle it stands for.
-			auto index_to_range = [&](UINT subres) -> SubresRange
+			auto index_to_range = [&](uint subres) -> SubresRange
 			{
 				if (subres == ALL_SUBRESOURCES || !resource->get_desc().is_texture())
 					return SubresRange::all();

@@ -52,7 +52,7 @@ export{
 		unsigned int node_index;
 
 		// Cluster LOD DAG: the first base_meshlet_count are the original clusters.
-		std::vector<InlineMeshlet<UINT>> meshlets;
+		std::vector<InlineMeshlet<uint>> meshlets;
 		unsigned int base_meshlet_count = 0;
 		// LOD hierarchy levels; FirstCluster is relative to this mesh (see MeshletGroup).
 		std::vector<Table::Meshes::MeshletGroup> lod_groups;
@@ -106,7 +106,7 @@ export{
 		HAL::RaytracingAccelerationStructure::ptr ras;
 
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> vertex_buffer_view;
-		HAL::StructuredBufferView<UINT32> index_buffer_view;
+		HAL::StructuredBufferView<uint> index_buffer_view;
 	// Only its offsets are used (instance setup), so no descriptors are made for it on load.
 		BufferRange meshet_view;
 		// Original clusters at the front of meshet_view; the rest are LOD levels.
@@ -125,7 +125,7 @@ export{
 		// error threshold in the mesh's own units, how far the BLAS surface may sit from the one that is drawn.
 		HAL::Buffer::ptr rt_buffer;
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> rt_vertex_buffer_view;
-		HAL::StructuredBufferView<UINT32> rt_index_buffer_view;
+		HAL::StructuredBufferView<uint> rt_index_buffer_view;
 		float rt_error = 0;
 
 		uint node_index;
@@ -140,7 +140,7 @@ export{
 	public:
 		using ptr = std::shared_ptr<MeshData>;
 		std::vector<Table::Meshes::mesh_vertex_input::Compiled> vertex_buffer;
-		std::vector<UINT32> index_buffer;
+		std::vector<uint> index_buffer;
 
 		std::vector<MeshInfo> meshes;
 		// Quanta (paged cluster geometry) for each of `meshes`, built at import. Separate from the
@@ -174,9 +174,9 @@ export{
 
 
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>		vertex_buffer_view;
-		HAL::StructuredBufferView<UINT32>						index_buffer_view;
-		HAL::StructuredBufferView<UINT32>						unique_indices;
-		HAL::StructuredBufferView<UINT32>						primitive_indices;
+		HAL::StructuredBufferView<uint>						index_buffer_view;
+		HAL::StructuredBufferView<uint>						unique_indices;
+		HAL::StructuredBufferView<uint>						primitive_indices;
 		HAL::StructuredBufferView<Table::Meshes::Meshlet>				meshlets;
 		HAL::StructuredBufferView<Table::Meshes::MeshletCullData>		meshlet_cull_datas;
 		HAL::StructuredBufferView<Table::Meshes::MeshletGroup>		meshlet_groups;
@@ -286,11 +286,11 @@ export{
 			DispatchMeshArguments dispatch_mesh_arguments;
 			DispatchMeshArguments lod_dispatch_mesh_arguments;
 			DispatchMeshArguments quanta_dispatch_mesh_arguments;   // one group per Quanta node, 0 without Quanta
-			UINT material_id;
+			uint material_id;
 			MaterialAsset* material;
-			UINT meshlet_offset;
-			UINT meshlet_count;
-			UINT node_id;
+			uint meshlet_offset;
+			uint meshlet_count;
+			uint node_id;
 			mat4x4 global_mat;
 
 			//compiled
@@ -299,7 +299,7 @@ export{
 			HAL::RaytracingAccelerationStructure::ptr ras;
 
 			HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> vertex_buffer_view;
-			HAL::StructuredBufferView<UINT32> index_buffer_view;
+			HAL::StructuredBufferView<uint> index_buffer_view;
 
 		};
 

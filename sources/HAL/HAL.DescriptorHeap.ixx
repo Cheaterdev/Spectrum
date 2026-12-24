@@ -26,7 +26,7 @@ export
 
 
 		   Resource* get_resource() const;
-			void for_each_subres(std::function<void(const std::shared_ptr<Resource>&, UINT)> f) const;
+			void for_each_subres(std::function<void(const std::shared_ptr<Resource>&, uint)> f) const;
 		};
 
 		// One view bound into a table slot, plus how the barrier system should
@@ -54,7 +54,7 @@ export
 			friend struct Handle;
 			std::vector<ResourceInfo> resources;
 
-			UINT descriptor_size;
+			uint descriptor_size;
 
 		public:
 			using ptr = std::shared_ptr<DescriptorHeap>;
@@ -133,7 +133,7 @@ export
 		{
 		
 			Handle() = default;
-			Handle(std::shared_ptr<DescriptorHeapStorage> storage, UINT offset);
+			Handle(std::shared_ptr<DescriptorHeapStorage> storage, uint offset);
 			ResourceInfo& get_resource_info() const;
 
 			bool is_valid() const;
@@ -180,7 +180,7 @@ export
 			bool is_written() const { return written; }
 		protected:
 			std::shared_ptr<DescriptorHeapStorage> storage;
-			UINT offset = std::numeric_limits<uint>::max();
+			uint offset = std::numeric_limits<uint>::max();
 
 			// Set only by operator=(const T&)/operator=(T&&) below -- the
 			// actual "write the descriptor into the heap slot" step (.create()
@@ -210,7 +210,7 @@ export
 			static const HandleType TYPE = handle_type;
 
 			TypedHandle() = default;
-			TypedHandle(std::shared_ptr<DescriptorHeapStorage> storage, UINT offset) :Handle(storage, offset) {}
+			TypedHandle(std::shared_ptr<DescriptorHeapStorage> storage, uint offset) :Handle(storage, offset) {}
 			TypedHandle(const Handle& h) :Handle(h) {}
 		
 			TypedHandle operator[](uint i) const

@@ -8,7 +8,7 @@ import :Math.Primitive;
 
 import :Math.Plane;
 
-import stl.memory;
+import stl.core;
 import :serialization;
 
 export class Ray

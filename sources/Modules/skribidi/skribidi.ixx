@@ -4,4 +4,4 @@
 // engine-side text system that owns these objects.
 export module skribidi;
 
-export import "_skribidi.h";
+export import "skribidi_includes.h";

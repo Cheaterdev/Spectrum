@@ -1,7 +1,6 @@
 module Core:EditObject;
 
 import stl.core;
-import stl.threading;
 
 void EditObject::save()
 {

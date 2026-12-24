@@ -302,7 +302,7 @@ namespace HAL
             return 8;
 
         default:
-            ASSERT(FALSE);
+            ASSERT(false);
             std::unreachable();
         }
     }

@@ -14,7 +14,7 @@ export namespace HAL
 	{
 		friend class API::SwapChain;
 		void on_change();
-		UINT64 last_time;
+		uint64 last_time;
 
 		struct Frame
 		{
@@ -28,8 +28,8 @@ export namespace HAL
 		DisplayInfo display_info;
 
 		// The backbuffers are allocated at `capacity` (>= the window) and the visible
-		// region is selected with SetSourceSize, so shrinking or growing the window
-		// within the capacity needs no ResizeBuffers and no device drain.
+		// region is their top-left corner (DXGI_SCALING_NONE), so shrinking or growing the
+		// window within the capacity needs no ResizeBuffers and no device drain.
 		ivec2 logical_size = { 0, 0 };
 		ivec2 capacity = { 0, 0 };
 		bool oversized = false;
@@ -40,7 +40,7 @@ export namespace HAL
 
 		SwapChain(Device& device, swap_chain_desc c_desc);
 		void present();
-		UINT m_frameIndex;
+		uint m_frameIndex;
 		FenceWaiter get_fence();
 				 
 		const std::shared_ptr<TextureResource>& get_current_frame();
@@ -50,7 +50,7 @@ export namespace HAL
 		void trim_if_idle();
 		// Visible size; the backbuffer textures may be larger.
 		ivec2 get_size() const { return logical_size; }
-		// Present without waiting for vblank: used for frames made for a new window size, so live resize isn't paced at 2 vsyncs per size message.
+		// Present without waiting for vblank, so live resize isn't paced at 2 vsyncs per size message.
 		bool present_immediate = false;
 		void wait_for_free();
 

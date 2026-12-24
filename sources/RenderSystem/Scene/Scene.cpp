@@ -259,15 +259,15 @@ namespace
 	// Capacity of a SceneBvhCuller's GPU buffers: nodes are 8 dwords, at most 2 per mesh part.
 	constexpr size_t BvhNodeDwords = 8 * 1024 * 1024;
 	constexpr size_t BvhTreeletCapacity = 1024 * 1024;
-	constexpr UINT BvhMaxParts = 1024 * 1024;
+	constexpr uint BvhMaxParts = 1024 * 1024;
 }
 
 SceneBvhCuller::SceneBvhCuller()
 {
 	auto& device = RenderSystem::get().device();
-	nodes    = std::make_shared<virtual_gpu_buffer<UINT>>(device, BvhNodeDwords, counterType::NONE, HAL::ResFlags::ShaderResource);
-	treelets = std::make_shared<virtual_gpu_buffer<UINT>>(device, BvhTreeletCapacity, counterType::NONE, HAL::ResFlags::ShaderResource);
-	ids      = std::make_shared<virtual_gpu_buffer<UINT>>(device, BvhMaxParts, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	nodes    = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhNodeDwords, counterType::NONE, HAL::ResFlags::ShaderResource);
+	treelets = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhTreeletCapacity, counterType::NONE, HAL::ResFlags::ShaderResource);
+	ids      = std::make_shared<virtual_gpu_buffer<uint>>(device, BvhMaxParts, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	args     = HAL::StructuredBufferView<DispatchArguments>(device, 1, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	Slots::Meshes::GatherPipelineGlobal global;
@@ -428,7 +428,7 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 	}
 
 
-	auto build = [&](my_unique_vector<UINT>& data, Slots::Meshes::GatherPipelineGlobal::Compiled& target) {
+	auto build = [&](my_unique_vector<uint>& data, Slots::Meshes::GatherPipelineGlobal::Compiled& target) {
 
 
 
@@ -440,8 +440,8 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 				//	gather_global.GetMeshes_count() = data.size();
 
 
-				auto info = frame.place_raw(UINT(data.size()));
-				auto srv = info.resource->create_view<HAL::StructuredBufferView<UINT>>(frame, StructuredBufferViewDesc{ (UINT)info.resource_offset, (UINT)info.size,counterType::NONE }).structuredBuffer;
+				auto info = frame.place_raw(uint(data.size()));
+				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,counterType::NONE }).structuredBuffer;
 				gather_global.GetMeshes_count() = srv;
 			}
 
@@ -449,7 +449,7 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 			if (data.size()) {
 				PROFILE(L"gather_commands_view");
 				auto info = frame.place_raw(data);
-				auto srv = info.resource->create_view<HAL::StructuredBufferView<UINT>>(frame, StructuredBufferViewDesc{ (UINT)info.resource_offset, (UINT)info.size, counterType::NONE }).structuredBuffer;
+				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size, counterType::NONE }).structuredBuffer;
 				gather_global.GetCommands() = srv;
 			}
 

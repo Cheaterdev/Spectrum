@@ -1,3 +1,3 @@
-export module DXCompiler;
+export module dxc;
 
-export import "dxc.h";
+export import "dxc_includes.h";

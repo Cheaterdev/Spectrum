@@ -174,7 +174,7 @@ namespace GUI
 			// the setting says (it follows the text's own alpha, so a fading label fades it too).
 			// The glyph shader draws it together with the text, in the same single draw, so every
 			// label gets a little depth without each one asking for it and at no extra draw cost.
-			Text::Engine::Shadow default_text_shadow;
+			Text::Shadow default_text_shadow;
 			if (shadow_color.w <= 0.0f && default_shadow && user_ui && user_ui->text_shadow_enabled)
 			{
 				const float offset = float(user_ui->text_shadow_offset) * c.scale;

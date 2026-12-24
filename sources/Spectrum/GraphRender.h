@@ -97,16 +97,6 @@ class GraphRender : public Window, public GUI::user_interface
 public:
 	void on_destroy() override;
 
-	// TEMP-DEBUG: bypass the frame graph and look at what the oversized swapchain
-	// presents. The whole backbuffer is cleared magenta, then a green quad is drawn
-	// with viewport/scissor = the visible size. If SetSourceSize is honoured the
-	// window is all green; if the whole texture is shown stretched, the green is
-	// only the top-left (visible/capacity) part of the window.
-	// (A clear can't be restricted by scissor/viewport in D3D12, only by pRects,
-	// hence the draw.)
-	static constexpr bool kBackbufferTest = false;
-	std::shared_ptr<HAL::TextureResource> bb_test_src, bb_test_src2;
-	void backbuffer_test();
 	virtual void render();
 	void setup_graph();
 

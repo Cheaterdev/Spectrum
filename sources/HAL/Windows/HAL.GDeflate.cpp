@@ -3,6 +3,7 @@
 // in HAL.Device.ixx; <dstorage.h> stays out of the module.
 
 #include <dstorage.h>
+#include "Modules/windows/win_result.h"
 #include <wrl/client.h>
 
 #include <cstdint>
@@ -21,7 +22,7 @@ namespace HAL
         {
             static thread_local ComPtr<IDStorageCompressionCodec> codec = []() {
                 ComPtr<IDStorageCompressionCodec> created;
-                if (FAILED(DStorageCreateCompressionCodec(DSTORAGE_COMPRESSION_FORMAT_GDEFLATE, 1, IID_PPV_ARGS(&created))))
+                if (failed(DStorageCreateCompressionCodec(DSTORAGE_COMPRESSION_FORMAT_GDEFLATE, 1, IID_PPV_ARGS(&created))))
                     created.Reset();
                 return created;
             }();
@@ -39,7 +40,7 @@ namespace HAL
 
         std::vector<uint8_t> out(codec->CompressBufferBound(static_cast<uint32_t>(size)));
         size_t compressed = 0;
-        if (FAILED(codec->CompressBuffer(data, static_cast<uint32_t>(size), DSTORAGE_COMPRESSION_BEST_RATIO,
+        if (failed(codec->CompressBuffer(data, static_cast<uint32_t>(size), DSTORAGE_COMPRESSION_BEST_RATIO,
                                          out.data(), static_cast<uint32_t>(out.size()), &compressed)))
             return {};
         out.resize(compressed);
@@ -53,6 +54,6 @@ namespace HAL
             return false;
 
         size_t written = 0;
-        return SUCCEEDED(codec->DecompressBuffer(source, source_size, dest, dest_size, &written)) && written == dest_size;
+        return succeeded(codec->DecompressBuffer(source, source_size, dest, dest_size, &written)) && written == dest_size;
     }
 }

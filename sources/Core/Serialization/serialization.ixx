@@ -2,8 +2,6 @@ export module Core:serialization;
 export import "serialization_defines.h";
 export import cereal;
 export import stl.core;
-export import stl.threading;
-export import stl.filesystem;
 
 export import crossguid;
 

@@ -3,7 +3,7 @@ module HAL:ShaderCompiler;
 import stl.core;
 import Core;
 #include "HAL.Vulkan.SpirvEntryPoints.h"
-import DXCompiler;
+import dxc;
 import HAL;          // get_slot, get_table_index
 
 // Vulkan implementation of the reflect_shader() seam declared in

@@ -6,3 +6,5 @@
 // ("module declaration must occur at the start of the translation unit"), so no <cstdio> and no
 // assert_fail() here. The expression and location are not logged; the trap's tombstone names the call site.
 #define CORE_ASSERT_FAIL(expr, file, line)  __builtin_debugtrap()
+
+#define __debugbreak() __builtin_debugtrap()

@@ -196,7 +196,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::clear_stencil(const Handles::DSV& dsv, UINT8 stencil)
+	void DelayedCommandList::clear_stencil(const Handles::DSV& dsv, uint8 stencil)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ClearStencil,
@@ -226,7 +226,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, UINT8 fstencil)
+	void DelayedCommandList::clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ClearDepthStencil,
@@ -247,7 +247,7 @@ namespace HAL
 		tasks.push_back(cmd);
 	}
 
-	void DelayedCommandList::set_stencil_ref(UINT ref)
+	void DelayedCommandList::set_stencil_ref(uint ref)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::SetStencilRef, "SetStencilRef " + std::to_string(ref)});
@@ -305,7 +305,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::draw(UINT vertex_count, UINT vertex_offset, UINT instance_count, UINT instance_offset)
+	void DelayedCommandList::draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::Draw,
@@ -318,7 +318,7 @@ namespace HAL
 		tasks.push_back(cmd);
 	}
 
-	void DelayedCommandList::draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset, UINT instance_count, UINT instance_offset)
+	void DelayedCommandList::draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count, uint instance_offset)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::DrawIndexed,
@@ -340,7 +340,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::graphics_set_const_buffer(UINT i, const ResourceAddress& addr)
+	void DelayedCommandList::graphics_set_const_buffer(uint i, const ResourceAddress& addr)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::GraphicsSetConstBuffer,
@@ -350,7 +350,7 @@ namespace HAL
 		tasks.push_back(cmd);
 	}
 
-	void DelayedCommandList::compute_set_const_buffer(UINT i, const ResourceAddress& addr)
+	void DelayedCommandList::compute_set_const_buffer(uint i, const ResourceAddress& addr)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ComputeSetConstBuffer,
@@ -360,7 +360,7 @@ namespace HAL
 		tasks.push_back(cmd);
 	}
 
-	void DelayedCommandList::graphics_set_constant(UINT i, UINT offset, UINT value)
+	void DelayedCommandList::graphics_set_constant(uint i, uint offset, uint value)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::GraphicsSetConstant,
@@ -370,7 +370,7 @@ namespace HAL
 		tasks.push_back(cmd);
 	}
 
-	void DelayedCommandList::compute_set_constant(UINT i, UINT offset, UINT value)
+	void DelayedCommandList::compute_set_constant(uint i, uint offset, uint value)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ComputeSetConstant,
@@ -455,7 +455,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::execute_indirect(IndirectCommand& command_types, UINT max_commands, Resource* command_buffer, UINT64 command_offset, Resource* counter_buffer, UINT64 counter_offset)
+	void DelayedCommandList::execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ExecuteIndirect,
@@ -528,7 +528,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress address, texture_layout layout)
+	void DelayedCommandList::update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, texture_layout layout)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::UpdateTexture,
@@ -538,7 +538,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::read_texture(const  HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress target, texture_layout layout)
+	void DelayedCommandList::read_texture(const  HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, texture_layout layout)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ReadTexture,
@@ -548,7 +548,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress target)
+	void DelayedCommandList::read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress target)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::ReadTiles,
@@ -558,7 +558,7 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress source)
+	void DelayedCommandList::write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source)
 	{
 		if constexpr (BuildOptions::Dev)
 			debug_recorder.push_back({CommandType::WriteTiles,

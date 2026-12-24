@@ -5,6 +5,8 @@ import :Types;
 import :Device;
 import Core;
 import d3d12;
+import directxtex;
+import windows;
 
 // Non-module bridge: DirectXTex calls that take DXGI_FORMAT can't be made
 // directly from module code (DXGI_FORMAT is module-attached via import d3d12).
@@ -31,17 +33,17 @@ namespace HAL
 
         if (ext == L"tga")
         {
-            if (SUCCEEDED(DirectXTex::GetMetadataFromTGAFile(name.c_str(), metadata)))
+            if (succeeded(DirectXTex::GetMetadataFromTGAFile(name.c_str(), metadata)))
                 return std::make_unique<DirectXTex::TexMetadata>(metadata);
         }
 
-        else if (SUCCEEDED(DirectXTex::GetMetadataFromWICFile(name.c_str(), DirectXTex::WIC_FLAGS::WIC_FLAGS_NONE, metadata)))
+        else if (succeeded(DirectXTex::GetMetadataFromWICFile(name.c_str(), DirectXTex::WIC_FLAGS::WIC_FLAGS_NONE, metadata)))
             return std::make_unique<DirectXTex::TexMetadata>(metadata);
 
         return nullptr;
     }
 
-    texture_mip_data::texture_mip_data(UINT w, UINT h, UINT d, Format format)
+    texture_mip_data::texture_mip_data(uint w, uint h, uint d, Format format)
     {
         width = w;
         height = h;
@@ -126,7 +128,7 @@ namespace HAL
         {
             size_t depth = metadata.depth;
             size_t idx = 0;
-            tex_data.reset(new texture_data(1u, (UINT)metadata.mipLevels, (UINT)metadata.width, (UINT)metadata.height, (UINT)metadata.depth, from_native(metadata.format)));
+            tex_data.reset(new texture_data(1u, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
 
             for (size_t level = 0; level < metadata.mipLevels; ++level)
             {
@@ -138,8 +140,8 @@ namespace HAL
                 int  a = 0;
                 size_t m = level;
                 std::memcpy(tex_data->array[a]->mips[m]->data.data(), img.pixels, tex_data->array[a]->mips[m]->data.size());
-                tex_data->array[a]->mips[m]->width_stride = static_cast<UINT>(img.rowPitch);
-                tex_data->array[a]->mips[m]->slice_stride = static_cast<UINT>(img.slicePitch);
+                tex_data->array[a]->mips[m]->width_stride = static_cast<uint>(img.rowPitch);
+                tex_data->array[a]->mips[m]->slice_stride = static_cast<uint>(img.slicePitch);
                 /*             sub_data[idx].pData = img.pixels;
                 sub_data[idx].RowPitch = static_cast<DWORD>(img.rowPitch);
                 sub_data[idx].SlicePitch = static_cast<DWORD>(img.slicePitch);*/
@@ -154,7 +156,7 @@ namespace HAL
         {
             //--- 1D or 2D texture case ---------------------------------------------------
             size_t idx = 0;
-            tex_data.reset(new texture_data((UINT)metadata.arraySize, (UINT)metadata.mipLevels, (UINT)metadata.width, (UINT)metadata.height, (UINT)metadata.depth, from_native(metadata.format)));
+            tex_data.reset(new texture_data((uint)metadata.arraySize, (uint)metadata.mipLevels, (uint)metadata.width, (uint)metadata.height, (uint)metadata.depth, from_native(metadata.format)));
 
             for (size_t item = 0; item < metadata.arraySize; ++item)
             {
@@ -177,8 +179,8 @@ namespace HAL
                     size_t  a = item;
                     size_t m = level;
                     std::memcpy(tex_data->array[a]->mips[m]->data.data(), img.pixels, tex_data->array[a]->mips[m]->data.size());
-                    tex_data->array[a]->mips[m]->width_stride = static_cast<UINT>(img.rowPitch);
-                    tex_data->array[a]->mips[m]->slice_stride = static_cast<UINT>(img.slicePitch);
+                    tex_data->array[a]->mips[m]->width_stride = static_cast<uint>(img.rowPitch);
+                    tex_data->array[a]->mips[m]->slice_stride = static_cast<uint>(img.slicePitch);
 
                     /*   sub_data[idx].pData = img.pixels;
                     sub_data[idx].RowPitch = static_cast<DWORD>(img.rowPitch);
@@ -219,7 +221,7 @@ namespace HAL
                 img.pixels = reinterpret_cast<uint8_t*>(orig->array[i]->mips[j]->data.data());
             }
         //ASSERT(false);
-      //  if (FAILED(DirectXTex::Compress(images.data(), images.size(), metadata,  to_native(Format::BC7_UNORM_SRGB), DirectXTex::TEX_COMPRESS_FLAGS::TEX_COMPRESS_DEFAULT | DirectXTex::TEX_COMPRESS_FLAGS::TEX_COMPRESS_PARALLEL, 1, compressed)))
+      //  if (failed(DirectXTex::Compress(images.data(), images.size(), metadata,  to_native(Format::BC7_UNORM_SRGB), DirectXTex::TEX_COMPRESS_FLAGS::TEX_COMPRESS_DEFAULT | DirectXTex::TEX_COMPRESS_FLAGS::TEX_COMPRESS_PARALLEL, 1, compressed)))
      //       return nullptr;
 
         return generate_tex_data(compressed);
@@ -266,7 +268,7 @@ namespace HAL
             return hal_r8_to_png(img.pixels, (uint32_t)img.width, (uint32_t)img.height);
 
         DirectXTex::Blob blob;
-        if (FAILED(DirectXTex::SaveToWICMemory(*save_img, DirectXTex::WIC_FLAGS_NONE,
+        if (failed(DirectXTex::SaveToWICMemory(*save_img, DirectXTex::WIC_FLAGS_NONE,
 	        GUID_ContainerFormatPng, blob)))
             return {};
 
@@ -280,7 +282,7 @@ namespace HAL
 
         DirectXTex::TexMetadata metadata;
         DirectXTex::ScratchImage image;
-        if (FAILED(DirectXTex::LoadFromWICMemory(
+        if (failed(DirectXTex::LoadFromWICMemory(
                 static_cast<const uint8_t*>(data), size,
                 DirectXTex::WIC_FLAGS_NONE, &metadata, image)))
             return nullptr;

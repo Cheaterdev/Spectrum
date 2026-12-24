@@ -34,7 +34,7 @@ namespace HAL
 
 
 
-	Texture2DView Texture2DView::create_2d_slice(UINT slice, GPUEntityStorageInterface& frame)
+	Texture2DView Texture2DView::create_2d_slice(uint slice, GPUEntityStorageInterface& frame)
 	{
 		TextureViewDesc desc = view_desc;
 
@@ -44,7 +44,7 @@ namespace HAL
 		return Texture2DView(resource, frame, desc);
 	}
 
-	Texture2DView Texture2DView::create_mip(UINT mip, GPUEntityStorageInterface& frame)
+	Texture2DView Texture2DView::create_mip(uint mip, GPUEntityStorageInterface& frame)
 	{
 		TextureViewDesc desc = view_desc;
 
@@ -53,12 +53,12 @@ namespace HAL
 
 		return Texture2DView(resource, frame, desc);
 	}
-	Texture2DView CubeView::get_face(UINT face)
+	Texture2DView CubeView::get_face(uint face)
 	{
 		return faces[face];
 	}
 
-	CubeView CubeView::create_mip(UINT mip, GPUEntityStorageInterface& frame)
+	CubeView CubeView::create_mip(uint mip, GPUEntityStorageInterface& frame)
 	{
 		CubeViewDesc desc = view_desc;
 
@@ -221,7 +221,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 
 		Viewport p;
@@ -234,7 +234,7 @@ namespace HAL
 
 	sizer_long Texture2DView::get_scissor()
 	{
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 		auto& texture_desc = get_desc().as_texture();
 
 		return {
@@ -243,7 +243,7 @@ namespace HAL
 		};
 	}
 
-	UINT Texture2DView::get_mip_count()
+	uint Texture2DView::get_mip_count()
 	{
 		return view_desc.MipLevels;
 	}
@@ -252,7 +252,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.Dimensions.xy) / scaler);
 	}
@@ -319,7 +319,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 
 		Viewport p;
@@ -331,7 +331,7 @@ namespace HAL
 
 	sizer_long Texture3DView::get_scissor()
 	{
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 		auto& texture_desc = get_desc().as_texture();
 
 		return {
@@ -340,7 +340,7 @@ namespace HAL
 		};
 	}
 
-	UINT Texture3DView::get_mip_count()
+	uint Texture3DView::get_mip_count()
 	{
 		return view_desc.MipLevels;
 	}
@@ -349,7 +349,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.Dimensions.xy) / scaler);
 	}
@@ -415,7 +415,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 
 		Viewport p;
@@ -428,7 +428,7 @@ namespace HAL
 
 	sizer_long CubeView::get_scissor()
 	{
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 		auto& texture_desc = get_desc().as_texture();
 
 		return {
@@ -441,7 +441,7 @@ namespace HAL
 	{
 		auto& texture_desc = get_desc().as_texture();
 
-		UINT scaler = 1 << view_desc.MipSlice;
+		uint scaler = 1 << view_desc.MipSlice;
 
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.Dimensions.xy) / scaler);
 	}
@@ -479,20 +479,20 @@ namespace HAL
 			                                   HAL::DescriptorHeapFlags::ShaderVisible
 		                                   });
 
-		structuredBuffer = HLSL::StructuredBuffer<UINT>(hlsl[0]);
-		rwStructuredBuffer = HLSL::RWStructuredBuffer<UINT>(hlsl[1]);
+		structuredBuffer = HLSL::StructuredBuffer<uint>(hlsl[0]);
+		rwStructuredBuffer = HLSL::RWStructuredBuffer<uint>(hlsl[1]);
 		rwRAW = HLSL::RWBuffer<std::byte>(hlsl[2]);
 		auto& desc = get_desc().as_buffer();
 
 		if (check(get_desc().Flags & HAL::ResFlags::ShaderResource))
 		{
-			structuredBuffer.create(resource, offset / sizeof(UINT), 1);
+			structuredBuffer.create(resource, offset / sizeof(uint), 1);
 		}
 
 		if (check(get_desc().Flags & HAL::ResFlags::UnorderedAccess))
 		{
-			rwStructuredBuffer.create(resource, offset / sizeof(UINT), 1);
-			rwRAW.create(resource, Format::R8_UINT, offset, sizeof(UINT));
+			rwStructuredBuffer.create(resource, offset / sizeof(uint), 1);
+			rwRAW.create(resource, Format::R8_UINT, offset, sizeof(uint));
 		}
 	}
 }

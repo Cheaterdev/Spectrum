@@ -11,6 +11,7 @@
 #include <directx/dxgiformat.h>
 #include <DirectXTex.h>
 #include <wincodec.h>
+#include "Modules/windows/win_result.h"
 #pragma comment(lib, "ole32.lib")
 
 #include <vector>
@@ -22,7 +23,7 @@ std::vector<uint8_t> hal_r8_to_png(const uint8_t* src, uint32_t width, uint32_t 
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
     DirectX::ScratchImage expanded;
-    if (FAILED(expanded.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1)))
+    if (failed(expanded.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1)))
         return {};
 
     uint8_t* dst = expanded.GetImages()[0].pixels;
@@ -30,7 +31,7 @@ std::vector<uint8_t> hal_r8_to_png(const uint8_t* src, uint32_t width, uint32_t 
         { dst[0] = *src; dst[1] = *src; dst[2] = *src; dst[3] = 0xFF; }
 
     DirectX::Blob blob;
-    if (FAILED(DirectX::SaveToWICMemory(*expanded.GetImages(),
+    if (failed(DirectX::SaveToWICMemory(*expanded.GetImages(),
             DirectX::WIC_FLAGS_NONE, GUID_ContainerFormatPng, blob)))
         return {};
 

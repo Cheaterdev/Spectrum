@@ -1,6 +1,8 @@
 ﻿module HAL:PipelineState;
 
 import d3d12;
+import dxgi;
+import windows;
 
 #undef THIS
 
@@ -49,9 +51,9 @@ class PSOCreator
 {
     std::string data;
 
-    UINT write_offset = 0;
+    uint write_offset = 0;
 
-    void request(UINT size)
+    void request(uint size)
     {
         data.resize(data.size() + size);
         ASSERT(data.size() >= (write_offset + size));
@@ -388,8 +390,7 @@ namespace HAL
         {
             PROFILE(L"state_object_create");
             TEST(desc.global_root->get_device(),
-                desc.global_root->get_device().get_native_device()->CreateStateObject(raytracingPipeline, IID_PPV_ARGS(&
-                    tracked_info->m_StateObject)));
+                desc.global_root->get_device().get_native_device()->CreateStateObject(raytracingPipeline, IID_PPV_ARGS(&tracked_info->m_StateObject)));
         }
         TEST(desc.global_root->get_device(), tracked_info->m_StateObject.As(&stateObjectProperties));
         ASSERT(stateObjectProperties);
@@ -493,7 +494,7 @@ namespace HAL
 
         {
             D3D12_RT_FORMAT_ARRAY rtvs;
-            rtvs.NumRenderTargets = static_cast<UINT>(desc.rtv.rtv_formats.size());
+            rtvs.NumRenderTargets = static_cast<uint>(desc.rtv.rtv_formats.size());
             unsigned int i = 0;
             for (; i < desc.rtv.rtv_formats.size(); i++)
                 rtvs.RTFormats[i] = to_native(desc.rtv.rtv_formats[i]);
@@ -531,13 +532,13 @@ namespace HAL
         HRESULT hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
             &cached, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
 
-        if (hr != S_OK)
+        if (failed(hr))
         {
             hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
                 &nonCached, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
         }
 
-        if (hr == E_INVALIDARG)
+        if (hr == WinResult::InvalidArg)
         {
             return;
         }
@@ -568,7 +569,7 @@ namespace HAL
         slots.clear();
         if (desc.shader)
         {
-            psoDesc.CS = { desc.shader->get_blob().data(), static_cast<UINT>(desc.shader->get_blob().size()) };
+            psoDesc.CS = { desc.shader->get_blob().data(), static_cast<uint>(desc.shader->get_blob().size()) };
             slots.merge(desc.shader->slots_usage);
         }
         ASSERT(!slots.empty());
@@ -586,7 +587,7 @@ namespace HAL
         HRESULT hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(
             &psoDesc, IID_PPV_ARGS(&tracked_info->m_pipelineState)));
 
-        if (hr != S_OK)
+        if (failed(hr))
         {
             psoDesc.CachedPSO = {};
             hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(

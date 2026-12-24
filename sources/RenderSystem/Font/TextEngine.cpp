@@ -1,6 +1,6 @@
 module TextEngine;
 
-import <windows/windows.h>;
+import windows;
 
 import RenderSystem;
 import Graphics;
@@ -739,7 +739,7 @@ namespace Text
             list->write<GlyphQuad>(data, gpu_quads);
 
             auto view = data.resource->create_view<HAL::StructuredBufferView<GlyphQuad>>(*list,
-                HAL::StructuredBufferViewDesc{ (UINT)data.resource_offset, (UINT)data.size, HAL::counterType::NONE });
+                HAL::StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size, HAL::counterType::NONE });
 
             Slots::UI::Text::GlyphRender slot;
             slot.GetQuads()    = view;
@@ -752,7 +752,7 @@ namespace Text
             slot.GetShadow_blur()   = float2(2.0f * shadow.blur / window_size.x, 2.0f * shadow.blur / window_size.y);
             graphics.set(slot);
 
-            graphics.draw(UINT(gpu_quads.size() * 6), 0);
+            graphics.draw(uint(gpu_quads.size() * 6), 0);
         }
     }
 

@@ -46,7 +46,7 @@ export namespace materials
 		pixel_shader::ptr pixel;
 	public:
 		using ptr = std::shared_ptr<PipelineSimple>;
-		PipelineSimple(UINT id, pixel_shader::ptr pixel = nullptr);
+		PipelineSimple(uint id, pixel_shader::ptr pixel = nullptr);
 		PipelineSimple() = default;
 
 		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
@@ -85,7 +85,7 @@ export namespace materials
 		// when a draw first needs it. Always on in tools and tests.
 		static bool eager_variants();
 		PipelinePasses() = default;
-		PipelinePasses(UINT id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode);
+		PipelinePasses(uint id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode);
 
 		HAL::library_shader::ptr  raytrace_lib;
 
@@ -132,7 +132,7 @@ export namespace materials
 	
 	class command_data
 	{
-		UINT index;
+		uint index;
 
 	};
 
@@ -245,7 +245,7 @@ export namespace materials
 		void save_partitions(FileDataStorage& storage) override;
 		void load_partitions(FileDataStorage& storage, UniversalContext* context) override;
 
-		UINT get_material_id();
+		uint get_material_id();
 
 		Meshes::TransparencyMode get_transparency_mode() const { return transparency_mode; }
 

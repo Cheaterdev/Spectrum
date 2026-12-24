@@ -3,11 +3,17 @@ import :Base;
 
 export namespace GUI
 {
-    // A keyboard shortcut: a key (a Windows virtual-key code; letters and digits are their
-    // ASCII codes) with modifiers. Written and read as "Ctrl+Shift+S", "F5", "Ctrl+Del".
+    // Keys that type a character: their codes are the ASCII ones.
+    inline bool is_letter_or_digit(KeyCode key)
+    {
+        const int code = std::to_underlying(key);
+        return (code >= '0' && code <= '9') || (code >= 'A' && code <= 'Z');
+    }
+
+    // A keyboard shortcut: a key with modifiers. Written and read as "Ctrl+Shift+S", "F5", "Ctrl+Del".
     struct key_chord
     {
-        long key   = 0;
+        KeyCode key = KeyCode::None;
         bool ctrl  = false;
         bool shift = false;
         bool alt   = false;
@@ -101,6 +107,6 @@ export namespace GUI
             // The key hook holds its owner weakly: with the registry gone the hook is skipped.
             std::shared_ptr<base> hook_owner;
 
-            bool dispatch(user_interface& ui, key_action action, long key, key_mods mods) const;
+            bool dispatch(user_interface& ui, key_action action, KeyCode key, key_mods mods) const;
     };
 }

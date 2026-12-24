@@ -3,8 +3,7 @@ export module Core:FileSystem;
 import :Utils;
 import :Singleton;
 
-import stl.filesystem;
-import stl.memory;
+import stl.core;
 import windows;
 import :shared_ptr;
 

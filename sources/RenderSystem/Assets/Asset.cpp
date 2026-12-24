@@ -72,7 +72,7 @@ AssetManager::AssetManager()
 	}
 	msg_box_func = [](const std::string& str)
 	{
-		return MessageBoxA(0, str.c_str(), "message", Windows::MB_YESNO) == Windows::IDOK;
+		return ask_yes_no(str.c_str(), "message");
 	};
 }
 

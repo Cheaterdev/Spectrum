@@ -20,9 +20,9 @@ namespace nvidia
 
 		std::wstring exe_relative(const wchar_t* sub_dir)
 		{
-			wchar_t path[MAX_PATH]{};
-			const DWORD n = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
-			if (n == 0 || n >= MAX_PATH) return {};
+			wchar_t path[Windows::MaxPath]{};
+			const DWORD n = ::GetModuleFileNameW(nullptr, path, Windows::MaxPath);
+			if (n == 0 || n >= Windows::MaxPath) return {};
 
 			std::wstring dir(path, n);
 			const auto slash = dir.find_last_of(L"\\/");
@@ -99,10 +99,10 @@ namespace nvidia
 
 		const std::wstring interposer = plugin_dir + L"\\sl.interposer.dll";
 
-		// LOAD_WITH_ALTERED_SEARCH_PATH so sl.interposer resolves its own
+		// LoadWithAlteredSearchPath so sl.interposer resolves its own
 		// siblings (sl.common, sl.dlss, ...) out of the same directory.
 		auto* module_handle = ::LoadLibraryExW(interposer.c_str(), nullptr,
-		                                       LOAD_WITH_ALTERED_SEARCH_PATH);
+		                                       Windows::LoadWithAlteredSearchPath);
 		if (!module_handle)
 		{
 			Log::get() << "[Streamline] sl.interposer.dll not found - DLSS disabled" << Log::endl;
@@ -141,7 +141,7 @@ namespace nvidia
 		pref.pathsToPlugins      = paths;
 		pref.numPathsToPlugins   = 1;
 		pref.featuresToLoad      = features;
-		pref.numFeaturesToLoad   = _countof(features);
+		pref.numFeaturesToLoad   = static_cast<uint32_t>(std::size(features));
 		pref.logMessageCallback  = &log_callback;
 		pref.logLevel            = BuildOptions::Dev ? sl::LogLevel::eDefault : sl::LogLevel::eOff;
 		pref.renderAPI           = sl::RenderAPI::eD3D12;

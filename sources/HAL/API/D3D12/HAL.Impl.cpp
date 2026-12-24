@@ -4,6 +4,7 @@ import :Debug;
 import :Streamline;
 import :NRD;
 import d3d12;
+import windows;
 import wrl;
 
 namespace HAL
@@ -23,7 +24,7 @@ namespace HAL
         ComPtr<ID3D12Debug1> spDebugController1;
 
         if constexpr (Debug::CheckErrors)
-            if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
+            if (succeeded(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
             {
                 debugController->QueryInterface(IID_PPV_ARGS(&spDebugController1));
                 debugController->EnableDebugLayer();

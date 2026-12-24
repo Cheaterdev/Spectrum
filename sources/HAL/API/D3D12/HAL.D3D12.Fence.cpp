@@ -1,7 +1,7 @@
 ﻿module HAL:Fence;
 
 import d3d12;
-import windows;   // CreateEventEx, WaitForSingleObject, CloseHandle, INFINITE, EVENT_ALL_ACCESS
+import windows;
 import Core;
 
 #undef THIS
@@ -9,7 +9,7 @@ namespace HAL
 {
     Event::Event()
     {
-        m_fenceEvent = CreateEventEx(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
+        m_fenceEvent = CreateEventExW(nullptr, nullptr, 0, Windows::EventAllAccess);
     }
 
     Event::~Event()
@@ -20,7 +20,7 @@ namespace HAL
     void Event::wait()
     {
         PROFILE(L"Event wait");
-        WaitForSingleObject(m_fenceEvent, INFINITE);
+        WaitForSingleObject(m_fenceEvent, Windows::WaitForever);
     }
 
     Fence::~Fence() {}
@@ -43,7 +43,7 @@ namespace HAL
     void Fence::wait(Fence::CounterType value) const
     {
         static thread_local Event e;
-        //    UINT64 compl = m_fence->GetCompletedValue();
+        //    uint64 compl = m_fence->GetCompletedValue();
 
         if (m_fence->GetCompletedValue() < value)
         {

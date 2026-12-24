@@ -9,7 +9,7 @@ export namespace HAL
         {
         public:
             D3D::Fence    m_fence;
-            using CounterType = UINT64;
+            using CounterType = uint64;
         };
 
         class Event

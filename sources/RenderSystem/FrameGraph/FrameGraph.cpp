@@ -1,6 +1,7 @@
 ﻿module;
 #include "autogen/resource_ids.h"
 module FrameGraph;
+import windows;
 import RenderSystem;
 import HAL;
 import Core;
@@ -446,7 +447,7 @@ namespace FrameGraph
 		static const bool enabled = std::getenv("SPECTRUM_POISON") != nullptr;
 		// The ExternalPass lists passed resources among its creations, but it runs
 		// outside the graph's order: poisoning there overwrites finished results.
-		return enabled && pass && pass->id != std::numeric_limits<UINT>::max();
+		return enabled && pass && pass->id != std::numeric_limits<uint>::max();
 	}
 
 	static bool diag_format_is_integer(HAL::Format f)
@@ -508,7 +509,7 @@ namespace FrameGraph
 				// assumes for its first touch. Without this the back buffer stayed
 				// in SHADER_RESOURCE while UI_Render_0 opened its group declaring
 				// PRESENT (#1334, once per frame).
-				if (pass->id == std::numeric_limits<UINT>::max() && info->resource)
+				if (pass->id == std::numeric_limits<uint>::max() && info->resource)
 					list->transition_to_rest(info->resource.get());
 			}
 
@@ -955,7 +956,7 @@ namespace FrameGraph
 	
 			builder.enabled_resources.clear();
 
-			auto process_resource = [&](this auto&& self, ResourceAllocInfo& info, UINT pass_id) -> void {
+			auto process_resource = [&](this auto&& self, ResourceAllocInfo& info, uint pass_id) -> void {
 
 				//	if (info.enabled) return;
 				if (!info.enabled) builder.enabled_resources.push_back(&info);
@@ -1972,7 +1973,7 @@ namespace FrameGraph
 
 	void TaskBuilder::create_resources()
 	{
-		  bool delete_resources = !GetAsyncKeyState('5');
+		  bool delete_resources = !is_key_down(KeyCode('5'));
 		struct Events
 		{
 			std::set<ResourceAllocInfo*> create;
@@ -2641,11 +2642,11 @@ namespace FrameGraph
 		return { offset, count };
 	}
 
-	UINT Handlers::TextureDesc::resolved_mips() const
+	uint Handlers::TextureDesc::resolved_mips() const
 	{
 		if (mip_count != 0) return mip_count;
 
-		UINT n = 1;
+		uint n = 1;
 		auto tsize = size;
 		while (tsize.x != 1 && tsize.y != 1)
 		{
@@ -2676,11 +2677,11 @@ namespace FrameGraph
 		return { 0, resolved_mips(), 0, array_count };
 	}
 
-	UINT Handlers::Texture3DDesc::resolved_mips() const
+	uint Handlers::Texture3DDesc::resolved_mips() const
 	{
 		if (mip_count != 0) return mip_count;
 
-		UINT n = 1;
+		uint n = 1;
 		auto tsize = size;
 		while (tsize.x != 1 && tsize.y != 1 && tsize.z != 1)
 		{
@@ -2711,11 +2712,11 @@ namespace FrameGraph
 		return { 0, resolved_mips() };
 	}
 
-	UINT Handlers::CubeDesc::resolved_mips() const
+	uint Handlers::CubeDesc::resolved_mips() const
 	{
 		if (mip_count != 0) return mip_count;
 
-		UINT n = 1;
+		uint n = 1;
 		auto tsize = size;
 		while (tsize.x != 1 && tsize.y != 1)
 		{
@@ -2823,7 +2824,7 @@ namespace FrameGraph
 	ExternalPass::ExternalPass()
 	{
 		name = s_name;
-		id = std::numeric_limits<UINT>::max();
+		id = std::numeric_limits<uint>::max();
 		enabled = true;
 		renderable = true;
 		flags = PassFlags::General;
@@ -2887,7 +2888,7 @@ namespace FrameGraph
 
 	void Graph::register_pass(const std::shared_ptr<Pass>& pass, LiteralWStr name, PassFlags flags, uint32_t index, PassID type_id)
 	{
-		pass->id = (UINT)builder.passes.size();
+		pass->id = (uint)builder.passes.size();
 		pass->name = name;
 		pass->flags = flags;
 		pass->pass_index = index;

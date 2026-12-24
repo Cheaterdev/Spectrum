@@ -40,8 +40,8 @@ export namespace HAL
 
 		ResourceHandle handle;
 		Heap::ptr heap;
-		UINT offset;
-		UINT count = 1;
+		uint offset;
+		uint count = 1;
 	};
 
 	struct ResourceTile
@@ -52,7 +52,7 @@ export namespace HAL
 		// PlaneSlice*MipLevels*ArraySize) -- meaningful ONLY to the actual
 		// D3D12 API call (D3D12_TILED_RESOURCE_COORDINATE::Subresource in
 		// UpdateTileMappings). Never use this to index tiles[]/gpu_tiles[].
-		UINT subresource;
+		uint subresource;
 
 		// Our own flat storage index into TiledResourceManager's
 		// tiles[]/gpu_tiles[] (mip + array_slice*unpacked_mip_count, mip
@@ -65,7 +65,7 @@ export namespace HAL
 		// the higher-level load_tiles()/zero_tiles()/is_mapped() API to
 		// hand-compute a single combined index that meant "a mip" for some
 		// resources and "an array slice times a mip count" for others.
-		UINT storage_index;
+		uint storage_index;
 
 		ivec3 size = ivec3(1, 1, 1);
 		TileHeapPosition heap_position;

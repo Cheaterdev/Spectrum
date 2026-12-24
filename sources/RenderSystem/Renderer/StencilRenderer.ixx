@@ -26,7 +26,7 @@ export class stencil_renderer : public GUI::base, public Events::Runner, public 
         void select_current();
         virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
         virtual bool on_mouse_move(vec2 pos) override;
-        virtual void on_key_action(key_action action, long key, key_mods mods) override; // camera move
+        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override; // camera move
 
         // Camera fly-controls (active only while this viewport is focused).
         bool camera_keys[256] = {};
@@ -59,7 +59,7 @@ export class stencil_renderer : public GUI::base, public Events::Runner, public 
         // Rotation rings (procedural): one flat annulus per axis, at the gizmo origin.
         HAL::StructuredBufferView<vec4> ring_vertex_buffer;
         HAL::IndexBuffer                ring_index_buffer;
-        struct ring_range { UINT offset; UINT count; };
+        struct ring_range { uint offset; uint count; };
         ring_range ring_ranges[3] = {};
         bool       rings_sized     = false; // built once axis bounds are known
         void build_rings(float radius, float thickness);

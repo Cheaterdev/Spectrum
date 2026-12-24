@@ -1,5 +1,5 @@
 export module assimp;
-export import "_assimp.h";
+export import "assimp_includes.h";
 
 
 // ---- What the header unit cannot carry ---------------------------------------

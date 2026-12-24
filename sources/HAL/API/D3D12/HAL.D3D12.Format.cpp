@@ -3,6 +3,7 @@
 import :Format;
 
 import d3d12;
+import dxgi;
 import Core;
 
 namespace HAL
@@ -325,7 +326,7 @@ namespace HAL
             return 8;
 
         default:
-            ASSERT(FALSE); // unhandled format
+            ASSERT(false); // unhandled format
             std::unreachable();
         }
     }

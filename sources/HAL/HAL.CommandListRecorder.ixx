@@ -117,15 +117,15 @@ export namespace HAL
 			{
 				Barriers*   barrier;
 
-				struct { UINT vc, vo, ic, io; }                               draw;
-				struct { UINT ic, ioff, vo, inst, io; }                       draw_indexed;
+				struct { uint vc, vo, ic, io; }                               draw;
+				struct { uint ic, ioff, vo, inst, io; }                       draw_indexed;
 				ivec3                                                          dispatch_args;   // Dispatch / DispatchMesh
 				struct { DescriptorHeap* cbv; DescriptorHeap* sampler; }      desc_heaps;
-				struct { UINT i, offset, value; }                              set_constant;    // Gfx/Cmp SetConstant
-				struct { UINT i; ResourceAddress addr; }                       set_cb;          // Gfx/Cmp SetConstBuffer
+				struct { uint i, offset, value; }                              set_constant;    // Gfx/Cmp SetConstant
+				struct { uint i; ResourceAddress addr; }                       set_cb;          // Gfx/Cmp SetConstBuffer
 				struct { Resource* dst; Resource* src; }                       copy_res;
 				const Resource*                                                discard_res;
-				UINT                                                           stencil_ref;
+				uint                                                           stencil_ref;
 				struct {
 					HAL::PrimitiveTopologyType topo;
 					HAL::PrimitiveTopologyFeed feed;
@@ -173,13 +173,13 @@ export namespace HAL
 		void clear_uav(const Handles::UAV& h, vec4 ClearColor = vec4(0, 0, 0, 0));
 		void clear_uav_uint(const Handles::UAV& h, uint4 ClearColor = uint4(0, 0, 0, 0));
 		void clear_rtv(const Handles::RTV& h, vec4 ClearColor);
-		void clear_stencil(const Handles::DSV& dsv, UINT8 stencil);
+		void clear_stencil(const Handles::DSV& dsv, uint8 stencil);
 		void clear_depth(const Handles::DSV& dsv, float depth);
 		void clear_depth_rects(const Handles::DSV& dsv, float depth, std::vector<sizer_long> rects);
-		void clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, UINT8 fstencil);
+		void clear_depth_stencil(const Handles::DSV& dsv, bool depth, bool stencil, float fdepth, uint8 fstencil);
 
 		void set_topology(HAL::PrimitiveTopologyType topology, HAL::PrimitiveTopologyFeed feedType = HAL::PrimitiveTopologyFeed::LIST, bool adjusted = false, uint controlpoints = 0);
-		void set_stencil_ref(UINT ref);
+		void set_stencil_ref(uint ref);
 		void discard(const  HAL::Resource* resource);
 
 		void set_name(std::wstring_view name);
@@ -188,13 +188,13 @@ export namespace HAL
 		void resolve_times(const QueryHeap* pQueryHeap, uint32_t NumQueries, ResourceAddress destination);
 		void set_graphics_signature(const HAL::RootSignature::ptr& s);
 		void set_compute_signature(const HAL::RootSignature::ptr& s);
-		void draw(UINT vertex_count, UINT vertex_offset, UINT instance_count, UINT instance_offset);
-		void draw_indexed(UINT index_count, UINT index_offset, UINT vertex_offset, UINT instance_count, UINT instance_offset);
+		void draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset);
+		void draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count, uint instance_offset);
 		void set_index_buffer(HAL::Views::IndexBuffer index);
-		void graphics_set_const_buffer(UINT i, const ResourceAddress& adress);
-		void compute_set_const_buffer(UINT i, const ResourceAddress& adress);
-		void graphics_set_constant(UINT i, UINT offset, UINT value);
-		void compute_set_constant(UINT i, UINT offset, UINT value);
+		void graphics_set_const_buffer(uint i, const ResourceAddress& adress);
+		void compute_set_const_buffer(uint i, const ResourceAddress& adress);
+		void graphics_set_constant(uint i, uint offset, uint value);
+		void compute_set_constant(uint i, uint offset, uint value);
 		void dispatch_mesh(ivec3 v);
 		void dispatch(ivec3 v);
 		void set_scissors(sizer_long rect);
@@ -203,7 +203,7 @@ export namespace HAL
 		void copy_resource(HAL::Resource* dest, HAL::Resource* source);
 		void copy_buffer(HAL::Resource* dest, uint64 dest_offset, HAL::Resource* source, uint64 source_offset, uint64 size);
 		void set_pipeline(PipelineStateBase* pipeline);
-		void execute_indirect(IndirectCommand& command_types, UINT max_commands, Resource* command_buffer, UINT64 command_offset, Resource* counter_buffer, UINT64 counter_offset);
+		void execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset);
 		void set_rtv(int c, Handles::RTV rt, Handles::DSV h);
 		void start_event(std::wstring_view str);
 		void end_event();
@@ -211,10 +211,10 @@ export namespace HAL
 		void build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescTopInputs& top);
 		void copy_texture(const Resource::ptr& dest, int dest_subres, const Resource::ptr& source, int source_subres);
 		void copy_texture(const Resource::ptr& to, ivec3 to_pos, const Resource::ptr& from, ivec3 from_pos, ivec3 size);
-		void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress address, texture_layout layout);
-		void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, UINT sub_resource, ResourceAddress target, texture_layout layout);
-		void read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress target);
-		void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, UINT sub_resource, ResourceAddress source);
+		void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress address, texture_layout layout);
+		void read_texture(const HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, ResourceAddress target, texture_layout layout);
+		void read_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress target);
+		void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source);
 
 		void func_barrier(Barriers* barriers, uint op_index = 0, bool after_op = false,
 		                  HAL::BarrierSync op_type = HAL::BarrierSync::NONE);
@@ -222,7 +222,7 @@ export namespace HAL
 		std::vector<CommandRecord> take_debug_records();
 
 		template<class Hit, class Miss, class Raygen>
-		void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, UINT hit_count, HAL::ResourceAddress miss_buffer, UINT miss_count, HAL::ResourceAddress raygen_buffer) {
+		void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer) {
 			if constexpr (BuildOptions::Dev)
 				debug_recorder.push_back({CommandType::DispatchRays,
 					"DispatchRays " + std::to_string(size.x) + "x" + std::to_string(size.y) + "x" + std::to_string(size.z)});

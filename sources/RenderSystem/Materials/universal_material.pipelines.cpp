@@ -81,7 +81,7 @@ CEREAL_FORCE_REGISTER_RELATION(materials::Pipeline, materials::PipelineSimple);
 // PipelinePasses
 // ---------------------------------------------------------------------------
 
-materials::PipelinePasses::PipelinePasses(UINT id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode) :Pipeline(id), transparency_mode(mode)
+materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode) :Pipeline(id), transparency_mode(mode)
 {
 	// clip() only in Masked PSOs: a discard anywhere in the pixel shader turns
 	// off early depth for every draw using it, even when opacity is always 1.
@@ -326,7 +326,7 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(Pipeline::ptr 
 		if (!pip)
 		{
 			// Same numbering as the pipelines made in this run, below.
-			orig->set_id((UINT)pipelines.size());
+			orig->set_id((uint)pipelines.size());
 			pip = orig;
 		}
 
@@ -353,7 +353,7 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pi
 
 		if (!pip)
 		{
-			created = std::make_shared<PipelinePasses>((UINT)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
+			created = std::make_shared<PipelinePasses>((uint)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
 			created->hash = hash;
 			pip = created;
 		}
@@ -367,7 +367,7 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pi
 	return result;
 }
 
-materials::PipelineSimple::PipelineSimple(UINT id, pixel_shader::ptr pixel) : Pipeline(id)
+materials::PipelineSimple::PipelineSimple(uint id, pixel_shader::ptr pixel) : Pipeline(id)
 {
 }
 

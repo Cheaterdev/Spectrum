@@ -67,7 +67,7 @@ void GPUTilesBuffer::update(HAL::CommandList::ptr list)
 			list->get_copy().update(buffer, 0, used_tiles);
 		DispatchArguments args;
 
-		args.ThreadGroupCountX = static_cast<UINT>(used_tiles.size() * shape.x / 4);
+		args.ThreadGroupCountX = static_cast<uint>(used_tiles.size() * shape.x / 4);
 		args.ThreadGroupCountY = shape.y / 4;
 		args.ThreadGroupCountZ = shape.z / 4;
 

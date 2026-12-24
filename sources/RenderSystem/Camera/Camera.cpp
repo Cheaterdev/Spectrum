@@ -1,6 +1,6 @@
 module Graphics:Camera;
 import Core;
-import "windows/windows.h";
+import windows;
 
 box camera::frustrum_points::get_bounds_in(mat4x4 view_proj) const
 {

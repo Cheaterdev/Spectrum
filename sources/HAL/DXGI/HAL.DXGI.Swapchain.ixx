@@ -2,6 +2,7 @@ export module HAL:API.SwapChain;
 import wrl;
 import Core;
 import d3d12;
+import dxgi;
 import :Types;
 
 export

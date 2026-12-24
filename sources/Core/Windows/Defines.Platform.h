@@ -3,10 +3,6 @@
 // path decides which is found). CORE_ASSERT_FAIL is what ASSERT expands to on failure.
 #include <cstdio>   // assert_fail diagnostics (fopen/fprintf)
 
-// The #ifndef guard prevents a redefinition when Core_defs.h is also
-// compiled into the same TU.
-#ifndef CORE_ASSERT_FAIL_DEFINED
-#define CORE_ASSERT_FAIL_DEFINED
 namespace Core {
     [[noreturn]] inline void assert_fail(const char* expr, const char* file, int line) noexcept {
         // Record where the assert fired before breaking — WER only reports the
@@ -20,6 +16,5 @@ namespace Core {
         __debugbreak();
     }
 }
-#endif
 
 #define CORE_ASSERT_FAIL(expr, file, line)  ::Core::assert_fail(expr, file, line)

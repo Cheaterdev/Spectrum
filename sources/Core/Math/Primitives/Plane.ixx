@@ -5,7 +5,7 @@ import :Math.Vectors;
 import :Math.Quaternion;
 import :Math.Matrices;
 
-import stl.memory;
+import stl.core;
 import :serialization;
 
 export class Plane

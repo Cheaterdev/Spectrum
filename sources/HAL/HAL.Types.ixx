@@ -991,8 +991,8 @@ PROCEDURAL
 		window_provider* window;
 		window_provider* fullscreen;
 		bool stereo;
-		// Allocate the backbuffers larger than the window and select the visible
-		// part with SetSourceSize, so window resizes skip ResizeBuffers. The
+		// Allocate the backbuffers larger than the window, which shows their
+		// top-left corner, so window resizes skip ResizeBuffers. The
 		// textures then no longer match the window: users must draw into
 		// SwapChain::get_size() only.
 		bool oversized = false;

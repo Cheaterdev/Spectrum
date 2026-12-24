@@ -22,9 +22,9 @@ export namespace HAL
 		HAL::Fence commandListCounter;
 
 	//	HAL::Fence internalCounter;
-	//	UINT64 m_InternalCounterValue;
+	//	uint64 m_InternalCounterValue;
 
-		UINT64 m_fenceValue;
+		uint64 m_fenceValue;
 
 		SingleThreadExecutor gpu_wait_thread;
 		SingleThreadExecutor gpu_execute_thread;
@@ -48,7 +48,7 @@ export namespace HAL
 
 		HAL::CommandListType type;
 
-		void execute_internal(UINT64 fence_value, std::vector<CommandList::ptr> lists);
+		void execute_internal(uint64 fence_value, std::vector<CommandList::ptr> lists);
 		uint64 frequency;
 
 	public:
@@ -61,11 +61,11 @@ export namespace HAL
 		std::shared_ptr<CommandList> get_free_list();
 		std::shared_ptr<TransitionCommandList> get_transition_list();
 		using ptr = std::shared_ptr<Queue>;
-		UINT64 get_frequency() const;
+		uint64 get_frequency() const;
 		ClockCalibrationInfo get_clock_time() const;
 
 		void stop_all();
-  		bool is_complete(UINT64 fence);
+  		bool is_complete(uint64 fence);
 
 		void signal_and_wait();
   		HAL::FenceWaiter signal();
@@ -74,7 +74,7 @@ export namespace HAL
 		// CommandListGroup::compile_transitions), so a batch that never
 		// became a group would reach the GPU with its barriers unfilled.
 		HAL::FenceWaiter execute(const CommandListGroup& group);
-		HAL::FenceWaiter signal(HAL::Fence& fence, UINT64 value);
+		HAL::FenceWaiter signal(HAL::Fence& fence, uint64 value);
 		void gpu_wait(HAL::FenceWaiter waiter);
 
 		void run(std::function<void()> f);
@@ -117,7 +117,7 @@ export namespace HAL
 	{
 			Device& device;
 			std::mutex queue_mutex;
-		UINT64 m_fenceValue = 0;
+		uint64 m_fenceValue = 0;
 			HAL::Fence requestCounter;
 
 		SingleThreadExecutor executor;
@@ -131,7 +131,7 @@ export namespace HAL
 		void stop_all();
 		HAL::FenceWaiter signal();
 		void signal_and_wait();
-		bool is_complete(UINT64 fence);
+		bool is_complete(uint64 fence);
 
 
 		// Queued only: the caller flush()es.

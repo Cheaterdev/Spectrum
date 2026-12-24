@@ -1,6 +1,6 @@
 module Core:FileDataStorage;
 
-import stl.filesystem;
+import stl.core;
 import :Serializer;
 
 FileDataStorage::FileDataStorage(std::filesystem::path path) : path(path)

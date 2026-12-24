@@ -140,7 +140,7 @@ RenderSystem  — High-level rendering: FrameGraph, materials, lighting, GUI, sc
 Spectrum      — Application entry point, ties everything together
 ```
 
-Each layer has a `Defines.h` that chains upward (e.g. `RenderSystem/Defines.h` includes `HAL/Defines.h`). Every `.cpp`/`.ixx` in a project gets this forced-included automatically via Sharpmake.
+Each layer from Core up has a `Defines.h` that chains upward (e.g. `RenderSystem/Defines.h` includes `HAL/Defines.h`); Modules has none. Every `.cpp`/`.ixx` in a project gets this forced-included automatically via Sharpmake.
 
 HAL and RenderSystem are folders of **one Visual Studio project, `Engine`** (build time: MSBuild orders modules per file only inside a project). They are still two layers: HAL must not import RenderSystem, which only the Android build checks. File names have to be unique across both, because objects go to one flat directory.
 
@@ -157,6 +157,32 @@ The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automati
 
 ### Modules Layer
 `sources/Modules/` wraps third-party vcpkg libraries as C++ modules (`.ixx`). Each subfolder (`assimp/`, `cereal/`, etc.) contains an `.ixx` that re-exports the library through the module system.
+
+**How to wrap a library** (`dxgi/` is the model):
+
+- **Files**: `<lib>/<lib>.ixx` with `export module <lib>;` and `export import "<lib>_includes.h";`, and `<lib>/<lib>_includes.h`
+  with the `#include`s. Folder, file and module have the same lowercase name (exceptions: `stl/core.ixx` is `stl.core`,
+  `cereal/cereal.json.ixx` is `cereal.json`). Header names must be unique across `Modules/`: the Android build copies them
+  into one folder.
+- **The `_includes.h`** starts with `#pragma once`, then `import "stl/stl_includes.h";` if the library uses the STL, and only then the
+  `#include`s. The same goes for a library built on another one (`dxgi` imports `d3d12/d3d12_includes.h`). Configuration
+  macros of the library go here too. No `export` in a header: Clang rejects it.
+- **No macros reach the engine.** Importers of a module do not see its macros; the ones the engine needs become C++ entities in
+  the `.ixx`, with the SDK macro as the value, never a copied number: `enum class` for a set of codes
+  (`WinResult::Fail = E_FAIL`), otherwise a `constexpr` in a namespace. Use `true`/`false`, `failed(hr)`/`succeeded(hr)`, and
+  `uint`/`uint64`/`float` instead of the Windows spellings; those stay only where a Win32 or COM signature needs them. The one exception is
+  `IID_PPV_ARGS`, a macro in `HAL/API/D3D12/macros.h`.
+- **Plain bridge `.cpp` files** cannot import modules; what they share with module code goes in a plain header
+  (`windows/win_result.h`) that the `_includes.h` includes.
+- **Platforms**: a function that differs is declared in the `.ixx` and defined in `<lib>/<Platform>/` (`crossguid`). A library that
+  does not exist on Android has a stand-in module in `Platform/Android/shims/`; a name added to `windows.ixx` that shared code uses
+  goes there too.
+- **Engine code does not belong here** (the log archive is in `Core/Log`), and neither does an alias module that only
+  re-exports another one.
+- Not a header unit: `directxtex`, whose header would bring all of DirectXMath with it. It includes the library in its global module
+  fragment and exports a `DirectXTex` namespace.
+- Then run `generate_project.bat`; a backend-only library also needs an exclusion in the `Modules` project of
+  `main.sharpmake.cs`, and one used on Android a line in `TARGETS["modules"]` of `build.py`.
 
 ## Key Files
 - `main.sharpmake.cs` — all project/solution configuration; edit this to add files, dependencies, or defines

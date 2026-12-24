@@ -3,7 +3,6 @@ module Core:Scheduler;
 import :Threading;
 import :Profiling;
 import stl.core;
-import stl.threading;
 
 using namespace std;
 

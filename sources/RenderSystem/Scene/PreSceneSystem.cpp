@@ -33,7 +33,7 @@ void PassDefault<Passes::Frame::PreScene>::render(
     // only ray tracing pipelines.
     if (RenderSystem::get().device().is_ray_query_supported())
         scene.raytrace_scene->update(command_list,
-            (UINT)scene.raytrace->max_size(),
+            (uint)scene.raytrace->max_size(),
             scene.raytrace->buffer.get_resource_address(),
             false);
     if (RenderSystem::get().device().is_rtx_supported())

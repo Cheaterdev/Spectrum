@@ -64,7 +64,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 		graphics.set_signature(Layouts::DefaultLayout);
 		compute.set_signature(Layouts::DefaultLayout);
 
-		UINT mesh_count = draw_scene ? (UINT)scene->command_ids[(int)MESH_TYPE::ALL].size() : 0;
+		uint mesh_count = draw_scene ? (uint)scene->command_ids[(int)MESH_TYPE::ALL].size() : 0;
 
 		if (mesh_count)
 		{
@@ -187,7 +187,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 		{
 			PROFILE(L"debug_view_lines");
 			graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
-			UINT vertex_count = (UINT)frame_lines.size() * 6;
+			uint vertex_count = (uint)frame_lines.size() * 6;
 
 			auto draw_lines = [&](float alpha)
 			{
@@ -442,13 +442,14 @@ bool debug_view::on_mouse_move(vec2 pos)
 	return true;
 }
 
-void debug_view::on_key_action(key_action action, long key, key_mods mods)
+void debug_view::on_key_action(key_action action, KeyCode key, key_mods mods)
 {
-	if (key < 0 || key >= 256)
+	const int code = std::to_underlying(key);
+	if (code < 0 || code >= 256)
 		return;
 
-	keys[key] = action == key_action::DOWN;
-	if (key == 'F' && action == key_action::DOWN)
+	keys[code] = action == key_action::DOWN;
+	if (key == KeyCode('F') && action == key_action::DOWN)
 		place_behind_main_camera();
 
 	update_move_input();
@@ -468,5 +469,5 @@ void debug_view::update_move_input()
 		k('E') - k('Q'),
 		k('W') - k('S')
 	};
-	cam.fast_move = keys[0x10]; // VK_SHIFT
+	cam.fast_move = keys[std::to_underlying(KeyCode::Shift)];
 }

@@ -30,7 +30,7 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 
 	Slots::Frame::SceneData::Compiled& compiledScene = scene->compiledScene;
 
-	UINT meshes_count = (UINT)scene->command_ids[(int)mesh_render_context->render_mesh].size();
+	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 
 
@@ -200,7 +200,7 @@ bool  mesh_renderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene:
 	return bvh_culler.cull(*mesh_render_context->list, *scene, mesh_render_context->render_mesh, mesh_render_context->cam->camera_cb.current.frustum);
 }
 
-void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count)
+void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count)
 {
 	PROFILE_GPU(L"generate_boxes");
 
@@ -286,14 +286,14 @@ static void set_draw_feedback(HAL::GraphicsContext& graphics, bool quanta_draw, 
 	graphics.set(feedback);
 }
 
-void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, UINT direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage, bool walk_lod)
+void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage, bool walk_lod)
 {
 	PROFILE_GPU(L"render_meshes");
 
 	auto& graphics = mesh_render_context->list->get_graphics();
 	auto& compute = mesh_render_context->list->get_compute();
 
-	UINT meshes_count = (UINT)scene->command_ids[(int)mesh_render_context->render_mesh].size();
+	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 
 	// Must agree with materials::PipelinePasses::set: the draws and the gather both need the Quanta permutation.
 	const bool quanta_draw = walk_lod && Quanta::draw_enabled();
@@ -316,7 +316,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 			PROFILE_GPU(L"first 8");
 			for (int i = 0; i < total; i++)
 			{
-				reinterpret_cast<UINT*>(gather.GetPip_ids())[i] = batch_pipelines[batch_start + i]->get_id();
+				reinterpret_cast<uint*>(gather.GetPip_ids())[i] = batch_pipelines[batch_start + i]->get_id();
 				gather.GetCommands()[i] = commands_buffer[i]->buffer;
 			}
 		}
@@ -325,7 +325,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 			PROFILE_GPU(L"last 8");
 		for (int i = total; i < 8; i++)
 		{
-			reinterpret_cast<UINT*>(gather.GetPip_ids())[i] = std::numeric_limits<uint>::max();
+			reinterpret_cast<uint*>(gather.GetPip_ids())[i] = std::numeric_limits<uint>::max();
 			gather.GetCommands()[i] = commands_buffer[i]->buffer;
 		}
 
@@ -431,12 +431,12 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 {
 	best_fit_normals = EngineAssets::best_fit_normals.get_asset();
 
-	UINT max_meshes = 1024 * 1024;
+	uint max_meshes = 1024 * 1024;
 
 	commands_boxes = std::make_shared<virtual_gpu_buffer<Table::Meshes::BoxInfo>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	visible_boxes = std::make_shared<virtual_gpu_buffer<UINT>>(RenderSystem::get().device(), max_meshes, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_ids = std::make_shared<virtual_gpu_buffer<UINT>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_invisible_ids = std::make_shared<virtual_gpu_buffer<UINT>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	visible_boxes = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::NONE, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_ids = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_invisible_ids = std::make_shared<virtual_gpu_buffer<uint>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	for (int i = 0; i < 8; i++)
 		commands_buffer[i] = std::make_shared<virtual_gpu_buffer<DrawMeshCommand>>(RenderSystem::get().device(), max_meshes, counterType::HELP_BUFFER, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 

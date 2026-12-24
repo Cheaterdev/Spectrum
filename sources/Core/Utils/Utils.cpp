@@ -1,7 +1,6 @@
 module Core:Utils;
 
 import stl.core;
-import stl.filesystem;
 
 std::wstring convert(std::string_view s)
 {

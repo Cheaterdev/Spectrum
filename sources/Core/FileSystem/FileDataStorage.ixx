@@ -5,8 +5,7 @@ import :Log;
 import :Singleton;
 import :Holdable;
 
-import stl.filesystem;
-import stl.memory;
+import stl.core;
 import windows;
 
 import :Serializer;

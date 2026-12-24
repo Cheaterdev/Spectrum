@@ -72,35 +72,35 @@ export
 		}
 
 
-		template <typename T> __forceinline T AlignUpWithMask(T value, size_t mask)
+		template <typename T> inline T AlignUpWithMask(T value, size_t mask)
 		{
 			return (T)(((size_t)value + mask) & ~mask);
 		}
 
-		template <typename T> __forceinline T AlignDownWithMask(T value, size_t mask)
+		template <typename T> inline T AlignDownWithMask(T value, size_t mask)
 		{
 			return (T)((size_t)value & ~mask);
 		}
 
-		template <typename T> __forceinline T AlignUp(T value, size_t alignment)
+		template <typename T> inline T AlignUp(T value, size_t alignment)
 		{
 			ASSERT((alignment & (alignment - 1)) == 0);
 			return AlignUpWithMask(value, alignment - 1);
 		}
 
-		template <typename T> __forceinline T roundUp(T num, size_t factor) { return static_cast<T>(num + factor - 1 - (num + factor - 1) % factor); }
+		template <typename T> inline T roundUp(T num, size_t factor) { return static_cast<T>(num + factor - 1 - (num + factor - 1) % factor); }
 
-		template <typename T> __forceinline T AlignDown(T value, size_t alignment)
+		template <typename T> inline T AlignDown(T value, size_t alignment)
 		{
 			return AlignDownWithMask(value, alignment - 1);
 		}
 
-		template <typename T> __forceinline bool IsAligned(T value, size_t alignment)
+		template <typename T> inline bool IsAligned(T value, size_t alignment)
 		{
 			return 0 == (size_t(value) & (alignment - 1));
 		}
 
-		template <typename T> __forceinline T DivideByMultiple(T value, size_t alignment)
+		template <typename T> inline T DivideByMultiple(T value, size_t alignment)
 		{
 			return (T)((value + alignment - 1) / alignment);
 		}

@@ -789,8 +789,8 @@ public:
 			using View = HAL::Texture2DView;
 			ivec3 size;
 			HAL::Format format;
-			UINT array_count;
-			UINT mip_count;
+			uint array_count;
+			uint mip_count;
 			// The optimized clear value baked in when the resource is created
 			// (a RenderTarget's colour, or a DepthStencil's x = depth / y = stencil);
 			// Prism's [ClearValue]. D3D12 ignores it for anything else.
@@ -803,7 +803,7 @@ public:
 			// after. Nothing noticed while every frame recomputed it, but a cached
 			// desc then restored the pre-resolution 0 and as_view() built a view
 			// over zero mips.
-			UINT resolved_mips() const;
+			uint resolved_mips() const;
 
 			HAL::ResourceDesc create_resource_desc(ResourceFlags resflags) const;
 
@@ -816,10 +816,10 @@ public:
 			using View = HAL::Texture3DView;
 			ivec3 size;
 			HAL::Format format;
-			UINT mip_count;
+			uint mip_count;
 
 			// See TextureDesc::resolved_mips().
-			UINT resolved_mips() const;
+			uint resolved_mips() const;
 
 			HAL::ResourceDesc create_resource_desc(ResourceFlags resflags) const;
 
@@ -833,12 +833,12 @@ public:
 			using View = HAL::CubeView;
 			ivec3 size;
 			HAL::Format format;
-			UINT array_count;
-			UINT mip_count;
+			uint array_count;
+			uint mip_count;
 			vec4 clear_value = vec4(0, 0, 0, 0); // see TextureDesc::clear_value
 
 			// See TextureDesc::resolved_mips().
-			UINT resolved_mips() const;
+			uint resolved_mips() const;
 
 			HAL::ResourceDesc create_resource_desc(ResourceFlags resflags) const;
 
@@ -1466,7 +1466,7 @@ public:
 
 	struct Pass
 	{
-		UINT id = 0;
+		uint id = 0;
 		PassID type_id = PassID::Count;
 
 		// Last frame's setup decision, reused when none of this pass's
@@ -1493,7 +1493,7 @@ public:
 		// pass_context_deps table and the graph's dirty mask, neither of which
 		// is reachable from here. Also bumps the graph's hit/miss tally.
 		bool can_reuse_setup(TaskBuilder& builder);
-		UINT call_id;
+		uint call_id;
 		int dependency_level;
 		bool enabled = false;
 		bool renderable = true;
@@ -1516,7 +1516,7 @@ public:
 		// on it returns null, which is what ends the chain walk.
 		bool                 required_pass_root       = false;
 		ResourceAllocInfo*   enabled_via_resource      = nullptr;
-		UINT                 enabled_via_consumer_id   = 0;
+		uint                 enabled_via_consumer_id   = 0;
 		PassFlags flags;
 		LiteralWStr name{L""};				  
 
@@ -2093,7 +2093,7 @@ public:
 			auto& slot = pass_slot(type_id, index);
 			if (!slot)
 			{
-				slot = std::make_shared<PassT>((UINT)builder.passes.size(), name, std::move(s), std::move(r));
+				slot = std::make_shared<PassT>((uint)builder.passes.size(), name, std::move(s), std::move(r));
 			}
 			else
 			{

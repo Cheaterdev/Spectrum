@@ -1,7 +1,6 @@
 export module Core:EditObject;
 
 import stl.core;
-import stl.threading;
 
 export
 {

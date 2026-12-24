@@ -76,7 +76,7 @@ namespace GUI
                     {
                         auto tex = std::make_shared<HAL::Texture>(device,
                             HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT,
-                                { (UINT)width, (UINT)height }, 1, s.levels + 1,
+                                { (uint)width, (uint)height }, 1, s.levels + 1,
                                 HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess),
                             HAL::TextureLayout::UNDEFINED);
                         tex->resource->set_name(name);
@@ -147,7 +147,7 @@ namespace GUI
                     s.height = height;
                     s.tex = std::make_shared<HAL::Texture>(device,
                         HAL::ResourceDesc::Tex2D(HAL::Format::R16G16B16A16_FLOAT,
-                            { (UINT)width, (UINT)height }, 1, 1, HAL::ResFlags::ShaderResource),
+                            { (uint)width, (uint)height }, 1, 1, HAL::ResFlags::ShaderResource),
                         HAL::TextureLayout::UNDEFINED);
                     s.tex->resource->set_name("ui_layer::snapshot");
                 }

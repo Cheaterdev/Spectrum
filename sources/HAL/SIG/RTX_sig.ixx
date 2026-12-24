@@ -20,7 +20,7 @@ template<class T>
 struct SelectLocal
 {
 	using type = int;
-	static const UINT size = 0;
+	static const uint size = 0;
 
 };
 
@@ -29,7 +29,7 @@ template<HasLocalData T>
 struct SelectLocal<T>
 {
 	using type = typename T::LocalData;
-	static const UINT size = sizeof(type); 
+	static const uint size = sizeof(type); 
 };
 
 
@@ -76,8 +76,8 @@ struct SelectLocal<T>
 		type_set<Passes...> passes;
 		type_set<Raygens...> raygen;
 
-		static const UINT MaxPayloadSizeInBytes = static_cast<UINT>(Templates::max(sizeof(Underlying<typename Passes::Payload>)...));
-		static const UINT MaxAttributeSizeInBytes = sizeof(float2);
+		static const uint MaxPayloadSizeInBytes = static_cast<uint>(Templates::max(sizeof(Underlying<typename Passes::Payload>)...));
+		static const uint MaxAttributeSizeInBytes = sizeof(float2);
 
 		HAL::Device* m_device = nullptr;
 		HAL::StateObject::ptr m_dxrStateObject;
@@ -142,7 +142,7 @@ struct SelectLocal<T>
 			std::atomic<bool> built = false;
 
 			// Under RTXPSO::m.
-			UINT use_count = 0;
+			uint use_count = 0;
 			bool in_state_object = false;
 			bool queued = false;	// in pending_groups
 		};
@@ -150,7 +150,7 @@ struct SelectLocal<T>
 
 		struct material_info
 		{
-			UINT index;
+			uint index;
 			TypedHandle<hit_type> handle;
 			group_ptr group;
 		};
@@ -166,8 +166,8 @@ struct SelectLocal<T>
 
 		// Linked groups no material uses. Nothing relinks the state object without them yet; past this many it is
 		// worth doing.
-		static constexpr UINT dead_group_warning = 64;
-		UINT dead_groups = 0;
+		static constexpr uint dead_group_warning = 64;
+		uint dead_groups = 0;
 		bool dead_group_warned = false;
 
 		std::atomic<bool> need_recreate = false;
@@ -186,15 +186,15 @@ struct SelectLocal<T>
 			init_collection(desc, m_root_sig);
 		}
 
-		UINT get_index(material* mat)
+		uint get_index(material* mat)
 		{
 
 			std::lock_guard<std::mutex> g(m);
 
 			if (auto it = materials.find(mat); it != materials.end())
-				return static_cast<UINT>(it->second.handle.get_offset());
+				return static_cast<uint>(it->second.handle.get_offset());
 			if (auto it = new_materials.find(mat); it != new_materials.end())
-				return static_cast<UINT>(it->second.handle.get_offset());
+				return static_cast<uint>(it->second.handle.get_offset());
 			return 0;
 		}
 
@@ -571,11 +571,11 @@ struct SelectLocal<T>
 			constexpr size_t generator = type_index<Rg>(Typelist<Raygens...>{});
 
 
-			static_assert(static_cast<UINT>(generator) == Rg::ID);
+			static_assert(static_cast<uint>(generator) == Rg::ID);
 			compute.set_pipeline(m_dxrStateObject);
 			compute.dispatch_rays<hit_type, HAL::shader_identifier, HAL::shader_identifier>(size,
-				hitgroup_ids->buffer.get_resource_address(), static_cast<UINT>(hitgroup_ids->max_size()),
-				miss_ids.get_resource_address(), static_cast<UINT>(miss_ids.get_count()),
+				hitgroup_ids->buffer.get_resource_address(), static_cast<uint>(hitgroup_ids->max_size()),
+				miss_ids.get_resource_address(), static_cast<uint>(miss_ids.get_count()),
 				raygen_ids.get_resource_address(generator),
 				&raygen_slots<Rg>());
 		}
@@ -594,7 +594,7 @@ struct SelectLocal<T>
 		HAL::ResourceAddress raygen_address() const
 		{
 			constexpr size_t generator = type_index<Rg>(Typelist<Raygens...>{});
-			static_assert(static_cast<UINT>(generator) == Rg::ID);
+			static_assert(static_cast<uint>(generator) == Rg::ID);
 			return raygen_ids.get_resource_address(generator);
 		}
 	};

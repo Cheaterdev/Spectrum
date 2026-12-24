@@ -112,7 +112,7 @@ struct InputHandler
 	virtual	void mouse_action_event(mouse_action action, mouse_button button, vec2 pos) = 0;
 	virtual	void mouse_wheel_event(mouse_wheel wheel, float value, vec2 pos) = 0;
 
-	virtual	void key_action_event(key_action action, long key, key_mods mods) = 0;
+	virtual	void key_action_event(key_action action, KeyCode key, key_mods mods) = 0;
 	virtual	void char_event(char32_t ch) = 0;
 
 	// Puts the hovered element's cursor on screen. Called from WM_SETCURSOR as well as after input,
@@ -655,7 +655,7 @@ namespace GUI
 
 
         public:
-            virtual void on_key_action(key_action action, long key, key_mods mods);
+            virtual void on_key_action(key_action action, KeyCode key, key_mods mods);
             virtual void on_char(char32_t ch);
             virtual bool on_mouse_move(vec2 pos);
 
@@ -1037,7 +1037,7 @@ namespace GUI
             void mouse_move_event_internal(vec2 pos);
             void mouse_action_event_internal(mouse_action action, mouse_button button, vec2 pos);
             void mouse_wheel_event_internal(mouse_wheel type, float value, vec2 pos);
-            void key_action_event_internal(key_action action, long key, key_mods mods);
+            void key_action_event_internal(key_action action, KeyCode key, key_mods mods);
             void char_event_internal(char32_t ch);
 
 
@@ -1048,7 +1048,7 @@ namespace GUI
             virtual void mouse_move_event(vec2 pos);
             virtual void mouse_action_event(mouse_action action, mouse_button button, vec2 pos);
             virtual void mouse_wheel_event(mouse_wheel type, float value, vec2 pos);
-            virtual void key_action_event(key_action action, long key, key_mods mods);
+            virtual void key_action_event(key_action action, KeyCode key, key_mods mods);
             virtual void char_event(char32_t ch);
             virtual void apply_cursor() override;
 
@@ -1067,7 +1067,7 @@ namespace GUI
             // hook that returns true consumes the key. The owner is held weakly; a hook
             // whose owner is gone is skipped. While keys_captured is set, typed characters
             // go nowhere (they would otherwise land in the focused text field).
-            using key_hook_fn = std::function<bool(key_action, long, key_mods)>;
+            using key_hook_fn = std::function<bool(key_action, KeyCode, key_mods)>;
             void add_key_hook(base::ptr owner, key_hook_fn hook);
             bool keys_captured = false;
             std::vector<std::pair<base::wptr, key_hook_fn>> key_hooks;

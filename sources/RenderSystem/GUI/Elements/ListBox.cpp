@@ -1,7 +1,7 @@
 module GUI:ListBox;
 import :Renderer;
 
-import <windows/windows.h>;
+import windows;
 
 
    GUI::Elements::list_element::list_element(list_box* owner):owner(owner)
@@ -201,7 +201,7 @@ namespace GUI
             if (action == mouse_action::UP)
             {
                 // Mouse events carry no modifiers.
-                owner->on_select(this, GetKeyState(VK_SHIFT) < 0, GetKeyState(VK_CONTROL) < 0);
+                owner->on_select(this, is_key_down(KeyCode::Shift), is_key_down(KeyCode::Control));
             
                                    if (on_select)
                     on_select(std::static_pointer_cast<list_element>(get_ptr()));

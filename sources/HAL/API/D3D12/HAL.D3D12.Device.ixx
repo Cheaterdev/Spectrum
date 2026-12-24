@@ -5,6 +5,8 @@ import :Sampler;
 import :Utils;
 import :Adapter;
 import d3d12;
+import dstorage;
+import windows;
 import Core;
 
 using namespace HAL;
@@ -34,7 +36,7 @@ export namespace HAL {
 
             HRESULT get_device_removed_reason() const;
             // The device is gone (removed, hung, reset, faulted).
-            bool    is_lost() const { return get_device_removed_reason() < 0; }   // FAILED(): a macro, not visible here
+            bool    is_lost() const { return failed(get_device_removed_reason()); }
 
             // Fence waits on every queue already cover all D3D12 GPU work.
             void wait_device_idle() {}

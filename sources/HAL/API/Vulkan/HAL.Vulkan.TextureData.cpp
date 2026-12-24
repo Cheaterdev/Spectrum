@@ -14,7 +14,7 @@ import :Device;
 
 namespace HAL
 {
-    texture_mip_data::texture_mip_data(UINT w, UINT h, UINT d, Format format)
+    texture_mip_data::texture_mip_data(uint w, uint h, uint d, Format format)
     {
         width = w;
         height = h;

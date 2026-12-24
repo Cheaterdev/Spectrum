@@ -38,11 +38,11 @@ export
 	{
 	public:
 
-		UINT IndexCountPerInstance;
-		UINT InstanceCount;
-		UINT StartIndexLocation;
-		INT  BaseVertexLocation;
-		UINT StartInstanceLocation;
+		uint IndexCountPerInstance;
+		uint InstanceCount;
+		uint StartIndexLocation;
+		int  BaseVertexLocation;
+		uint StartInstanceLocation;
 
 		using Compiled = DrawIndexedArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DrawIndexedArguments;
@@ -67,9 +67,9 @@ export
 	class DispatchMeshArguments
 	{
 	public:
-		UINT ThreadGroupCountX;
-		UINT ThreadGroupCountY;
-		UINT ThreadGroupCountZ;
+		uint ThreadGroupCountX;
+		uint ThreadGroupCountY;
+		uint ThreadGroupCountZ;
 
 		using Compiled = DispatchMeshArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchMeshArguments;
@@ -94,9 +94,9 @@ export
 	class DispatchArguments
 	{
 	public:
-		UINT ThreadGroupCountX;
-		UINT ThreadGroupCountY;
-		UINT ThreadGroupCountZ;
+		uint ThreadGroupCountX;
+		uint ThreadGroupCountY;
+		uint ThreadGroupCountZ;
 
 		using Compiled = DispatchArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchArguments;
@@ -119,7 +119,7 @@ export
 	// GPU-address ranges (raygen/miss/hit/callable, the last currently unused)
 	// followed by Width/Height/Depth -- because ExecuteIndirect reads this
 	// buffer's raw bytes straight off the GPU using that exact layout; field
-	// order and width (GPUAddress = UINT64) must match, not just total size.
+	// order and width (GPUAddress = uint64) must match, not just total size.
 	// A shader populates it (see ddgi.prism's DDGIProbeDispatchArgsBuild): the
 	// three shader-table addresses/sizes/strides come from the RTXPSO's own
 	// tables (constant for the PSO's lifetime), Width/Height/Depth from
@@ -154,9 +154,9 @@ export
 		GPUAddress CallableStartAddress;
 		GPUAddress CallableSizeInBytes;
 		GPUAddress CallableStrideInBytes;
-		UINT Width;
-		UINT Height;
-		UINT Depth;
+		uint Width;
+		uint Height;
+		uint Depth;
 
 		using Compiled = DispatchRaysArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchRaysArguments;
@@ -192,7 +192,7 @@ export
 	class DrawMeshCommand
 	{
 	public:
-		UINT draw_id;
+		uint draw_id;
 		DispatchMeshArguments args;
 
 		using Compiled = DrawMeshCommand;
@@ -209,7 +209,7 @@ export
 
 	// IndirectDraw slot value for a direct draw: the shader reads its per-draw
 	// slots instead. Must match draw_data.hlsl.
-	constexpr UINT DRAW_ID_NONE = 0xFFFFFFFF;
+	constexpr uint DRAW_ID_NONE = 0xFFFFFFFF;
 
 	using DefaultCB = HAL::Buffer*;// std::vector<std::byte>;
 	using DynamicData = std::vector<std::byte>;// std::vector<std::byte>;

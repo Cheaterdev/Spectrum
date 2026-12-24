@@ -3,7 +3,7 @@
 // keys visible from every named module, so all cereal binding maps and
 // PolymorphicCasters always resolve to one shared instance regardless of
 // which module calls getInstance().
-#include "_cereal.h"
+#include "cereal_includes.h"
 
 namespace cereal { namespace detail {
 

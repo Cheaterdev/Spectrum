@@ -8,12 +8,12 @@ namespace HAL {
 
 	// GPUEntityStorageInterface
 
-	UploadInfo GPUEntityStorageInterface::place_data(UINT64 uploadBufferSize, unsigned int alignment)
+	UploadInfo GPUEntityStorageInterface::place_data(uint64 uploadBufferSize, unsigned int alignment)
 	{
 		return aquire_data(uploadBufferSize, HeapType::UPLOAD, alignment);
 	}
 
-	UploadInfo GPUEntityStorageInterface::read_data(UINT64 uploadBufferSize, unsigned int alignment, unsigned int offset)
+	UploadInfo GPUEntityStorageInterface::read_data(uint64 uploadBufferSize, unsigned int alignment, unsigned int offset)
 	{
 		return aquire_data(uploadBufferSize, HeapType::READBACK, alignment, offset);
 	}
@@ -23,9 +23,9 @@ namespace HAL {
 		if (size > 0) std::memcpy(info.get_cpu_data() + offset, data, size);
 	}
 
-	UploadInfo GPUEntityStorageInterface::aquire_data(UINT64 uploadBufferSize, HeapType heap_type, unsigned int alignment, unsigned int offset)
+	UploadInfo GPUEntityStorageInterface::aquire_data(uint64 uploadBufferSize, HeapType heap_type, unsigned int alignment, unsigned int offset)
 	{
-		const auto AlignedSize = static_cast<UINT>(Math::roundUp(uploadBufferSize, alignment));
+		const auto AlignedSize = static_cast<uint>(Math::roundUp(uploadBufferSize, alignment));
 
 		HeapIndex index = { HAL::MemoryType::COMMITED , heap_type, offset };
 		auto handle = alloc_memory(AlignedSize, alignment, index);
@@ -33,7 +33,7 @@ namespace HAL {
 		return  { handle.get_heap()->as_buffer()->get_resource_address().offset(handle.get_offset()), uint(uploadBufferSize) };
 	}
 
-	TileHeapPosition GPUEntityStorageInterface::create_tile(HeapType type, UINT count)
+	TileHeapPosition GPUEntityStorageInterface::create_tile(HeapType type, uint count)
 	{
 		static const size_t TileSize = 64 * 1024;
 		HeapIndex index = { HAL::MemoryType::COMMITED , type };
@@ -42,7 +42,7 @@ namespace HAL {
 
 		TileHeapPosition result;
 
-		result.offset = static_cast<UINT>(handle.get_offset() / (64 * 1024));
+		result.offset = static_cast<uint>(handle.get_offset() / (64 * 1024));
 		result.heap = handle.get_heap();
 
 		result.handle = handle;

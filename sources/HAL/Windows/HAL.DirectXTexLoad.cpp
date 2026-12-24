@@ -10,6 +10,7 @@
 
 #include <DirectXTex.h>
 #include <objbase.h>
+#include "Modules/windows/win_result.h"
 #pragma comment(lib, "ole32.lib")
 
 #include <cstdint>
@@ -42,11 +43,11 @@ bool hal_dxtex_load(const void* data, size_t size, std::string ext, bool generat
         hr = DirectX::LoadFromDDSMemory(bytes, size, DirectX::DDS_FLAGS_NONE, &metadata, loaded);
     else
         hr = DirectX::LoadFromWICMemory(bytes, size, DirectX::WIC_FLAGS_NONE, &metadata, loaded);
-    if (FAILED(hr))
+    if (failed(hr))
         return false;
 
     DirectX::ScratchImage mip_chain;
-    const bool mipped = generate_mips && SUCCEEDED(DirectX::GenerateMipMaps(loaded.GetImages(), loaded.GetImageCount(),
+    const bool mipped = generate_mips && succeeded(DirectX::GenerateMipMaps(loaded.GetImages(), loaded.GetImageCount(),
         loaded.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mip_chain));
     const DirectX::ScratchImage& image = mipped ? mip_chain : loaded;
     metadata = image.GetMetadata();

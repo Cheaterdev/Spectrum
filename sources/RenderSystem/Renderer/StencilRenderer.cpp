@@ -260,9 +260,10 @@ bool stencil_renderer::on_mouse_move(vec2 pos)
 	return base::on_mouse_move(pos) | true;;
 }
 
-void stencil_renderer::on_key_action(key_action action, long key, key_mods mods)
+void stencil_renderer::on_key_action(key_action action, KeyCode key, key_mods mods)
 {
-	if (key >= 0 && key < 256) camera_keys[key] = (action == key_action::DOWN);
+	const int code = std::to_underlying(key);
+	if (code >= 0 && code < 256) camera_keys[code] = (action == key_action::DOWN);
 	update_move_input();
 }
 
@@ -275,7 +276,7 @@ void stencil_renderer::update_move_input()
 		k('E') - k('Q'),   // up
 		k('W') - k('S')    // forward
 	};
-	player_cam->fast_move = camera_keys[0x10]; // VK_SHIFT
+	player_cam->fast_move = camera_keys[std::to_underlying(KeyCode::Shift)];
 }
 
 float3 stencil_renderer::get_axis(int axis)
@@ -396,8 +397,8 @@ void stencil_renderer::build_rings(float radius, float thickness)
 
 	for (int a = 0; a < 3; a++)
 	{
-		UINT base = (UINT)verts.size();
-		UINT ioff = (UINT)indices.size();
+		uint base = (uint)verts.size();
+		uint ioff = (uint)indices.size();
 
 		for (int i = 0; i < N; i++)
 		{
@@ -408,18 +409,18 @@ void stencil_renderer::build_rings(float radius, float thickness)
 		}
 		for (int i = 0; i < N; i++)
 		{
-			UINT i0 = base + (i * 2);
-			UINT i1 = base + (i * 2 + 1);
-			UINT i2 = base + (((i + 1) % N) * 2);
-			UINT i3 = base + (((i + 1) % N) * 2 + 1);
+			uint i0 = base + (i * 2);
+			uint i1 = base + (i * 2 + 1);
+			uint i2 = base + (((i + 1) % N) * 2);
+			uint i3 = base + (((i + 1) % N) * 2 + 1);
 			indices.push_back(i0); indices.push_back(i1); indices.push_back(i3);
 			indices.push_back(i0); indices.push_back(i3); indices.push_back(i2);
 		}
-		ring_ranges[a] = { ioff, (UINT)indices.size() - ioff };
+		ring_ranges[a] = { ioff, (uint)indices.size() - ioff };
 	}
 
 	ring_index_buffer  = Helpers::make_buffer<unsigned int>(RenderSystem::get().device(), indices);
-	ring_vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().device(), (UINT)verts.size());
+	ring_vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().device(), (uint)verts.size());
 
 	auto list = RenderSystem::get().device().get_upload_list();
 	list->get_copy().update(ring_vertex_buffer, 0, verts);

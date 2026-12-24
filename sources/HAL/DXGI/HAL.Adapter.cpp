@@ -2,6 +2,7 @@ module HAL:Adapter;
 import :Utils;
 
 import d3d12;
+import dxgi;
 import Core;
 
 namespace HAL
@@ -11,10 +12,10 @@ namespace HAL
 		native_adapter->GetDesc(&adapter_desc);
 		Log::get() << "// Adapter: " << adapter_desc.Description << Log::endl;
 
-		UINT ai = 0;
+		uint ai = 0;
 		IDXGIOutput* pOutput;
 
-		while (native_adapter->EnumOutputs(ai, &pOutput) != DXGI::ERROR_NOT_FOUND)
+		while (native_adapter->EnumOutputs(ai, &pOutput) != DXGIResult::NotFound)
 		{
 			DXGI_OUTPUT_DESC oDesc;
 			pOutput->GetDesc(&oDesc);

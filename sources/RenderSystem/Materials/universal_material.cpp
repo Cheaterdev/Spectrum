@@ -268,7 +268,7 @@ void materials::universal_material::update()
 	{
 		PROFILE(L"material_update_compiled");
 		material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
-		material_info.GetTextures() = texture_srvs;// textures_handle ? (UINT)textures_handle.get_offset() : 0;
+		material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
 		material_info.GetData() = pixel_data;
 		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
 		local_addr = compiled_material_info.compiled().get_offset();
@@ -403,7 +403,7 @@ void materials::universal_material::compile()
 
 	generate(ps_uniforms);
 	material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structuredBuffer;
-	material_info.GetTextures() = texture_srvs;// textures_handle ? (UINT)textures_handle.get_offset() : 0;
+	material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
 	material_info.GetData() = pixel_data;
 	{
 		PROFILE(L"material_compile_info");
@@ -646,9 +646,9 @@ void materials::render_pass::init_pipeline_id()
 	pipeline_id = HashIterate(hs_shader ? hs_shader->id : 0, pipeline_id);
 }
 
-UINT materials::universal_material::get_material_id()
+uint materials::universal_material::get_material_id()
 {
-	return (UINT)info_handle.get_offset();
+	return (uint)info_handle.get_offset();
 }
 
 std::atomic<uint64_t> materials::universal_material::pipeline_epoch{ 1 };

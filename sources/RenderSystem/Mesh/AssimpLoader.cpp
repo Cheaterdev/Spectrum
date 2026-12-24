@@ -618,7 +618,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, re
         }
 
         std::vector<Table::Meshes::mesh_vertex_input::Compiled> vertices(vertex_count);
-        std::vector<UINT32> indices(index_count);
+        std::vector<uint> indices(index_count);
         vertex_count = 0;
         index_count = 0;
         auto get_texture = [&load_textures, &m](std::filesystem::path name)->TextureAsset::ptr
