@@ -10,13 +10,17 @@ FileDataStorage::FileDataStorage(std::filesystem::path path) : path(path)
 	if (!stream.is_open()) return;
 
 	stream.seekg(0, std::ios::end);
-	uint64 file_size = stream.tellg();
+	const uint64 file_size = stream.tellg();
+	uint64 header_offset = file_size;
 
-	stream.seekg(file_size - sizeof(uint64), std::ios::beg);
+	if (file_size > sizeof(uint64))
+	{
+		stream.seekg(file_size - sizeof(uint64), std::ios::beg);
+		stream.read(reinterpret_cast<char*>(&header_offset), sizeof(uint64));
+	}
 
-	uint64 header_offset = 0;
-
-	stream.read(reinterpret_cast<char*>(&header_offset), sizeof(uint64));
+	if (!stream || header_offset >= file_size)
+		throw serialization_exception("no partition table in " + path.string());
 
 	stream.seekg(header_offset, std::ios::beg);
 
@@ -24,6 +28,13 @@ FileDataStorage::FileDataStorage(std::filesystem::path path) : path(path)
 
 	oa >> h;
 	stream.close();
+}
+
+FileDataStorage FileDataStorage::create(std::filesystem::path path)
+{
+	FileDataStorage storage;
+	storage.path = std::move(path);
+	return storage;
 }
 
 void FileDataStorage::start_save()

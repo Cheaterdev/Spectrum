@@ -4,8 +4,6 @@ import :Threading;
 import :Profiling;
 import stl.core;
 
-using namespace std;
-
 struct thread_pool::Impl
 {
 	static constexpr int LaneCount = static_cast<int>(TaskLane::Count);
@@ -191,82 +189,48 @@ std::string thread_pool::describe()
 
 scheduler::scheduler()
 {
-	main_thread = std::thread([this]()
-	{
-		SetThreadName(std::string("Main Scheduler"));
-		alive = true;
-		auto need_wait = true;
-		auto local_alive = true;
-		std::chrono::steady_clock::time_point start_time_local;
-
-		while (local_alive)
-		{
-			if (need_wait)
-			{
-				std::unique_lock<std::mutex>locker(queue_mutex);
-				condition.wait(locker, [&]
-				{
-					if (!alive)
-					{
-						local_alive = false;
-						return true;
-					}
-
-					if (!tasks.empty())
-					{
-						start_time_local = tasks.front().start_time;
-						return true;
-					}
-
-					return false;
-				});
-
-				if (!local_alive)
-					break;
-			}
-
-			std::unique_lock<std::mutex>locker(queue_mutex);
-			condition.wait_until(locker, start_time_local, [&]
-			{
-				if (!alive)
-				{
-					local_alive = false;
-					return true;
-				}
-
-				if (tasks.size() && tasks.front().start_time < start_time_local)
-				{
-					start_time_local = tasks.front().start_time;
-					need_wait = false;
-					return true;
-				}
-
-				while (tasks.size())
-					if (tasks.front().start_time <= std::chrono::steady_clock::now())
-					{
-						thread_pool::get().enqueue(tasks.front().function);
-						tasks.pop_front();
-						need_wait = tasks.empty();
-
-						if (!need_wait)
-							start_time_local = tasks.front().start_time;
-					}
-					else
-						break;
-
-				return false;
-			});
-		}
-	});
+	main_thread = std::thread([this] { run(); });
 }
 
+void scheduler::add(std::chrono::steady_clock::time_point time, std::function<void()> task)
+{
+	std::lock_guard<std::mutex> lock(queue_mutex);
+
+	const auto added = tasks.emplace(time, std::move(task));
+	if (added == tasks.begin())
+		condition.notify_one();
+}
+
+void scheduler::run()
+{
+	SetThreadName(std::string("Main Scheduler"));
+
+	std::unique_lock<std::mutex> lock(queue_mutex);
+	while (alive)
+	{
+		if (tasks.empty())
+		{
+			condition.wait(lock);
+			continue;
+		}
+
+		const auto next = tasks.begin()->first;
+		if (next > std::chrono::steady_clock::now())
+		{
+			condition.wait_until(lock, next);
+			continue;
+		}
+
+		thread_pool::get().enqueue_detached(std::move(tasks.begin()->second));
+		tasks.erase(tasks.begin());
+	}
+}
 
 scheduler::~scheduler()
 {
 	{
-		queue_mutex.lock();
+		std::lock_guard<std::mutex> lock(queue_mutex);
 		alive = false;
-		queue_mutex.unlock();
 	}
 	condition.notify_one();
 	main_thread.join();

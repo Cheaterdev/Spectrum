@@ -548,7 +548,7 @@ class AssetManager : public Singleton<AssetManager>, public EditContainer, publi
 		folder_item::ptr get_folders();
 
 
-		virtual bool promt(EditObject* obj);
+		virtual bool prompt(EditObject* obj);
 
 		void tact();
 		virtual void save(EditObject* obj);

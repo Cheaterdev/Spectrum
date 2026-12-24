@@ -18,7 +18,7 @@ export namespace Allocators
 
 
 		PagedAllocation() = default;
-		PagedAllocation(const AllocatorHanle& handle, std::shared_ptr<AllocatorPage<HeapPageType>> page) :handle(handle), page(page)
+		PagedAllocation(const AllocatorHandle& handle, std::shared_ptr<AllocatorPage<HeapPageType>> page) :handle(handle), page(page)
 		{
 			offset = handle.get_offset();
 			size = handle.get_size();
@@ -64,7 +64,7 @@ export namespace Allocators
 		}
 		//private:
 
-		AllocatorHanle handle;
+		AllocatorHandle handle;
 		std::weak_ptr<AllocatorPage<HeapPageType>>page;
 		uint64 offset = 0;
 		uint64 size = 0;
@@ -98,10 +98,10 @@ export namespace Allocators
 		PageOwnerInterface<HeapPageType>& owner;
 
 		std::unique_ptr<Allocator> allocator;
-		AllocatorHanle inner_heap_page_handle;
+		AllocatorHandle inner_heap_page_handle;
 		uint64 offset = 0;
 
-		AllocatorPage(std::shared_ptr<HeapPageType> heap, PageOwnerInterface<HeapPageType>& owner, AllocatorHanle handle) : owner(owner), heap(heap), inner_heap_page_handle(handle)
+		AllocatorPage(std::shared_ptr<HeapPageType> heap, PageOwnerInterface<HeapPageType>& owner, AllocatorHandle handle) : owner(owner), heap(heap), inner_heap_page_handle(handle)
 		{
 
 			//	ASSERT(allocator->get_size()==handle.get_size());
@@ -145,7 +145,7 @@ export namespace Allocators
 		struct page_allocator
 		{
 			ptr_type heap;
-			CommonAllocator allocator;
+			BlockAllocator allocator;
 			uint free_counter = 0;
 			page_allocator(ptr_type heap, size_t size) :heap(heap), allocator(size) {}
 		};

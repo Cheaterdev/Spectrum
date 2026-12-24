@@ -71,6 +71,29 @@ export namespace Test
 		ASSERT_EQ(size.z, 4.0f);
 	}
 
+	TEST(Core.Geometry, AABB_Rotated)
+	{
+		mat4x4 turn;
+		turn.identity();
+		turn.a11 = turn.a22 = turn.a12 = std::sqrt(0.5f);   // 45 degrees around z
+		turn.a21 = -turn.a12;
+
+		AABB box(vec3(-1.0f, -1.0f, 0.0f), vec3(1.0f, 1.0f, 2.0f));
+		const float half = std::sqrt(2.0f);
+		auto near_to = [](float a, float b) { return std::abs(a - b) < 0.001f; };
+
+		AABB rotated;
+		rotated.set(&box, turn);
+		ASSERT_TRUE(near_to(rotated.max.x, half) && near_to(rotated.min.x, -half));
+		ASSERT_TRUE(near_to(rotated.max.y, half) && near_to(rotated.min.y, -half));
+		ASSERT_TRUE(near_to(rotated.max.z, 2.0f) && near_to(rotated.min.z, 0.0f));
+
+		AABB both(vec3(0.0f, 0.0f, -5.0f), vec3(3.0f, 0.0f, 0.0f));
+		both.combine(&box, turn);
+		ASSERT_TRUE(near_to(both.max.x, 3.0f) && near_to(both.min.x, -half));
+		ASSERT_TRUE(near_to(both.min.z, -5.0f) && near_to(both.max.z, 2.0f));
+	}
+
 	// Sphere tests
 	TEST(Core.Geometry, Sphere_Creation)
 	{
@@ -165,5 +188,53 @@ export namespace Test
 
 		ASSERT_TRUE(overlap12);
 		ASSERT_FALSE(overlap13);
+
+		ASSERT_TRUE(intersect(box1, box2) != INTERSECT_TYPE::FULL_OUT);
+		ASSERT_TRUE(intersect(box1, box3) == INTERSECT_TYPE::FULL_OUT);
+		ASSERT_TRUE(intersect(box1, box3, 6.0f) != INTERSECT_TYPE::FULL_OUT);
+	}
+
+	TEST(Core.Intersections, FrustumSphereAgreesWithAABB)
+	{
+		mat4x4 inverse;
+		inverse.perspective(1.0f, 1.5f, 1.0f, 100.0f);
+		inverse.inverse();
+
+		Frustum f;
+		f.calculate(inverse);
+
+		auto sphere_in = [&](vec3 pos, const mat4x4* mat = nullptr)
+		{
+			return intersect(f, Sphere(pos, 1.0f), mat) != INTERSECT_TYPE::FULL_OUT;
+		};
+		auto box_in = [&](vec3 pos)
+		{
+			return intersect(f, AABB(pos - vec3(1.0f, 1.0f, 1.0f), pos + vec3(1.0f, 1.0f, 1.0f))) != INTERSECT_TYPE::FULL_OUT;
+		};
+
+		for (vec3 inside : { vec3(0.0f, 0.0f, 50.0f), vec3(0.0f, 0.0f, 0.5f), vec3(5.0f, -5.0f, 40.0f) })
+		{
+			ASSERT_TRUE(sphere_in(inside));
+			ASSERT_TRUE(box_in(inside));
+		}
+
+		for (vec3 outside : { vec3(0.0f, 0.0f, -50.0f), vec3(0.0f, 0.0f, 150.0f), vec3(500.0f, 0.0f, 50.0f), vec3(0.0f, -500.0f, 50.0f) })
+		{
+			ASSERT_FALSE(sphere_in(outside));
+			ASSERT_FALSE(box_in(outside));
+		}
+
+		mat4x4 away = mat4x4::translation(vec3(500.0f, 0.0f, 0.0f));
+		ASSERT_FALSE(sphere_in(vec3(0.0f, 0.0f, 50.0f), &away));
+	}
+
+	TEST(Core.Geometry, Plane_ApplyTransform)
+	{
+		Plane p(vec3(0.0f, 1.0f, 0.0f), vec3(0.0f, 2.0f, 0.0f));   // y = 2
+		p.ApplyTransform(mat4x4::translation(vec3(0.0f, 3.0f, 0.0f)));
+
+		ASSERT_TRUE(std::abs(p(vec3(7.0f, 5.0f, -1.0f))) < 0.0001f);
+		ASSERT_TRUE(std::abs(p(p.origin)) < 0.0001f);
+		ASSERT_TRUE(p(vec3(0.0f, 6.0f, 0.0f)) > 0.0f);
 	}
 }

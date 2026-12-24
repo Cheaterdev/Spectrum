@@ -70,6 +70,7 @@ export{
 
 	};
 	ENUM_MAX(MESH_TYPE, 7)
+	void enum_flags(MESH_TYPE);
 
 
 	inline bool operator &(MESH_TYPE a, MESH_TYPE b)

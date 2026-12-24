@@ -19,7 +19,7 @@ export
 
 		static std::filesystem::path cache_file(const HAL::shader_header& header)
 		{
-			return std::filesystem::path("cache") / get_backend_name() / (Hasher::hash(header) + ".bin");
+			return std::filesystem::path("cache") / get_backend_name() / (Hasher::file_name(header) + ".bin");
 		}
 
 		static std::string read(const HAL::shader_header& header)
@@ -253,6 +253,8 @@ export
 			static std::string cache_subfolder() { return get_backend_name(); }
 
 			static Cache<unsigned int, size_t> shader_ids;
+			// Not the size of shader_ids: two shaders created at once would both see the same one.
+			inline static std::atomic<size_t> last_shader_id = 0;
 					CompiledShader blob;
 		
 			UsedSlots slots_usage;
@@ -283,7 +285,7 @@ export
 		template<class _shader_type>
 		Cache<unsigned int, size_t> Shader<_shader_type>::shader_ids([](unsigned int)
 			{
-				return Shader<_shader_type>::shader_ids.size();
+				return ++Shader<_shader_type>::last_shader_id;
 			});
 
 

@@ -5,15 +5,6 @@ import :FileSystem;
 import :Log;
 import :Utils;
 
-template <typename TP>
-std::time_t to_time_t(TP tp)
-{
-    using namespace std::chrono;
-    auto sctp = time_point_cast<system_clock::duration>(tp - TP::clock::now()
-        + system_clock::now());
-    return system_clock::to_time_t(sctp);
-}
-
 SERIALIZE_IMPL(resource_file_depender::depender)
 {
 	ar& NVP(file_name)& NVP(modify_time);
@@ -26,57 +17,45 @@ SERIALIZE_IMPL(resource_file_depender)
 
 bool resource_file_depender::depender::need_update() const
 {
-    auto file = FileSystem::get().get_file(file_name);
+	auto file = FileSystem::get().get_file(file_name);
 
-    if (file)
-    {
-        auto a = to_time_t(modify_time);
-        auto b = to_time_t(file->edit_time);
-        if (a < b)
-        {
-            Log::get() << "Current " << to_time_t(modify_time) << " file: " << to_time_t(file->edit_time) << Log::endl;
+	// A source that is not there (a device or a build that ships only the cache) leaves the cache valid.
+	if (!file)
+		return false;
 
-            return true;
-        }
-    }
+	// Milliseconds, because that is what the cache file stores. Older counts too (a restored version of the file), but
+	// only by more than a zip archive's 2 s time step: unpacking a build must not make every cache file stale.
+	using namespace std::chrono;
+	const auto difference = duration_cast<milliseconds>(file->edit_time.time_since_epoch())
+		- duration_cast<milliseconds>(modify_time.time_since_epoch());
 
-    return false;
+	if (difference <= 0ms && difference >= -2s)
+		return false;
+
+	Log::get() << "changed: " << file_name.string() << Log::endl;
+	return true;
 }
 
 void resource_file_depender::add_depend(std::shared_ptr<file> _file)
 {
-    if (!_file) return;
+	if (!_file) return;
 
-    depender d;
-    d.file_name = _file->file_name.generic_wstring();
-    d.modify_time = _file->edit_time;
-    files.insert(d);
+	depender d;
+	d.file_name = _file->file_name.generic_wstring();
+	d.modify_time = _file->edit_time;
+	files.insert(d);
 }
 
 void resource_file_depender::clear()
 {
-    files.clear();
-}
-
-bool resource_file_depender::depends_on(std::string v) const
-{
-    auto wstr = convert(v);
-    for (auto& f : files)
-    {
-        if (f.file_name.wstring().contains(wstr))
-        {
-            return true;
-        }
-    }
-
-    return false;
+	files.clear();
 }
 
 bool resource_file_depender::need_update() const
 {
-    for (auto& d : files)
-        if (d.need_update())
-            return true;
+	for (auto& d : files)
+		if (d.need_update())
+			return true;
 
-    return false;
+	return false;
 }

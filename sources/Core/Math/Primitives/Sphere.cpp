@@ -33,8 +33,8 @@ vec3 Sphere::get_max()
 
 void Sphere::apply_transform(Primitive::ptr p, mat4x4& m)
 {
+	// The scale in `m` is not supported: the radius stays as it is.
 	pos = static_cast<Sphere*>(p.get())->pos * m;
-	//scale is not supported now
 }
 
 Sphere::Sphere(vec3 pos, float radius)

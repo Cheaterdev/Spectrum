@@ -44,6 +44,7 @@ enum class ConsoleColor : WORD
 {
     Blue = 0x1, Green = 0x2, Red = 0x4, Yellow = Red | Green, White = Red | Green | Blue, Intensity = 0x8,
 };
+void enum_flags(ConsoleColor);
 
 enum class CodePage : unsigned int { Ansi = 0, Utf8 = 65001 };
 

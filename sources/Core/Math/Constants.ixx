@@ -1,12 +1,11 @@
 export module Core:Math.Constants;
+
 import stl.core;
 
 export
 {
 	namespace Math
 	{
-		// precision constants
-
 		const float eps2 = 0.001f;
 		const float eps4 = 0.00001f;
 		const float eps6 = 0.0000001f;
@@ -14,7 +13,6 @@ export
 		const float eps10 = 0.00000000001f;
 		const float eps12 = 0.0000000000001f;
 
-		// math constants
 		const float pi = 3.141592653589793238462643383279f;
 		const float e = 2.718281828459045235360287471352f;
 		const float radToDeg = 180 / pi;
@@ -23,8 +21,6 @@ export
 		const float m_pi_2 = pi / 2.0f;
 		const float m_2_pi = pi * 2.0f;
 
-
-		// math special functions
 		template<class T>
 		T clamp(const T& n, const T& min, const T& max)
 		{
@@ -36,7 +32,6 @@ export
 		{
 			return clamp(n, static_cast<T>(0), static_cast<T>(1));
 		}
-
 
 		inline float sin(const float angle)
 		{
@@ -58,49 +53,57 @@ export
 			return std::acos(angle);
 		}
 
-
-		template <class A, class B>
+		template<class A, class B>
 		auto pow(A a, B b)
 		{
 			return std::pow(a, b);
 		}
 
-		template <class A>
+		template<class A>
 		auto sqrt(A a)
 		{
 			return std::sqrt(a);
 		}
 
-
-		template <typename T> inline T AlignUpWithMask(T value, size_t mask)
+		template<typename T>
+		inline T AlignUpWithMask(T value, size_t mask)
 		{
 			return (T)(((size_t)value + mask) & ~mask);
 		}
 
-		template <typename T> inline T AlignDownWithMask(T value, size_t mask)
+		template<typename T>
+		inline T AlignDownWithMask(T value, size_t mask)
 		{
 			return (T)((size_t)value & ~mask);
 		}
 
-		template <typename T> inline T AlignUp(T value, size_t alignment)
+		template<typename T>
+		inline T AlignUp(T value, size_t alignment)
 		{
 			ASSERT((alignment & (alignment - 1)) == 0);
 			return AlignUpWithMask(value, alignment - 1);
 		}
 
-		template <typename T> inline T roundUp(T num, size_t factor) { return static_cast<T>(num + factor - 1 - (num + factor - 1) % factor); }
+		template<typename T>
+		inline T roundUp(T num, size_t factor)
+		{
+			return static_cast<T>(num + factor - 1 - (num + factor - 1) % factor);
+		}
 
-		template <typename T> inline T AlignDown(T value, size_t alignment)
+		template<typename T>
+		inline T AlignDown(T value, size_t alignment)
 		{
 			return AlignDownWithMask(value, alignment - 1);
 		}
 
-		template <typename T> inline bool IsAligned(T value, size_t alignment)
+		template<typename T>
+		inline bool IsAligned(T value, size_t alignment)
 		{
 			return 0 == (size_t(value) & (alignment - 1));
 		}
 
-		template <typename T> inline T DivideByMultiple(T value, size_t alignment)
+		template<typename T>
+		inline T DivideByMultiple(T value, size_t alignment)
 		{
 			return (T)((value + alignment - 1) / alignment);
 		}

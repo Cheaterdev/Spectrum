@@ -35,7 +35,7 @@ export namespace Test
 		busy_wait_ms(10);
 		counter.end_time = std::chrono::high_resolution_clock::now();
 
-		auto elapsed = counter.get_lapsed_time();
+		auto elapsed = counter.get_elapsed_time();
 		ASSERT_TRUE(elapsed.count() >= 0.01);
 	}
 
@@ -165,7 +165,7 @@ export namespace Test
 		busy_wait_ms(5);
 		counter.end_time = std::chrono::high_resolution_clock::now();
 
-		auto elapsed = counter.get_lapsed_time();
+		auto elapsed = counter.get_elapsed_time();
 		ASSERT_TRUE(elapsed.count() >= 0);
 		ASSERT_TRUE(elapsed.count() < 1.0);
 	}

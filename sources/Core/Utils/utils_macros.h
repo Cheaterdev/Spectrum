@@ -13,21 +13,6 @@
 #  define SPECTRUM_UNIQUE_NAME   SPECTRUM_LABEL_(__LINE__)
 #endif
 
-#ifndef CACHE_ALIGN
-// MSVC-specific: align a type/variable to x bytes.
-#  define CACHE_ALIGN(x)  __declspec(align(x))
-#endif
-
-#ifndef UNUSED
-// Suppress "unreferenced variable" warnings without a runtime cost.
-#  define UNUSED(x)  (void)(sizeof((x), 0))
-#endif
-
-#ifndef DISABLE_OPTIMIZATION
-// Emit a compiler pragma to disable optimisation from this point forward.
-#  define DISABLE_OPTIMIZATION  __pragma(optimize("", off))
-#endif
-
 #ifndef unorm
 // HLSL semantic keyword — stripped in C++ translation units.
 #  define unorm
@@ -35,9 +20,9 @@
 
 #ifndef GEN_DEF_COMP
 // Generate a defaulted equality + three-way comparison operator pair for type x.
-#  define GEN_DEF_COMP(x)             \
-       bool operator==(const x& r) const = default; \
-       auto operator<=>(const x& r) const = default;
+#  define GEN_DEF_COMP(x) \
+	bool operator==(const x& r) const = default; \
+	auto operator<=>(const x& r) const = default;
 #endif
 
 // ---- Thread-safety annotations (active only in DEV builds) ----------------
@@ -53,9 +38,4 @@
 #    define THREAD_SCOPE(x)  (void)0
 #    define CHECK_THREAD(x)  (void)0
 #  endif
-#endif
-
-#ifndef BUG_ALERT
-// Quick debug alert written to the Core log stream.
-#  define BUG_ALERT  Log::get() << "ALERT HERE" << Log::endl
 #endif

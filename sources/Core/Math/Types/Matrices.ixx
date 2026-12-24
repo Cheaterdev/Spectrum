@@ -4,10 +4,10 @@ import stl.core;
 import :Math.Quaternion;
 import :Math.Vectors;
 import :Math.Constants;
-import :serialization;
+import :Serialization;
 
-export {
-
+export
+{
 	template<typename matrix_type>
 	class matrix : public matrix_type
 	{
@@ -34,13 +34,11 @@ export {
 			return 0;
 		}
 	public:
-
 		using type = matrix<matrix_type>;
 
 		matrix() {};
 		matrix(const matrix&) = default;
 		matrix& operator=(const matrix&) = default;
-
 
 		template<class ...Args>
 		matrix(Args ...args)
@@ -60,19 +58,22 @@ export {
 		{
 			return &rows[0][0];
 		}
+
 		typename matrix_type::RowFormat& operator[](unsigned int i) { return rows[i]; }
 		const typename matrix_type::RowFormat& operator[](unsigned int i) const { return rows[i]; }
 
 		typename matrix_type::RowFormat GetRow(unsigned int i) const { return rows[i]; }
+
 		typename matrix_type::ColumnFormat GetColumn(unsigned int j) const
 		{
 			typename matrix_type::ColumnFormat v;
 
-			for (int i = 0; i < N; ++i)
+			for (int i = 0; i < M; ++i)
 				v[i] = rows[i][j];
 
 			return v;
 		}
+
 		const Format& operator()(unsigned int i, unsigned int j) const
 		{
 			return rows[i][j];
@@ -83,50 +84,56 @@ export {
 			return rows[i][j];
 		}
 
-		// basic math operations
 		inline matrix operator+(const matrix& m) const
 		{
 			matrix result;
 
-			for (int i = 0; i < N; ++i)
+			for (int i = 0; i < M; ++i)
 				result[i] = rows[i] + m[i];
 
 			return result;
 		}
+
 		inline matrix operator-(const matrix& m) const
 		{
 			matrix result;
 
-			for (int i = 0; i < N; ++i)
+			for (int i = 0; i < M; ++i)
 				result[i] = rows[i] - m[i];
 
 			return result;
 		}
-		inline matrix& operator-()
-		{
-			for (int i = 0; i < N; ++i)
-				rows[i] = -rows[i];
 
-			return *this;
+		inline matrix operator-() const
+		{
+			matrix result;
+
+			for (size_t i = 0; i < matrix_type::elems.size(); i++)
+				result.elems[i] = -matrix_type::elems[i];
+
+			return result;
 		}
+
 		inline matrix& operator+=(const matrix& m)
 		{
-			for (int i = 0; i < N; ++i)
+			for (int i = 0; i < M; ++i)
 				rows[i] += m[i];
 
 			return *this;
 		}
+
 		inline matrix& operator-=(const matrix& m)
 		{
-			for (int i = 0; i < N; ++i)
+			for (int i = 0; i < M; ++i)
 				rows[i] -= m[i];
 
 			return *this;
 		}
 
-		inline matrix operator*(const matrix& m) const
+		inline matrix operator*(const matrix& m) const requires(matrix_type::N == matrix_type::M)
 		{
-			matrix r; r.ZeroMatrix();
+			matrix r;
+			r.ZeroMatrix();
 
 			for (int i = 0; i < N; i++)
 				for (int j = 0; j < N; j++)
@@ -136,9 +143,10 @@ export {
 			return r;
 		}
 
-		inline matrix& operator*=(const matrix& m)
+		inline matrix& operator*=(const matrix& m) requires(matrix_type::N == matrix_type::M)
 		{
-			matrix r; r.ZeroMatrix();
+			matrix r;
+			r.ZeroMatrix();
 
 			for (int i = 0; i < N; i++)
 				for (int j = 0; j < N; j++)
@@ -149,9 +157,9 @@ export {
 			return *this;
 		}
 
-		bool operator!=(const matrix& m)
+		bool operator!=(const matrix& m) const
 		{
-			for (int i = 0; i < 16; i++)
+			for (size_t i = 0; i < matrix_type::elems.size(); i++)
 				if (matrix_type::elems[i] != m.elems[i])
 					return true;
 
@@ -160,10 +168,9 @@ export {
 
 #include "matrix4_functions.h"
 
-	  using matrix_type::get_typename;
+		using matrix_type::get_typename;
 	private:
-
-			SERIALIZE_PRETTY()
+		SERIALIZE_PRETTY()
 		{
 			ar& NP("elems", matrix_type::rows);
 		}
@@ -172,7 +179,6 @@ export {
 		{
 			ar& NP("elems", matrix_type::elems);
 		}
-
 	};
 
 	template<typename matrix_type>
@@ -180,7 +186,7 @@ export {
 	{
 		matrix<matrix_type> result;
 
-		for (int i = 0; i < matrix_type::N; ++i)
+		for (int i = 0; i < matrix_type::M; ++i)
 			result[i] = n * m[i];
 
 		return result;
@@ -191,12 +197,13 @@ export {
 	{
 		matrix<matrix_type> result;
 
-		for (int i = 0; i < matrix_type::N; ++i)
+		for (int i = 0; i < matrix_type::M; ++i)
 			result[i] = n * m[i];
 
 		return result;
 	}
 
+	// M rows of N elements each.
 	template<int _N, int _M, typename data_type>
 	class matrix_data_t
 	{
@@ -213,23 +220,20 @@ export {
 			{
 				Vector<vector_data_t<Format, N>> rows[M];
 			};
-
 			struct
 			{
-				std::array<Format, N* M> elems;
+				std::array<Format, N * M> elems;
 			};
 		};
 
 		matrix_data_t() {};
 
-		
-static std::string get_typename()	
-{
-	 static const std::string name = "mat" + std::to_string(N) + "x" +std::to_string(M);
+		static std::string get_typename()
+		{
+			static const std::string name = "mat" + std::to_string(N) + "x" + std::to_string(M);
 
-	return name;
-}
-
+			return name;
+		}
 	};
 
 	template<typename data_type>
@@ -239,8 +243,9 @@ static std::string get_typename()
 		static constexpr int N = 4;
 		static constexpr int M = 4;
 		typedef data_type Format;
-		typedef Vector<vector_data_t<Format,4>> RowFormat;
-		typedef Vector<vector_data_t<Format,4>> ColumnFormat;
+		typedef Vector<vector_data_t<Format, 4>> RowFormat;
+		typedef Vector<vector_data_t<Format, 4>> ColumnFormat;
+
 		matrix_data_4x4_t() {};
 
 		union
@@ -258,19 +263,17 @@ static std::string get_typename()
 			};
 			struct
 			{
-				std::array<Format, N* M> elems;
+				std::array<Format, N * M> elems;
 			};
 		};
 
-		
-static std::string get_typename()	
-{
-	 static const std::string name = "mat" + std::to_string(N) + "x" +std::to_string(M);
+		static std::string get_typename()
+		{
+			static const std::string name = "mat" + std::to_string(N) + "x" + std::to_string(M);
 
-	return name;
-}
+			return name;
+		}
 	};
-
 
 	using mat4x4 = matrix<matrix_data_4x4_t<float>>;
 	using mat4x3 = matrix<matrix_data_t<3, 4, float>>;
@@ -278,18 +281,18 @@ static std::string get_typename()
 	using float4x4 = mat4x4;
 
 	template<typename VectorFormatIn, typename MatrixFormat>
-	auto operator*(const Vector<VectorFormatIn>& v, const  matrix<MatrixFormat>& m) requires(VectorFormatIn::N == MatrixFormat::M)
+	auto operator*(const Vector<VectorFormatIn>& v, const matrix<MatrixFormat>& m) requires(VectorFormatIn::N == MatrixFormat::M)
 	{
 		const int N = MatrixFormat::N;
 		const int M = MatrixFormat::M;
 		typedef typename MatrixFormat::Format Format;
-		Vector<vector_data_t<Format, M>> result;
+		Vector<vector_data_t<Format, N>> result;
 
-		for (int i = 0; i < M; ++i)
+		for (int i = 0; i < N; ++i)
 		{
 			result[i] = 0;
 
-			for (int j = 0; j < N; ++j)
+			for (int j = 0; j < M; ++j)
 				result[i] += v[j] * m[j][i];
 		}
 
@@ -297,11 +300,10 @@ static std::string get_typename()
 	}
 
 	template<typename T, typename T2>
-	Vector<vector_data_t<T,3>> operator*(Vector<vector_data_t<T,3>> v, matrix<matrix_data_4x4_t<T2>> m)
+	Vector<vector_data_t<T, 3>> operator*(Vector<vector_data_t<T, 3>> v, matrix<matrix_data_4x4_t<T2>> m)
 	{
-		Vector<vector_data_t<T,4>> data(v, 1);
+		Vector<vector_data_t<T, 4>> data(v, 1);
 		data = data * m;
-		return Vector<vector_data_t<T,3>>(data.xyz) / data[3];
+		return Vector<vector_data_t<T, 3>>(data.xyz) / data[3];
 	}
-
 }

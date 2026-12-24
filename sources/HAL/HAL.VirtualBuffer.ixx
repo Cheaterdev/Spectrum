@@ -32,13 +32,12 @@ export
 			void flush(CommandList& list, Resource* resource, uint64 base_offset);
 		};
 
-		template<class Type, class AllocatorType = CommonAllocator, class T = Underlying<Type>>
+		template<class Type, class AllocatorType = BlockAllocator, class T = Underlying<Type>>
 		class virtual_gpu_buffer : protected DataAllocator<T, AllocatorType>
 		{
 
 			using Base = DataAllocator<T, AllocatorType>;
 			std::mutex m;
-			//		CommonAllocator allocator;
 
 			buffer_uploads uploads;
 
@@ -52,7 +51,7 @@ export
 
 
 			// The member functions are defined outside the class so that `extern template` works, see Events::Event.
-			virtual	std::span<T> aquire(size_t offset, size_t size) override;
+			virtual	std::span<T> acquire(size_t offset, size_t size) override;
 			virtual	void write(size_t offset, std::vector<T>& v)  override;
 
 			// Overloads of the above that skip a copy of the caller's vector (the one above must keep its signature:
@@ -85,7 +84,7 @@ export
 		};
 
 		template<class Type, class AllocatorType, class T>
-		std::span<T> virtual_gpu_buffer<Type, AllocatorType, T>::aquire(size_t offset, size_t size)
+		std::span<T> virtual_gpu_buffer<Type, AllocatorType, T>::acquire(size_t offset, size_t size)
 		{
 			ASSERT(false);
 			return {};

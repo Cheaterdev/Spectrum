@@ -368,6 +368,37 @@ work, orchestrate the models that write it, and review what they produce.
 Orchestration alone — handing out briefs, collecting reports — does not need
 the strongest model and can run on Sonnet. The review does.
 
+## Naming
+
+Low-level Core reads like the standard library, the engine reads like D3D12.
+
+**Types and namespaces** depend on the folder:
+
+| Where | Style | Examples |
+|---|---|---|
+| `Core/Utils`, `Data`, `Events`, `Threads`, `Patterns`, `Serialization`, `Math` | snake_case | `event<>`, `thread_pool`, `block_allocator` |
+| `Core/Application`, `Debug`, `FileSystem`, `FlowGraph`, `Log`, `Profiling`, `Tree`; HAL, RenderSystem (GUI included), Spectrum | CamelCase | `FileSystem`, `CommandList`, `FrameGraph` |
+
+The second group of Core folders holds engine services, and a global snake_case
+`log` would clash with the C function.
+
+**Everything else** is the same everywhere:
+
+- Functions, variables and members: snake_case.
+- No `m_`, `s_` or `g_` prefixes. Where a parameter has the same name as a
+  member, write `this->name`. Where a member and a function would share a name,
+  the function becomes `get_name()`.
+- Enum values: CamelCase, except those copied from D3D12, which keep its names.
+- Macros: UPPER_CASE.
+
+**Leave as they are**: shader-like types (`float4`, `vec3`, `mat4x4`, `uint`),
+names the STL or a library looks up (`begin`, `value_type`), and third-party code.
+
+Much of the existing code does not follow this yet. New code does; existing names
+are changed only as a rename of their own, one layer per commit, never mixed into
+another change. `REGISTER_TYPE` writes the class name into saved files, so a
+renamed class must keep its old saved name or existing assets stop loading.
+
 ## Comments
 
 Comment sparingly. Prefer code that doesn't need explaining, and don't restate

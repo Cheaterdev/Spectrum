@@ -135,4 +135,124 @@ export namespace Test
 		float len = normalized.length();
 		ASSERT_TRUE(len > 0.99f && len < 1.01f);
 	}
+
+	TEST(Core.Matrices, NegateLeavesOperand)
+	{
+		mat4x4 m = mat4x4::translation(vec3(1.0f, 2.0f, 3.0f));
+		mat4x4 negated = -m;
+		ASSERT_EQ(m.a42, 2.0f);
+		ASSERT_EQ(negated.a42, -2.0f);
+		ASSERT_EQ(negated.a11, -1.0f);
+	}
+
+	TEST(Core.Matrices, NotEqualComparesAllElements)
+	{
+		mat4x3 a, b;
+		a.ZeroMatrix();
+		b.ZeroMatrix();
+		ASSERT_FALSE(a != b);
+		b.elems[11] = 1.0f;
+		ASSERT_TRUE(a != b);
+	}
+
+	template<class Matrix>
+	bool non_square_arithmetic_works()
+	{
+		Matrix a;
+		for (int i = 0; i < 12; i++)
+			a.elems[i] = static_cast<float>(i + 1);
+
+		auto is_scaled = [&](const Matrix& m, float scale)
+		{
+			for (int i = 0; i < 12; i++)
+				if (m.elems[i] != a.elems[i] * scale)
+					return false;
+			return true;
+		};
+
+		Matrix added = a;
+		added += a;
+		Matrix subtracted = added;
+		subtracted -= a;
+
+		return is_scaled(a + a, 2.0f) && is_scaled(a - a, 0.0f) && is_scaled(added, 2.0f) && is_scaled(subtracted, 1.0f)
+			&& is_scaled(a * 3.0f, 3.0f) && is_scaled(3.0f * a, 3.0f);
+	}
+
+	TEST(Core.Matrices, NonSquareUsesAllRows)
+	{
+		ASSERT_TRUE(non_square_arithmetic_works<mat4x3>());
+		ASSERT_TRUE(non_square_arithmetic_works<mat3x4>());
+
+		// Four rows of three: the last one is a translation.
+		mat4x3 m;
+		m.ZeroMatrix();
+		m[0][0] = m[1][1] = m[2][2] = 1.0f;
+		m[3][0] = 5.0f;
+		ASSERT_EQ(m.GetColumn(0)[3], 5.0f);
+
+		vec3 moved = vec4(1.0f, 2.0f, 3.0f, 1.0f) * m;
+		ASSERT_EQ(moved.x, 6.0f);
+		ASSERT_EQ(moved.y, 2.0f);
+		ASSERT_EQ(moved.z, 3.0f);
+	}
+
+	TEST(Core.Matrices, RotationAxisMatchesRotationXYZ)
+	{
+		auto same = [](const mat4x4& a, const mat4x4& b)
+		{
+			for (int i = 0; i < 16; i++)
+				if (std::abs(a.elems[i] - b.elems[i]) > 0.0001f)
+					return false;
+			return true;
+		};
+
+		mat4x4 m;
+		ASSERT_TRUE(same(m.rotationAxis(vec3(2.0f, 0.0f, 0.0f), 0.7f), mat4x4::rotationX(0.7f)));
+		ASSERT_TRUE(same(m.rotationAxis(vec3(0.0f, 1.0f, 0.0f), 0.7f), mat4x4::rotationY(0.7f)));
+		ASSERT_TRUE(same(m.rotationAxis(vec3(0.0f, 0.0f, 1.0f), 0.7f), mat4x4::rotationZ(0.7f)));
+	}
+
+	class core_test_node : public ::tree<core_test_node, my_unique_vector<std::shared_ptr<core_test_node>>>
+	{
+	public:
+		int removed = 0;
+
+		void on_remove() override
+		{
+			removed++;
+			tree_base::on_remove();
+		}
+	};
+
+	TEST(Core.Tree, RemoveAllDetachesChildren)
+	{
+		auto first = std::make_shared<core_test_node>();
+		auto second = std::make_shared<core_test_node>();
+		auto child = std::make_shared<core_test_node>();
+
+		first->add_child(child);
+		first->remove_all();
+		ASSERT_FALSE(child->has_parent());
+		ASSERT_EQ(child->removed, 1);
+
+		second->add_child(child);
+		ASSERT_EQ(child->removed, 1);   // not removed from `first` a second time
+		ASSERT_TRUE(child->get_parent() == second);
+	}
+
+	TEST(Core.FlowGraph, NullListenerIsIgnored)
+	{
+		FlowGraph::graph g;
+		g.add_listener(nullptr, true);
+		ASSERT_TRUE(g.get_listeners().empty());
+	}
+
+	TEST(Core.Serialization, ObjectTreeFoldsMatrixElements)
+	{
+		mat4x4 m;
+		m.identity();
+		auto root = ObjectTreeSerializer::describe(m);
+		ASSERT_EQ(root->get_child_count(), static_cast<size_t>(4));   // the rows, without an "elems" node around them
+	}
 }

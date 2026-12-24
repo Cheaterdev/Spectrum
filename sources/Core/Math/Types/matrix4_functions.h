@@ -1,5 +1,6 @@
+// Included inside the body of the matrix class (Matrices.ixx): the functions only a 4x4 matrix has.
 
-static 	matrix translation(vec3 dpos) requires(matrix_type::N == 4 && matrix_type::M == 4)
+static matrix translation(vec3 dpos) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix r;
 	r.a11 = r.a22 = r.a33 = r.a44 = 1.0f;
@@ -12,9 +13,7 @@ static 	matrix translation(vec3 dpos) requires(matrix_type::N == 4 && matrix_typ
 	return r;
 }
 
-// Transformation matrices
-
-static 	matrix rotationX(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
+static matrix rotationX(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix r;
 	float cosA = cos(angle);
@@ -29,7 +28,6 @@ static 	matrix rotationX(float angle) requires(matrix_type::N == 4 && matrix_typ
 	r.a32 = -sinA;
 	return r;
 }
-
 
 static matrix rotationY(float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
@@ -114,25 +112,31 @@ bool inverse() requires(matrix_type::N == 4 && matrix_type::M == 4)
 	*this = m;
 	return true;
 }
-matrix& transpose()requires(matrix_type::N == 4 && matrix_type::M == 4)
+
+matrix& transpose() requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	// row 1
 	std::swap(matrix_type::a12, matrix_type::a21);
 	std::swap(matrix_type::a13, matrix_type::a31);
 	std::swap(matrix_type::a14, matrix_type::a41);
-	// row 2
 	std::swap(matrix_type::a23, matrix_type::a32);
 	std::swap(matrix_type::a24, matrix_type::a42);
-	// row 3
 	std::swap(matrix_type::a34, matrix_type::a43);
 	return *this;
 }
 
-
+// Turns the same way as rotationX/Y/Z when `dir` is that axis.
 matrix& rotationAxis(vec3 dir, float angle) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	quat q(dir, angle);
-	//  q.toMatrix(*this);
+	dir.normalize();
+	float cosA = cos(angle);
+	float sinA = sin(angle);
+	vec3 t = (1.0f - cosA) * dir;
+	vec3 s = sinA * dir;
+
+	matrix_type::a11 = t.x * dir.x + cosA; matrix_type::a12 = t.x * dir.y + s.z; matrix_type::a13 = t.x * dir.z - s.y; matrix_type::a14 = 0;
+	matrix_type::a21 = t.x * dir.y - s.z; matrix_type::a22 = t.y * dir.y + cosA; matrix_type::a23 = t.y * dir.z + s.x; matrix_type::a24 = 0;
+	matrix_type::a31 = t.x * dir.z + s.y; matrix_type::a32 = t.y * dir.z - s.x; matrix_type::a33 = t.z * dir.z + cosA; matrix_type::a34 = 0;
+	matrix_type::a41 = 0; matrix_type::a42 = 0; matrix_type::a43 = 0; matrix_type::a44 = 1;
 	return *this;
 }
 
@@ -140,11 +144,13 @@ matrix& scaling(float scale) requires(matrix_type::N == 4 && matrix_type::M == 4
 {
 	return scaling(scale, scale, scale);
 }
+
 matrix& scaling(vec3 scale) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	return scaling(scale.x, scale.y, scale.z);
 }
-matrix& scaling(float scaleX, float scaleY, float scaleZ)requires(matrix_type::N == 4 && matrix_type::M == 4)
+
+matrix& scaling(float scaleX, float scaleY, float scaleZ) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix_type::a11 = scaleX;
 	matrix_type::a22 = scaleY;
@@ -156,7 +162,8 @@ matrix& scaling(float scaleX, float scaleY, float scaleZ)requires(matrix_type::N
 	matrix_type::a41 = matrix_type::a42 = matrix_type::a43 = 0.0f;
 	return *this;
 }
-type& look_at(const vec3& eye, const vec3& at, const vec3& up)requires(matrix_type::N == 4 && matrix_type::M == 4)
+
+type& look_at(const vec3& eye, const vec3& at, const vec3& up) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	vec3 zaxis = (at - eye).normalize();
 	vec3 xaxis = vec3::cross(up, zaxis).normalize();
@@ -170,6 +177,7 @@ type& look_at(const vec3& eye, const vec3& at, const vec3& up)requires(matrix_ty
 	matrix_type::a44 = 1;
 	return *this;
 }
+
 type& perspective_classic(float fovy, float aspect, float zn, float zf) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	float yScale = 1 / tan(0.5f * fovy);
@@ -181,16 +189,13 @@ type& perspective_classic(float fovy, float aspect, float zn, float zf) requires
 	return *this;
 }
 
+// Reversed depth: near and far are swapped.
 type perspective(float fovy, float aspect, float zn, float zf) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-	type reverse_z=type{1.0f, 0.0f,  0.0f, 0.0f,
-                            0.0f, 1.0f,  0.0f, 0.0f,
-                            0.0f, 0.0f, -1.0f, 0.0f,
-		0.0f, 0.0f,  1.0f, 1.0f};
-
-	*this =  perspective_classic(fovy, aspect, zf, zn);
- 	return *this;
+	*this = perspective_classic(fovy, aspect, zf, zn);
+	return *this;
 }
+
 type& orthographic_classic(float l, float r, float t, float b, float zn, float zf) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	/*
@@ -204,13 +209,15 @@ type& orthographic_classic(float l, float r, float t, float b, float zn, float z
 	matrix_type::a31 = 0; matrix_type::a32 = 0; matrix_type::a33 = -1 / (zn - zf); matrix_type::a34 = 0;
 	matrix_type::a41 = (l + r) / (l - r); matrix_type::a42 = -(t + b) / (b - t); matrix_type::a43 = zn / (zn - zf); matrix_type::a44 = 1;
 	return *this;
-}	
+}
 
+// Reversed depth, as in perspective().
 type& orthographic(float l, float r, float t, float b, float zn, float zf) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
-*this =  orthographic_classic(l,r,t,b, zf, zn);
- 	return *this;
+	*this = orthographic_classic(l, r, t, b, zf, zn);
+	return *this;
 }
+
 type& orthogonalize() requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	// Gram-Schmidt
@@ -218,25 +225,26 @@ type& orthogonalize() requires(matrix_type::N == 4 && matrix_type::M == 4)
 		b(matrix_type::a12, matrix_type::a22, matrix_type::a32),
 		c(matrix_type::a13, matrix_type::a23, matrix_type::a33);
 	float l;
-	// a
+
 	a.normalize();
-	// b
+
 	l = vec3::dot(a, b);
 	b -= l * a;
 	b.normalize();
-	// c
+
 	l = vec3::dot(a, c);
 	c -= l * a;
 	l = vec3::dot(b, c);
 	c -= l * b;
 	c.normalize();
+
 	matrix_type::a11 = a.x; matrix_type::a21 = a.y; matrix_type::a31 = a.z;
 	matrix_type::a12 = b.x; matrix_type::a22 = b.y; matrix_type::a32 = b.z;
 	matrix_type::a13 = c.x; matrix_type::a23 = c.y; matrix_type::a33 = c.z;
 	return *this;
 }
 
-type& skew(vec3& v)requires(matrix_type::N == 4 && matrix_type::M == 4)
+type& skew(vec3& v) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix_type::a11 = 0; matrix_type::a12 = -v.z; matrix_type::a13 = v.y; matrix_type::a14 = 0;
 	matrix_type::a21 = v.z; matrix_type::a22 = 0; matrix_type::a23 = -v.x; matrix_type::a24 = 0;
@@ -244,6 +252,7 @@ type& skew(vec3& v)requires(matrix_type::N == 4 && matrix_type::M == 4)
 	matrix_type::a41 = 0; matrix_type::a42 = 0; matrix_type::a43 = 0; matrix_type::a44 = 1;
 	return *this;
 }
+
 type& skew(vec4& v) requires(matrix_type::N == 4 && matrix_type::M == 4)
 {
 	matrix_type::a11 = 0; matrix_type::a12 = -v.z; matrix_type::a13 = v.y; matrix_type::a14 = 0;
@@ -261,5 +270,3 @@ type& skew(quat& q) requires(matrix_type::N == 4 && matrix_type::M == 4)
 	matrix_type::a41 = q.y; matrix_type::a42 = -q.x; matrix_type::a43 = q.w; matrix_type::a44 = 1;
 	return *this;
 }
-
-

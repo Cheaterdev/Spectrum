@@ -11,7 +11,6 @@ void EVENT(std::string_view s)
 	Log::get() << "EVENT: " << s << " time: " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - start_time).count() << Log::endl;
 }
 
-
 template<> const std::string LogLevel<log_level_internal::level_none>::NAME    = "NONE";
 template<> const std::string LogLevel<log_level_internal::level_error>::NAME   = "ERROR";
 template<> const std::string LogLevel<log_level_internal::level_warning>::NAME = "WARNING";
@@ -19,13 +18,12 @@ template<> const std::string LogLevel<log_level_internal::level_info>::NAME    =
 template<> const std::string LogLevel<log_level_internal::level_debug>::NAME   = "DEBUG";
 template<> const std::string LogLevel<log_level_internal::level_all>::NAME     = "ALL";
 
-
-const LogLevel<log_level_internal::level_none>		Log::LEVEL_NONE;
-const LogLevel<log_level_internal::level_error>		Log::LEVEL_ERROR;
-const LogLevel<log_level_internal::level_warning>	Log::LEVEL_WARNING;
-const LogLevel<log_level_internal::level_info>		Log::LEVEL_INFO;
-const LogLevel<log_level_internal::level_debug>		Log::LEVEL_DEBUG;
-const LogLevel<log_level_internal::level_all>		Log::LEVEL_ALL;
+const LogLevel<log_level_internal::level_none>    Log::LEVEL_NONE;
+const LogLevel<log_level_internal::level_error>   Log::LEVEL_ERROR;
+const LogLevel<log_level_internal::level_warning> Log::LEVEL_WARNING;
+const LogLevel<log_level_internal::level_info>    Log::LEVEL_INFO;
+const LogLevel<log_level_internal::level_debug>   Log::LEVEL_DEBUG;
+const LogLevel<log_level_internal::level_all>     Log::LEVEL_ALL;
 
 Log::endline Log::endl;
 
@@ -56,7 +54,7 @@ void Log::crash_error(std::string message, std::string_view at)
 	(*this) << LEVEL_ERROR << message << " at: " << at << endl;
 }
 
-void Log::crash_error(HRESULT hr, std::string_view at /*= ""*/)
+void Log::crash_error(HRESULT hr, std::string_view at)
 {
 	std::string message = std::system_category().message(hr);
 	(*this) << LEVEL_ERROR << message << " at: " << at << endl;
@@ -88,7 +86,6 @@ LogBlock& LogBlock::operator<<(std::wstring_view smth)
 	return (*this);
 }
 
-
 shared_data::shared_data() : archive(s)
 {
 }
@@ -106,8 +103,6 @@ LogBlock::LogBlock(Log& output, log_level_internal level) : log(output)
 
 LogListener::LogListener()
 {
-	active = true;
-
 	typename Events::Event<const LogBlock*>::func_type f = [this](const LogBlock* v) { on_log(*v); };
 	Log::get().on_log.register_handler(this, f);
 }
@@ -128,7 +123,7 @@ void FileTXTLogger::on_log(const LogBlock& log)
 	log_file.flush();
 }
 
-FileTXTLogger::FileTXTLogger(std::string file_name /*= "log.txt"*/)
+FileTXTLogger::FileTXTLogger(std::string file_name)
 {
 	log_file.open(file_name, std::ios::trunc);
 }
@@ -174,7 +169,6 @@ void ConsoleLogger::on_log(const LogBlock& log)
 
 	if (hConsole != Windows::InvalidHandle)
 	{
-		// Setup color
 		ConsoleColor color;
 
 		switch (log.get_level_internal())
@@ -205,7 +199,7 @@ void ConsoleLogger::on_log(const LogBlock& log)
 			color |= ConsoleColor::Intensity;
 
 		SetConsoleTextAttribute(hConsole, std::to_underlying(color));
-		// Print message
+
 		auto str = log.get_string() + "\n";
 		WriteConsoleA(hConsole, str.c_str(), static_cast<DWORD>(str.length()), nullptr, nullptr);
 	}

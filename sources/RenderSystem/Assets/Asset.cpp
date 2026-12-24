@@ -186,7 +186,7 @@ folder_item::ptr AssetManager::get_folders()
 	return tree_folders;
 }
 
-bool AssetManager::promt(EditObject* obj)
+bool AssetManager::prompt(EditObject* obj)
 {
 	AssetStorage* asset = static_cast<AssetStorage*>(obj);
 	return msg_box_func(convert(asset->get_name()));
@@ -581,13 +581,19 @@ folder_item* AssetStorage::get_folder()
 
 AssetStorage::ptr AssetStorage::try_load(file::ptr f)
 {
-		
-	FileDataStorage file(f->file_name);
-
-	if( file.has("header")&&file.has("editor")&&file.has("asset"))
+	bool is_asset = false;
+	try
 	{
-		return AssetStorage::ptr(new AssetStorage(f));
+		FileDataStorage file(f->file_name);
+		is_asset = file.has("header") && file.has("editor") && file.has("asset");
 	}
+	catch (const std::exception& e)
+	{
+		Log::get() << Log::LEVEL_ERROR << "Cant read asset file: " << e.what() << Log::endl;
+	}
+
+	if (is_asset)
+		return AssetStorage::ptr(new AssetStorage(f));
 
 	//ZipArchive::Ptr archive = ZipArchive::Create(f->get_new_stream());
 
@@ -849,7 +855,7 @@ void AssetStorage::save()
 
 		asset->before_save();
 
-		FileDataStorage storage(file_path);
+		FileDataStorage storage = FileDataStorage::create(file_path);
 
 		// Written to a temporary file: the old one stays readable meanwhile (streamed pages are read from it, and the
 		// save copies them out of it).

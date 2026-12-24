@@ -2,8 +2,7 @@ module Core:Exceptions;
 
 namespace Exceptions
 {
-
-	Exception::Exception(std::string_view wtf) : message(std::string(wtf) + "\n At:")
+	Exception::Exception(std::string_view text) : message(std::string(text) + "\n At:")
 	{
 	}
 
@@ -41,5 +40,4 @@ namespace Exceptions
 	stack_trace stack_trace::current() { return {}; }
 	std::string stack_trace::to_string() const { return {}; }
 #endif
-
 }

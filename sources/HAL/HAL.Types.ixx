@@ -18,7 +18,7 @@ export namespace HAL
 
 	struct GlobalAllocationPolicy
 	{
-		using AllocatorType = CommonAllocator;
+		using AllocatorType = BlockAllocator;
 		using LockPolicy = Thread::Lockable;
 	};
 
@@ -126,6 +126,7 @@ export namespace HAL
 		RTDS_ONLY
 
 	};
+	void enum_flags(HeapFlags);
 
 
 	enum class ResourceType : int
@@ -176,6 +177,7 @@ export namespace HAL
 		UNDEFINED = 1<<15
 	};
 	ENUM_MAX(TextureLayout, 256)
+	void enum_flags(TextureLayout);
 	
 	CommandListType get_best_cmd_type(TextureLayout layout);
 	enum class BarrierSync : uint
@@ -219,6 +221,7 @@ export namespace HAL
 		ALL_DIRECT = ALL_COMPUTE | DRAW | ALL_SHADING
 	};
 	ENUM_MAX(BarrierSync, 1024)
+	void enum_flags(BarrierSync);
 
 	enum class BarrierAccess : uint
 	{
@@ -250,6 +253,7 @@ export namespace HAL
 		NO_ACCESS = 0x80000000
 	};
 	ENUM_MAX(BarrierAccess, 1024)
+	void enum_flags(BarrierAccess);
 
 struct ResourceState
 {
@@ -328,6 +332,7 @@ private:
 		None,
 		ShaderVisible
 	};
+	void enum_flags(DescriptorHeapFlags);
 
 
 	enum class DescriptorHeapType : char
@@ -509,6 +514,7 @@ private:
 		ClearAll = ClearDepthStencil | ClearColor,
 		Default = SetHandles | SetScissors | SetViewport,
 	};
+	void enum_flags(RTOptions);
 
 	enum class ResFlags :uint
 	{
@@ -534,6 +540,7 @@ private:
 		// tiles into it without the texture being moved to another layout first.
 		RestInCommon         = 1<<13
 	};
+	void enum_flags(ResFlags);
 
 	struct TextureDesc
 	{
@@ -763,6 +770,7 @@ texture_range_layout copyable_footprints(const TextureDesc& desc, uint first_sub
 		FP16 = 1
 	};
 	ENUM_MAX(ShaderOptions, 1)
+	void enum_flags(ShaderOptions);
 
 	struct shader_header
 	{
@@ -844,6 +852,7 @@ PROCEDURAL
 		NONE,
 		OPAQUE
 	};
+	void enum_flags(GeometryFlags);
 
 	struct GeometryDesc
 	{
@@ -901,6 +910,7 @@ PROCEDURAL
 		MINIMIZE_MEMORY = 0x10,
 		PERFORM_UPDATE = 0x20
 	};
+	void enum_flags(RaytracingBuildFlags);
 
 	struct RaytracingBuildDescBottomInputs
 	{

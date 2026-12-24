@@ -98,6 +98,7 @@ export namespace HAL
 				ReadOnlyDepth,
 				ReadOnlyStencil
 			};
+			friend void enum_flags(Flags);
 
 			std::shared_ptr<Resource> Resource;
 			Format Format;

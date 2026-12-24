@@ -5,7 +5,6 @@ import :Log;
 import :Utils;
 import :Scheduler;
 import :Application;
-import windows;
 
 // ---- file -------------------------------------------------------------------
 
@@ -71,10 +70,6 @@ void FileSystem::iterate_dirs(std::filesystem::path path, std::function<void(std
 
 // ---- native_file_provider ---------------------------------------------------
 
-native_file_provider::~native_file_provider()
-{
-}
-
 std::string native_file_provider::load_all(file* info)
 {
 	std::string result;
@@ -103,9 +98,8 @@ std::string native_file_provider::load_all(file* info)
 }
 
 // A single dedicated thread polls every registered file/dir for mtime changes.
-// Previously each on_change() spun up its own infinite-loop task on the shared
-// thread_pool; with enough watchers that exhausts the pool and later watchers
-// (and any other pool work) never start. One thread scales to any count.
+// Not one thread_pool task per watcher: with enough watchers those exhaust the
+// pool, and later watchers (and any other pool work) never start.
 namespace
 {
 	struct FileWatcher
@@ -167,7 +161,7 @@ namespace
 		{
 			using namespace std::chrono_literals;
 
-			// NOTE: watchers are registered from inside the Application constructor,
+			// Watchers are registered from inside the Application constructor,
 			// which runs *before* Singleton sets its ptr — so is_good() is false at
 			// startup. Don't exit on that transient false: only stop once the app has
 			// come up and then been torn down (is_good() false again == real shutdown).
@@ -206,14 +200,26 @@ namespace
 								std::error_code ect;
 								auto t = std::filesystem::last_write_time(it.path(), ect);
 								if (ect) continue;
-								if (t > newest) { newest = t; changed = true; }
+								if (t > newest)
+								{
+									newest = t;
+									changed = true;
+								}
 							}
-							if (changed) { e.last = newest; fire.push_back(e.callback); }
+							if (changed)
+							{
+								e.last = newest;
+								fire.push_back(e.callback);
+							}
 						}
 						else
 						{
 							auto t = std::filesystem::last_write_time(e.parent / e.filename, ec);
-							if (!ec && t != e.last) { e.last = t; fire.push_back(e.callback); }
+							if (!ec && t != e.last)
+							{
+								e.last = t;
+								fire.push_back(e.callback);
+							}
 						}
 					}
 				}
@@ -221,9 +227,18 @@ namespace
 				// Fire outside the lock so a callback may register new watches.
 				for (auto& cb : fire)
 				{
-					try { cb(); }
-					catch (const std::exception& ex) { Log::get() << Log::LEVEL_ERROR << "on_change callback: " << ex.what() << Log::endl; }
-					catch (...) { Log::get() << Log::LEVEL_ERROR << "on_change callback threw" << Log::endl; }
+					try
+					{
+						cb();
+					}
+					catch (const std::exception& ex)
+					{
+						Log::get() << Log::LEVEL_ERROR << "on_change callback: " << ex.what() << Log::endl;
+					}
+					catch (...)
+					{
+						Log::get() << Log::LEVEL_ERROR << "on_change callback threw" << Log::endl;
+					}
 				}
 
 				std::this_thread::sleep_for(200ms); // polling interval
@@ -239,24 +254,26 @@ void native_file_provider::on_change(const std::filesystem::path& path, std::fun
 
 std::shared_ptr<file> native_file_provider::get_file(std::filesystem::path file_name)
 {
-	std::shared_ptr<file> result;
 	std::error_code ec;
 
 	if (std::filesystem::exists(file_name, ec))
 	{
-		result.reset(new file(this, file_name));
-		result->edit_time = std::filesystem::last_write_time(file_name);
+		auto result = std::make_shared<file>(this, file_name);
+		result->edit_time = std::filesystem::last_write_time(file_name, ec);
+		if (!ec)
+			return result;
 	}
 
 	if (ec)
 		Log::get() << Log::LEVEL_ERROR << "file: " << file_name << " msg:" << ec.message() << Log::endl;
 
-	return result;
+	return nullptr;
 }
 
 std::shared_ptr<std::istream> native_file_provider::create_stream(std::filesystem::path file_name)
 {
-	return std::shared_ptr<std::istream>(new std::ifstream(file_name, std::ios::binary), [](std::istream* str) {
+	return std::shared_ptr<std::istream>(new std::ifstream(file_name, std::ios::binary), [](std::istream* str)
+	{
 		((std::ifstream*)str)->close();
 		delete str;
 	});
@@ -264,23 +281,22 @@ std::shared_ptr<std::istream> native_file_provider::create_stream(std::filesyste
 
 bool native_file_provider::save_data(std::filesystem::path file_name, std::string data)
 {
-	std::filesystem::path dir(file_name);
-	std::filesystem::path parent_dir = dir.parent_path();
+	std::error_code ec;   // a folder that cannot be made shows up as a file that cannot be opened
+	const std::filesystem::path parent_dir = file_name.parent_path();
 
 	if (!parent_dir.empty())
-		std::filesystem::create_directories(parent_dir);
+		std::filesystem::create_directories(parent_dir, ec);
 
-	std::ofstream file;
-	file.open(file_name.generic_wstring(), std::ios::out | std::ios::binary);
+	std::ofstream file(file_name, std::ios::out | std::ios::binary);
+	file.write(data.data(), data.size());
+	file.close();
 
-	if (!file.is_open())
+	if (!file)
 	{
-		Log::get() << Log::LEVEL_ERROR << "wtf" << Log::endl;
+		Log::get() << Log::LEVEL_ERROR << "cannot write " << file_name << Log::endl;
 		return false;
 	}
 
-	file.write(data.data(), data.size());
-	file.close();
 	return true;
 }
 

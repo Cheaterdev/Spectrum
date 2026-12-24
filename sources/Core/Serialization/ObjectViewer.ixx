@@ -1,77 +1,60 @@
 export module Core:ObjectViewer;
-export import :serialization;
+
+export import :Serialization;
 import :Log;
 import :Utils;
-import :crc32;
 
-import :Data;
-import windows;
 import :Tree;
-import :my_unique_vector;
-
-using serialization_exception = cereal::Exception;   // after all imports (Clang)
+import :UniqueVector;
 
 export
 {
-
-
-
 	class member_item : public ::tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>
 	{
-
-		std::mutex m;
-
 	public:
 		std::wstring name;
 		std::wstring type;
 		std::wstring value;
 		bool child_ignored = false;
+
 		member_item(std::wstring name)
 		{
 			this->name = name;
 		}
+
 		using ptr = s_ptr<member_item>;
+
 		virtual std::wstring get_name() const override
 		{
 			return name + L" " + value;
 		}
-
 	};
-
 }
 
 extern template class ::tree<member_item, my_unique_vector<std::shared_ptr<member_item>>>;   // in Tree.cpp
 
-
-
 export
 {
-
-
-
-	class ObjectTreeSerializer : public cereal::OutputArchive<ObjectTreeSerializer>//, public cereal::traits::TextArchive
+	// Not registered with cereal, for the same reason as simple_log_archive (LogArchive.ixx).
+	class ObjectTreeSerializer : public cereal::OutputArchive<ObjectTreeSerializer>
 	{
 		member_item::ptr current = nullptr;
 		member_item::ptr root;
 	public:
 		static constexpr bool PRETTY = true;
-	public:
-									  
-		template <typename T>
-		 static member_item::ptr describe(const T& value)
-		 {
-		   ObjectTreeSerializer s(value);
 
-		   	return s.root;
-		 }
-	private:
-
-
-		template <typename T>
-		ObjectTreeSerializer(const T& value) :
-			cereal::OutputArchive<ObjectTreeSerializer>(this)
+		template<typename T>
+		static member_item::ptr describe(const T& value)
 		{
+			ObjectTreeSerializer s(value);
 
+			return s.root;
+		}
+
+	private:
+		template<typename T>
+		ObjectTreeSerializer(const T& value) : cereal::OutputArchive<ObjectTreeSerializer>(this)
+		{
 			root = std::make_shared<member_item>(convert(get_typename(value)));
 			current = root;
 
@@ -86,23 +69,20 @@ export
 			current->value += std::to_wstring(t);
 		}
 
-
-		
 		template<class T, std::size_t C>
 		void save(const std::array<T, C>& t)
 		{
 			save_array(std::span(t));
 		}
 
-
 		template<class T, std::size_t C>
-		void save(const  T(&t)[C])
+		void save(const T(&t)[C])
 		{
 			save_array(std::span(t));
 		}
 
 		template<is_span T>
-		void save_array(const T &t)
+		void save_array(const T& t)
 		{
 			if (!current->child_ignored)
 				current->type = convert(get_typename(t));
@@ -118,7 +98,7 @@ export
 				member->type = convert(get_typename<typename T::value_type>());
 
 				current = member;
-				if constexpr (can_save<ObjectTreeSerializer, T>)
+				if constexpr (can_save<ObjectTreeSerializer, typename T::value_type>)
 				{
 					save(t[i]);
 				}
@@ -129,8 +109,8 @@ export
 
 				std::wstring name = std::wstring(L"[") + std::to_wstring(i) + L"]";
 
-				auto child_iterator = [&name](this const auto& self, const member_item::ptr& item) ->void {
-
+				auto child_iterator = [&name](this const auto& self, const member_item::ptr& item) -> void
+				{
 					if (!item->get_childs().empty())
 					{
 						name += L"{ ";
@@ -139,21 +119,23 @@ export
 						for (auto& c : item->get_childs())
 						{
 							name += c->get_name() + L"; ";
-							if(name.size()<64)
-							self(c);
+							if (name.size() < 64)
+								self(c);
 							else
-							{	is_long = true;
-							break;
+							{
+								is_long = true;
+								break;
 							}
 						}
 
-						if(is_long)	  {
+						if (is_long)
+						{
 							name.resize(64);
-						name+=L"...";}
+							name += L"...";
+						}
 						name += L"}";
 					}
-					};
-
+				};
 
 				child_iterator(member);
 				member->name = name;
@@ -168,108 +150,81 @@ export
 		void save(const std::string& t)
 		{
 			if (!current->value.empty()) current->value += L", ";
-			current->value += convert(t);// + L" ";
+			current->value += convert(t);
 		}
 
 		void save(const std::wstring& t)
 		{
 			if (!current->value.empty()) current->value += L", ";
-			current->value += (t);// + L" ";
+			current->value += (t);
 		}
-
 	};
-
-
-
-
 
 } // end export: Clang rejects an out-of-class member definition inside `export { }`
 
-	template<class T>
-	void ObjectTreeSerializer::save(const cereal::NameValuePair<T>& t)
+template<class T>
+void ObjectTreeSerializer::save(const cereal::NameValuePair<T>& t)
+{
+	member_item::ptr prev = current;
+
+	current->child_ignored = std::strcmp(t.name, "elems") == 0;
+	if (!current->child_ignored)
 	{
-		member_item::ptr prev = current;
+		member_item::ptr member = std::make_shared<member_item>(convert(t.name));
 
-		current->child_ignored = t.name == "elems";
-		if (!current->child_ignored)
-		{
-			member_item::ptr member = std::make_shared<member_item>(convert(t.name));
+		member->type = convert(get_typename<std::remove_cvref_t<T>>());
+		current->add_child(member);
 
-			member->type = convert(get_typename<std::remove_cvref_t<T>>());
-			current->add_child(member);
-
-			current = member;
-		}
-		if constexpr (can_save<ObjectTreeSerializer, T>)
-		{
-			save(t.value);
-		}
-		else
-		{
-			(*this)(t.value);
-		}
-
-		current = prev;
-
+		current = member;
+	}
+	if constexpr (can_save<ObjectTreeSerializer, T>)
+	{
+		save(t.value);
+	}
+	else
+	{
+		(*this)(t.value);
 	}
 
-export {   // reopened so the original closing brace below still pairs
-
-
-
-
-
+	current = prev;
 }
 
-// Not registered with cereal, for the same reason as simple_log_archive (cereal.ixx).
 export
 {
-
 	namespace cereal
 	{
-
 		template<arithmetic T>
-		void serialize(ObjectTreeSerializer& archive,
-			T& m)
+		void serialize(ObjectTreeSerializer& archive, T& m)
 		{
 			archive.save(m);
 		}
 
-
 		template<class T>
-		void serialize(ObjectTreeSerializer& archive,
-			cereal::NameValuePair<T>& m)
+		void serialize(ObjectTreeSerializer& archive, cereal::NameValuePair<T>& m)
 		{
 			if (std::strcmp(m.name, "cereal_class_version") == 0) return;
 			archive.save(m);
-
 		}
 
 		template<class T>
-		void serialize(ObjectTreeSerializer& archive,
-			cereal::SizeTag<T>& m)
+		void serialize(ObjectTreeSerializer& archive, cereal::SizeTag<T>& m)
 		{
-			//archive.save(m);
 		}
 
-		void serialize(ObjectTreeSerializer& archive,
-			std::wstring& m)
-		{
-			archive.save(m);
-		}
-		
-		 template<is_span T>
-	void serialize(ObjectTreeSerializer& archive,
-		const T&  m)
-	{
-		archive.save_array(m);
-	}
-				
-		void serialize(ObjectTreeSerializer& archive,
-			std::string& m)
+		void serialize(ObjectTreeSerializer& archive, std::wstring& m)
 		{
 			archive.save(m);
 		}
 
+		template<is_span T>
+		void serialize(ObjectTreeSerializer& archive, const T& m)
+		{
+			archive.save_array(m);
+		}
+
+		void serialize(ObjectTreeSerializer& archive, std::string& m)
+		{
+			archive.save(m);
+		}
 	}
 }

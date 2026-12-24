@@ -1,70 +1,30 @@
 export module Core:Executors;
 
-import :Threading;
-import :Singleton;
 import stl.core;
-import ppl;
-
-using namespace concurrency;
 
 export
 {
-
-class SingleThreadExecutor : public concurrency::agent, public concurrency::unbounded_buffer<std::function<void()>>
-
-{
-public:
-	explicit SingleThreadExecutor(bool start = true) : stopped(!start)
+	// One thread that runs what is queued, in order.
+	class SingleThreadExecutor
 	{
-		if (start)
-			concurrency::agent::start();
-	}
+	public:
+		SingleThreadExecutor();
 
-	// The worker blocks on its queue until told to stop. Destroying the executor without stopping it
-	// (an exception unwinding through its owner) would otherwise wait forever on the agent's join, which
-	// the ppl shim does where Windows' agent destructor does not.
-	// Defined in Executors.cpp: an in-class body here is emitted again by every module that imports Core
-	// (MSVC: LNK2005 against hal.lib).
-	~SingleThreadExecutor();
+		// Defined in Executors.cpp: an in-class body here is emitted again by every module that imports Core
+		// (MSVC: LNK2005 against hal.lib).
+		~SingleThreadExecutor();
 
-	void stop_and_wait();
+		void enqueue(std::function<void()> task);
 
-protected:
-	void run();
+		// Finishes what is queued up to here, then ends the thread; anything queued later never runs.
+		void stop_and_wait();
 
-private:
-	bool stopped = false;
-};
+	private:
+		void run();
 
-
-//rewrite this :(
-using Batch = std::vector<std::function<void()>>;
-class SingleThreadExecutorBatched: public SingleThreadExecutor
-
-{
-//	concurrency::task<void> task;
-
-	std::mutex m;
-	std::queue<int> q;
-
-	//boost::lockfree::spsc_queue<int, boost::lockfree::capacity<7> > spsc_queue;
-public:
-	explicit SingleThreadExecutorBatched(int count = 16): SingleThreadExecutor(false)
-	{
-		concurrency::agent::start();
-	}
-
-	void flush();
-
-	void stop_and_wait();
-
-	void add(std::function<void()>&& f);
-
-protected:
-	Batch current_batch;
-
-	void process_one(Batch& batch);
-
-};
-
+		std::mutex m;
+		std::condition_variable ready;
+		std::deque<std::function<void()>> tasks;   // an empty one ends the thread
+		std::thread thread;                        // last: it uses the members above from the start
+	};
 }

@@ -1,15 +1,14 @@
 export module Core:Math.Vectors;
 
 import :Math.Constants;
-import :serialization;
+import :Serialization;
 import :Utils;
-
 
 namespace internal
 {
-
-	template<typename T> concept IsVectorType =
-		requires (T v) {
+	template<typename T>
+	concept IsVectorType = requires(T v)
+	{
 		T::N;
 		v.values;
 		v.values[0];
@@ -27,18 +26,15 @@ namespace internal
 		return T::N;
 	}
 
-	template< class ...Args>
+	template<class ...Args>
 	consteval int calc_count()
 	{
 		return (0 + ... + get_count<Args>());
 	}
-
 }
 
 export
 {
-
-	// Basic vector
 	template<typename T>
 	class Vector : public T
 	{
@@ -48,8 +44,6 @@ export
 		using T::N;
 		using raw = T;
 	private:
-
-
 		template<int i, class D, class ...Args>
 		constexpr void set_internal(D d, Args ...args) requires (internal::IsVectorType<D>)
 		{
@@ -67,53 +61,50 @@ export
 			set_internal<i + 1>(args...);
 		}
 
-
 		template<int i>
 		constexpr void set_internal()
 		{
-			//static_ASSERT(i == T::N);
 		}
 
 	public:
-
 		constexpr Vector()
 		{
 			for (int i = 0; i < T::N; i++)
 				T::values[i] = Format{};
 		}
-			bool   operator==(const  Vector& r)  const {
-				for (int t = 0; t < N; t++)
-				if(values[t] != r.values[t])return false;
 
-				return true;
+		bool operator==(const Vector& r) const
+		{
+			for (int t = 0; t < N; t++)
+				if (values[t] != r.values[t]) return false;
 
-			}
-			std::strong_ordering   operator<=>(const  Vector& r)  const 
-			{
+			return true;
+		}
 
-				
+		std::strong_ordering operator<=>(const Vector& r) const
+		{
 			for (int i = 0; i < N; i++)
-				{
-					if (values[i] != r.values[i])
-						return 	values[i] <=> r.values[i];
-				}
-			return std::strong_ordering::equal;
-			//return values<=>r.values;
+			{
+				if (values[i] != r.values[i])
+					return values[i] <=> r.values[i];
 			}
-		constexpr Vector(const Format &t)
+			return std::strong_ordering::equal;
+		}
+
+		constexpr Vector(const Format& t)
 		{
 			for (auto& v : values)
 				v = t;
 		}
 
 		template<class ...Args>
-		constexpr  Vector(Args ...args) requires((internal::calc_count<Args...>() == N))
+		constexpr Vector(Args ...args) requires((internal::calc_count<Args...>() == N))
 		{
 			set(args...);
 		}
-		
+
 		template<class ...Args>
-		constexpr void set(Args ...args)  requires (internal::calc_count<Args...>() == N)
+		constexpr void set(Args ...args) requires (internal::calc_count<Args...>() == N)
 		{
 			set_internal<0>(args...);
 		}
@@ -172,6 +163,7 @@ export
 
 			return result;
 		}
+
 		template<class T2>
 		inline Vector& operator+=(const Vector<T2>& v) requires(N == T2::N)
 		{
@@ -180,6 +172,7 @@ export
 
 			return *this;
 		}
+
 		template<class T2>
 		inline Vector& operator-=(const Vector<T2>& v) requires(N == T2::N)
 		{
@@ -225,7 +218,6 @@ export
 			return *this;
 		}
 
-
 		Vector normalized(float eps = Math::eps12) const
 		{
 			Vector res(*this);
@@ -242,8 +234,6 @@ export
 			return std::accumulate(values.begin(), values.end(), Format(0));
 		}
 
-
-
 		auto abs() const
 		{
 			Vector result;
@@ -252,8 +242,8 @@ export
 				result[i] = std::abs(values[i]);
 			return result;
 		}
-		
-		static auto min(const Vector& v1, const Vector& v2) 
+
+		static auto min(const Vector& v1, const Vector& v2)
 		{
 			Vector result;
 
@@ -262,8 +252,8 @@ export
 
 			return result;
 		}
-		
-		static	auto max(const Vector& v1, const Vector& v2)
+
+		static auto max(const Vector& v1, const Vector& v2)
 		{
 			Vector result;
 
@@ -272,8 +262,8 @@ export
 
 			return result;
 		}
-		
-		static	auto clamp(const Vector& v, const Vector& _min, const Vector& _max)
+
+		static auto clamp(const Vector& v, const Vector& _min, const Vector& _max)
 		{
 			Vector result;
 
@@ -295,7 +285,8 @@ export
 		}
 
 		template<typename T2>
-		auto lower(const Vector<T2>& v2) const  requires(N == T2::N){
+		auto lower(const Vector<T2>& v2) const requires(N == T2::N)
+		{
 			Vector result;
 
 			for (int i = 0; i < N; i++)
@@ -303,7 +294,6 @@ export
 
 			return result;
 		}
-
 
 		template<typename T2>
 		auto higher_eq(const Vector<T2>& v2) const requires(N == T2::N)
@@ -317,7 +307,8 @@ export
 		}
 
 		template<typename T2>
-		auto lower_eq(const Vector<T2>& v2) const  requires(N == T2::N) {
+		auto lower_eq(const Vector<T2>& v2) const requires(N == T2::N)
+		{
 			Vector result;
 
 			for (int i = 0; i < N; i++)
@@ -326,9 +317,7 @@ export
 			return result;
 		}
 
-
-
-		static	auto abs(const Vector& v1)
+		static auto abs(const Vector& v1)
 		{
 			Vector result;
 
@@ -337,7 +326,7 @@ export
 
 			return result;
 		}
-		
+
 		static Format dot(const Vector& a, const Vector& b)
 		{
 			Format r(0);
@@ -348,29 +337,24 @@ export
 			return r;
 		}
 
-
 		static Vector cross(Vector v1, Vector v2) requires(T::N == 3)
 		{
 			return Vector(v1.y * v2.z - v2.y * v1.z, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v2.x * v1.y);
 		}
 
 	private:
-
 		SERIALIZE_PRETTY() requires (N <= 4)
 		{
-			if constexpr (N > 0)ar& NP("x", values[0]);
-			if constexpr (N > 1)ar& NP("y", values[1]);
-			if constexpr (N > 2)ar& NP("z", values[2]);
-			if constexpr (N > 3)ar& NP("w", values[3]);
+			if constexpr (N > 0) ar& NP("x", values[0]);
+			if constexpr (N > 1) ar& NP("y", values[1]);
+			if constexpr (N > 2) ar& NP("z", values[2]);
+			if constexpr (N > 3) ar& NP("w", values[3]);
 		}
-
 
 		SERIALIZE()
 		{
 			ar& NP("values", values);
 		}
-
-
 	};
 
 	template<typename T>
@@ -403,7 +387,7 @@ export
 	}
 
 	template<typename T, typename T2>
-	auto operator*(const Vector<T>& a, const Vector<T2>& b)  requires(T::N == T2::N)
+	auto operator*(const Vector<T>& a, const Vector<T2>& b) requires(T::N == T2::N)
 	{
 		Vector<T> v;
 
@@ -414,7 +398,7 @@ export
 	}
 
 	template<typename T, typename T2>
-	auto operator/(const Vector<T>& a, const Vector<T2>& b)  requires(T::N == T2::N)
+	auto operator/(const Vector<T>& a, const Vector<T2>& b) requires(T::N == T2::N)
 	{
 		Vector<T> v;
 
@@ -433,7 +417,7 @@ export
 	}
 
 	template<typename T, typename T2>
-	Vector<T> operator/(T2 n, Vector<T> v)  requires(std::is_scalar_v<T2>)
+	Vector<T> operator/(T2 n, Vector<T> v) requires(std::is_scalar_v<T2>)
 	{
 		for (int i = 0; i < T::N; i++)
 			v[i] = n / v[i];
@@ -473,40 +457,36 @@ export
 		}
 	}
 
-	// Linear intERPolation
-	template <typename T>
+	template<typename T>
 	T lerp(T& p0, T& p1, float t)
 	{
 		return T((1 - t) * p0 + t * p1);
 	}
 
-
-	// Spherical Linear intERPolation
-	template <typename T>
+	// Spherical linear interpolation
+	template<typename T>
 	T slerp(T& p0, T& p1, float t)
 	{
 		float cosom = dot(p0, p1);
 
 		if (1 - fabs(cosom) >= Math::eps2)
 		{
-			// slerp
 			float omega = acos(cosom);
 			float isinom = 1.0f / sin(omega);
 			float coef1 = sin((1 - t) * omega) * isinom;
 			float coef2 = sin(t * omega) * isinom;
 			return coef1 * p0 + coef2 * p1;
 		}
-
 		else
 		{
-			// lerp to avoid devision by zero
+			// lerp to avoid division by zero
 			T r = lerp(p0, p1, t);
 			r->norm();
 			return r;
 		}
 	}
 
-	template<typename T, int Count >
+	template<typename T, int Count>
 	struct vector_data_t
 	{
 		typedef T Format;
@@ -516,18 +496,15 @@ export
 
 		constexpr vector_data_t() : values{} {}
 
-
 		static std::string get_typename()
 		{
 			static const std::string name = std::string(typeid(T).name()) + std::to_string(Count);
 
 			return name;
 		}
-
 	};
 
-
-	template<typename T >
+	template<typename T>
 	struct vector_data_t<T, 2>
 	{
 		typedef T Format;
@@ -544,18 +521,16 @@ export
 				T x, y;
 			};
 		};
+
 		constexpr vector_data_t() : values{} {}
 
-		
 		static std::string get_typename()
 		{
 			static const std::string name = std::string(typeid(T).name()) + std::to_string(2);
 
 			return name;
 		}
-
 	};
-
 
 	template<typename T>
 	struct vector_data_t<T, 3>
@@ -567,7 +542,7 @@ export
 		{
 			struct
 			{
-				std::array<T, 3>  values;
+				std::array<T, 3> values;
 			};
 			struct
 			{
@@ -589,16 +564,13 @@ export
 
 		constexpr vector_data_t() : values{} {}
 
-		
 		static std::string get_typename()
 		{
 			static const std::string name = std::string(typeid(T).name()) + std::to_string(3);
 
 			return name;
 		}
-
 	};
-
 
 	template<typename T>
 	struct vector_data_t<T, 4>
@@ -616,13 +588,13 @@ export
 			{
 				union
 				{
-					Vector<vector_data_t<T, 3>>  xyz;
+					Vector<vector_data_t<T, 3>> xyz;
 					struct
 					{
 						T x;
 						union
 						{
-							Vector<vector_data_t<T, 2>>   yz;
+							Vector<vector_data_t<T, 2>> yz;
 							struct
 							{
 								T y, z;
@@ -634,15 +606,12 @@ export
 			};
 			struct
 			{
-				Vector<vector_data_t<T, 2>>  xy;
-				Vector<vector_data_t<T, 2>>  zw;
+				Vector<vector_data_t<T, 2>> xy;
+				Vector<vector_data_t<T, 2>> zw;
 			};
-
-			
 		};
 
 		constexpr vector_data_t() : values{} {}
-
 
 		static std::string get_typename()
 		{
@@ -650,12 +619,9 @@ export
 
 			return name;
 		}
-
 	};
 
-
-
-	template<typename T >
+	template<typename T>
 	struct box_t
 	{
 		typedef T Format;
@@ -665,37 +631,31 @@ export
 		{
 			struct
 			{
-				std::array<T, 6>  values;
+				std::array<T, 6> values;
 			};
-
 			struct
 			{
 				T left;
 				T top;
 				T znear;
 
-
 				T right;
 				T bottom;
 				T zfar;
-
 			};
-
 			struct
 			{
-				Vector<vector_data_t<T, 3>>  a;
-				Vector<vector_data_t<T, 3>>  b;
+				Vector<vector_data_t<T, 3>> a;
+				Vector<vector_data_t<T, 3>> b;
 			};
 		};
 
 		box_t() {}
 
-		
 		static std::string get_typename()
 		{
 			return "box";
 		}
-
 	};
 
 	template<typename T>
@@ -719,15 +679,12 @@ export
 			};
 			struct
 			{
-				Vector<vector_data_t<T, 2>>  pos;
-				Vector<vector_data_t<T, 2>>  size;
+				Vector<vector_data_t<T, 2>> pos;
+				Vector<vector_data_t<T, 2>> size;
 			};
 		};
 
-		rect_t()
-		{
-
-		}
+		rect_t() {}
 
 		static std::string get_typename()
 		{
@@ -735,7 +692,7 @@ export
 		}
 	};
 
-	template<typename T >
+	template<typename T>
 	struct margin_t
 	{
 		typedef T Format;
@@ -756,8 +713,8 @@ export
 			};
 			struct
 			{
-				Vector<vector_data_t<T, 2>>  left_top;
-				Vector<vector_data_t<T, 2>>  right_bottom;
+				Vector<vector_data_t<T, 2>> left_top;
+				Vector<vector_data_t<T, 2>> right_bottom;
 			};
 		};
 
@@ -768,10 +725,6 @@ export
 			return "margin";
 		}
 	};
-
-
-
-
 
 	typedef Vector<vector_data_t<float, 4>> vec4;
 	typedef Vector<vector_data_t<float, 3>> vec3;
@@ -789,7 +742,6 @@ export
 	typedef ivec3 int3;
 	typedef ivec4 int4;
 
-
 	typedef Vector<box_t<float>> box;
 	typedef Vector<rect_t<float>> rect;
 	typedef Vector<margin_t<float>> sizer;
@@ -798,32 +750,27 @@ export
 	typedef Vector<vector_data_t<unsigned char, 4>> rgba8;
 	typedef Vector<vector_data_t<unsigned char, 3>> rgb8;
 
-
 	using uint2 = Vector<vector_data_t<uint, 2>>;
 	using uint3 = Vector<vector_data_t<uint, 3>>;
 	using uint4 = Vector<vector_data_t<uint, 4>>;
 
-
-
-	// do not use this in cpp code
-	
+	// Only for the structs generated from Prism, not for hand-written C++: these are 32-bit floats here.
 	using float16_t3 = float3;
 	using float16_t2 = float2;
-
 
 	sizer intersect(const sizer& a, const sizer& b);
 	rect intersect(const rect& a, const rect& b);
 
 	vec3 closest_point_on_line(const vec3& a, const vec3& b, const vec3& p);
 
-	vec3 ortogonalize(const vec3& v1, const vec3& v2);
+	vec3 orthogonalize(const vec3& v1, const vec3& v2);
+
 	namespace math
 	{
 		sizer convert(const rect& b);
 		rect convert(const sizer& b);
 
-
-		template <typename T>
+		template<typename T>
 		bool any(const Vector<T>& v)
 		{
 			for (auto& e : v.values)
@@ -833,8 +780,7 @@ export
 			return false;
 		}
 
-
-		template <typename T>
+		template<typename T>
 		bool all(const Vector<T>& v)
 		{
 			for (auto& e : v.values)
@@ -843,27 +789,8 @@ export
 
 			return true;
 		}
-
-		//template <typename T>
-		//bool between(const Vector<T>& v,const Vector<T>& a,const Vector<T>& b)
-		//{
-		//	for (int i = 0; i < T::N; i++)
-		//		if (v[i] <a[i] || v[i] > b[i])
-		//			return false;
-		//	return true;
-		//}
-
-
 	}
 
-
-	/*
-	template <class T>
-	concept VectorType =
-	requires (T a) {
-		T::VECTOR;
-	};
-	*/
 	template<class V, class T>
 	class grid
 	{
@@ -872,11 +799,11 @@ export
 		std::vector<T> data;
 
 	public:
-
 		const V& size() const
 		{
 			return grid_size;
 		}
+
 		void resize(V size, T v = T())
 		{
 			grid_size = size;
@@ -900,6 +827,7 @@ export
 		{
 			return data[V::dot(i, scalers)];
 		}
+
 		decltype(auto) operator[](const V& i) const
 		{
 			return data[V::dot(i, scalers)];
@@ -915,7 +843,4 @@ export
 			return data.end();
 		}
 	};
-
-
 }
-

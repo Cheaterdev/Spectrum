@@ -1,0 +1,55 @@
+module Core:EditObject;
+
+import stl.core;
+
+void EditObject::save()
+{
+	on_save();
+}
+
+EditObject::~EditObject()
+{
+	if (owner)
+		owner->remove(this);
+}
+
+void EditObject::on_save()
+{
+	changed = false;
+}
+
+void EditObject::mark_changed()
+{
+	changed = true;
+}
+
+void EditContainer::save_all(bool need_prompt)
+{
+	for (auto f : objects)
+	{
+		if (f->changed)
+			if (!need_prompt || prompt(f))
+			{
+				save(f);
+			}
+	}
+}
+
+bool EditContainer::prompt(EditObject*)
+{
+	return true;
+}
+
+void EditContainer::remove(EditObject* obj)
+{
+	objects.erase(obj);
+}
+
+void EditContainer::add(EditObject* obj)
+{
+	objects.insert(obj);
+}
+
+void EditContainer::save(EditObject*)
+{
+}

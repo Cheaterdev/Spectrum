@@ -1,18 +1,14 @@
 export module Core:FlowGraph;
 
 import :Data;
-import :crc32;
 import :Utils;
-import :serialization;
+import :Serialization;
 import :Math;
 
 export
 {
-
 	namespace FlowGraph
 	{
-
-
 		struct parameter;
 
 		class input;
@@ -20,10 +16,12 @@ export
 		class graph;
 		class Node;
 		class window;
+		class GraphContext;
 
 		class connection;
 
 		class listenable;
+
 		class graph_listener
 		{
 			friend class listenable;
@@ -32,18 +30,17 @@ export
 			virtual ~graph_listener();
 
 		public:
-			virtual	void on_register(window*) = 0;
-			virtual	void on_remove(window*) = 0;
+			virtual void on_register(window*) = 0;
+			virtual void on_remove(window*) = 0;
 
-			virtual	void on_add_input(parameter*) = 0;
-			virtual	void on_remove_input(parameter*) = 0;
+			virtual void on_add_input(parameter*) = 0;
+			virtual void on_remove_input(parameter*) = 0;
 
-			virtual	void on_add_output(parameter*) = 0;
-			virtual	void on_remove_output(parameter*) = 0;
+			virtual void on_add_output(parameter*) = 0;
+			virtual void on_remove_output(parameter*) = 0;
 
-			virtual	void on_link(parameter*, parameter*) = 0;
-			virtual	void on_unlink(parameter*, parameter*) = 0;
-			//virtual	void on_value_change(std::string name,) = 0;
+			virtual void on_link(parameter*, parameter*) = 0;
+			virtual void on_unlink(parameter*, parameter*) = 0;
 		};
 
 		class listenable
@@ -60,8 +57,6 @@ export
 			virtual ~listenable();
 		};
 
-
-		//template<class T>
 		struct parameter_type
 		{
 			virtual bool can_cast(parameter_type* other) = 0;
@@ -78,8 +73,7 @@ export
 			SERIALIZE_DECL();
 		};
 
-		// concept to detect any derived class from Resource
-		template <class T>
+		template<class T>
 		concept class_parameter_type = std::is_base_of<parameter_type, T>::value;
 
 		struct parameter : public SharedObject<parameter>
@@ -100,9 +94,7 @@ export
 
 			virtual ~parameter() {}
 
-
 			void set_enabled(bool value, bool force = true);
-
 
 			virtual void on_put();
 
@@ -133,15 +125,13 @@ export
 
 			bool has_value();
 
-			// True if get<T>() has nothing to fall back on when unconnected
-			// (see get<T>() above) -- i.e. this parameter was never given a
-			// default_value, so leaving it unlinked produces a garbage/empty
-			// value rather than a deliberate default.
+			// False when get<T>() has nothing to fall back on: left unlinked, the
+			// parameter gives an empty value rather than a deliberate default.
 			bool has_default();
 			Node* owner;
 
-			std::set< std::shared_ptr<connection>> input_connections;
-			std::set< std::shared_ptr<connection>> output_connections;
+			std::set<std::shared_ptr<connection>> input_connections;
+			std::set<std::shared_ptr<connection>> output_connections;
 			virtual bool link(parameter::ptr i);
 			virtual bool unlink(parameter::ptr i);
 
@@ -150,8 +140,8 @@ export
 			virtual void remove()
 			{
 			}
-			bool has_input();
 
+			bool has_input();
 
 		public:
 			bool immediate_send_next = true;
@@ -168,9 +158,7 @@ export
 			void unlink_output();
 
 			SERIALIZE_DECL();
-
 		};
-
 
 		class connection : public SharedObject<connection>, public listenable
 		{
@@ -181,8 +169,8 @@ export
 			bool enabled = true;
 			using ptr = std::shared_ptr<connection>;
 
-			void registrate(graph* g, parameter::ptr& from, parameter::ptr& to);
-			void registrate(graph* g);
+			void register_connection(graph* g, parameter::ptr& from, parameter::ptr& to);
+			void register_connection(graph* g);
 
 			void pass(MyVariant value);
 
@@ -194,7 +182,6 @@ export
 
 		private:
 			SERIALIZE_DECL();
-
 		};
 
 		class input : public parameter
@@ -210,26 +197,17 @@ export
 			input(Node* owner);
 			input();
 
-			//   virtual bool can_link(parameter* o);
 			virtual void remove();
 
 		public:
-
 			virtual void on_put();
-			//
 		private:
 			SERIALIZE_DECL();
-
-
-
 		};
-
 
 		class output : public parameter
 		{
-
 		public:
-
 			using ptr = std::shared_ptr<output>;
 		private:
 			friend class graph;
@@ -239,7 +217,6 @@ export
 			output();
 
 		public:
-
 			virtual ~output();
 			virtual void remove();
 			virtual void on_put();
@@ -247,10 +224,8 @@ export
 			SERIALIZE_DECL();
 		};
 
-
 		class window : public SharedObject<window>, public listenable
 		{
-
 		public:
 			using ptr = std::shared_ptr<window>;
 			graph* owner = nullptr;
@@ -259,7 +234,8 @@ export
 			vec2 pos = vec2(10, 10);
 			vec2 size = vec2(10, 10);
 
-     		static ptr create_default() {
+			static ptr create_default()
+			{
 				return std::make_shared<window>();
 			}
 
@@ -267,24 +243,18 @@ export
 			{
 				return owner;
 			}
+
 			virtual ~window() {};
 			virtual void on_add(graph* g);
 			virtual void on_remove();
 
 			void remove();
 
-
 			virtual void on_tell(graph_listener* listener) override;
 
 		private:
 			SERIALIZE_DECL();
 		};
-
-
-		class Node;
-		class GraphContext;
-
-
 
 		class Node : public window
 		{
@@ -293,27 +263,19 @@ export
 			friend class output;
 			friend class connection;
 			friend struct parameter;
-			friend class  GraphContext;
+			friend class GraphContext;
 
-			/// input
-
-			int setted_params = 0;
-			std::mutex m;
-
-
+			int received_inputs = 0;
 
 		protected:
-
-			virtual   void reset_for();
+			virtual void reset_for();
 
 			bool start_if_output = false;
 			void shutdown();
 
-
 			std::vector<input::ptr> input_parametres;
 			std::vector<output::ptr> output_parametres;
 
-			//		virtual bool can_link(data_types a, data_types b);
 			virtual bool test_start();
 
 			virtual void on_input(input* i);
@@ -322,13 +284,10 @@ export
 
 			virtual void on_remove();
 
-
 		public:
 			virtual unsigned int get_id();
 
 			unsigned int get_graph_id();
-
-			virtual unsigned int get_id_with_links();
 
 			virtual void on_done(GraphContext*);
 			virtual void on_start(GraphContext*);
@@ -337,33 +296,26 @@ export
 			template<class T = strict_parameter>
 			input::ptr register_input(std::string name = "unnamed parameter", const T& param = T())
 			{
+				for (auto i : input_parametres)
 				{
-					for (auto i : input_parametres)
-					{
-						if (i->name == name)
-							return i;
-					}
-
-					input::ptr i(new input(this));
-					i->name = name;
-					i->type = std::make_unique<T>(param);
-					input_parametres.push_back(i);
-
-					for (auto listener : listeners)
-						listener->on_add_input(i.get());
-
-					return i;
+					if (i->name == name)
+						return i;
 				}
+
+				input::ptr i(new input(this));
+				i->name = name;
+				i->type = std::make_unique<T>(param);
+				input_parametres.push_back(i);
+
+				for (auto listener : listeners)
+					listener->on_add_input(i.get());
+
+				return i;
 			}
 
 			template<class T = strict_parameter>
 			output::ptr register_output(std::string name = "unnamed parameter", const T& param = T())
 			{
-				/* for (auto i : output_parametres)
-				 {
-					 if (i->name == name)
-						 return i;
-				 }*/
 				output::ptr p(new output(this));
 				p->type = std::make_unique<T>(param);
 				p->name = name;
@@ -374,8 +326,9 @@ export
 
 				return p;
 			}
-			virtual  void remove_input(input::ptr);
-			virtual   void remove_output(output::ptr);
+
+			virtual void remove_input(input::ptr);
+			virtual void remove_output(output::ptr);
 
 			input::ptr get_input(int i);
 			output::ptr get_output(int i);
@@ -390,11 +343,8 @@ export
 				return !output_parametres.empty();
 			}
 
-			// True if any input is neither linked, directly set, nor backed
-			// by a default_value -- i.e. this node can't actually produce a
-			// meaningful result right now. Used to flag the node in the
-			// editor (see component_window::draw) rather than let it fail
-			// silently.
+			// True if any input is neither linked, directly set, nor backed by a default_value, so the node
+			// cannot produce a meaningful result. The editor flags such nodes (see component_window::draw).
 			bool is_broken()
 			{
 				for (auto& i : input_parametres)
@@ -403,22 +353,20 @@ export
 
 				return false;
 			}
+
 		protected:
-			virtual  void operator()(GraphContext*) = 0;
+			virtual void operator()(GraphContext*) = 0;
 
 		public:
 			Node() = default;
 
 			virtual ~Node();
 
-
 		private:
 			SERIALIZE_DECL();
 
 			virtual void on_tell(graph_listener* listener) override;
-
 		};
-
 
 		class graph_input : public input
 		{
@@ -432,13 +380,10 @@ export
 
 		private:
 			SERIALIZE_DECL();
-
 		};
-
 
 		class graph_output : public output
 		{
-
 		public:
 			using ptr = std::shared_ptr<graph_output>;
 
@@ -448,30 +393,25 @@ export
 			virtual bool can_link(parameter* o);
 		private:
 			SERIALIZE_DECL();
-
 		};
-
 
 		class GraphContext
 		{
 		protected:
-			virtual  ~GraphContext() = default;
+			virtual ~GraphContext() = default;
 
 			void run(Node* node);
-
 
 		public:
 			virtual graph* create_graph();
 			virtual void add_task(Node* node);
-
-
 		};
+
 		class graph : public Node
 		{
 			friend class Node;
 			friend class connection;
 		protected:
-
 			std::set<std::shared_ptr<Node>> nodes;
 			std::set<std::shared_ptr<window>> windows;
 
@@ -480,7 +420,7 @@ export
 			size_t output_count;
 			size_t connected_outputs;
 
-			virtual  void operator()(GraphContext*) override;
+			virtual void operator()(GraphContext*) override;
 			virtual void on_output(output* i) override;
 
 			virtual void on_finish();
@@ -502,7 +442,8 @@ export
 
 			void clear();
 
-			template<class_parameter_type T = strict_parameter>   input::ptr register_input(std::string name, const T& param = T())
+			template<class_parameter_type T = strict_parameter>
+			input::ptr register_input(std::string name, const T& param = T())
 			{
 				graph_input::ptr i(new graph_input(this));
 				i->name = name;
@@ -515,7 +456,8 @@ export
 				return i;
 			}
 
-			template<class_parameter_type T = strict_parameter> output::ptr register_output(std::string name, const T& param = T())
+			template<class_parameter_type T = strict_parameter>
+			output::ptr register_output(std::string name, const T& param = T())
 			{
 				output::ptr p(new graph_output(this));
 				p->type = std::make_unique<T>(param);
@@ -534,52 +476,42 @@ export
 
 			virtual ~graph();
 
-			virtual	void reset_for();
+			virtual void reset_for();
 			virtual void start(GraphContext* context);
 
 			virtual void add_listener(graph_listener* listener, bool) override;
 
-			// Nodes only run if start_if_output is off or something reads their
-			// output (see Node::test_start) -- normally correct, since it's what
-			// dead-code-eliminates unused branches from the compiled shader. A
-			// preview-only compile pass wants every node's value available even
-			// if nothing downstream consumes it yet (e.g. while the graph is
-			// still being wired up), so it can flip this off for its run and
-			// restore it after. Recurses into nested subgraphs.
+			// With start_if_output on, a node only runs if something reads its output (see Node::test_start),
+			// which removes unused branches from the compiled shader. A preview compile wants every node's
+			// value, so it turns this off for its run and restores it after. Recurses into nested subgraphs.
 			void set_start_if_output_recursive(bool v);
 
 		private:
 			SERIALIZE_DECL();
-
-
 		};
-
-
-
 
 		template<class T>
 		class GraphNode : public Node
 		{
-			virtual  void operator()(GraphContext* type) override
+			virtual void operator()(GraphContext* type) override
 			{
 				(*this)(static_cast<T*>(type));
 			}
+
 			virtual void on_done(GraphContext* type) override { on_done(static_cast<T*>(type)); };
 			virtual void on_start(GraphContext* type) override { on_start(static_cast<T*>(type)); };
 		protected:
-			virtual  void operator()(T* type) = 0;
+			virtual void operator()(T* type) = 0;
 			virtual void on_done(T* type) { Node::on_done(type); };
 			virtual void on_start(T* type) { Node::on_start(type); };
 		private:
 			SERIALIZE()
 			{
 				SAVE_PARENT(Node);
-
 			}
-
 		};
 
-		template <class C>
+		template<class C>
 		struct ContextOptions
 		{
 			using ContextType = C;
@@ -588,11 +520,6 @@ export
 			using NodeType = GraphNode<ContextType>;
 		};
 
-
 		using ContextDefault = ContextOptions<GraphContext>;
-
-
 	}
-
-
 }

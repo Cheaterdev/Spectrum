@@ -2,11 +2,9 @@ export module Core:FileDataStorage;
 
 import :Utils;
 import :Log;
-import :Singleton;
 import :Holdable;
 
 import stl.core;
-import windows;
 
 import :Serializer;
 
@@ -14,7 +12,6 @@ export
 {
 	class FileDataStorage
 	{
-
 		std::filesystem::path path;
 
 		struct header
@@ -46,28 +43,32 @@ export
 
 		// The storage whose put() is serializing on this thread, for writing().
 		static FileDataStorage*& current();
-	public:
 
+		FileDataStorage() = default;
+	public:
+		// Reads the partition table of the file, if there is one; throws if it is damaged.
 		FileDataStorage(std::filesystem::path path);
+
+		// For writing the whole file: whatever is there now is not read, so it may be damaged.
+		static FileDataStorage create(std::filesystem::path path);
 
 		template<class T>
 		void put(std::string partition, const T& data)
-		{			 			uint64 pos = ostream_ptr->tellp();
+		{
+			uint64 pos = ostream_ptr->tellp();
 			FileDataStorage* const outer = current();
 			current() = this;
 			try
 			{
-
-			serialization_oarchive oa(*ostream_ptr);
-			oa << data;
+				serialization_oarchive oa(*ostream_ptr);
+				oa << data;
 			}
-			catch (const std::exception &e)
+			catch (const std::exception& e)
 			{
-			 Log::get() << e.what()<<Log::endl;
-			 failed = true;
+				Log::get() << Log::LEVEL_ERROR << "cannot write " << partition << " of " << path.string() << ": " << e.what() << Log::endl;
+				failed = true;
 			}
 			current() = outer;
-
 
 			h.offsets[partition] = pos;
 		}
@@ -89,11 +90,14 @@ export
 		template<class T>
 		bool get(std::string partition, T& target, UniversalContext* base_context = nullptr)
 		{
+			const auto offset = h.offsets.find(partition);
+			if (offset == h.offsets.end()) return false;
+
 			std::fstream stream(path, std::ios::binary | std::ios::in);
 
-			if(!stream.is_open()) return false;
+			if (!stream.is_open()) return false;
 
-			stream.seekg(h.offsets[partition], std::ios::beg);
+			stream.seekg(offset->second, std::ios::beg);
 
 			UniversalContext local;
 			UniversalContext& context = base_context ? *base_context : local;
@@ -164,5 +168,4 @@ export
 		// read the new file at an offset from the old one.
 		static std::shared_mutex& relocation_mutex();
 	};
-
 }

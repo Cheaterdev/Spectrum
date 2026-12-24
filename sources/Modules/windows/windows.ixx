@@ -13,6 +13,7 @@ export enum class ConsoleColor : WORD
 	White     = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE,
 	Intensity = FOREGROUND_INTENSITY,
 };
+export void enum_flags(ConsoleColor);   // see Core/Utils/Enums.ixx
 
 export enum class CodePage : UINT
 {

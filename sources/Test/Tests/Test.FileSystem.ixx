@@ -320,4 +320,146 @@ export namespace Test
 
 		std::filesystem::remove(test_file);
 	}
+
+	TEST(Core.FileSystem, StorageWithoutAPartition)
+	{
+		const auto path = std::filesystem::temp_directory_path() / "test_storage_partition.bin";
+		{
+			FileDataStorage storage = FileDataStorage::create(path);
+			storage.start_save();
+			storage.put("number", 42);
+			storage.save();
+		}
+
+		FileDataStorage storage(path);
+		int value = 7;
+		ASSERT_FALSE(storage.get("missing", value));
+		ASSERT_FALSE(storage.has("missing"));
+		ASSERT_EQ(value, 7);
+		ASSERT_TRUE(storage.get("number", value));
+		ASSERT_EQ(value, 42);
+
+		std::filesystem::remove(path);
+	}
+
+	TEST(Core.FileSystem, StorageOfADamagedFile)
+	{
+		const auto path = std::filesystem::temp_directory_path() / "test_storage_damaged.bin";
+
+		for (std::string content : { "", "short", "long enough to hold an offset, but it points nowhere" })
+		{
+			FileSystem::get().save_data(path, content);
+
+			bool thrown = false;
+			try { FileDataStorage storage(path); }
+			catch (const std::exception&) { thrown = true; }
+			ASSERT_TRUE(thrown);
+		}
+
+		std::filesystem::remove(path);
+	}
+
+	TEST(Core.FileSystem, DependerSeesChangedFiles)
+	{
+		using namespace std::chrono_literals;
+		const auto path = std::filesystem::temp_directory_path() / "test_depender.txt";
+		FileSystem::get().save_data(path, "content");
+		const auto time = std::filesystem::last_write_time(path);
+
+		resource_file_depender depender;
+		depender.add_depend(FileSystem::get().get_file(path));
+		ASSERT_FALSE(depender.need_update());
+
+		std::filesystem::last_write_time(path, time + 100ms);   // within the same second
+		ASSERT_TRUE(depender.need_update());
+
+		std::filesystem::last_write_time(path, time - 1s);      // a zip archive's rounding
+		ASSERT_FALSE(depender.need_update());
+
+		std::filesystem::last_write_time(path, time - 1h);      // an older version put back
+		ASSERT_TRUE(depender.need_update());
+
+		std::filesystem::remove(path);
+		ASSERT_FALSE(depender.need_update());                   // a build without the sources
+	}
+
+	struct CachedHeader
+	{
+		std::string name;
+		bool operator<(const CachedHeader& r) const { return name < r.name; }
+	private:
+		SERIALIZE() { ar& NVP(name); }
+	};
+
+	struct CachedResource : public resource_manager<CachedResource, CachedHeader>
+	{
+		inline static int created = 0;
+		std::string content;
+
+		static std::string cache_subfolder() { return "test_core"; }
+
+		static std::shared_ptr<CachedResource> load_native(const CachedHeader& header, resource_file_depender&)
+		{
+			created++;
+			if (header.name == "throws")
+				throw std::runtime_error("cannot create it");
+
+			auto result = std::make_shared<CachedResource>();
+			result->content = "made from " + header.name;
+			return result;
+		}
+
+		static std::filesystem::path cache_file(const std::string& name)
+		{
+			CachedHeader header;
+			header.name = name;
+			return std::filesystem::path("cache") / "test_core" / (Hasher::file_name(header) + ".bin");
+		}
+
+		static std::string load(const std::string& name)
+		{
+			reset_manager();   // forget what is loaded, so that it comes from the cache file
+			CachedHeader header;
+			header.name = name;
+			return get_resource(header)->content;
+		}
+	private:
+		SERIALIZE() { ar& NVP(content); }
+	};
+
+	TEST(Core.FileSystem, ResourceCache)
+	{
+		std::filesystem::remove_all(std::filesystem::path("cache") / "test_core");
+		CachedResource::created = 0;
+
+		ASSERT_EQ(CachedResource::load("a"), std::string("made from a"));
+		ASSERT_EQ(CachedResource::load("a"), std::string("made from a"));
+		ASSERT_EQ(CachedResource::created, 1);
+
+		// The cache file of another resource under this one's name, as after a hash collision.
+		CachedResource::load("b");
+		std::filesystem::copy_file(CachedResource::cache_file("b"), CachedResource::cache_file("a"),
+			std::filesystem::copy_options::overwrite_existing);
+		ASSERT_EQ(CachedResource::load("a"), std::string("made from a"));
+		ASSERT_EQ(CachedResource::created, 3);
+
+		FileSystem::get().save_data(CachedResource::cache_file("a"), "damaged");
+		ASSERT_EQ(CachedResource::load("a"), std::string("made from a"));
+		ASSERT_EQ(CachedResource::created, 4);
+
+		// The second request tries again instead of waiting for ever.
+		for (int i = 0; i < 2; i++)
+		{
+			bool thrown = false;
+			CachedHeader header;
+			header.name = "throws";
+			try { CachedResource::get_resource(header); }
+			catch (const std::runtime_error&) { thrown = true; }
+			ASSERT_TRUE(thrown);
+		}
+		ASSERT_EQ(CachedResource::created, 6);
+
+		CachedResource::reset_manager();
+		std::filesystem::remove_all(std::filesystem::path("cache") / "test_core");
+	}
 }

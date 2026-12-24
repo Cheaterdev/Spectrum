@@ -20,6 +20,7 @@ export namespace GUI
             RGB  = 7,
             RGBA = 15
         };
+        void enum_flags(color_channels);
 
         // Which read-outs are shown besides the sliders.
         enum class color_display : uint
@@ -30,6 +31,7 @@ export namespace GUI
             Rgb     = 1 << 2,   // rgb(r g b) of the enabled channels, 0-255
             All     = 7
         };
+        void enum_flags(color_display);
 
         class color_picker : public base
         {

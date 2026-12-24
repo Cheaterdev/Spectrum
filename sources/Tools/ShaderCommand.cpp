@@ -101,7 +101,7 @@ namespace
 	{
 		if (header.entry_point.empty())
 			return;
-		pso.stages.push_back({ stage, header, Hasher::hash(header) });
+		pso.stages.push_back({ stage, header, Hasher::file_name(header) });
 	}
 }
 

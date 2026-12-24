@@ -3,6 +3,18 @@ module Core:Math.AABB;
 import :Math.Vectors;
 import :Math.Matrices;
 
+namespace
+{
+	// The box around all eight transformed corners: under a rotation the two extreme ones are not enough.
+	AABB transformed(vec3 min, vec3 max, const mat4x4& m)
+	{
+		return AABB([&](uint i)
+		{
+			return vec3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z) * m;
+		}, 8);
+	}
+}
+
 AABB::AABB(Primitive* other) : min(other->get_min()), max(other->get_max())
 {
 }
@@ -36,10 +48,9 @@ void AABB::set(Primitive* other)
 
 void AABB::set(Primitive* other, mat4x4& m)
 {
-	vec3 a = other->get_min() * m;
-	vec3 b = other->get_max() * m;
-	min = vec3::min(a, b);
-	max = vec3::max(a, b);
+	const AABB box = transformed(other->get_min(), other->get_max(), m);
+	min = box.min;
+	max = box.max;
 }
 
 vec3 AABB::get_min()
@@ -60,32 +71,14 @@ void AABB::combine(Primitive* other)
 
 void AABB::combine(Primitive* other, mat4x4& m)
 {
-	min = vec3::min(min, other->get_min() * m);
-	max = vec3::max(max, other->get_max() * m);
+	const AABB box = transformed(other->get_min(), other->get_max(), m);
+	min = vec3::min(min, box.min);
+	max = vec3::max(max, box.max);
 }
 
 void AABB::apply_transform(ptr primitive, mat4x4& mi)
 {
-	auto& aabb = *static_cast<AABB*>(primitive.get());
-
-	vec3 p[8];
-	p[0] = vec3(aabb.max.x, aabb.max.y, aabb.max.z) * mi;
-	p[1] = vec3(aabb.max.x, aabb.max.y, aabb.min.z) * mi;
-	p[2] = vec3(aabb.max.x, aabb.min.y, aabb.max.z) * mi;
-	p[3] = vec3(aabb.max.x, aabb.min.y, aabb.min.z) * mi;
-	p[4] = vec3(aabb.min.x, aabb.max.y, aabb.max.z) * mi;
-	p[5] = vec3(aabb.min.x, aabb.max.y, aabb.min.z) * mi;
-	p[6] = vec3(aabb.min.x, aabb.min.y, aabb.max.z) * mi;
-	p[7] = vec3(aabb.min.x, aabb.min.y, aabb.min.z) * mi;
-
-	min = max = p[0];
-
-	for (unsigned int i = 1; i < 8; i++)
-	{
-		vec3& pos = p[i];
-		min = vec3::min(min, pos);
-		max = vec3::max(max, pos);
-	}
+	set(primitive.get(), mi);
 }
 
 std::shared_ptr<Primitive> AABB::clone()

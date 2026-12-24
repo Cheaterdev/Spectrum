@@ -20,7 +20,7 @@ vec3 closest_point_on_line(const vec3& a, const vec3& b, const vec3& p)
 	return (a + V);
 }
 
-vec3 ortogonalize(const vec3& v1, const vec3& v2)
+vec3 orthogonalize(const vec3& v1, const vec3& v2)
 {
 	vec3 v2ProjV1 = closest_point_on_line(v1, -v1, v2);
 	vec3 res = v2 - v2ProjV1;
@@ -56,7 +56,6 @@ rect intersect(const rect& a, const rect& b)
 
 namespace math
 {
-
 	sizer convert(const rect& b)
 	{
 		sizer a;
@@ -76,5 +75,4 @@ namespace math
 		a.h = b.bottom - b.top;
 		return a;
 	}
-
 }

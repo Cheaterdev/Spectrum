@@ -7,7 +7,8 @@ bool ObjectTracker::alive = true;
 
 Object::Object()
 {
-	creation_stack = Exceptions::get_stack_trace();
+	if constexpr (BuildOptions::Dev)
+		creation_stack = Exceptions::get_stack_trace();
 }
 
 void Object::set_name(std::string_view str)

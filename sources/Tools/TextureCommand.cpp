@@ -91,7 +91,7 @@ int command_textures(const CommandArgs& args)
 		for (const auto& file : files)
 		{
 			const HAL::texure_header header(to_path(file), true);
-			const std::string hash = Hasher::hash(header);
+			const std::string hash = Hasher::file_name(header);
 
 			auto texture = HAL::Texture::get_resource(header);
 			if (!texture || texture == HAL::Texture::null)

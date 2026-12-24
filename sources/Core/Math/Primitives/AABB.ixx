@@ -1,13 +1,11 @@
 export module Core:Math.AABB;
 
-import :Math.Constants;
 import :Math.Vectors;
-import :Math.Quaternion;
 import :Math.Matrices;
 import :Math.Primitive;
 
 import stl.core;
-import :serialization;
+import :Serialization;
 
 export
 {
@@ -39,9 +37,8 @@ export
 	private:
 		SERIALIZE()
 		{
-			 SAVE_PARENT(Primitive);
+			SAVE_PARENT(Primitive);
 			ar& NVP(min)& NVP(max);
 		}
 	};
 }
-

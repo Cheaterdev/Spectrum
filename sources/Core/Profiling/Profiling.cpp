@@ -14,8 +14,7 @@ thread_local TimedBlock* Profiler::current_block = &root_block;
 thread_local unsigned    Profiler::pool_head      = 0;
 thread_local std::array<TimedBlock, POOL_SIZE> s_block_pool;
 
-
-// ── Timer constructors ────────────────────────────────────────────────────
+// ---- Timer ------------------------------------------------------------------
 
 Timer::Timer() : owned_block(nullptr), block(nullptr), root(nullptr) {}
 
@@ -46,8 +45,7 @@ Timer::~Timer()
 		root->end(this);
 }
 
-
-// ── TimedBlock ────────────────────────────────────────────────────────────
+// ---- TimedBlock -------------------------------------------------------------
 
 std::wstring_view TimedBlock::get_name() const
 {
@@ -59,8 +57,7 @@ TimedBlock::TimedBlock(LiteralWStr name, TimedBlock* parent)
 {
 }
 
-
-// ── Profiler ──────────────────────────────────────────────────────────────
+// ---- Profiler ---------------------------------------------------------------
 
 TimedBlock* Profiler::get_current() const
 {
@@ -122,8 +119,7 @@ void Profiler::remove_cpu_listener(CPUTimerListener* l)
 	}
 }
 
-
-// ── ScopedCounter ─────────────────────────────────────────────────────────
+// ---- ScopedCounter ----------------------------------------------------------
 
 ScopedCounter::ScopedCounter(std::string name) : name(name)
 {
@@ -137,8 +133,7 @@ ScopedCounter::~ScopedCounter()
 	Log::get() << name << ":" << std::to_string(int(time * 1000)) << Log::endl;
 }
 
-
-// ── TimingCapture ─────────────────────────────────────────────────────────
+// ---- TimingCapture ----------------------------------------------------------
 
 namespace
 {

@@ -4,12 +4,10 @@ import stl.core;
 import :Singleton;
 import :Utils;
 import :Log;
-import :Tree;
 import :Exceptions;
 
 export
 {
-
 	struct BuildOptions
 	{
 		static constexpr bool Debug = true;
@@ -32,7 +30,7 @@ export
 	class Object
 	{
 		std::string object_name;
-		Exceptions::stack_trace creation_stack;
+		Exceptions::stack_trace creation_stack;   // empty unless BuildOptions::Dev: taking one is slow
 	protected:
 		Object();
 	public:
@@ -42,7 +40,6 @@ export
 		std::string_view get_name() const { return object_name; }
 		Exceptions::stack_trace get_creation_stack() const { return creation_stack; }
 	};
-
 
 	class ObjectTracker
 	{
@@ -78,9 +75,10 @@ export
 				if (ObjectTracker::alive)
 					tracker().track(this);
 			}
-
 		}
-		~TypedObject() {
+
+		~TypedObject()
+		{
 			if constexpr (BuildOptions::ObjectTracking)
 			{
 				if (ObjectTracker::alive)
@@ -90,9 +88,6 @@ export
 	public:
 		static std::string_view get_type_name() { return typeid(T).name(); }
 	};
-
-
-
 
 	template<class T>
 	class Counter;
@@ -104,7 +99,8 @@ export
 
 		void print();
 
-		template<class T> Counter<T> start_count(std::string name = "")
+		template<class T>
+		Counter<T> start_count(std::string name = "")
 		{
 			return Counter<T>(name);
 		}
@@ -119,31 +115,25 @@ export
 		inline static std::atomic_int32_t time{ 0 };
 		std::string name;
 	public:
-
 		Counter(std::string name)
 		{
 			this->name = name;
 			static std::once_flag flag;
 			call_once(flag, []()
+			{
+				CounterManager::get().print_functions.push_back([]()
 				{
-					CounterManager::get().print_functions.push_back([]()
-						{
-							Log::get() << "summary [" << typeid(T).name() << "]: " << long(time) << Log::endl;
-						});
+					Log::get() << "summary [" << typeid(T).name() << "]: " << long(time) << Log::endl;
 				});
+			});
 		}
+
 		~Counter()
 		{
 			long count = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - start_time).count());
 			time.fetch_add(count);
 		}
-
-		static void log()
-		{
-		}
 	};
-
-
 
 	class Checker
 	{
@@ -152,9 +142,4 @@ export
 		Checker(std::atomic<std::thread::id>& c);
 		~Checker();
 	};
-
-
-
-
 }
-

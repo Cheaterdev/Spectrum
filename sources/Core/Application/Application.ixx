@@ -1,7 +1,7 @@
 export module Core:Application;
 
+import stl.core;
 import :Singleton;
-import :Utils;
 
 export
 {
@@ -13,10 +13,7 @@ export
 		Application();
 		virtual ~Application();
 
-		/** Application events */
 		virtual void on_tick();
-
-		std::chrono::steady_clock::duration tick_interval;
 	public:
 		void run();
 		void shutdown();

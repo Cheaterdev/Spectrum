@@ -1,11 +1,13 @@
 export module Core:Events;
 
-import :Data;
-import :serialization;
+import :Serialization;
+import :Utils;
 
 export namespace Events
 {
-	template<class ...T> class Event;
+	template<class ...T>
+	class Event;
+
 	class Runner
 	{
 		std::mutex m;
@@ -22,18 +24,15 @@ export namespace Events
 
 	class prop_handler;
 	class event_base;
+
 	class prop_helper
 	{
 		friend class prop_handler;
 		friend class event_base;
 	protected:
-
 		std::function<void()> remove_func;
-		// The publisher (Event, or formerly prop) this helper is registered
-		// against -- used only for identity comparison in
-		// prop_handler::unregister. Named `owner` (not `event`) because
-		// nothing here is an Event: renamed from the original `event` field,
-		// which read as if it held an actual Event object.
+		// The event this helper is registered with; used only for the identity
+		// comparison in prop_handler::unregister.
 		prop_handler* owner = nullptr;
 		Runner* runner = nullptr;
 
@@ -43,34 +42,24 @@ export namespace Events
 		virtual ~prop_helper();
 	};
 
-
 	template<class ...T>
-	class prop_t_helper :public prop_helper
+	class prop_t_helper : public prop_helper
 	{
 		friend class Event<T...>;
 
 		std::function<void(T...)> func;
 
-
-		// T can be a reference (Event<const T&>, e.g. what prop's event_type
-		// instantiates, or FrameGraph::Graph::on_compile broadcasting itself
-		// by const ref). Marshaling through a Runner defers the call, so
-		// std::tuple<T...>(args...) -- which for a reference T stores the
-		// REFERENCE itself, not a copy -- would have the deferred lambda read
-		// whatever the caller's argument pointed to, quite possibly after
-		// that object is gone (a temporary, a stack local in the emitter's
-		// now-returned frame). Decaying to a value type and copying fixes
-		// that -- but only when the decayed type is actually copyable; some
-		// Events (on_compile above) deliberately broadcast a large,
-		// non-copyable object by reference for identity, not by value, and
-		// have no copy to make. For those, fall back to the original
-		// reference-capturing behavior: it's on whoever registers a
-		// Runner-owning subscriber to such an Event to ensure the referenced
-		// object outlives every task that Runner has queued.
+		// T can be a reference (prop's Event<const T&>, or FrameGraph::Graph::on_compile
+		// broadcasting itself by const ref). A Runner defers the call, so capturing the
+		// reference itself would leave the deferred lambda reading an argument that may be
+		// gone by then (a temporary, a stack local of the emitter). Copying a decayed value
+		// avoids that, but some events (on_compile) deliberately broadcast a large
+		// non-copyable object by reference, for identity. Those keep the reference: whoever
+		// registers a Runner-owning subscriber to such an event has to ensure the object
+		// outlives every task that Runner has queued.
 		static constexpr bool can_copy_capture = std::conjunction_v<std::is_copy_constructible<std::decay_t<T>>...>;
 
 		void run(T...args);
-
 	};
 
 	template<class ...T>
@@ -80,13 +69,15 @@ export namespace Events
 		{
 			if constexpr (can_copy_capture)
 			{
-				runner->run([f = func, ...captured = std::decay_t<T>(args)]() {
+				runner->run([f = func, ...captured = std::decay_t<T>(args)]()
+				{
 					f(captured...);
 				});
 			}
 			else
 			{
-				runner->run([f = func, captured = std::tuple<T...>(args...)]() {
+				runner->run([f = func, captured = std::tuple<T...>(args...)]()
+				{
 					std::apply(f, captured);
 				});
 			}
@@ -99,11 +90,9 @@ export namespace Events
 	{
 		std::vector<std::shared_ptr<prop_helper>> helpers;
 	protected:
-
 		void add_helper(prop_handler* handler, std::shared_ptr<prop_helper> helper);
 
 	public:
-
 		void unregister(prop_handler* owner);
 
 		virtual ~prop_handler();
@@ -113,8 +102,27 @@ export namespace Events
 	class event_base : public prop_handler
 	{
 	protected:
-		std::vector<prop_helper*> i_helpers;
-		std::mutex m;
+		struct listener
+		{
+			prop_helper* helper = nullptr;        // identity only; null once unregistered during a dispatch
+			std::weak_ptr<prop_helper> alive;
+		};
+
+		// Holds the lock for one operator(). Listeners removed meanwhile are only marked, and dropped at the end.
+		class dispatch
+		{
+			event_base& event;
+			std::lock_guard<std::recursive_mutex> g;
+		public:
+			dispatch(event_base& event);
+			~dispatch();
+		};
+
+		std::vector<listener> listeners;
+		// Recursive: a handler may register, unregister or fire on the event that is calling it. It stays locked while
+		// the handlers run, so that unregistering from another thread returns only once the handler is not running.
+		std::recursive_mutex m;
+		uint dispatching = 0;
 
 		void attach(prop_handler* owner, std::shared_ptr<prop_helper> helper);
 
@@ -136,7 +144,7 @@ export namespace Events
 		using func_type = std::function<void(T...)>;
 
 	private:
-		Event<T...>& operator =(const Event<T...>&) = delete;
+		Event<T...>& operator=(const Event<T...>&) = delete;
 
 	public:
 		Runner* runner = nullptr;
@@ -168,10 +176,13 @@ export namespace Events
 	template<class ...T>
 	void Event<T...>::operator()(T...args)
 	{
-		std::lock_guard<std::mutex> g(m);
+		dispatch scope(*this);
 
-		for (auto& p : i_helpers)
-			static_cast<prop_t_helper<T...>*>(p)->run(std::forward<T>(args)...);
+		// By index: a handler may add listeners, which are called from the next time on. The shared_ptr keeps a
+		// handler alive while it runs, even if it destroys its own owner.
+		for (size_t i = 0, count = listeners.size(); i < count; i++)
+			if (auto helper = listeners[i].alive.lock())
+				static_cast<prop_t_helper<T...>*>(helper.get())->run(args...);
 	}
 
 	extern template class Event<>;
@@ -179,24 +190,13 @@ export namespace Events
 	extern template class Event<float>;
 	extern template class Event<int>;
 
-
-
-
-	// A value plus change notification, built directly on top of Event
-	// instead of reimplementing its own listener bookkeeping and dispatch:
-	// on_change already gets owner-scoped auto-unregister (including correct
-	// teardown if `this` is destroyed before a subscriber -- Event's own
-	// destructor disarms every helper it owns), Runner-aware marshaling, and
-	// the "replay current value to a new subscriber" hook (default_state) for
-	// free. prop no longer needs to be a prop_handler itself: Event already
-	// handles both destruction orders on its own.
+	// A value plus change notification, built on Event, which handles listener
+	// lifetime in both destruction orders, Runner marshaling, and replaying the
+	// current value to a new subscriber (default_state).
 	//
-	// `m` protects `value` only (reads and writes alike -- the previous
-	// version guarded the listener list but left `value` itself unlocked, a
-	// real race for any prop touched from more than one thread). It is never
-	// held while invoking a subscriber callback, to avoid a callback that
-	// re-enters this same prop (sets it again, registers another listener)
-	// deadlocking on a non-recursive mutex.
+	// `m` protects `value` only. It is never held while invoking a subscriber
+	// callback: one that re-enters this same prop (sets it again, registers
+	// another listener) would deadlock on a non-recursive mutex.
 	template<class T>
 	class prop
 	{
@@ -209,7 +209,7 @@ export namespace Events
 		T value;
 		event_type on_change;
 
-		prop<T>& operator =(const prop<T>&) = delete;
+		prop<T>& operator=(const prop<T>&) = delete;
 
 	public:
 		prop() = default;
@@ -253,8 +253,7 @@ export namespace Events
 			return r;
 		}
 
-		// Unconditional -- unlike operator=, always notifies even if the
-		// value didn't change. Existing behavior, kept as-is.
+		// Unlike operator=, notifies even if the value didn't change.
 		void set(const T& r)
 		{
 			{
@@ -276,18 +275,11 @@ export namespace Events
 			return value;
 		}
 
+		// No operator->: a pointer to `value` would bypass the mutex.
 		T operator*() const
 		{
 			return get();
 		}
-
-		// operator->() used to exist here but returned `value` (type T) where
-		// the signature demanded `const T*` -- did not compile for any real T,
-		// so it was silently dead code, never instantiated. Not resurrected:
-		// with `value` now behind a mutex, a raw T* into it would be exactly
-		// as unsound as the old version was uncompilable -- get()/operator*
-		// return a safely-locked copy instead, which is what every actual
-		// caller in the codebase already uses.
 
 	private:
 		SERIALIZE()
@@ -303,5 +295,4 @@ export namespace Events
 			}
 		}
 	};
-
 }

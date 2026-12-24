@@ -3,7 +3,6 @@ module Core:Application;
 Application::Application()
 {
 	alive = true;
-	tick_interval = 50_ms;
 }
 
 Application::~Application()

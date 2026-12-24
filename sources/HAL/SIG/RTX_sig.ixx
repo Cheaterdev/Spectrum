@@ -34,8 +34,7 @@ struct SelectLocal<T>
 
 
 
-	CACHE_ALIGN(64)
-		struct raygen_type
+	struct alignas(64) raygen_type
 	{
 		HAL::shader_identifier id;
 
@@ -76,7 +75,7 @@ struct SelectLocal<T>
 		type_set<Passes...> passes;
 		type_set<Raygens...> raygen;
 
-		static const uint MaxPayloadSizeInBytes = static_cast<uint>(Templates::max(sizeof(Underlying<typename Passes::Payload>)...));
+		static const uint MaxPayloadSizeInBytes = static_cast<uint>(std::max({ sizeof(Underlying<typename Passes::Payload>)... }));
 		static const uint MaxAttributeSizeInBytes = sizeof(float2);
 
 		HAL::Device* m_device = nullptr;
@@ -96,8 +95,7 @@ struct SelectLocal<T>
 			HAL::library_shader::ptr raytracing_lib;		
 		};
 
-		CACHE_ALIGN(32)
-			struct hit_type
+		struct alignas(32) hit_type
 		{
 			HAL::shader_identifier id;
 			uint local_addr;
@@ -114,9 +112,6 @@ struct SelectLocal<T>
 				));*/
 				
 			}
-
-
-			//std::array<std::byte, Templates::max(SelectLocal<Passes>::size...)> local_sig_data_could_be_anything;
 		};
 
 		//	using hit_type = shader_identifier;

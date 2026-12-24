@@ -158,6 +158,7 @@ export
 			SINGLE = BEGIN | END,
 			DISCARD = 4
 		};
+		void enum_flags(BarrierFlags);
 
 		// A rectangle in (mip x array-slice x plane) space -- the same six numbers
 		// D3D12_BARRIER_SUBRESOURCE_RANGE carries, and the same shape a VIEW

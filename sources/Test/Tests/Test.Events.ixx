@@ -876,4 +876,70 @@ export namespace Test
 
 		ASSERT_TRUE(true);
 	}
+
+	TEST(Core.Events, HandlerUnsubscribesItself)
+	{
+		Event<int> event;
+		int first = 0, second = 0;
+
+		prop_helper* self = nullptr;
+		self = event.register_handler(nullptr, [&](int) { first++; self->unregister(); });
+		event.register_handler(nullptr, [&](int) { second++; });
+
+		event(0);
+		event(0);
+
+		ASSERT_EQ(first, 1);
+		ASSERT_EQ(second, 2);
+	}
+
+	TEST(Core.Events, HandlerSubscribesAnother)
+	{
+		Event<int> event;
+		int added = 0;
+		bool done = false;
+
+		event.register_handler(nullptr, [&](int) {
+			if (!done)
+				event.register_handler(nullptr, [&](int) { added++; });
+			done = true;
+		});
+
+		event(0);
+		ASSERT_EQ(added, 0);   // called from the next time on
+		event(0);
+		ASSERT_EQ(added, 1);
+	}
+
+	TEST(Core.Events, HandlerDestroysItsOwner)
+	{
+		struct Listener : public prop_handler {};
+
+		Event<int> event;
+		auto listener = std::make_unique<Listener>();
+		int called = 0;
+
+		event.register_handler(listener.get(), [&](int) { called++; listener.reset(); called++; });
+
+		event(0);
+		event(0);
+
+		ASSERT_EQ(called, 2);
+		ASSERT_FALSE(event.has_handlers());
+	}
+
+	TEST(Core.Events, EveryHandlerGetsTheArgument)
+	{
+		Event<std::string> event;
+		std::vector<std::string> received;
+		for (int i = 0; i < 3; i++)
+			event.register_handler(nullptr, [&](std::string s) { received.push_back(std::move(s)); });
+
+		event("a string too long to be stored inside the object itself");
+
+		ASSERT_EQ(received.size(), static_cast<size_t>(3));
+		for (auto& s : received)
+			ASSERT_EQ(s, received.front());
+		ASSERT_FALSE(received.front().empty());
+	}
 }

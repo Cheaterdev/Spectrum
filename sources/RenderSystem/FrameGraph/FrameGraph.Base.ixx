@@ -151,6 +151,7 @@ public:
 		// it says nothing about the resource.
 		SkipEnablement = (1 << 15)
 	};
+	void enum_flags(ResourceFlags);
 
 	 constexpr ResourceFlags WRITEABLE_FLAGS =ResourceFlags::CopyDest |  ResourceFlags::UnorderedAccess | ResourceFlags::RenderTarget | ResourceFlags::DepthStencil;// | ResourceFlags::GenCPU;
 
@@ -875,11 +876,11 @@ public:
 	struct TaskBuilderResourceAllocationContext
 	{
 		// Transient memory is recycled within a frame, and a range may be handed to a
-		// consumer on a different queue than its previous owner. SyncAwareAllocator
+		// consumer on a different queue than its previous owner. BlockAllocator
 		// tags each free block with the point its previous owner finished and refuses
 		// to hand it to a requester that is not ordered after that, relocating the
 		// allocation instead of needing a cross-queue barrier.
-		using AllocatorType = SyncAwareAllocator;
+		using AllocatorType = BlockAllocator;
 		using LockPolicy = Thread::Free;
 	};
 
@@ -1423,6 +1424,7 @@ public:
 		Compute2 = 4,
 		Compute3 = 8
 	};
+	void enum_flags(PassFlags);
 
 
 	// A plain bool return from setup_func conflates two different questions:

@@ -5,13 +5,11 @@
 // The bottom of the Defines.h chain (Modules has none). Pulls in each canonical macro
 // header by #include so there is exactly one definition site per macro group.
 // =============================================================================
+
 // ---- Token utilities, compiler helpers, thread-safety annotations ----------
-#include "utils/utils_macros.h"
+#include "Utils/utils_macros.h"
 
-// ============================================================================
-// Assert
-// ============================================================================
-
+// ---- Assert -----------------------------------------------------------------
 // The per-platform half (CORE_ASSERT_FAIL, and on Windows the inline assert_fail it calls) is
 // Core/<Platform>/Defines.Platform.h; the project's include path picks the folder.
 #include "Defines.Platform.h"
@@ -29,7 +27,7 @@
 //     ENUM_MAX(Access, 0x400)
 // A smaller maximum than 255 is fine too, and makes files that use the names compile faster.
 #define ENUM_MAX(Enum, Max) \
-    constexpr auto magic_enum_define_range_adl(Enum) { return magic_enum::customize::adl_info().minmax<0, int(Max)>(); }
+	constexpr auto magic_enum_define_range_adl(Enum) { return magic_enum::customize::adl_info().minmax<0, int(Max)>(); }
 
 // ---- Profiling macros -------------------------------------------------------
 #include "Profiling/macros.h"

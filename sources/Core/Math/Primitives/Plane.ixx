@@ -1,36 +1,35 @@
 export module Core:Math.Plane;
 
-import :Math.Constants;
 import :Math.Vectors;
-import :Math.Quaternion;
 import :Math.Matrices;
 
 import stl.core;
-import :serialization;
+import :Serialization;
 
-export class Plane
+export
 {
-public:
-    Plane() = default;
-    Plane(vec3 n, vec3 p);
-    Plane(vec3 n, float d);
-    Plane(vec3 a, vec3 b, vec3 c);
+	class Plane
+	{
+	public:
+		Plane() = default;
+		Plane(vec3 n, vec3 p);
+		Plane(vec3 n, float d);
+		Plane(vec3 a, vec3 b, vec3 c);
 
-    void normalize();
-    float operator()(const vec3& p) const;
-    void ApplyTransform(const mat4x4& m);
+		void normalize();
+		float operator()(const vec3& p) const;
+		void ApplyTransform(const mat4x4& m);
 
-    operator vec4() const;
-    vec3 n;
-    float d;
+		operator vec4() const;
+		vec3 n;
+		float d;
 
-    vec3 origin;
+		vec3 origin;
 
-private:
-    SERIALIZE()
-    {
-        ar& NVP(n)& NVP(d)& NVP(origin);
-    }
-};
-
-
+	private:
+		SERIALIZE()
+		{
+			ar& NVP(n)& NVP(d)& NVP(origin);
+		}
+	};
+}

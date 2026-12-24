@@ -67,7 +67,7 @@ namespace HAL
 	{
 		std::lock_guard<std::mutex> g(m);
 
-		FileDataStorage storage(std::filesystem::path("cache") / get_backend_name() / "pso.bin");
+		FileDataStorage storage = FileDataStorage::create(std::filesystem::path("cache") / get_backend_name() / "pso.bin");
 		storage.start_save();
 		storage.put("cache", binary_cache);
 		storage.save();
@@ -157,8 +157,17 @@ namespace HAL
 
 
 
-		FileDataStorage storage(std::filesystem::path("cache") / get_backend_name() / "pso.bin");
-		storage.get("cache",binary_cache);
+		try
+		{
+			FileDataStorage storage(std::filesystem::path("cache") / get_backend_name() / "pso.bin");
+			storage.get("cache", binary_cache);
+		}
+		catch (const std::exception& e)
+		{
+			// Only driver blobs: without them every pipeline is compiled again, and the file is replaced on exit.
+			Log::get() << Log::LEVEL_WARNING << "The pipeline cache is damaged: " << e.what() << Log::endl;
+			binary_cache.clear();
+		}
 
 		// Entries from before blob_key(): stored by name alone, never looked up again.
 		std::erase_if(binary_cache, [](const auto& entry) { return entry.first.find('#') == std::string::npos; });

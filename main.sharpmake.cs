@@ -79,7 +79,7 @@ namespace Spectrum
         // Windows, DirectX, NVIDIA or a host tool). Versions and the baseline come from the root manifest.
         static readonly string[] VcpkgPorts =
         {
-            "zlib", "magic-enum", "crossguid", "crc32c", "cereal", "bshoshany-thread-pool",
+            "zlib", "magic-enum", "crossguid", "crc32c", "cereal",
             "vulkan-headers", "vulkan-memory-allocator", "meshoptimizer", "clusterlod", "skribidi",
             "materialx"
         };

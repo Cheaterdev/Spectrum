@@ -1,52 +1,33 @@
 export module Core:Data;
 
-import :serialization;
+import :Serialization;
 
 import stl.core;
 import :Utils;
 import :Exceptions;
 
-import zlib;
-
-import :shared_ptr;
 export
 {
-
 	namespace DataPacker
 	{
-
 		std::string pack(std::string_view unpacked);
-
 		std::string unpack(std::string_view str);
-
-		
-
-		std::string load_all(std::istream& s);
-
 	};
-
 
 	class MyVariant
 	{
-
 		class var_base
 		{
 			friend class MyVariant;
 		protected:
-
 			var_base(std::reference_wrapper<const std::type_info> r);
 
-			virtual   std::unique_ptr<var_base> clone() = 0;
-
+			virtual std::unique_ptr<var_base> clone() = 0;
 			virtual bool Equals(var_base* other) = 0;
 		public:
 			std::reference_wrapper<const std::type_info> type;
 			virtual ~var_base() = default;
 		};
-
-
-
-
 
 		template<class T>
 		class var_typed : public var_base
@@ -57,12 +38,10 @@ export
 			template<class ...Args>
 			var_typed(Args...args) : var_base(typeid(T)), value(args...)
 			{
-
 			}
 
 			var_typed() : var_base(typeid(T))
 			{
-
 			}
 
 			virtual bool Equals(var_base* other)
@@ -80,19 +59,19 @@ export
 				return false;
 			}
 
-
 			virtual std::unique_ptr<var_base> clone() override
 			{
 				if constexpr (std::is_copy_constructible_v<T>)
 					return std::make_unique<var_typed<T>>(value);
 				else
-					return nullptr;// std::make_unique<var_typed<T>>();
+					return nullptr;
 			}
 
 			virtual ~var_typed()
 			{
 			};
 		};
+
 		std::unique_ptr<var_base> typed;
 
 	public:
@@ -101,7 +80,7 @@ export
 		virtual ~MyVariant();
 
 		template<class T>
-		void operator = (const T& value)
+		void operator=(const T& value)
 		{
 			typed.reset(new var_typed<T>(value));
 		}
@@ -111,8 +90,8 @@ export
 		{
 			typed.reset(new var_typed<T>(args...));
 		}
-		void operator = (MyVariant value);
 
+		void operator=(MyVariant value);
 
 		bool operator!=(const MyVariant& other) const
 		{
@@ -120,6 +99,7 @@ export
 
 			return !typed->Equals(other.typed.get());
 		}
+
 		template<class T>
 		bool operator!=(const T& other) const
 		{
@@ -130,8 +110,6 @@ export
 
 			return true;
 		}
-
-
 
 		template<class T>
 		T& get() const
@@ -160,13 +138,12 @@ export
 		void clear();
 	};
 
-
-
 	template<class I, class V>
 	class Cache
 	{
-
 		std::mutex m;
+		std::condition_variable ready;
+		std::set<I> creating;
 
 	public:
 		std::map<I, V> table;
@@ -175,38 +152,55 @@ export
 
 		size_t size()
 		{
+			std::lock_guard<std::mutex> g(m);
 			return table.size();
 		}
 
-
 		void clear()
-		{			m.lock();
-				table.clear();
-				m.unlock();
+		{
+			std::lock_guard<std::mutex> g(m);
+			table.clear();
 		}
+
 		Cache() = default;
 
 		Cache(std::function<V(const I&)> create_func) : create_func(create_func) {}
 
+		// The first thread to ask for a key creates its value, the others wait for it. The lock is not held meanwhile:
+		// different keys are created in parallel, and create_func may use the cache.
 		V& operator[](const I& i)
 		{
-			m.lock();
-			bool first = table.find(i) == table.end();
-			auto&& elem = table[i];
-			m.unlock();
+			std::unique_lock<std::mutex> lock(m);
+			ready.wait(lock, [&] { return !creating.contains(i); });
 
-			if (!elem)
+			V& elem = table[i];
+
+			if (elem)
+				return elem;
+
+			creating.insert(i);
+			lock.unlock();
+
+			V created{};
+
+			try
 			{
-				if (first)
-					elem = create_func(i);
-				else
-				{
-					while (!elem)
-						std::this_thread::yield();
-				}
+				created = create_func(i);
+			}
+			catch (...)
+			{
+				lock.lock();
+				creating.erase(i);
+				ready.notify_all();
+				throw;
 			}
 
-			return elem;
+			lock.lock();
+			creating.erase(i);
+			ready.notify_all();
+
+			// Looked up again: clear() may have run in between.
+			return table[i] = std::move(created);
 		}
 
 	private:
@@ -214,14 +208,11 @@ export
 		{
 			ar& NVP(table);
 		}
-
 	};
 
-	
-	template< class V>
+	template<class V>
 	class Pool
 	{
-
 		std::mutex m;
 
 	public:
@@ -233,6 +224,7 @@ export
 		{
 			return table.size();
 		}
+
 		Pool() = default;
 
 		Pool(std::function<V()> create_func) : create_func(create_func) {}
@@ -240,12 +232,11 @@ export
 		V get()
 		{
 			std::lock_guard<std::mutex> g(m);
-		
-			if(table.empty())
+
+			if (table.empty())
 			{
 				return create_func();
 			}
-
 
 			auto elem = table.front();
 			table.pop_front();
@@ -253,32 +244,28 @@ export
 			return elem;
 		}
 
-
 		void put(const V& v)
 		{
-
-		std::lock_guard<std::mutex> g(m);
-		table.push_back(v);
+			std::lock_guard<std::mutex> g(m);
+			table.push_back(v);
 		}
+
 	private:
 		SERIALIZE()
 		{
 			ar& NVP(table);
 		}
-
 	};
-
 
 	template<class T>
 	class Void
 	{
 		std::shared_ptr<T> object;
 		std::mutex m;
+		std::condition_variable ready;
 		bool loading = false;
 	public:
 		std::function<T()> create_func;
-
-
 
 		Void() = default;
 
@@ -286,51 +273,73 @@ export
 
 		operator bool()
 		{
-			return object.valid();
+			std::lock_guard<std::mutex> g(m);
+			return !!object;
 		}
 
 		void set(const T& obj)
 		{
-			object.reset(new T(obj));
+			auto created = std::make_shared<T>(obj);
+
+			std::lock_guard<std::mutex> g(m);
+			object = std::move(created);
+			ready.notify_all();
 		}
 
+		// The first thread creates the object, the others wait for it. The lock is not held during create_func.
 		std::shared_ptr<T>& get()
 		{
-			if (!object)
-			{
-				m.lock();
-				bool me_loading = !loading;
-				loading = true;
-				m.unlock();
+			std::unique_lock<std::mutex> lock(m);
+			ready.wait(lock, [this] { return object || !loading; });
 
-				if (me_loading)
-					set(create_func());
-				else
-					while (!object)
-						std::this_thread::yield();
+			if (object)
+				return object;
+
+			loading = true;
+			lock.unlock();
+
+			std::shared_ptr<T> created;
+
+			try
+			{
+				created = std::make_shared<T>(create_func());
 			}
+			catch (...)
+			{
+				lock.lock();
+				loading = false;
+				ready.notify_all();
+				throw;
+			}
+
+			lock.lock();
+			object = std::move(created);
+			loading = false;
+			ready.notify_all();
 
 			return object;
 		}
+
 		T* operator->()
 		{
 			return get().get();
 		}
 	};
 
-
 	template<class E, class T, std::size_t N = magic_enum::enum_count<E>()>
-	class enum_array : public std::array<T, N> {
+	class enum_array : public std::array<T, N>
+	{
 	public:
-		T& operator[] (E e) {
+		T& operator[](E e)
+		{
 			return std::array<T, N>::operator[]((std::size_t)e);
 		}
 
-		const T& operator[] (E e) const {
+		const T& operator[](E e) const
+		{
 			return std::array<T, N>::operator[]((std::size_t)e);
 		}
 	};
-
 
 	// Vector whose emplace_back/push_back is safe to call from many threads at
 	// once: each caller claims a unique slot via an atomic counter. Requires
@@ -420,28 +429,22 @@ export
 		}
 	};
 
-
-	class SharedObjectBase :public std::enable_shared_from_this<SharedObjectBase>
+	class SharedObjectBase : public std::enable_shared_from_this<SharedObjectBase>
 	{
-	protected:
-
 	public:
 		virtual ~SharedObjectBase() = default;
 	};
 
 	template<class T>
-	class SharedObject :public virtual SharedObjectBase
+	class SharedObject : public virtual SharedObjectBase
 	{
 	public:
 		virtual ~SharedObject() = default;
 
-		template <class M = T>
+		template<class M = T>
 		std::shared_ptr<M> get_ptr()
 		{
 			return std::dynamic_pointer_cast<M>(shared_from_this());
 		}
 	};
-
-
 }
-

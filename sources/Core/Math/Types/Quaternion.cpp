@@ -23,10 +23,12 @@ quat::quat(vec3 dir, float angle)
 }
 
 quat::quat(vec3 v) : vec4(v.x, v.y, v.z, 0)
-{}
+{
+}
 
 quat::quat(vec4 v) : vec4(v.x, v.y, v.z, v.w)
-{}
+{
+}
 
 float quat::norm() const
 {
@@ -40,7 +42,10 @@ float quat::magnitude() const
 
 quat& quat::conjugate()
 {
-	x *= -1; y *= -1; z *= -1; return *this;
+	x *= -1;
+	y *= -1;
+	z *= -1;
+	return *this;
 }
 
 quat& quat::inverse()
@@ -51,22 +56,20 @@ quat& quat::inverse()
 
 void quat::identity()
 {
-	x = y = z = 0; w = 1;
+	x = y = z = 0;
+	w = 1;
 }
 
 void quat::to_axis_angle(vec3& axis, float& angle) const
 {
 	angle = Math::acos(w);
 
-	// pre-compute to save time
 	float sinf_theta_inv = 1.0f / Math::sin(angle);
 
-	// now the vector
 	axis.x = x * sinf_theta_inv;
 	axis.y = y * sinf_theta_inv;
 	axis.z = z * sinf_theta_inv;
 
-	// multiply by 2
 	angle *= 2;
 }
 

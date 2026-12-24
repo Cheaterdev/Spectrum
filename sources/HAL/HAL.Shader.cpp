@@ -159,7 +159,7 @@ namespace HAL
 				std::string macros;
 				for (auto& m : header.macros)
 					macros += " " + m.name + "=" + m.value;
-				Log::get() << Log::LEVEL_ERROR << "missing precompiled shader cache/" << get_backend_name() << "/" << Hasher::hash(header)
+				Log::get() << Log::LEVEL_ERROR << "missing precompiled shader cache/" << get_backend_name() << "/" << Hasher::file_name(header)
 				           << ".bin: " << header.file_name << " " << header.entry_point << macros << Log::endl;
 
 				auto empty = std::make_shared<_shader_type>();

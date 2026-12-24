@@ -1,6 +1,7 @@
 export module Core:Exceptions;
 
 import stl.core;
+
 export namespace Exceptions
 {
 	struct stack_frames;
@@ -20,7 +21,7 @@ export namespace Exceptions
 		std::string message;   // not std::exception(const char*): that MSVC extension doesn't exist in libc++
 	public:
 		const char* what() const noexcept override { return message.c_str(); }
-		Exception(std::string_view wtf);
+		Exception(std::string_view text);
 		stack_trace get_stack_trace();
 	};
 

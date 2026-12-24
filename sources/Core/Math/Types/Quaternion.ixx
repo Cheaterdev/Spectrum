@@ -1,11 +1,8 @@
 export module Core:Math.Quaternion;
 
-
 import :Math.Vectors;
-import :Math.Constants;
 
 export
-
 {
 	class quat : public vec4
 	{
@@ -29,6 +26,4 @@ export
 		void to_axis_angle(vec3& axis, float& angle) const;
 		vec3 rotate(const vec3& vec);
 	};
-
 }
-

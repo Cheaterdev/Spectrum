@@ -1,4 +1,5 @@
-export module Core:serialization;
+export module Core:Serialization;
+
 export import "serialization_defines.h";
 export import cereal;
 export import stl.core;
@@ -13,7 +14,6 @@ export using serialization_exception = cereal::Exception;
 
 export
 {
-
 	namespace cereal
 	{
 		template<class Archive>
@@ -24,12 +24,11 @@ export
 				std::array<unsigned char, 16> v;
 				ar& NVP(v);
 				g = Guid(v);
-
 			}
 			else
 			{
-			auto& v = g.bytes();
-			ar& NVP(v);
+				auto& v = g.bytes();
+				ar& NVP(v);
 			}
 		}
 
@@ -152,9 +151,6 @@ export
 			}
 		}
 
-
-
-
 		template<class Archive, typename clock>
 		void serialize(Archive& ar, std::chrono::time_point<clock>& tp)
 		{
@@ -170,8 +166,5 @@ export
 				ar& NVP(millis);
 			}
 		}
-
-
 	}
 }
-

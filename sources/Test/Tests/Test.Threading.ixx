@@ -117,6 +117,39 @@ export namespace Test
 		ASSERT_EQ(executed.load(std::memory_order_relaxed), 1);
 	}
 
+	TEST(Core.Threading, SchedulerRunsEarliestFirst)
+	{
+		std::mutex m;
+		std::vector<int> order;
+		std::vector<std::future<void>> futures;
+		const auto now = std::chrono::steady_clock::now();
+
+		for (int delay : { 200, 600, 400 })
+			futures.push_back(scheduler::get().enqueue([&, delay]() {
+				std::lock_guard<std::mutex> g(m);
+				order.push_back(delay);
+			}, now + std::chrono::milliseconds(delay)));
+
+		for (auto& f : futures)
+			f.get();
+
+		ASSERT_TRUE((order == std::vector<int>{ 200, 400, 600 }));
+	}
+
+	TEST(Core.Threading, SingleThreadExecutorKeepsOrder)
+	{
+		std::vector<int> order;
+		SingleThreadExecutor executor;
+		for (int i = 0; i < 100; i++)
+			executor.enqueue([&order, i]() { order.push_back(i); });
+
+		executor.stop_and_wait();   // everything queued before it still runs
+		executor.stop_and_wait();   // and a second one does nothing
+
+		ASSERT_EQ(order.size(), static_cast<size_t>(100));
+		ASSERT_TRUE(std::ranges::is_sorted(order));
+	}
+
 	TEST(Core.Threading, SchedulerMultipleTasks)
 	{
 		std::atomic<int> count(0);
@@ -309,5 +342,85 @@ export namespace Test
 			caught_exception = true;
 		}
 		ASSERT_TRUE(caught_exception);
+	}
+
+	TEST(Core.Threading, CacheCreatesEachValueOnce)
+	{
+		std::atomic<int> created(0);
+		Cache<int, std::shared_ptr<int>> cache;
+		cache.create_func = [&](const int& key)   // not through the constructor: MSVC cannot capture `cache` in there
+		{
+			created.fetch_add(1);
+			cache.size();   // the lock is free while a value is created
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+			return std::make_shared<int>(key * 10);
+		};
+
+		std::atomic<int> wrong(0);
+		std::vector<std::thread> threads;
+		for (int i = 0; i < 8; ++i)
+			threads.emplace_back([&, i]()
+			{
+				if (*cache[i % 2] != (i % 2) * 10)
+					wrong.fetch_add(1);
+			});
+
+		for (auto& t : threads)
+			t.join();
+
+		ASSERT_EQ(wrong.load(), 0);
+		ASSERT_EQ(created.load(), 2);
+	}
+
+	TEST(Core.Threading, CacheRetriesAfterException)
+	{
+		int calls = 0;
+		Cache<int, std::shared_ptr<int>> cache([&](const int&)
+		{
+			if (++calls == 1)
+				throw std::runtime_error("first try fails");
+			return std::make_shared<int>(5);
+		});
+
+		bool caught = false;
+		try
+		{
+			cache[1];
+		}
+		catch (const std::exception&)
+		{
+			caught = true;
+		}
+
+		ASSERT_TRUE(caught);
+		ASSERT_EQ(*cache[1], 5);
+	}
+
+	TEST(Core.Threading, VoidCreatesOnce)
+	{
+		std::atomic<int> created(0);
+		Void<int> value([&]()
+		{
+			created.fetch_add(1);
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+			return 7;
+		});
+		ASSERT_FALSE(static_cast<bool>(value));
+
+		std::atomic<int> wrong(0);
+		std::vector<std::thread> threads;
+		for (int i = 0; i < 8; ++i)
+			threads.emplace_back([&]()
+			{
+				if (*value.get() != 7)
+					wrong.fetch_add(1);
+			});
+
+		for (auto& t : threads)
+			t.join();
+
+		ASSERT_EQ(wrong.load(), 0);
+		ASSERT_EQ(created.load(), 1);
+		ASSERT_TRUE(static_cast<bool>(value));
 	}
 }

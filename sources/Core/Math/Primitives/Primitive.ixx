@@ -1,43 +1,41 @@
 export module Core:Math.Primitive;
 
-import :Math.Constants;
 import :Math.Vectors;
-import :Math.Quaternion;
 import :Math.Matrices;
 
 import stl.core;
-import :serialization;
+import :Serialization;
 
-export enum class primitive_types
+export
 {
-    sphere,
-    aabb,
-    frustum,
-    unknown
-};
-export class Primitive
-{
-    public:
+	enum class primitive_types
+	{
+		sphere,
+		aabb,
+		frustum,
+		unknown
+	};
+
+	class Primitive
+	{
+	public:
 		using ptr = std::shared_ptr<Primitive>;
-	
-        virtual const primitive_types get_type() const;
+
+		virtual const primitive_types get_type() const;
 
 		virtual float get_volume() const;
 
 		virtual void combine(Primitive*);
 		virtual void combine(Primitive*, mat4x4&);
-		virtual void apply_transform(ptr, mat4x4&);;
-        virtual void set(Primitive*, mat4x4&);
+		virtual void apply_transform(ptr, mat4x4&);
+		virtual void set(Primitive*, mat4x4&);
 
-        virtual vec3 get_min() { return 0; }
-        virtual vec3 get_max() { return 0; }
-        virtual ~Primitive() = default;
-        virtual ptr clone() { return nullptr; }
+		virtual vec3 get_min() { return 0; }
+		virtual vec3 get_max() { return 0; }
+		virtual ~Primitive() = default;
+		virtual ptr clone() { return nullptr; }
 
-private:
-    SERIALIZE() {}
-};
-
-
-
-
+	private:
+		SERIALIZE() {}
+	};
+}

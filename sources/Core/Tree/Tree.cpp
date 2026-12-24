@@ -5,7 +5,7 @@ import :Singleton;
 import :Events;
 import :Data;
 import :ObjectViewer;
-import :my_unique_vector;
+import :UniqueVector;
 
 VariableBase::VariableBase(std::string name) : name(name) {}
 

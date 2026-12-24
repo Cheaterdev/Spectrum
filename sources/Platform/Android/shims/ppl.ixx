@@ -1,43 +1,10 @@
 // Android stand-in for Modules/ppl/ppl.ixx: the Concurrency Runtime (PPL / Agents
-// library) exists only on Windows. Core uses just concurrency::agent and
-// unbounded_buffer (SingleThreadExecutor), so that is all this provides.
+// library) exists only on Windows.
 export module ppl;
 
 import stl.core;
 
 export namespace concurrency {
-
-template<class T>
-class unbounded_buffer
-{
-public:
-    bool enqueue(const T& item)
-    {
-        {
-            std::lock_guard lock(mutex_);
-            queue_.push_back(item);
-        }
-        ready_.notify_one();
-        return true;
-    }
-
-    T dequeue()
-    {
-        std::unique_lock lock(mutex_);
-        ready_.wait(lock, [this] { return !queue_.empty(); });
-        T item = std::move(queue_.front());
-        queue_.pop_front();
-        return item;
-    }
-
-private:
-    std::mutex mutex_;
-    std::condition_variable ready_;
-    std::deque<T> queue_;
-};
-
-template<class T>
-T receive(unbounded_buffer<T>& source) { return source.dequeue(); }
 
 // ---- tasks: the part of ppltasks.h the engine uses (create_task / then / wait / when_all).
 // Each task runs on its own detached thread (PPL uses a pool); results are shared so a
@@ -155,35 +122,5 @@ auto when_all(It first, It last)
             return results;
         });
 }
-
-class agent
-{
-public:
-    agent() = default;
-    agent(const agent&) = delete;
-    agent& operator=(const agent&) = delete;
-    virtual ~agent() { join(); }
-
-    bool start()
-    {
-        thread_ = std::thread([this] { run(); });
-        return true;
-    }
-
-    static void wait(agent* a) { a->join(); }
-
-protected:
-    virtual void run() = 0;
-    bool done() { return true; }
-
-private:
-    void join()
-    {
-        if (thread_.joinable() && thread_.get_id() != std::this_thread::get_id())
-            thread_.join();
-    }
-
-    std::thread thread_;
-};
 
 }
