@@ -8,7 +8,7 @@ import :Streaming;
 // Quanta on the GPU: every mesh's group and node tables sit in shared buffers for as long as the mesh is in use,
 // and its pages go through a page table, so which pages are in the pages buffer can change at runtime.
 //
-// Four buffers of dwords, shared by all meshes (VirtualGPUBuffer, like universal_nodes_manager):
+// Four buffers of dwords, shared by all meshes (VirtualGPUBuffer, like UniversalNodesManager):
 //   pages       a group's blob starts at page_slots[group.page] + group.offset_in_page / 4
 //   groups      Quanta::Group records; `page` is a page id, `family` holds global group indices
 //   nodes       Quanta::Node records, `first_group` rewritten to an index into the shared `groups`
@@ -28,9 +28,9 @@ import :Streaming;
 
 export namespace Quanta
 {
-	constexpr uint32_t PageDwords  = PageBytes / sizeof(uint32_t);
-	constexpr uint32_t GroupDwords = sizeof(Group) / sizeof(uint32_t);
-	constexpr uint32_t NodeDwords  = sizeof(Node) / sizeof(uint32_t);
+	constexpr uint32_t dwords_per_page  = bytes_per_page / sizeof(uint32_t);
+	constexpr uint32_t dwords_per_group = sizeof(Group) / sizeof(uint32_t);
+	constexpr uint32_t dwords_per_node  = sizeof(Node) / sizeof(uint32_t);
 	static_assert(sizeof(Group) % sizeof(uint32_t) == 0 && sizeof(Node) % sizeof(uint32_t) == 0);
 
 	// Whether meshes acquired from now on are streamed, and how many page slots the shared pool has (0 keeps the
@@ -56,8 +56,8 @@ export namespace Quanta
 		bool is_streamed() const { return streamed; }
 
 		uint64_t page_id_base() const override { return page_id_handle.get_offset(); }       // page ids, one per page
-		uint64_t group_offset() const { return group_handle.get_offset() / GroupDwords; }   // records into `groups`
-		uint64_t node_offset() const { return node_handle.get_offset() / NodeDwords; }      // records into `nodes`
+		uint64_t group_offset() const { return group_handle.get_offset() / dwords_per_group; }   // records into `groups`
+		uint64_t node_offset() const { return node_handle.get_offset() / dwords_per_node; }      // records into `nodes`
 
 		// A mesh that is not streamed is pinned: every page of it is a root.
 		bool is_root(uint32_t page) const override { return !streamed || mesh->pages[page].root; }
@@ -71,14 +71,14 @@ export namespace Quanta
 
 		// Virtual reservations: memory is committed only for what is allocated, so these are address space, not VRAM.
 		// The pages buffer stays one page under 4 GB so a byte range into it fits 32 bits (Vulkan's storage buffer limit).
-		static constexpr size_t MaxPageDwords  = (4096ull * 1024 * 1024 - PageBytes) / sizeof(uint32_t);
+		static constexpr size_t max_page_dwords  = (4096ull * 1024 * 1024 - bytes_per_page) / sizeof(uint32_t);
 		// A family's first group is packed into FamilyCountShift bits, so the shared group table cannot hold more.
-		static constexpr size_t MaxGroups      = size_t(1) << FamilyCountShift;
-		static constexpr size_t MaxGroupDwords = MaxGroups * GroupDwords;
-		static constexpr size_t MaxNodes       = MaxGroups / 8;
-		static constexpr size_t MaxNodeDwords  = MaxNodes * NodeDwords;
-		static constexpr size_t MaxPageIds     = 1u << 20;
-		static constexpr size_t MaxPoolPages   = MaxPageDwords / PageDwords;
+		static constexpr size_t max_groups      = size_t(1) << family_count_shift;
+		static constexpr size_t max_group_dwords = max_groups * dwords_per_group;
+		static constexpr size_t max_nodes       = max_groups / 8;
+		static constexpr size_t max_node_dwords  = max_nodes * dwords_per_node;
+		static constexpr size_t max_page_ids     = 1u << 20;
+		static constexpr size_t max_pool_pages   = max_page_dwords / dwords_per_page;
 
 		std::shared_ptr<Streaming::Streamer> streamer;
 

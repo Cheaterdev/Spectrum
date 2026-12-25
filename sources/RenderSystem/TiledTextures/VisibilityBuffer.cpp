@@ -9,10 +9,10 @@ VisibilityBuffer::VisibilityBuffer(uint3 sizes) :sizes(sizes)
 {
 	auto desc = HAL::ResourceDesc::tex3d(HAL::Format::R8_UINT, { sizes.x, sizes.y, sizes.z }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
 
-	buffer = std::make_shared<HAL::Texture>(RenderSystem::get().device(), desc);
+	buffer = std::make_shared<HAL::Texture>(RenderSystem::get().get_device(), desc);
 	buffer->resource->set_name("VisibilityBuffer::buffer");
 
-	load_tiles_buffer = HAL::StructuredBufferView<uint4>(RenderSystem::get().device(), sizes.x * sizes.y * sizes.z, HAL::CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	load_tiles_buffer = HAL::StructuredBufferView<uint4>(RenderSystem::get().get_device(), sizes.x * sizes.y * sizes.z, HAL::CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 }
 /*
 void VisibilityBuffer::wait_for_results()
@@ -23,16 +23,16 @@ void VisibilityBuffer::wait_for_results()
 */
 
 
-std::future<visibility_update> VisibilityBuffer::update(HAL::CommandList::ptr& list)
+std::future<VisibilityUpdate> VisibilityBuffer::update(HAL::CommandList::ptr& list)
 {
 
 
-	auto promise = std::make_shared<std::promise<visibility_update>>();
+	auto promise = std::make_shared<std::promise<VisibilityUpdate>>();
 	auto future = promise->get_future();
 	auto& compute = list->get_compute();
 	auto& copy = list->get_copy();
 
-	struct _info
+	struct Info
 	{
 		uint size;
 	};
@@ -52,7 +52,7 @@ std::future<visibility_update> VisibilityBuffer::update(HAL::CommandList::ptr& l
 	compute.dispatch(ivec3(sizes));
 
 
-	auto info = std::make_shared<_info>();
+	auto info = std::make_shared<Info>();
 	copy.read_counter(load_tiles_buffer, [this, info](uint size)
 	{
 		info->size = size;
@@ -63,7 +63,7 @@ std::future<visibility_update> VisibilityBuffer::update(HAL::CommandList::ptr& l
 		{
 			PROFILE(L"Read Tiles");
 
-			visibility_update update;
+			VisibilityUpdate update;
 
 			for (uint i = 0; i < info->size; i++)
 				update.tiles_to_load.emplace_back(tiles[i].xyz);

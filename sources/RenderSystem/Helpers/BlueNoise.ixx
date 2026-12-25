@@ -14,7 +14,7 @@ export class BlueNoise
 	HAL::StructuredBufferView<int32_t> scrambling_buffer_view;
 
 	// setup() is generated (BlueNoise.prism's own [RunAlways]) -- render only.
-	Passes::Utility::BlueNoise::render_func_type m_bluenoise_render;
+	Passes::Utility::BlueNoise::render_func_type bluenoise_render;
 
 public:
 	// Default constructor: uploads the blue-noise LUT tables to GPU memory and
@@ -29,6 +29,6 @@ public:
 	template<typename TPipeline>
 	explicit BlueNoise(TPipeline& pipeline) : BlueNoise()
 	{
-		pipeline.blueNoise.render_func = m_bluenoise_render;
+		pipeline.blueNoise.render_func = bluenoise_render;
 	}
 };

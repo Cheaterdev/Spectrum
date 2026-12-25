@@ -5,9 +5,9 @@ namespace
 	using Test::UI_RT_FORMAT;
 	using Test::set_ui_target;
 
-	GUI::touch_event make_touch(int flags, int id, float x, float y)
+	GUI::TouchEvent make_touch(int flags, int id, float x, float y)
 	{
-		GUI::touch_event e;
+		GUI::TouchEvent e;
 		e.flags = flags;
 		e.touches.push_back({ id, x, y });
 		return e;
@@ -32,7 +32,7 @@ namespace
 	fx_image render_fx(const GUI::FxParams& params)
 	{
 		constexpr uint W = 256, H = 128;
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
@@ -70,16 +70,16 @@ namespace
 		return { Test::readback_texture(tex.get()) };
 	}
 
-	// Lays out and draws a whole user_interface the way UI_Render does (create_graph,
+	// Lays out and draws a whole UserInterface the way UI_Render does (create_graph,
 	// the pre-draw pass, then the draw list in one command list) into a W x H
 	// target cleared to black, and reads it back.
 	// advance_dt >= 0 lays the NEXT frame out between building the draw list and
 	// drawing it, which is what the app does when the GUI thread runs ahead of the
 	// frame still being recorded: elements are drawn at newer bounds than the
 	// clip rectangles captured in the draw list.
-	fx_image render_ui(GUI::user_interface& ui, uint W, uint H, double* record_and_execute_ms = nullptr, double* record_ms = nullptr, float advance_dt = -1.0f)
+	fx_image render_ui(GUI::UserInterface& ui, uint W, uint H, double* record_and_execute_ms = nullptr, double* record_ms = nullptr, float advance_dt = -1.0f)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1, HAL::ResFlags::RenderTarget),
@@ -96,7 +96,7 @@ namespace
 		{
 			auto pre_draw_list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -149,7 +149,7 @@ namespace
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);

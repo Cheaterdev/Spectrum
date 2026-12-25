@@ -10,13 +10,13 @@ import HAL;
 import GUI;
 import Core;   // plane; MSVC leaks it through the other partitions' imports
 
-export class stencil_renderer : public GUI::base, public events::runner, public VariableContext
+export class StencilRenderer : public GUI::Base, public events::runner, public VariableContext
 {
-        camera cam;
+        Camera cam;
 
         MeshAssetInstance::ptr axis;
-        camera axis_cam;
-        camera mask_cam;
+        Camera axis_cam;
+        Camera mask_cam;
         float2 main_jitter = { 0, 0 };
 
         int selected_axis = -1;
@@ -24,9 +24,9 @@ export class stencil_renderer : public GUI::base, public events::runner, public 
         float3 pivot_pos;
 
         void select_current();
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
         virtual bool on_mouse_move(vec2 pos) override;
-        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override; // camera move
+        virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override; // camera move
 
         // Camera fly-controls (active only while this viewport is focused).
         bool camera_keys[256] = {};
@@ -59,8 +59,8 @@ export class stencil_renderer : public GUI::base, public events::runner, public 
         // Rotation rings (procedural): one flat annulus per axis, at the gizmo origin.
         HAL::StructuredBufferView<vec4> ring_vertex_buffer;
         HAL::IndexBuffer                ring_index_buffer;
-        struct ring_range { uint offset; uint count; };
-        ring_range ring_ranges[3] = {};
+        struct RingRange { uint offset; uint count; };
+        RingRange ring_ranges[3] = {};
         bool       rings_sized     = false; // built once axis bounds are known
         void build_rings(float radius, float thickness);
 
@@ -74,19 +74,19 @@ export class stencil_renderer : public GUI::base, public events::runner, public 
         vec3 rot_prev;
         bool is_rotate() const { return selected_axis >= 3; }
 
-        virtual bool can_accept(GUI::drag_n_drop_package::ptr p) override;
-        virtual void on_drop_move(GUI::drag_n_drop_package::ptr p, vec2) override;
-        virtual bool on_drop(GUI::drag_n_drop_package::ptr p, vec2 m) override;
+        virtual bool can_accept(GUI::DragNDropPackage::ptr p) override;
+        virtual void on_drop_move(GUI::DragNDropPackage::ptr p, vec2) override;
+        virtual bool on_drop(GUI::DragNDropPackage::ptr p, vec2 m) override;
 
         plane current_plane;
 
     public:
         Scene::ptr debug_scene;
         Scene::ptr scene;
-        first_person_camera* player_cam;
+        FirstPersonCamera* player_cam;
 
         // Says how the selected part is drawn: Quanta, or the regular meshlets. Refreshed by update_frame().
-        GUI::Elements::label::ptr geometry_indicator;
+        GUI::Elements::Label::ptr geometry_indicator;
         std::string               geometry_indicator_text;
 
         Variable<bool> draw_aabb = { false, "Draw AABB", this };
@@ -99,31 +99,31 @@ export class stencil_renderer : public GUI::base, public events::runner, public 
         // Weight of last frame's outline: higher = steadier edges, more lag on motion.
         Variable<float> outline_history_weight = { 0.85f, "Outline history", this, 0.0f, 0.97f };
 
-        // Outline accumulation validity (see m_render_outline).
+        // Outline accumulation validity (see render_outline).
         uint     outline_last_id    = 0;
         uint64_t outline_last_frame = ~0ull;
         ivec2    outline_last_size  = { 0, 0 };
 
-        using ptr = s_ptr<stencil_renderer>;
+        using ptr = s_ptr<StencilRenderer>;
         std::vector<std::pair<MeshAssetInstance::ptr, int>> selected;
         vec3 direction;
 
         // Setup is generated (stenciler.prism) -- render only.
-        Passes::Editor::stencil_renderer::render_func_type m_render;
-        Passes::Editor::stencil_gizmo_resolve::render_func_type m_render_resolve;
-        Passes::Editor::stencil_outline_temporal::render_func_type m_render_outline;
+        Passes::Editor::stencil_renderer::render_func_type render;
+        Passes::Editor::stencil_gizmo_resolve::render_func_type render_resolve;
+        Passes::Editor::stencil_outline_temporal::render_func_type render_outline;
 
-        stencil_renderer();
+        StencilRenderer();
 
         // Per-frame CPU work (task drain, gizmo ring sizing, camera setup).
         // Called once per frame before graph.setup().
         void update_frame(FrameGraph::Graph& graph);
 
         template<typename TPipeline>
-        explicit stencil_renderer(TPipeline& pipeline) : stencil_renderer()
+        explicit StencilRenderer(TPipeline& pipeline) : StencilRenderer()
         {
-            pipeline.stencil_renderer.render_func = m_render;
-            pipeline.stencil_gizmo_resolve.render_func = m_render_resolve;
-            pipeline.stencil_outline_temporal.render_func = m_render_outline;
+            pipeline.stencil_renderer.render_func = render;
+            pipeline.stencil_gizmo_resolve.render_func = render_resolve;
+            pipeline.stencil_outline_temporal.render_func = render_outline;
         }
 };

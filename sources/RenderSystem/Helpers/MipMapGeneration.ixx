@@ -20,7 +20,7 @@ public:
 	// Fills mips 1..N from an already-populated mip 0 (caller's job).
 	void build_hiz_pyramid(HAL::ComputeContext& compute_context, HAL::Texture2DView view);
 
-	void generate_quality(HAL::GraphicsContext& context, camera* cam, GBuffer& buffer, HAL::Texture2DView tempColor);
+	void generate_quality(HAL::GraphicsContext& context, Camera* cam, GBuffer& buffer, HAL::Texture2DView temp_color);
 	void write_to_depth(HAL::GraphicsContext& list, HAL::Texture2DView from, HAL::Texture2DView to);
 
 

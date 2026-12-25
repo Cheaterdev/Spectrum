@@ -37,14 +37,14 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph:
 		return;
 
 	auto& frame = graph.get_context<ViewportInfo>();
-	Nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
+	Nvidia::NRD::get().ensure_pools(RenderSystem::get().get_device(), frame.frame_size);
 }
 
 void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
 	Passes::Denoise::NRD::NRD_SIGMA_Execute::Context& data, FrameContext& context)
 {
 	auto& cam_info = context.graph->get_context<CameraInfo>();
-	camera* cam = cam_info.cam;
+	Camera* cam = cam_info.cam;
 
 	Nvidia::NRDFrameInputs inputs;
 	inputs.view_z            = *data.NRD_ViewZ;
@@ -56,7 +56,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
 		? *data.VSM_PCSS_ShadowNoise
 		: *data.VSM_ShadowNoise;
 	inputs.shadow_denoised   = *data.VSM_ShadowDenoised;
-	inputs.sun_direction     = context.graph->get_context<SkyInfo>().sunDir;
+	inputs.sun_direction     = context.graph->get_context<SkyInfo>().sun_dir;
 
 	memcpy(inputs.world_to_view,      cam->camera_cb.current.view.elems.data(), sizeof(inputs.world_to_view));
 	memcpy(inputs.world_to_view_prev, cam->camera_cb.prev.view.elems.data(),    sizeof(inputs.world_to_view_prev));

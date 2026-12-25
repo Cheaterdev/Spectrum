@@ -195,7 +195,7 @@ namespace
 
 
 	std::mutex g_touch_mutex;
-	GUI::touch_event g_touch_pending;
+	GUI::TouchEvent g_touch_pending;
 
 	// one generation and ends as soon as it is no longer the latest.
 	std::atomic<int> g_latest_generation{ 0 };
@@ -286,7 +286,7 @@ namespace
 				Log::get() << Log::level_error << "GPU: RenderSystem::create() found no usable adapter" << Log::endl;
 				return;
 			}
-			g_device = &RenderSystem::get().device();
+			g_device = &RenderSystem::get().get_device();
 			Log::get() << Log::level_info << "GPU: RenderSystem ready" << Log::endl;
 
 			// get_pso asserts on a null entry (DEV), so a missing UI pipeline shows up as a trap here.
@@ -421,8 +421,8 @@ extern "C"
 		           << " passed, " << std::to_string(failed) << " failed, " << std::to_string(skipped) << " skipped" << Log::endl;
 	}
 
-	// MainActivity.nativeTouchPoint / nativeTouchFlush: Android's touch, as one GUI::touch_event per
-	// MotionEvent. It goes straight to user_interface::on_touch_event, never through the mouse handlers.
+	// MainActivity.nativeTouchPoint / nativeTouchFlush: Android's touch, as one GUI::TouchEvent per
+	// MotionEvent. It goes straight to UserInterface::on_touch_event, never through the mouse handlers.
 	__attribute__((visibility("default"))) void Java_com_spectrum_MainActivity_nativeTouchPoint(void*, void*, int id, float x, float y)
 	{
 		std::lock_guard<std::mutex> lock(g_touch_mutex);
@@ -431,7 +431,7 @@ extern "C"
 
 	__attribute__((visibility("default"))) void Java_com_spectrum_MainActivity_nativeTouchFlush(void*, void*, int flags)
 	{
-		GUI::touch_event event;
+		GUI::TouchEvent event;
 		{
 			std::lock_guard<std::mutex> lock(g_touch_mutex);
 			event = std::move(g_touch_pending);
@@ -439,7 +439,7 @@ extern "C"
 		}
 		event.flags = flags;
 
-		demo::post_input([event](GUI::user_interface& ui) { ui.on_touch_event(event); });
+		demo::post_input([event](GUI::UserInterface& ui) { ui.on_touch_event(event); });
 	}
 
 	// MainActivity.nativeSetGeneration(generation): called on every surface change / destroy.

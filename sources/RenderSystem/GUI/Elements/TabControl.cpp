@@ -9,24 +9,24 @@ namespace GUI
 
 
 
-        bool tab_button::is_current()
+        bool TabButton::is_current()
         {
             return page->visible;
         }
 
-        bool tab_button::need_drag_drop()
+        bool TabButton::need_drag_drop()
         {
             return true;
         }
 
-        void tab_button::generate_container(base::ptr obj)
+        void TabButton::generate_container(Base::ptr obj)
         {
             obj->add_child(get_ptr());
             obj->add_child(page);
             pos = { 0, 0 };
         }
 
-        void tab_strip::recalculate_tabs()
+        void TabStrip::recalculate_tabs()
         {
             float width = all->size->x;
             menu->remove_all();
@@ -46,12 +46,12 @@ namespace GUI
 
                 if (!buttons[i]->visible.get())
                 {
-                    menu->add_item(buttons[i]->get_label()->text.get())->on_click = [this, i](menu_list_element::ptr) {buttons[i]->on_click(buttons[i]); };
+                    menu->add_item(buttons[i]->get_label()->text.get())->on_click = [this, i](MenuListElement::ptr) {buttons[i]->on_click(buttons[i]); };
                 }
             }
         }
 
-        tab_button::ptr tab_strip::get_first_button()
+        TabButton::ptr TabStrip::get_first_button()
         {
             if (buttons.size())
                 return buttons.front();
@@ -59,43 +59,43 @@ namespace GUI
             return nullptr;
         }
 
-        void tab_strip::close_menus()
+        void TabStrip::close_menus()
         {
-            base::close_menus();
+            Base::close_menus();
             menu->self_close();
         }
 
-        void tab_button::draw(Context& c)
+        void TabButton::draw(Context& c)
         {
             if (is_current() || is_pressed())
-                c.renderer->draw(c, skin.Pressed, get_render_bounds());
+                c.renderer->draw(c, skin.pressed, get_render_bounds());
             else if (is_hovered())
-                c.renderer->draw(c, skin.Hover, get_render_bounds());
+                c.renderer->draw(c, skin.hover, get_render_bounds());
             else
-                c.renderer->draw(c, skin.Normal, get_render_bounds());
+                c.renderer->draw(c, skin.normal, get_render_bounds());
         }
 
-        void tab_button::on_drag_start()
+        void TabButton::on_drag_start()
         {
             auto ui = user_ui;
             auto o = owner.lock();
 
             if (o)
-                o->remove_button(get_ptr<tab_button>());
+                o->remove_button(get_ptr<TabButton>());
 
             owner.reset();
             ui->add_child(get_ptr());
             // add_child(page);
             size = render_bounds->size;
             pos = render_bounds->pos;
-            docking = dock::NONE;
+            docking = Dock::None;
             visible = true;
             // clickable = false;
             clip_child = false;
        
             {
 
-                page->docking = dock::NONE;
+                page->docking = Dock::None;
                 page->size = { 300, 300 };
                 page->visible = true;
 
@@ -104,52 +104,52 @@ namespace GUI
             }
         }
 
-        void tab_button::on_drag_end()
+        void TabButton::on_drag_end()
         {
             visible = true;
             //     clickable = true;
         }
 
-        tab_button::tab_button()
+        TabButton::TabButton()
         {
             drag_n_drop_copy = false;
-            click_style = click_styles::IMMEDIATELY;
-            clamp_to_parent = ParentClamp::ALL;
+            click_style = ClickStyles::Immediately;
+            clamp_to_parent = ParentClamp::All;
             size = { 50, 50 };
-            width_size = size_type::MATCH_CHILDREN;
+            width_size = SizeType::MatchChildren;
             get_label()->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
-            close_button.reset(new button());
+            close_button.reset(new Button());
             close_button->size = { 20, 20 };
             close_button->padding = { 0, 0, 0, 0 };
-            close_button->background_style = button::view_style::FLAT;
+            close_button->background_style = Button::ViewStyle::Flat;
             close_button->set_icon("close");
             // close_button->padding = { 5, 5, 5, 5 };
-            close_button->height_size = size_type::SQUARE;
-            close_button->docking = dock::LEFT;
-            close_button->on_click = [this](button::ptr)
+            close_button->height_size = SizeType::Square;
+            close_button->docking = Dock::Left;
+            close_button->on_click = [this](Button::ptr)
             {
-         owner.lock()->remove_button(get_ptr<tab_button>()); 
+         owner.lock()->remove_button(get_ptr<TabButton>()); 
             };
             add_child(close_button);
             padding = { 2, 2, 2, 2 };
-            get_label()->docking = dock::LEFT;
+            get_label()->docking = Dock::Left;
             set_package("tab_button");
-            skin = Skin::get().TabButton;
+            skin = Skin::get().tab_button;
         }
 
-        void tab_button::set_closable(bool closable)
+        void TabButton::set_closable(bool closable)
         {
             close_button->visible = closable;
         }
 
-        void tab_strip::draw(Context& c)
+        void TabStrip::draw(Context& c)
         {
         //    context.renderer->draw(c, skin.Normal, get_render_bounds());
 			c.renderer->draw_container(get_ptr(),c);
         }
-		void tab_strip::on_pre_render(Context& c)
+		void TabStrip::on_pre_render(Context& c)
 		{
-			base::on_pre_render(c);
+			Base::on_pre_render(c);
 
 			if (!current || !current->visible.get())
 			{
@@ -172,7 +172,7 @@ namespace GUI
 			indicator_w += (cb.w - indicator_w) * k;
 		}
 
-		void tab_strip::draw_after(Context& c)
+		void TabStrip::draw_after(Context& c)
 		{
 			const float4 accent = float4(53, 114, 202, 255) / 255.0f;
 			auto bounds = get_render_bounds();
@@ -195,52 +195,52 @@ namespace GUI
 				c.renderer->draw_color(c, accent, ind);
 		}
 
-		tab_strip::tab_strip()
+		TabStrip::TabStrip()
 		{
 			padding = { 0, 0, 0, 3 };
 			size = { 25, 25 };
-			docking = dock::TOP;
-			menu.reset(new menu_list());
-			all.reset(new button());
+			docking = Dock::Top;
+			menu.reset(new MenuList());
+			all.reset(new Button());
 			all->size = size.get();
-			all->docking = dock::RIGHT;
+			all->docking = Dock::Right;
 			all->get_label()->visible = false;
-			all->background_style = button::view_style::FLAT;
+			all->background_style = Button::ViewStyle::Flat;
 			all->get_image()->visible = true;
-			all->get_image()->texture = Skin::get().Down;
-			all->get_image()->docking = dock::FILL;
+			all->get_image()->texture = Skin::get().down;
+			all->get_image()->docking = Dock::Fill;
 			all->padding = { 5, 5, 5, 5 };
-			all->on_click = [this](button::ptr)
+			all->on_click = [this](Button::ptr)
 			{
 				   menu->self_open(user_ui);
 				menu->pos = vec2(all->get_render_bounds().pos) + vec2(0, all->get_render_bounds().h);
 			};
 			add_child(all);
-			strip.reset(new base());
-			strip->docking = dock::FILL;
+			strip.reset(new Base());
+			strip->docking = Dock::Fill;
 			add_child(strip);
-			skin = Skin::get().DefaultTabStrip;
+			skin = Skin::get().default_tab_strip;
 		}
 
-		void tab_strip::add_child(base::ptr obj)
+		void TabStrip::add_child(Base::ptr obj)
         {
-            tab_button::ptr but = std::dynamic_pointer_cast<tab_button>(obj);
+            TabButton::ptr but = std::dynamic_pointer_cast<TabButton>(obj);
 
             if (but)
             {
                 strip->add_child(obj);
                 buttons.push_back(but);
-                obj->docking = dock::LEFT;
+                obj->docking = Dock::Left;
                 recalculate_tabs();
             }
 
             else
-                base::add_child(obj);
+                Base::add_child(obj);
         }
 
-        void tab_strip::remove_child(base::ptr obj)
+        void TabStrip::remove_child(Base::ptr obj)
         {
-            tab_button::ptr but = std::dynamic_pointer_cast<tab_button>(obj);
+            TabButton::ptr but = std::dynamic_pointer_cast<TabButton>(obj);
 
             if (but)
             {
@@ -250,33 +250,33 @@ namespace GUI
             }
 
             else
-                base::remove_child(obj);
+                Base::remove_child(obj);
         }
 
 
-        void tab_strip::on_bounds_changed(const rect& r)
+        void TabStrip::on_bounds_changed(const rect& r)
         {
-            base::on_bounds_changed(r);
+            Base::on_bounds_changed(r);
             recalculate_tabs();
         }
 
-        bool tab_strip::can_accept(drag_n_drop_package::ptr package)
+        bool TabStrip::can_accept(DragNDropPackage::ptr package)
         {
             return package->name == "tab_button";
         }
 
-        bool tab_strip::on_drop(drag_n_drop_package::ptr e, vec2 p)
+        bool TabStrip::on_drop(DragNDropPackage::ptr e, vec2 p)
         {
            
                 auto elem = e->element.lock();
-                tab_button::ptr but = elem->get_ptr<tab_button>();
+                TabButton::ptr but = elem->get_ptr<TabButton>();
                 owner->add_button(but);
                 float w = get_render_bounds().x;
 				size_t best = -1;
                 float len = abs(get_render_bounds().x - p.x);
                 auto& strip_buttons = strip->get_childs();
                 strip_buttons.erase(elem);
-                buttons.erase(elem->get_ptr<tab_button>());
+                buttons.erase(elem->get_ptr<TabButton>());
 
                 for (size_t i = 0; i < buttons.size(); i++)
                 {
@@ -292,7 +292,7 @@ namespace GUI
                 }
 
                 strip_buttons.insert(strip_buttons.begin() + (best + 1), elem);
-                buttons.insert(buttons.begin() + (best + 1), elem->get_ptr<tab_button>());
+                buttons.insert(buttons.begin() + (best + 1), elem->get_ptr<TabButton>());
                 recalculate_tabs();
                 strip->set_update_layout();
    
@@ -300,17 +300,17 @@ namespace GUI
             return true;
         }
 
-        tab_button::ptr tab_control::add_page(std::string str, base::ptr obj /*= nullptr*/)
+        TabButton::ptr TabControl::add_page(std::string str, Base::ptr obj /*= nullptr*/)
         {
             if (!obj)
-                obj.reset(new base());
+                obj.reset(new Base());
 
-            tab_button::ptr but(new tab_button());
+            TabButton::ptr but(new TabButton());
             but->get_label()->text = str;
             but->page = obj;
             return add_button(but);
         }
-        tab_button::ptr tab_control::add_button(tab_button::ptr but)
+        TabButton::ptr TabControl::add_button(TabButton::ptr but)
         {
             if (!but) return nullptr;
 
@@ -325,10 +325,10 @@ namespace GUI
             if (old_owner)
                 old_owner->remove_button(but);
 
-            but->owner = get_ptr<tab_control>();
-            but->on_click.register_handler(this,[this](button::ptr but)
+            but->owner = get_ptr<TabControl>();
+            but->on_click.register_handler(this,[this](Button::ptr but)
             {
-                tab_button::ptr tab_but = std::static_pointer_cast<tab_button>(but);
+                TabButton::ptr tab_but = std::static_pointer_cast<TabButton>(but);
                 show_page(tab_but);
             });
             strip->add_child(but);
@@ -341,7 +341,7 @@ namespace GUI
             strip->recalculate_tabs();
             return but;
         }
-		void tab_control::remove_button(tab_button::ptr b)
+		void TabControl::remove_button(TabButton::ptr b)
 		{
 
             b->on_click.unregister(this);
@@ -359,7 +359,7 @@ namespace GUI
 			if (b->page)
 				b->page->remove_from_parent();
 		}
-        void tab_control::show_page(tab_button::ptr tab_but)
+        void TabControl::show_page(TabButton::ptr tab_but)
         {
             if (strip->current == tab_but)
                 return;
@@ -378,24 +378,24 @@ namespace GUI
                 if (cur_page)
                 {
                     cur_page->visible = true;
-                    cur_page->docking = dock::FILL;
+                    cur_page->docking = Dock::Fill;
                 }
 
                 strip->recalculate_tabs();
      
         }
 
-        tab_control::tab_control()
+        TabControl::TabControl()
         {
-            strip.reset(new tab_strip());
+            strip.reset(new TabStrip());
             strip->owner = this;
             add_child(strip);
-            contents.reset(new base);
-            contents->docking = dock::FILL;
+            contents.reset(new Base);
+            contents->docking = Dock::Fill;
             add_child(contents);
         }
 
-        void tab_control::set_strip_height(float height)
+        void TabControl::set_strip_height(float height)
         {
             strip->size = { height, height };
             strip->all->size = { height, height };
@@ -403,7 +403,7 @@ namespace GUI
             strip->set_update_layout();
         }
 
-        void tab_control::draw(Context& c)
+        void TabControl::draw(Context& c)
         {
             //  context.renderer->draw_container(get_ptr(), c);
         }

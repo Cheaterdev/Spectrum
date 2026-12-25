@@ -9,8 +9,8 @@ namespace GUI
 
         void Table::Header::init_label(const std::string& name)
         {
-            auto lbl = std::make_shared<Elements::label>();
-            lbl->docking = dock::FILL;
+            auto lbl = std::make_shared<Elements::Label>();
+            lbl->docking = Dock::Fill;
             lbl->text = name;
             add_child(lbl);
         }
@@ -22,44 +22,44 @@ namespace GUI
 
         Table::Header::Header(const std::string& name, bool top, Table* table) : table(table)
         {
-            skin = Skin::get().DefaultStatusBar;
+            skin = Skin::get().default_status_bar;
             init_label(name);
             if (top)
             {
-                docking = dock::LEFT;
-                width_size = size_type::FIXED;
-                height_size = size_type::FIXED;
+                docking = Dock::Left;
+                width_size = SizeType::Fixed;
+                height_size = SizeType::Fixed;
                 minimal_size.x = 100;
                 size = { 32,28 };
-                y_type = pos_y_type::TOP;
+                y_type = PosYType::Top;
             }
             else
             {
-                docking = dock::TOP;
-                height_size = size_type::FIXED;
-                width_size = size_type::FIXED;
+                docking = Dock::Top;
+                height_size = SizeType::Fixed;
+                width_size = SizeType::Fixed;
 
                 size = { 32,28 };
-                x_type = pos_x_type::LEFT;
+                x_type = PosXType::Left;
             }
             minimal_size.y = 28;
             padding = { 4,4,4,4 };
             draw_helper = true;
 
-            dragger.reset(new Elements::resizer());
+            dragger.reset(new Elements::Resizer());
             if (top)
             {
-                dragger->docking = dock::LEFT;
-                dragger->height_size = size_type::MATCH_PARENT;
-                dragger->dir = Elements::direction::RIGHT;
-                dragger->y_type = pos_y_type::TOP;
+                dragger->docking = Dock::Left;
+                dragger->height_size = SizeType::MatchParent;
+                dragger->dir = Elements::Direction::Right;
+                dragger->y_type = PosYType::Top;
             }
             else
             {
-                dragger->docking = dock::TOP;
-                dragger->width_size = size_type::MATCH_PARENT;
-                dragger->dir = Elements::direction::BOTTOM;
-                dragger->x_type = pos_x_type::LEFT;
+                dragger->docking = Dock::Top;
+                dragger->width_size = SizeType::MatchParent;
+                dragger->dir = Elements::Direction::Bottom;
+                dragger->x_type = PosXType::Left;
             }
 
             dragger->target = this;
@@ -67,7 +67,7 @@ namespace GUI
 
         void Table::Header::on_bounds_changed(const rect& r)
         {
-            base::on_bounds_changed(r);
+            Base::on_bounds_changed(r);
             table->recalculate();
         }
 
@@ -99,36 +99,36 @@ namespace GUI
 
         Table::Table()
         {
-            base::ptr layer1 = std::make_shared<base>();
-            layer1->docking = dock::FILL;
+            Base::ptr layer1 = std::make_shared<Base>();
+            layer1->docking = Dock::Fill;
             layer1->clickable = false;
             add_child(layer1);
 
 
-            layer2 = std::make_shared<base>();
-            layer2->docking = dock::NONE;
+            layer2 = std::make_shared<Base>();
+            layer2->docking = Dock::None;
             layer2->size = { 0,0 };
-            layer2->width_size = size_type::MATCH_PARENT;
-            layer2->height_size = size_type::MATCH_CHILDREN;
+            layer2->width_size = SizeType::MatchParent;
+            layer2->height_size = SizeType::MatchChildren;
             layer2->clickable = false;
             add_child(layer2);
 
-            layer3 = std::make_shared<base>();
-            layer3->docking = dock::NONE;
+            layer3 = std::make_shared<Base>();
+            layer3->docking = Dock::None;
             layer3->size = { 0,0 };
-            layer3->width_size = size_type::MATCH_CHILDREN;
-            layer3->height_size = size_type::MATCH_PARENT;
+            layer3->width_size = SizeType::MatchChildren;
+            layer3->height_size = SizeType::MatchParent;
             layer3->clickable = false;
             layer3->debug = true;
             add_child(layer3);
 
             // get rid of this
-            AddRow("");
-            AddColumn("");
+            add_row("");
+            add_column("");
             cells.resize(0);
         }
 
-        void Table::AddColumn(const std::string& name)
+        void Table::add_column(const std::string& name)
         {
                cells.resize(cells.size() + rows.size(), nullptr);
             columns.emplace_back(std::make_shared<Header>(name, true, this));
@@ -136,7 +136,7 @@ namespace GUI
             layer3->add_child(columns.back()->dragger);
         }
 
-        uint Table::AddRow(std::string name)
+        uint Table::add_row(std::string name)
         {
             cells.resize(cells.size() + columns.size(), nullptr);
             rows.emplace_back(std::make_shared<Header>(name, false, this));
@@ -146,48 +146,48 @@ namespace GUI
             return uint(rows.size()) - 1;
         }
 
-        void Table::SetCell(uint2 pos, base::ptr elem)
+        void Table::set_cell(uint2 pos, Base::ptr elem)
         {
             cells[pos.x + pos.y * (columns.size() - 1)] = (elem);
             contents->add_child(elem);
         }
 
-        void Table::InitTest()
+        void Table::init_test()
         {
             ::Table::Frame::Camera cam;
 
-            AddColumn("Name");
-            AddColumn("Time");
-            AddColumn("Count");
+            add_column("Name");
+            add_column("Time");
+            add_column("Count");
 
             for (uint i = 0;i < 20;i++)
             {
-                AddRow(std::to_string(i));
+                add_row(std::to_string(i));
 
                 for (uint j = 0;j < 3;j++)
                 {
                     uint r = std::rand() % 3;
 
                     if (r == 0) {
-                        auto label = std::make_shared<Elements::label>();
+                        auto label = std::make_shared<Elements::Label>();
                         label->text = std::to_string(i) + "_" + std::to_string(j);
-                        SetCell(uint2(j, i), label);
+                        set_cell(uint2(j, i), label);
                     }
                     if (r == 1) {
-                        auto button = std::make_shared<Elements::button>();
+                        auto button = std::make_shared<Elements::Button>();
                         button->get_label()->text = std::to_string(i) + "_" + std::to_string(j);
-                        SetCell(uint2(j, i), button);
+                        set_cell(uint2(j, i), button);
                     }
 
                     if (r == 2) {
-                        auto combo_box = std::make_shared<Elements::combo_box>();
+                        auto combo_box = std::make_shared<Elements::ComboBox>();
                         combo_box->get_label()->text = std::to_string(i) + "_" + std::to_string(j);
 
                         combo_box->add_item("1");
                         combo_box->add_item("2");
                         combo_box->add_item("3");
 
-                        SetCell(uint2(j, i), combo_box);
+                        set_cell(uint2(j, i), combo_box);
                     }
                 }
 

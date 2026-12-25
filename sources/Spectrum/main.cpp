@@ -2,10 +2,14 @@
 #include "SavedFiles.h"
 
 import GUI;
+import NativeWindow;
 import Graphics;
 import HAL;
 import ppl;
 import Core;
+
+import <windows/windows_includes.h>;
+import windows;
 
 using namespace HAL;
 
@@ -39,7 +43,7 @@ protected:
 		main_window->stop();
 		// The window owns the swapchain; its images and semaphores must be idle
 		// before it is destroyed.
-		RenderSystem::get().device().wait_idle();
+		RenderSystem::get().get_device().wait_idle();
 		main_window = nullptr;
 		scheduler::reset();
 		GraphicsSystem::reset();
@@ -51,19 +55,19 @@ protected:
 	//	if (GetAsyncKeyState(VK_ESCAPE))
 	//		shutdown();
 
-		Window::process_messages();
+		GUI::NativeWindow::process_messages();
 	}
 
-	std::vector<std::string> file_open(const std::string& Name, const std::string& StartPath,
-		const std::string& Extension) override
+	std::vector<std::string> file_open(const std::string& name, const std::string& start_path,
+		const std::string& extension) override
 	{
-		return Window::file_open(Name, StartPath, Extension);
+		return GUI::NativeWindow::file_open(name, start_path, extension);
 	}
 };
 
-void SetupDebug()
+void setup_debug()
 {
-	Log::create<WinErrorLogger>();
+	Log::create<ErrorDialogLog>();
 	FileTXTLogger::create();
 	VSOutputLogger::create();
 	//  ConsoleLogger::create();
@@ -78,14 +82,14 @@ void SetupDebug()
 	Log::get() << Log::level_error << "error text" << Log::endl;
 }
 
-struct test
+struct Test
 {
 	std::string str = "wtf";
 	vec4 data = { 1, 2, 3, 4 };
 
 	std::vector<vec2> vec;
 
-	test()
+	Test()
 	{
 		vec.emplace_back(1, 2);
 		vec.emplace_back(3, 4);
@@ -126,7 +130,7 @@ int APIENTRY WinMain(HINSTANCE hinst,
 	MaterialXLibrary::get().register_nodes(to_path("materialx"), to_path("shaders/materialx/mx_stdlib.hlsl"));
 
 	auto result_code = 0;
-	SetupDebug();
+	setup_debug();
 
 	log_event("start");
 	Log::get() << thread_pool::get().describe() << Log::endl;

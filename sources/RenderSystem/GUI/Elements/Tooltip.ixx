@@ -7,41 +7,41 @@ export namespace GUI
 {
     namespace Elements
     {
-        // Floating tooltip overlay — managed by tooltip_manager, not used directly
-        class tooltip_widget : public base
+        // Floating tooltip overlay — managed by TooltipManager, not used directly
+        class TooltipWidget : public Base
         {
-            colored_rect::ptr background;
-            label::ptr        text_label;
+            ColoredRect::ptr background;
+            Label::ptr        text_label;
         public:
-            using ptr  = s_ptr<tooltip_widget>;
-            using wptr = w_ptr<tooltip_widget>;
+            using ptr  = s_ptr<TooltipWidget>;
+            using wptr = w_ptr<TooltipWidget>;
 
-            tooltip_widget();
+            TooltipWidget();
             void show(const std::string& text, vec2 screen_pos);
             void hide();
         };
 
-        // Add one instance as a child of user_interface to enable tooltips on all widgets
-        class tooltip_manager : public base
+        // Add one instance as a child of UserInterface to enable tooltips on all widgets
+        class TooltipManager : public Base
         {
-            tooltip_widget::ptr overlay;
-            base*  last_hovered  = nullptr;
+            TooltipWidget::ptr overlay;
+            Base*  last_hovered  = nullptr;
             float  timer         = 0.0f;
             bool   shown         = false;
             std::string shown_text;
 
-            static constexpr float DELAY = 0.6f;
+            static constexpr float delay = 0.6f;
 
         public:
-            using ptr  = s_ptr<tooltip_manager>;
-            using wptr = w_ptr<tooltip_manager>;
+            using ptr  = s_ptr<TooltipManager>;
+            using wptr = w_ptr<TooltipManager>;
 
-            tooltip_manager();
+            TooltipManager();
 
             virtual void think(float dt) override;
 
         protected:
-            virtual void on_add(base* parent) override;
+            virtual void on_add(Base* parent) override;
         };
     }
 }

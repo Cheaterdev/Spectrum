@@ -19,14 +19,14 @@ namespace
         return text;
     }
 
-    struct named_key
+    struct NamedKey
     {
         const char* name;
         KeyCode     code;
     };
 
     // The keys that are not a single letter or digit.
-    constexpr named_key named_keys[] =
+    constexpr NamedKey named_keys[] =
     {
         { "backspace", KeyCode::Back }, { "tab", KeyCode::Tab }, { "enter", KeyCode::Return }, { "esc", KeyCode::Escape }, { "space", KeyCode::Space },
         { "pageup", KeyCode::PageUp }, { "pagedown", KeyCode::PageDown }, { "end", KeyCode::End }, { "home", KeyCode::Home },
@@ -35,7 +35,7 @@ namespace
     };
 
     // Other spellings of the same keys.
-    constexpr named_key aliases[] =
+    constexpr NamedKey aliases[] =
     {
         { "bksp", KeyCode::Back }, { "return", KeyCode::Return }, { "escape", KeyCode::Escape },
         { "pgup", KeyCode::PageUp }, { "pgdn", KeyCode::PageDown }, { "ins", KeyCode::Insert }, { "del", KeyCode::Delete },
@@ -44,9 +44,9 @@ namespace
 
 namespace GUI
 {
-    std::optional<key_chord> key_chord::parse(std::string_view text)
+    std::optional<KeyChord> KeyChord::parse(std::string_view text)
     {
-        key_chord chord;
+        KeyChord chord;
         bool has_key = false;
 
         size_t start = 0;
@@ -101,7 +101,7 @@ namespace GUI
         return chord;
     }
 
-    std::string key_chord::to_string() const
+    std::string KeyChord::to_string() const
     {
         std::string result;
         if (ctrl)  result += "Ctrl+";
@@ -128,7 +128,7 @@ namespace GUI
         return result;
     }
 
-    std::string command::get_tooltip() const
+    std::string Command::get_tooltip() const
     {
         std::string text = tooltip_text.empty() ? get_title() : tooltip_text;
 
@@ -138,7 +138,7 @@ namespace GUI
         return text;
     }
 
-    bool command::execute() const
+    bool Command::execute() const
     {
         if (!run_fn || !is_enabled())
             return false;
@@ -147,17 +147,17 @@ namespace GUI
         return true;
     }
 
-    command& command_registry::add(std::string id)
+    Command& CommandRegistry::add(std::string id)
     {
         for (auto& c : commands)
             if (c->get_id() == id)
                 return *c;
 
-        commands.push_back(std::make_shared<command>(std::move(id)));
+        commands.push_back(std::make_shared<Command>(std::move(id)));
         return *commands.back();
     }
 
-    command::ptr command_registry::find(std::string_view id) const
+    Command::ptr CommandRegistry::find(std::string_view id) const
     {
         for (auto& c : commands)
             if (c->get_id() == id)
@@ -166,13 +166,13 @@ namespace GUI
         return nullptr;
     }
 
-    bool command_registry::run(std::string_view id) const
+    bool CommandRegistry::run(std::string_view id) const
     {
         auto c = find(id);
         return c && c->execute();
     }
 
-    command::ptr command_registry::find_shortcut(const key_chord& chord) const
+    Command::ptr CommandRegistry::find_shortcut(const KeyChord& chord) const
     {
         for (auto& c : commands)
             if (c->get_shortcut() && *c->get_shortcut() == chord)
@@ -181,29 +181,29 @@ namespace GUI
         return nullptr;
     }
 
-    void command_registry::install_shortcuts(user_interface& ui)
+    void CommandRegistry::install_shortcuts(UserInterface& ui)
     {
         if (!hook_owner)
-            hook_owner = std::make_shared<base>();
+            hook_owner = std::make_shared<Base>();
 
-        ui.add_key_hook(hook_owner, [this, &ui](key_action action, KeyCode key, key_mods mods)
+        ui.add_key_hook(hook_owner, [this, &ui](KeyAction action, KeyCode key, KeyMods mods)
         {
             return dispatch(ui, action, key, mods);
         });
     }
 
-    bool command_registry::dispatch(user_interface& ui, key_action action, KeyCode key, key_mods mods) const
+    bool CommandRegistry::dispatch(UserInterface& ui, KeyAction action, KeyCode key, KeyMods mods) const
     {
         // Key presses only (not releases or the MousePress a hook gets), and not while
         // the ribbon's Alt mode is reading the keyboard.
-        if (action != key_action::DOWN || key <= KeyCode::None || ui.keys_captured)
+        if (action != KeyAction::Down || key <= KeyCode::None || ui.keys_captured)
             return false;
 
         // A modifier on its own is not a shortcut.
         if (key == KeyCode::Shift || key == KeyCode::Control || key == KeyCode::Alt)
             return false;
 
-        const key_chord chord = { key, mods.ctrl, mods.shift, mods.alt };
+        const KeyChord chord = { key, mods.ctrl, mods.shift, mods.alt };
         auto c = find_shortcut(chord);
 
         if (!c || !c->is_enabled())

@@ -7,29 +7,29 @@ export namespace GUI
 {
     namespace Elements
     {
-        enum class toast_kind : int
+        enum class ToastKind : int
         {
-            info,
-            success,
-            warning,
-            error
+            Info,
+            Success,
+            Warning,
+            Error
         };
 
         // One notification: accent strip + message. Animated and removed by
-        // toast_manager; a click dismisses it early.
-        class toast_widget : public base
+        // ToastManager; a click dismisses it early.
+        class ToastWidget : public Base
         {
-                colored_rect::ptr background, strip;
-                label::ptr        message;
+                ColoredRect::ptr background, strip;
+                Label::ptr        message;
                 float4            accent;
 
             public:
-                using ptr = s_ptr<toast_widget>;
+                using ptr = s_ptr<ToastWidget>;
 
                 float remaining;
                 float lifetime;
 
-                toast_widget(const std::string& text, toast_kind kind, float seconds);
+                ToastWidget(const std::string& text, ToastKind kind, float seconds);
 
                 // 0..1 opacity, from the fade-in/out. The whole toast (blur,
                 // strip and text) fades as one group; with group fades off the
@@ -45,32 +45,32 @@ export namespace GUI
 
             public:
 
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
         };
 
         // Timed messages stacked in the bottom-right corner, newest at the
         // bottom, fading out after a few seconds. Add one instance to
-        // user_interface (like tooltip_manager); show() works from any thread
+        // UserInterface (like TooltipManager); show() works from any thread
         // and before the manager exists -- messages wait for it.
-        class toast_manager : public base
+        class ToastManager : public Base
         {
-                base::ptr stack;
-                std::vector<toast_widget::ptr> toasts;
+                Base::ptr stack;
+                std::vector<ToastWidget::ptr> toasts;
 
                 static constexpr size_t max_visible = 5;
 
             public:
-                using ptr  = s_ptr<toast_manager>;
-                using wptr = w_ptr<toast_manager>;
+                using ptr  = s_ptr<ToastManager>;
+                using wptr = w_ptr<ToastManager>;
 
-                static void show(std::string text, toast_kind kind = toast_kind::info, float seconds = 4.0f);
+                static void show(std::string text, ToastKind kind = ToastKind::Info, float seconds = 4.0f);
 
-                toast_manager();
+                ToastManager();
 
                 virtual void think(float dt) override;
 
             protected:
-                virtual void on_add(base* parent) override;
+                virtual void on_add(Base* parent) override;
         };
     }
 }

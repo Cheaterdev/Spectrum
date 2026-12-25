@@ -7,13 +7,13 @@ void GPUTilesBuffer::set_size(ivec3 size, ivec3 shape)
 	this->shape = shape;
 
 	tile_positions.resize(size, -1);
-	buffer = HAL::StructuredBufferView<ivec3>(RenderSystem::get().device(), size.x * size.y * size.z);
-	dispatch_buffer = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	buffer = HAL::StructuredBufferView<ivec3>(RenderSystem::get().get_device(), size.x * size.y * size.z);
+	dispatch_buffer = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().get_device(), 1, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	// The indirect dispatch runs every frame, also before any tile has loaded: its arguments must start as an empty
 	// dispatch, not whatever the allocation held (a reused one held a huge count, and the GPU never finished).
 	DispatchArguments none{ 0, 1, 1 };
-	auto list = RenderSystem::get().device().get_upload_list();
+	auto list = RenderSystem::get().get_device().get_upload_list();
 	list->get_copy().update(dispatch_buffer, 0, std::span{ &none, 1 });
 	list->execute_and_wait();
 }

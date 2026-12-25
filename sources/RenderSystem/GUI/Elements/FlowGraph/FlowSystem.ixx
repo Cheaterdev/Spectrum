@@ -8,7 +8,7 @@ export namespace FlowGraph
     class FlowSystem : public singleton<FlowSystem>
     {
             friend class singleton<FlowSystem>;
-            class desc
+            class Desc
             {
                     friend class FlowSystem;
 
@@ -19,7 +19,7 @@ export namespace FlowGraph
                     ::FlowGraph::Window::ptr create();
             };
 
-            std::vector<desc> creators;
+            std::vector<Desc> creators;
             FlowSystem();
         public:
 
@@ -27,7 +27,7 @@ export namespace FlowGraph
             template<class T>
             bool register_node(std::string name)
             {
-                desc d;
+                Desc d;
                 d.name = name;
                 d.create_func = [name]()->::FlowGraph::Window::ptr
                 {
@@ -42,7 +42,7 @@ export namespace FlowGraph
             template<class T>
             bool register_node(std::string name,  T f)
             {
-                desc d;
+                Desc d;
                 d.name = name;
                 d.create_func = f;
                 creators.push_back(d);
@@ -51,6 +51,6 @@ export namespace FlowGraph
 
 
 
-            std::vector<desc>& get_all();
+            std::vector<Desc>& get_all();
     };
 }

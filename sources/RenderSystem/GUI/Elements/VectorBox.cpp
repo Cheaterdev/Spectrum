@@ -4,7 +4,7 @@ namespace GUI
 {
     namespace Elements
     {
-        vector_box::vector_box(int components)
+        VectorBox::VectorBox(int components)
         {
             static constexpr const char* names[] = { "X", "Y", "Z", "W" };
             static const float4 tints[] = {
@@ -17,14 +17,14 @@ namespace GUI
             components = std::clamp(components, 2, 4);
             for (int i = 0; i < components; i++)
             {
-                auto name = std::make_shared<label>();
+                auto name = std::make_shared<Label>();
                 name->text  = names[i];
                 name->color = tints[i];
                 name->magnet_text = FW1_CENTER | FW1_VCENTER;
                 name->margin = { i ? 6.0f : 0.0f, 0, 2, 0 };
                 add_child(name);
 
-                auto box = std::make_shared<float_box>();
+                auto box = std::make_shared<FloatBox>();
                 box->size = { 60, box->size->y };
                 box->on_value_change = [this](float) { on_value_change(get_value()); };
                 add_child(box);
@@ -32,7 +32,7 @@ namespace GUI
             }
         }
 
-        float4 vector_box::get_value() const
+        float4 VectorBox::get_value() const
         {
             float4 v = { 0, 0, 0, 0 };
             for (uint i = 0; i < boxes.size(); i++)
@@ -40,13 +40,13 @@ namespace GUI
             return v;
         }
 
-        void vector_box::set_value(float4 v)
+        void VectorBox::set_value(float4 v)
         {
             for (uint i = 0; i < boxes.size(); i++)
                 boxes[i]->set_value(v[i]);
         }
 
-        void vector_box::set_range(float min, float max)
+        void VectorBox::set_range(float min, float max)
         {
             for (auto& box : boxes)
             {
@@ -56,7 +56,7 @@ namespace GUI
             }
         }
 
-        void vector_box::set_step(float step)
+        void VectorBox::set_step(float step)
         {
             for (auto& box : boxes)
                 box->step = step;

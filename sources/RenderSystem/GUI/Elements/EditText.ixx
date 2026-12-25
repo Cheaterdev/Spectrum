@@ -18,7 +18,7 @@ export namespace GUI
         // only), and a child covering the text would take the mouse moves a
         // drag-selection needs. Selection, text, images, placeholder and caret
         // are all drawn directly.
-        class edit_text : public base
+        class EditText : public Base
         {
             public:
                 // A block image's texture; owner keeps whatever holds the
@@ -33,15 +33,15 @@ export namespace GUI
                 // Turns a drag-and-drop package into an image, or returns false.
                 // Set by a layer that knows the package's source (texture assets
                 // live above GUI). UI thread.
-                static inline std::function<bool(const drag_n_drop_package::ptr&, Image&)> image_from_package;
+                static inline std::function<bool(const DragNDropPackage::ptr&, Image&)> image_from_package;
 
             private:
-                struct key_input
+                struct KeyInput
                 {
                     KeyCode  key;
-                    key_mods mods;
+                    KeyMods mods;
                 };
-                struct mouse_input
+                struct MouseInput
                 {
                     enum class Kind { Down, Drag, Up, Cancel };
                     Kind   kind;
@@ -50,33 +50,33 @@ export namespace GUI
                     bool   in_selection = false; // Down: landed inside the selection
                     bool   after_drag   = false; // Up: a drag-and-drop happened
                 };
-                struct drop_input
+                struct DropInput
                 {
                     vec2             pos;       // window pixels
-                    w_ptr<edit_text> source;
+                    w_ptr<EditText> source;
                     bool             copy;
                 };
-                struct wheel_input
+                struct WheelInput
                 {
                     float notches;   // positive scrolls up
                 };
-                struct color_input
+                struct ColorInput
                 {
                     std::optional<float4> color;   // nullopt clears the span color
                 };
-                struct scrollbar_input
+                struct ScrollbarInput
                 {
                     bool  vertical;
                     float t;         // 0..1 along the scrollable range
                 };
-                struct image_input
+                struct ImageInput
                 {
                     vec2     pos;    // window pixels
                     uint32_t id;     // key into inserted_images
                 };
-                using input_event = std::variant<key_input, char32_t, mouse_input, drop_input, wheel_input, color_input, scrollbar_input, image_input>;
+                using InputEvent = std::variant<KeyInput, char32_t, MouseInput, DropInput, WheelInput, ColorInput, ScrollbarInput, ImageInput>;
 
-                std::vector<input_event> events;
+                std::vector<InputEvent> events;
                 std::mutex m;
                 bool mouse_selecting = false;
                 vec2 last_mouse_pos;   // window pixels, for scrolling while drag-selecting
@@ -113,7 +113,7 @@ export namespace GUI
                 // Multiline only. Created in the constructor (UI thread), docked
                 // over the edges of the content box; they take mouse input only
                 // over their own strips, so drag-selection in the text is unaffected.
-                scroll_bar::ptr vbar, hbar;
+                ScrollBar::ptr vbar, hbar;
                 vec2 synced_view = vec2(-1, -1), synced_content, synced_scroll;   // last sent to the bars
                 void sync_scroll_bars(vec2 view, vec2 content);
 
@@ -134,10 +134,10 @@ export namespace GUI
                 std::vector<Text::ImagePlacement> image_boxes;   // from the last build
 
                 void process_events(Context& c);
-                void process_mouse(const mouse_input& e, vec2 pos);
-                void process_drop(const drop_input& e, vec2 pos);
+                void process_mouse(const MouseInput& e, vec2 pos);
+                void process_drop(const DropInput& e, vec2 pos);
                 vec2 to_editor(vec2 window_pos, float scale);
-                void process_key(KeyCode key, key_mods mods);
+                void process_key(KeyCode key, KeyMods mods);
                 void copy_selection();
                 void open_context_menu(vec2 pos);
                 rect content_rect(Context& c);
@@ -151,8 +151,8 @@ export namespace GUI
                 void drag_select_scroll(Context& c, rect content, vec2 view, vec2 scroll_before);
 
             public:
-                using ptr = s_ptr<edit_text>;
-                using wptr = w_ptr<edit_text>;
+                using ptr = s_ptr<EditText>;
+                using wptr = w_ptr<EditText>;
 
                 events::event<std::string> on_change;
 
@@ -192,12 +192,12 @@ export namespace GUI
                 float4 selection_color   = float4(0.25f, 0.5f, 1.0f, 0.35f);
                 float4 caret_color       = float4(0, 0, 0, 1);
 
-                edit_text();
-                explicit edit_text(Text::Style style);
+                EditText();
+                explicit EditText(Text::Style style);
 
                 // Programmatic set (e.g. seeding a bound value at construction).
                 // Does not fire on_change -- callers seed the initial text before
-                // wiring on_change, same ordering check_box_text/float_slider use.
+                // wiring on_change, same ordering CheckBoxText/float_slider use.
                 void set_text(const std::string& t);
                 std::string get_text();
 
@@ -214,11 +214,11 @@ export namespace GUI
                 // Caret to a 0-based line/column, scrolled into view on the next frame.
                 void goto_line(uint32_t line, uint32_t column = 0);
 
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
                 virtual bool on_mouse_move(vec2 pos) override;
-                virtual bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
+                virtual bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
-                virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override;
+                virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override;
                 virtual void on_char(char32_t ch) override;
 
                 virtual void on_pre_render(Context& c) override;
@@ -233,11 +233,11 @@ export namespace GUI
                 // Drag-and-drop of selected text, within and between fields.
                 virtual bool need_drag_drop() override;
                 virtual void on_drag_start() override;
-                virtual void generate_container(base::ptr holder) override;
-                virtual bool can_accept(drag_n_drop_package::ptr package) override;
-                virtual void on_drop_move(drag_n_drop_package::ptr package, vec2 pos) override;
-                virtual void on_drop_leave(drag_n_drop_package::ptr package) override;
-                virtual bool on_drop(drag_n_drop_package::ptr package, vec2 pos) override;
+                virtual void generate_container(Base::ptr holder) override;
+                virtual bool can_accept(DragNDropPackage::ptr package) override;
+                virtual void on_drop_move(DragNDropPackage::ptr package, vec2 pos) override;
+                virtual void on_drop_leave(DragNDropPackage::ptr package) override;
+                virtual bool on_drop(DragNDropPackage::ptr package, vec2 pos) override;
         };
     }
 }

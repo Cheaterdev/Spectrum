@@ -37,14 +37,14 @@ public:
 	// Runtime A/B toggle for measuring Hi-Z occlusion culling's real cost:
 	// when false, plan_level() forces every resident page's skip_occlusion
 	// bit (the AS then never consults the pyramid, same as a page with no
-	// valid history) and m_renderpages_render skips rebuilding it entirely
+	// valid history) and renderpages_render skips rebuilding it entirely
 	// -- no copy/downsample dispatches at all, not just an untested pyramid.
 	Variable<bool> hiz_culling_enabled = { true, "Hi-Z culling", this };
 
 	// Runtime A/B toggle between the fixed single-tap 3x3 hardware-PCF grid
 	// (get_shadow_vsm's default path) and the PCSS-style blocker-search +
 	// penumbra-scaled variant (VSM_impl.hlsl, gated by VSM_PENUMBRA) -- picks
-	// which VSMApplyCompute PSO permutation gets bound in m_combine_render.
+	// which VSMApplyCompute PSO permutation gets bound in combine_render.
 	// Off: VSM_Unshadowed lights the scene instead (no shadows).
 	Variable<bool> enabled = { true, "Enabled", this };
 	// Debug aid for bisecting a GPU fault in the penumbra path: how many of its stages record. 1 = classify,
@@ -55,7 +55,7 @@ public:
 
 	// Runtime toggle for the RTX blocker-distance verification ray (Phase
 	// 5.18 Part B) -- only has any effect when use_vsm_penumbra is also on
-	// and the device supports RTX (both checked in m_combine_render before
+	// and the device supports RTX (both checked in combine_render before
 	// selecting the VsmRtxVerify PSO permutation). Off by default: new,
 	// unvalidated, same cautious rollout as use_vsm_penumbra above.
 	Variable<bool> use_vsm_rtx_verify = { true, "RTX blocker verify", this };
@@ -104,7 +104,7 @@ public:
 	// Runtime A/B switch between VSMDepthDraw and VSMDepthDrawConservative
 	// (vsm.prism) -- conservative rasterization is a PSO-creation-time
 	// rasterizer-state field, not settable per-draw, so the toggle picks
-	// between two compiled PSOs at bind time (m_renderpages_render) rather
+	// between two compiled PSOs at bind time (renderpages_render) rather
 	// than a shader #define permutation. Aimed at thin/sparse geometry
 	// (chain-link, leaf edges) that can fall entirely between a triangle's
 	// rasterized samples and cast no shadow at all. Off by default -- new,
@@ -186,7 +186,7 @@ private:
 public:
 
 	// Phase 5.7: one unified storage budget, no more separate "regular ring"
-	// / "adaptive tier" split. LevelZeroSlot is the fixed index whose size
+	// / "adaptive tier" split. level_zero_slot is the fixed index whose size
 	// equals VSMClipmap::base_page_world_size; slots below are finer, above
 	// are coarser (see VSMClipmap::page_world_size). Keep MaxLevels in step
 	// with VSMConstants::level_info[26] (Phase 5.8: no longer also a
@@ -194,16 +194,16 @@ public:
 	// .prism-declared (vsm.prism's const_definition) so VSM_DispatchCommands'
 	// own [Size=...] in the same .prism, and VSMInvalidationTracker.ixx's own
 	// copy, can't drift from this one.
-	static constexpr int MaxLevels = Constants::Shadows::VSM::MaxLevels;
-	static constexpr int LevelZeroSlot = 12;
-	static constexpr int MaxPagesPerLevel = 16;   // 4x4, matches VSMClipmap::pages_per_level
-	static constexpr int MaxPages = MaxLevels * MaxPagesPerLevel;
+	static constexpr int max_levels = Constants::Shadows::VSM::MaxLevels;
+	static constexpr int level_zero_slot = 12;
+	static constexpr int max_pages_per_level = 16;   // 4x4, matches VSMClipmap::pages_per_level
+	static constexpr int max_pages = max_levels * max_pages_per_level;
 	// Upper bound on per-frame (active level x scene mesh) indirect draw
 	// entries -- generous, not a measured real number (mirrors
 	// physical_page_count's "moderate bump" philosophy). If a scene's mesh
 	// count x active level count ever exceeds this, entries are clamped and
 	// logged once per episode rather than overflowing the buffer.
-	static constexpr int MaxDispatchEntries = Constants::Shadows::VSM::MaxDispatchEntries;
+	static constexpr int max_dispatch_entries = Constants::Shadows::VSM::MaxDispatchEntries;
 	// VSM_Atlas's logical slice count, decoupled from physical_page_count
 	// (the real, elastic VRAM budget -- see VSMPageTable's map/unmap
 	// tracking). D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION is 2048, the
@@ -211,7 +211,7 @@ public:
 	// is a reserved resource now, an unused slice costs nothing but the
 	// tiny per-slice tile bookkeeping, so there's no reason to size it any
 	// smaller than the API allows.
-	static constexpr int MaxPhysicalSlots = 2048;
+	static constexpr int max_physical_slots = 2048;
 
 private:
 	HAL::Texture::ptr vsm_atlas_tex;
@@ -240,7 +240,7 @@ private:
 	// actually has this frame -- mirrors MeshRenderer's own commands_buffer[8]
 	// pool. Sized much smaller than MaxDispatchEntries: scoped to whichever
 	// meshes belong to ONE material at a time, not the whole scene.
-	static constexpr int MaxMaterialDispatchEntries = 512;
+	static constexpr int max_material_dispatch_entries = 512;
 	HAL::StructuredBufferView<DrawMeshCommand> vsm_material_commands_buffer[8];
 
 	VSMPageTable page_table;
@@ -252,15 +252,15 @@ private:
 	// not just its current ones, or the vacated page's stale shadow content
 	// never gets invalidated. Scene events can fire from arbitrary threads.
 	std::mutex bounds_mutex;
-	std::unordered_map<scene_object*, std::pair<vec3, vec3>> last_marked_bounds;
+	std::unordered_map<SceneObject*, std::pair<vec3, vec3>> last_marked_bounds;
 
 	std::mutex pos_mutex;
 	float3 position;
 
 	// Per-frame snapshot of `position`, taken once at the top of plan_frame()
 	// and used by EVERY consumer for the rest of the frame (page planning, the
-	// per-page rasterization cameras in m_renderpages_render, and the
-	// light_view uploaded for sampling in m_combine_render).
+	// per-page rasterization cameras in renderpages_render, and the
+	// light_view uploaded for sampling in combine_render).
 	//
 	// These three used to call get_position() independently. set_position() is
 	// driven from the UI thread, so while the light is being dragged the three
@@ -299,8 +299,8 @@ private:
 	// larger than any expected scene once, tune here if a much bigger
 	// scene needs more room -- costs some reversed-Z precision headroom,
 	// not correctness.
-	static constexpr float VSM_LIGHT_Z_NEAR = -2000.0f;
-	static constexpr float VSM_LIGHT_Z_FAR  = 5000.0f;
+	static constexpr float vsm_light_z_near = -2000.0f;
+	static constexpr float vsm_light_z_far  = 5000.0f;
 
 	// Phase 5.8 note: VSM_RenderPages is a single pass now, not one Multiple-
 	// slot instance per level, so the original concurrency hazard here (two
@@ -326,7 +326,7 @@ private:
 	// running, so nothing here needs a lock.
 	struct LevelPlan
 	{
-		std::array<int, MaxPagesPerLevel> slots{};
+		std::array<int, max_pages_per_level> slots{};
 		uint32_t resident_mask       = 0;
 		uint32_t newly_allocated_mask = 0;
 		uint32_t dirty_mask          = 0;
@@ -338,7 +338,7 @@ private:
 		// (e.g. level_count < MaxLevels leaves the rest never planned).
 		bool     valid = false;
 	};
-	std::array<LevelPlan, MaxLevels> m_plan;
+	std::array<LevelPlan, max_levels> level_plans;
 
 	// "Is this the first time / has the clipmap grid recentered" tracking,
 	// and last frame's local->slot assignment (to know whether the
@@ -346,9 +346,9 @@ private:
 	// when residency culling flips a cell in/out or a priority steal
 	// reassigns a slot this level was pointing at). Both read and written
 	// only from plan_frame(), which is single-threaded, so no lock needed.
-	std::array<bool, MaxLevels>   level_initialized{};
-	std::array<float2, MaxLevels> cached_origin{};
-	std::array<std::array<int, MaxPagesPerLevel>, MaxLevels> cached_slots{};
+	std::array<bool, max_levels>   level_initialized{};
+	std::array<float2, max_levels> cached_origin{};
+	std::array<std::array<int, max_pages_per_level>, max_levels> cached_slots{};
 
 	// Scene-dirty bits for pages that aren't resident yet (not needed this
 	// frame, or needed but the pool was exhausted) -- held here directly
@@ -360,7 +360,7 @@ private:
 	// confirmed live (scene_mask sitting at a fixed nonzero value for an
 	// entire session). Cleared for exactly the bits that become resident
 	// each frame (folded into scene_mask there); otherwise persists untouched.
-	std::array<uint32_t, MaxLevels> pending_scene_mask{};
+	std::array<uint32_t, max_levels> pending_scene_mask{};
 
 	// Light direction/position isn't a Scene event -- set_position() (driven
 	// by the sun-direction UI control) doesn't touch the scene at all, so
@@ -373,12 +373,12 @@ private:
 	// Set atomically in set_position (guarded by pos_mutex) since the UI
 	// thread can call it concurrently with plan_frame() reading it; read
 	// and cleared once per level, per frame, in plan_frame().
-	std::array<bool, MaxLevels> light_change_pending{};
+	std::array<bool, max_levels> light_change_pending{};
 
 	// Logical clock for VSMPageTable's LRU touch/eviction (used to break
 	// ties among multiple steal candidates -- see acquire_slot_with_priority).
 	// One per frame now (plan_frame() runs single-threaded), not per level.
-	uint64_t m_frame_id = 0;
+	uint64_t frame_id = 0;
 
 	// Diagnostics for allocate_or_touch failing closed (no free slot AND
 	// nothing coarser to steal from -- see VSMPageTable's class comment).
@@ -398,9 +398,9 @@ private:
 	// active_min is a quality knob (driven by the depth-analysis MIN-texel
 	// signal, same as Phase 5.6's tiers) with the same instant-grow/
 	// debounced-shrink shape. See update_active_window().
-	static constexpr int ShrinkFrames = 90; // biased toward staying active -- flapping is worse than a few extra frames of unnecessary coverage
-	int active_min = LevelZeroSlot;
-	int active_max = LevelZeroSlot;
+	static constexpr int shrink_frames = 90; // biased toward staying active -- flapping is worse than a few extra frames of unnecessary coverage
+	int active_min = level_zero_slot;
+	int active_max = level_zero_slot;
 	int min_shrink_run = 0;
 	int max_shrink_run = 0;
 
@@ -419,9 +419,9 @@ private:
 	// actual per-(level,mesh) VSMDispatchCommandData entries itself.
 	// Rebuilt fresh every frame, same as the old m_dispatch_entries it
 	// replaces.
-	std::vector<Table::Shadows::VSM::VSMLevelDispatchInfo> m_level_dispatch_info;
+	std::vector<Table::Shadows::VSM::VSMLevelDispatchInfo> level_dispatch_info;
 	// Created on first use: the device is not up when this class is constructed.
-	std::unique_ptr<SceneBvhCuller> m_bvh_culler;
+	std::unique_ptr<SceneBvhCuller> bvh_culler;
 
 	// "Quanta draw" for the shadow pages (VSMDepthDraw's Quanta permutation): decided once per frame in
 	// plan_frame(), because the gather and the draw passes must agree on it. The cut a cached page was drawn with
@@ -459,7 +459,7 @@ private:
 
 	// Phase 5.14: batched Hi-Z copy source, narrowed to physical_page_count
 	// slices -- NOT VSM_Atlas's own base handler view, which spans the
-	// full MaxPhysicalSlots=2048 reserved-resource array. Originally narrowed
+	// full max_physical_slots=2048 reserved-resource array. Originally narrowed
 	// to dodge HAL::Transitions::stop_using()'s O(subresources in view) x
 	// O(total resource subresource count) teardown cost (~2ms/call on the
 	// wide view); stop_using() has since been removed entirely (it only fed
@@ -499,16 +499,16 @@ private:
 	// vsm.prism's VSM_HiZRebuild comment).
 	void build_page_hiz_views(Passes::Shadows::VSM::VSM_HiZRebuild::Context& data, int pyramid_mip_count);
 
-	Passes::Shadows::VSM::VSM_GatherDispatch::render_func_type m_gatherdispatch_render;
+	Passes::Shadows::VSM::VSM_GatherDispatch::render_func_type gatherdispatch_render;
 
-	Passes::Shadows::VSM::VSM_RenderPages::render_func_type m_renderpages_render;
+	Passes::Shadows::VSM::VSM_RenderPages::render_func_type renderpages_render;
 
 	// Phase 5.17: split off VSM_RenderPages so the per-frame Hi-Z pyramid
 	// rebuild (copy + downsample dispatches) runs on the async compute
 	// queue instead of serializing into VSM_RenderPages' own direct-queue
 	// pass -- nothing else this frame reads VSM_PageHiZ, only next frame's
 	// draw does. See vsm.prism's VSM_HiZRebuild PassNode comment.
-	Passes::Shadows::VSM::VSM_HiZRebuild::render_func_type m_hizrebuild_render;
+	Passes::Shadows::VSM::VSM_HiZRebuild::render_func_type hizrebuild_render;
 
 	// Phase 5.18 Part A follow-up (take 4): groupshared tile classification,
 	// three stages -- see vsm.prism's own PassNode comments (VSM_BlockerClassify,
@@ -516,32 +516,32 @@ private:
 	// root-cause finding (VoxelGIGraph's VoxelCombine precedent) that shaped
 	// it. Registered in order ahead of VSM_Combine in test.prism's pipeline
 	// listing.
-	Passes::Shadows::VSM::VSM_BlockerClassify::render_func_type m_blockerclassify_render;
+	Passes::Shadows::VSM::VSM_BlockerClassify::render_func_type blockerclassify_render;
 
-	Passes::Shadows::VSM::VSM_BlockerSearch::render_func_type m_blockersearch_render;
+	Passes::Shadows::VSM::VSM_BlockerSearch::render_func_type blockersearch_render;
 
-	Passes::Shadows::VSM::VSM_ScreenSpaceShadow::render_func_type m_screenspaceshadow_render;
+	Passes::Shadows::VSM::VSM_ScreenSpaceShadow::render_func_type screenspaceshadow_render;
 
-	Passes::Shadows::VSM::VSM_ShadowResolve::render_func_type m_shadowresolve_render;
+	Passes::Shadows::VSM::VSM_ShadowResolve::render_func_type shadowresolve_render;
 
-	Passes::Shadows::VSM::VSM_Combine::render_func_type m_combine_render;
+	Passes::Shadows::VSM::VSM_Combine::render_func_type combine_render;
 
 	// Devices without sparse depth: direct lighting, unshadowed.
-	Passes::Shadows::VSM::VSM_Unshadowed::render_func_type m_unshadowed_render;
-	Passes::Shadows::VSM::SkyAmbient::render_func_type m_skyambient_render;
+	Passes::Shadows::VSM::VSM_Unshadowed::render_func_type unshadowed_render;
+	Passes::Shadows::VSM::SkyAmbient::render_func_type skyambient_render;
 
 	// Debug tile-classification overlay -- reads stage 1's real
 	// VSM_LitTiles/VSM_DarkTiles lists and paints over the already-shaded
 	// ResultTexture, only when vsm_debug_view is HizClassify. See vsm.prism's
 	// own PassNode comment for why this replaced the earlier postfactum
 	// "final shadow value happens to equal 1.0/0.0" guess.
-	Passes::Shadows::VSM::Dev::VSM_DebugClassifyOverlay::render_func_type m_debugoverlay_render;
+	Passes::Shadows::VSM::Dev::VSM_DebugClassifyOverlay::render_func_type debugoverlay_render;
 
-	Passes::Shadows::VSM::VSM_DepthAnalysis::render_func_type m_depth_analysis_render;
+	Passes::Shadows::VSM::VSM_DepthAnalysis::render_func_type depth_analysis_render;
 
 	// Shared body for planning one storage level (regular or adaptive) --
 	// see plan_frame()'s definition for the full walkthrough of what this
-	// does and why. Writes m_plan[level].
+	// does and why. Writes level_plans[level].
 	void plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64_t tick,
 	                 int pages_side, int pages_per_level, uint32_t all_pages_mask);
 
@@ -607,17 +607,17 @@ public:
 	template<typename TPipeline>
 	explicit VSM(TPipeline& pipeline) : VSM()
 	{
-		if constexpr (requires { pipeline.vSM_GatherDispatch; })       pipeline.vSM_GatherDispatch.render_func       = m_gatherdispatch_render;
-		if constexpr (requires { pipeline.vSM_RenderPages; })          pipeline.vSM_RenderPages.render_func          = m_renderpages_render;
-		if constexpr (requires { pipeline.vSM_HiZRebuild; })           pipeline.vSM_HiZRebuild.render_func           = m_hizrebuild_render;
-		if constexpr (requires { pipeline.vSM_BlockerClassify; })      pipeline.vSM_BlockerClassify.render_func      = m_blockerclassify_render;
-		if constexpr (requires { pipeline.vSM_BlockerSearch; })        pipeline.vSM_BlockerSearch.render_func        = m_blockersearch_render;
-		if constexpr (requires { pipeline.vSM_ScreenSpaceShadow; })    pipeline.vSM_ScreenSpaceShadow.render_func    = m_screenspaceshadow_render;
-		if constexpr (requires { pipeline.vSM_ShadowResolve; })        pipeline.vSM_ShadowResolve.render_func        = m_shadowresolve_render;
-		if constexpr (requires { pipeline.vSM_Combine; })              pipeline.vSM_Combine.render_func              = m_combine_render;
-		if constexpr (requires { pipeline.vSM_Unshadowed; })           pipeline.vSM_Unshadowed.render_func           = m_unshadowed_render;
-		if constexpr (requires { pipeline.skyAmbient; })               pipeline.skyAmbient.render_func               = m_skyambient_render;
-		if constexpr (requires { pipeline.vSM_DebugClassifyOverlay; }) pipeline.vSM_DebugClassifyOverlay.render_func = m_debugoverlay_render;
-		if constexpr (requires { pipeline.vSM_DepthAnalysis; })        pipeline.vSM_DepthAnalysis.render_func        = m_depth_analysis_render;
+		if constexpr (requires { pipeline.vSM_GatherDispatch; })       pipeline.vSM_GatherDispatch.render_func       = gatherdispatch_render;
+		if constexpr (requires { pipeline.vSM_RenderPages; })          pipeline.vSM_RenderPages.render_func          = renderpages_render;
+		if constexpr (requires { pipeline.vSM_HiZRebuild; })           pipeline.vSM_HiZRebuild.render_func           = hizrebuild_render;
+		if constexpr (requires { pipeline.vSM_BlockerClassify; })      pipeline.vSM_BlockerClassify.render_func      = blockerclassify_render;
+		if constexpr (requires { pipeline.vSM_BlockerSearch; })        pipeline.vSM_BlockerSearch.render_func        = blockersearch_render;
+		if constexpr (requires { pipeline.vSM_ScreenSpaceShadow; })    pipeline.vSM_ScreenSpaceShadow.render_func    = screenspaceshadow_render;
+		if constexpr (requires { pipeline.vSM_ShadowResolve; })        pipeline.vSM_ShadowResolve.render_func        = shadowresolve_render;
+		if constexpr (requires { pipeline.vSM_Combine; })              pipeline.vSM_Combine.render_func              = combine_render;
+		if constexpr (requires { pipeline.vSM_Unshadowed; })           pipeline.vSM_Unshadowed.render_func           = unshadowed_render;
+		if constexpr (requires { pipeline.skyAmbient; })               pipeline.skyAmbient.render_func               = skyambient_render;
+		if constexpr (requires { pipeline.vSM_DebugClassifyOverlay; }) pipeline.vSM_DebugClassifyOverlay.render_func = debugoverlay_render;
+		if constexpr (requires { pipeline.vSM_DepthAnalysis; })        pipeline.vSM_DepthAnalysis.render_func        = depth_analysis_render;
 	}
 };

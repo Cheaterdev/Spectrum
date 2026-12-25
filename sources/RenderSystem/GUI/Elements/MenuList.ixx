@@ -11,19 +11,19 @@ export namespace GUI
 
     namespace Elements
     {
-        class menu_list;
-        class menu_list_element : public base
+        class MenuList;
+        class MenuListElement : public Base
         {
             protected:
 
 
-                std::shared_ptr<menu_list> menu;
+                std::shared_ptr<MenuList> menu;
                 bool on_strip = false;
             public:
-                using ptr = s_ptr<menu_list_element>;
-                using wptr = w_ptr<menu_list_element>;
+                using ptr = s_ptr<MenuListElement>;
+                using wptr = w_ptr<MenuListElement>;
                 std::function<void(ptr)> on_click;
-                std::function<void(menu_list_element::ptr)> on_hover;
+                std::function<void(MenuListElement::ptr)> on_hover;
                 std::string text;
 
                 bool selected = false;
@@ -31,14 +31,14 @@ export namespace GUI
 
                 virtual void draw(Context& c) override;
 
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
-                std::shared_ptr<menu_list> get_menu();
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
+                std::shared_ptr<MenuList> get_menu();
                 // Whether a submenu was ever created (get_menu() creates one on demand).
                 bool has_menu() const { return menu != nullptr; }
 
                 virtual void close_menus();
 
-                menu_list_element(bool on_strip);
+                MenuListElement(bool on_strip);
 
                 virtual void open_menu();
                 virtual void close_menu();
@@ -51,10 +51,10 @@ export namespace GUI
 
 
 
-        class menu_list : public scroll_container
+        class MenuList : public ScrollContainer
         {
 
-                std::vector<menu_list_element::ptr > elements;
+                std::vector<MenuListElement::ptr > elements;
 
                 // Fading out after a close; the popup leaves the tree when the
                 // fade ends (on_fade_end), not before.
@@ -66,49 +66,49 @@ export namespace GUI
 
                 virtual bool need_open_on_hover();
             public:
-                menu_list(bool vertical = true);
+                MenuList(bool vertical = true);
                 //	class renderer;
                 //friend class renderer;
-                using ptr = s_ptr<menu_list>;
-                using wptr = w_ptr<menu_list>;
+                using ptr = s_ptr<MenuList>;
+                using wptr = w_ptr<MenuList>;
                 //	std::function<void(void)> on_click;
                 //		bool draw_background;
                 bool draw_icon = false;
 
                 // An item for a command: its title as the text, and a click runs it (a disabled
                 // command does nothing). Null when the command is null.
-                menu_list_element::ptr add_command(command::ptr cmd);
+                MenuListElement::ptr add_command(Command::ptr cmd);
 
                 // The items in the order they were added.
-                const std::vector<menu_list_element::ptr>& get_items() const { return elements; }
+                const std::vector<MenuListElement::ptr>& get_items() const { return elements; }
 
 
         	void make_fixed_width();
-                template<class T = menu_list_element>
+                template<class T = MenuListElement>
                 typename T::ptr add_item(std::string elem)
                 {
-                    label::ptr e(new label());
+                    Label::ptr e(new Label());
                     e->text = elem;
                     e->magnet_text = FW1_TEXT_FLAG::FW1_LEFT | FW1_TEXT_FLAG::FW1_VCENTER | FW1_TEXT_FLAG::FW1_NOWORDWRAP;
-                    e->docking = dock::NONE;
-                  //   e->y_type = pos_y_type::CENTER;
-                  //   e->height_size = size_type::FIXED;
+                    e->docking = Dock::None;
+                  //   e->y_type = PosYType::Center;
+                  //   e->height_size = SizeType::Fixed;
 
                     typename T::ptr l_e(new T(!vertical));
-                    l_e->docking = vertical ? dock::TOP : dock::LEFT;
+                    l_e->docking = vertical ? Dock::Top : Dock::Left;
                     l_e->text = elem;
 
                     if(vertical)
                     {
-                         l_e->width_size=size_type::MATCH_PARENT_CHILDREN; 
+                         l_e->width_size=SizeType::MatchParentChildren; 
                     }   
                     else
                     {
-                     l_e->width_size=size_type::MATCH_CHILDREN; 
+                     l_e->width_size=SizeType::MatchChildren; 
                     
                     }
 
-                     l_e->height_size=size_type::MATCH_CHILDREN;
+                     l_e->height_size=SizeType::MatchChildren;
 
                     if (draw_icon)
                     {
@@ -123,13 +123,13 @@ export namespace GUI
                     }
 
                     l_e->add_child(e);
-                    l_e->on_hover = [this](menu_list_element::ptr elem)
+                    l_e->on_hover = [this](MenuListElement::ptr elem)
                     {
                         if (!need_open_on_hover()) return;
 
                         if (elem->is_menu_open()) return;
 
-                        base::close_menus();
+                        Base::close_menus();
                         elem->open_menu();
                         /* run_on_ui([this, elem]
                         {
@@ -152,7 +152,7 @@ export namespace GUI
 
                 bool is_self_open();
 
-                void self_open(user_interface* ui);
+                void self_open(UserInterface* ui);
 
                 void self_close();
 
@@ -176,14 +176,14 @@ export namespace GUI
 
 
 
-        class menu_strip : public menu_list
+        class MenuStrip : public MenuList
         {
             public:
-                menu_strip();
+                MenuStrip();
                 //	class renderer;
                 //friend class renderer;
-                using ptr = s_ptr<menu_list>;
-                using wptr = w_ptr<menu_list>;
+                using ptr = s_ptr<MenuList>;
+                using wptr = w_ptr<MenuList>;
 
                 virtual bool need_open_on_hover() override;
 

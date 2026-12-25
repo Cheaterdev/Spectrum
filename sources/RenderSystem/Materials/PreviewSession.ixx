@@ -5,16 +5,16 @@ import HAL;
 import Core;
 import GUI;
 
-export namespace materials
+export namespace Materials
 {
 	// Owns the GPU-resident state for a material graph's per-node live
 	// previews (PSO, results array texture, per-slice SRVs) for as long as
 	// its editor window is open. Constructed/destroyed by GUI::Elements::
-	// FlowGraph::canvas's on_open/on_close hooks (see main.cpp) -- a
+	// FlowGraph::Canvas's on_open/on_close hooks (see main.cpp) -- a
 	// material never opened in the editor never pays for any of this.
 	class MaterialPreviewSession
 	{
-		universal_material* material;
+		UniversalMaterial* material;
 
 		// ~0u so a freshly-constructed session always rebuilds/redispatches
 		// on its first get_slice_view() call.
@@ -22,7 +22,7 @@ export namespace materials
 		uint32_t dispatched_generation = ~0u;
 		bool built_3d = false;
 
-		// Last orbit/zoom (see universal_material::preview_orbit/preview_zoom)
+		// Last orbit/zoom (see UniversalMaterial::preview_orbit/preview_zoom)
 		// a 3D dispatch actually used -- so get_slice_view() can redispatch
 		// when the user orbits the material's full preview even though
 		// preview_generation itself hasn't moved (no material data changed).
@@ -55,19 +55,19 @@ export namespace materials
 		// dispatch, kept for the session's lifetime. Never enters any
 		// FrameGraph; dispatch() issues its own direct command list, mirroring
 		// how the 2D path already does an ad hoc immediate dispatch.
-		struct scene_3d;
-		std::shared_ptr<scene_3d> preview_3d;
+		struct Scene3D;
+		std::shared_ptr<Scene3D> preview_3d;
 		void ensure_3d_scene();
 
 		void rebuild_pso();
 		void dispatch();
 
 	public:
-		// Matches node_preview_thumbnail's display size (main.cpp) 1:1 --
+		// Matches NodePreviewThumbnail's display size (main.cpp) 1:1 --
 		// anything smaller gets upscaled/blurred by the GUI.
 		static constexpr int preview_resolution = 128;
 
-		MaterialPreviewSession(universal_material* material);
+		MaterialPreviewSession(UniversalMaterial* material);
 
 		// Rebuilds the PSO/redispatches only if the material has changed
 		// since our last call, then returns the requested slot's slice view
@@ -87,7 +87,7 @@ export namespace materials
 	// side panel widget for a material graph's editor dock. Materials can't
 	// reference that class directly (it's app-layer GUI, same reason as
 	// MaterialGraph::create_preview_hook).
-	inline std::function<GUI::base::ptr(universal_material*, ::FlowGraph::Graph*)> create_settings_panel_hook;
+	inline std::function<GUI::Base::ptr(UniversalMaterial*, ::FlowGraph::Graph*)> create_settings_panel_hook;
 
 	// Builds the full material-graph editor content for g: the canvas, plus
 	// -- if g is an actual MaterialGraph with a live preview_material and
@@ -96,8 +96,8 @@ export namespace materials
 	// to build after the fact once a tab_button for g showed up in the
 	// manager's registry, but does it synchronously and up front instead --
 	// that registry lookup broke once callers stopped pre-building their own
-	// tab_button (see GUI::Elements::FlowGraph::manager::create_canvas/
+	// tab_button (see GUI::Elements::FlowGraph::Manager::create_canvas/
 	// register_tab), since register_tab() now runs after the tab (and thus
 	// this canvas) is already attached.
-	GUI::base::ptr open_material_editor(::FlowGraph::Graph::ptr g);
+	GUI::Base::ptr open_material_editor(::FlowGraph::Graph::ptr g);
 }

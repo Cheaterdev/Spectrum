@@ -8,18 +8,18 @@ export namespace GUI
         namespace Debug
         {
 
-            class OutputWindow: public scroll_container
+            class OutputWindow: public ScrollContainer
             {
 
-                    base::ptr current_block;
+                    Base::ptr current_block;
                     // Every line is a label; without a cap a log spammed per draw
                     // grows the process by gigabytes.
-                    static constexpr size_t LINES_PER_BLOCK = 100;
-                    static constexpr size_t MAX_BLOCKS = 50;
-                    std::deque<base::ptr> blocks;
+                    static constexpr size_t lines_per_block = 100;
+                    static constexpr size_t max_blocks = 50;
+                    std::deque<Base::ptr> blocks;
 
                     virtual void draw(Context& c) override;
-                    std::list< base::ptr> add;
+                    std::list< Base::ptr> add;
                     std::mutex m;
                     virtual void think(float) override;
                 public:

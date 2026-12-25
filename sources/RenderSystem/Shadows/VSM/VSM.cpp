@@ -46,9 +46,9 @@ namespace
 	// Shared by every page's render() and by combine(): the rotation-only
 	// light-space view used purely to classify "which page/level is this
 	// world position in", built the same way PSSM builds its shadow camera.
-	camera make_light_view_camera(float3 position)
+	Camera make_light_view_camera(float3 position)
 	{
-		camera light_cam;
+		Camera light_cam;
 		light_cam.set_projection_params(0, 1, 0, 1, 1, 1000);
 		light_cam.position = position;
 		light_cam.up = (float3(0.01, 1, 0.023)).normalize();
@@ -56,14 +56,14 @@ namespace
 		return light_cam;
 	}
 
-	// Phase 5.15: flat per-frame collections m_renderpages_render's process
+	// Phase 5.15: flat per-frame collections renderpages_render's process
 	// phase fills before executing each GPU-command type in its own pass
 	// (see there). File-scope, not local-to-the-lambda: a local class type
 	// used as a std::vector element passed through a cross-module template
 	// (CopyContext::update<T>, defined in HAL) hit real deduction failures
 	// under this toolset's C++20 modules implementation -- file scope sidesteps
 	// it and matches this file's own existing convention for shared helpers.
-	struct PageCameraUpdate { int slot; camera cam; };
+	struct PageCameraUpdate { int slot; Camera cam; };
 	struct RowUpdate { int level; std::vector<uint32_t> row; };
 
 	// Cutout draws skipped for a material PSO variant not created yet. Process-wide: with several VSM instances,
@@ -84,7 +84,7 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 	// level's grid still marks that level's nearest edge page (conservative,
 	// not a correctness bug).
 	tracker.attach(scene,
-	[this](scene_object* object)
+	[this](SceneObject* object)
 	{
 		// on_element_add: object->get_min()/get_max() aren't reliably valid
 		// yet here. on_add() (SceneObject.cpp) fires this event immediately
@@ -101,11 +101,11 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 		// possibly-default (0,0,0) AABB, just mark every currently-active
 		// level fully dirty -- object adds are rare, not a per-frame cost.
 		PROFILE(L"vsm_on_element_add");
-		for (int level = 0; level < VSM::MaxLevels; level++)
+		for (int level = 0; level < VSM::max_levels; level++)
 			if (level_initialized[level])
 				tracker.mark_level_full(level);
 	},
-	[this](scene_object* object)
+	[this](SceneObject* object)
 	{
 		vec3 wmin = object->get_min();
 		vec3 wmax = object->get_max();
@@ -132,12 +132,12 @@ void VSM::attach_scene(std::shared_ptr<Scene> scene)
 // Marks the (level, page) bits a world AABB overlaps, in every level that has rendered.
 void VSM::mark_world_bounds(vec3 mn, vec3 mx)
 {
-	camera light_view_cam = make_light_view_camera(get_position());
+	Camera light_view_cam = make_light_view_camera(get_position());
 	box bounds_ls = light_view_cam.get_points(mn, mx).get_bounds_in(light_view_cam.get_view());
 	float2 ls_min(bounds_ls.left, bounds_ls.top);
 	float2 ls_max(bounds_ls.right, bounds_ls.bottom);
 
-	for (int level = 0; level < VSM::MaxLevels; level++)
+	for (int level = 0; level < VSM::max_levels; level++)
 	{
 		// A level that hasn't rendered yet has no meaningful
 		// cached_origin -- it'll get a full-mask render (recentered)
@@ -183,7 +183,7 @@ void VSM::build_atlas_views()
 {
 	std::call_once(atlas_views_once, [this]
 	{
-		auto& storage = RenderSystem::get().device().get_static_gpu_data();
+		auto& storage = RenderSystem::get().get_device().get_static_gpu_data();
 		int physical_slots = page_table.physical_page_count;
 
 		atlas_slot_views.resize(physical_slots);
@@ -200,7 +200,7 @@ void VSM::build_page_hiz_views(Passes::Shadows::VSM::VSM_HiZRebuild::Context& da
 {
 	std::call_once(page_hiz_views_once, [this, &data, pyramid_mip_count]
 	{
-		auto& storage = RenderSystem::get().device().get_static_gpu_data();
+		auto& storage = RenderSystem::get().get_device().get_static_gpu_data();
 
 		page_hiz_mip_array_views.resize(pyramid_mip_count);
 		for (int mip = 0; mip < pyramid_mip_count; mip++)
@@ -231,7 +231,7 @@ void VSM::init_penumbra_dispatch_buffers()
 {
 	if (lit_tiles_dispatch.resource) return;
 
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	lit_tiles_dispatch           = HAL::StructuredBufferView<DispatchArguments>(device, 1);
 	dark_tiles_dispatch          = HAL::StructuredBufferView<DispatchArguments>(device, 1);
 	search_tiles_dispatch        = HAL::StructuredBufferView<DispatchArguments>(device, 1);
@@ -250,21 +250,21 @@ void VSM::init_penumbra_dispatch_buffers()
 
 bool VSM::atlas_resident()
 {
-	return !RenderSystem::get().device().is_tiled_depth_supported();
+	return !RenderSystem::get().get_device().is_tiled_depth_supported();
 }
 
 void VSM::pass_data(FrameGraph::TaskBuilder& builder)
 {
 	if (!vsm_atlas_tex)
 	{
-		// Sparse: MaxPhysicalSlots slices reserved, only the slots the page table hands out get memory. Without
+		// Sparse: max_physical_slots slices reserved, only the slots the page table hands out get memory. Without
 		// sparse depth textures the atlas is an ordinary texture holding exactly the pages the table can hand out.
 		const bool resident = atlas_resident();
-		const uint slices = resident ? (uint)page_table.physical_page_count : (uint)MaxPhysicalSlots;
+		const uint slices = resident ? (uint)page_table.physical_page_count : (uint)max_physical_slots;
 		HAL::ResFlags flags = HAL::ResFlags::DepthStencil | HAL::ResFlags::ShaderResource;
 		if (!resident)
 			flags = flags | HAL::ResFlags::Virtual;
-		vsm_atlas_tex.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, uint2(page_table.page_size, page_table.page_size), slices, 1, flags)));
+		vsm_atlas_tex.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, uint2(page_table.page_size, page_table.page_size), slices, 1, flags)));
 	}
 	builder.pass_texture(FrameGraph::ResourceID::VSM_Atlas, vsm_atlas_tex->resource);
 }
@@ -276,7 +276,7 @@ void VSM::fill_shadow_lookup_constants(Table::Shadows::VSM::VSMShadowLookup& out
 	out.GetPage_size()       = page_table.page_size;
 	out.GetPages_per_level() = page_table.clipmap.pages_per_level;
 
-	camera light_cam = make_light_view_camera(frame_light_pos);
+	Camera light_cam = make_light_view_camera(frame_light_pos);
 	out.GetLight_view() = light_cam.get_view();
 
 	float2 cam_pos_ls = (float4(cam_world_pos, 1) * light_cam.get_view()).xy;
@@ -297,7 +297,7 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	// whether VSM_Combine itself runs this frame -- VSM_Combine no longer
 	// runs at all when use_vsm_penumbra is on (see its own PassNode comment
 	// in vsm.prism), which used to be the only place this was set.
-	if (RenderSystem::get().device().is_rtx_supported())
+	if (RenderSystem::get().get_device().is_rtx_supported())
 		RTX::get().debug_full_reference_shadow = (vsm_debug_view == Shadows::VSM::VSMDebugView::RtxReference);
 
 	// Single-threaded, once per frame, strictly before any level's render()
@@ -331,7 +331,7 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	if (material_variant_skips().take_redo())
 	{
 		PROFILE(L"vsm_material_variant_redo");
-		for (int level = 0; level < VSM::MaxLevels; level++)
+		for (int level = 0; level < VSM::max_levels; level++)
 			if (level_initialized[level])
 				tracker.mark_level_full(level);
 	}
@@ -339,7 +339,7 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	// The gather and the draw passes of this frame both follow this, so it is read once. Switching it, or the
 	// error it stops at, changes what every cached page holds: redraw them all.
 	{
-		const bool quanta = Quanta::draw_enabled() && RenderSystem::get().device().is_mesh_shader_supported();
+		const bool quanta = Quanta::draw_enabled() && RenderSystem::get().get_device().is_mesh_shader_supported();
 		const float lod_px = quanta ? Quanta::shadow_lod_pixels() : 0.0f;
 		if (quanta != frame_quanta || lod_px != frame_quanta_lod_px)
 		{
@@ -354,7 +354,7 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 
 	float3 current_light_pos = get_position();
 	frame_light_pos = current_light_pos;
-	camera light_view_cam = make_light_view_camera(current_light_pos);
+	Camera light_view_cam = make_light_view_camera(current_light_pos);
 	float2 cam_pos_ls = (float4(cam->position, 1) * light_view_cam.get_view()).xy;
 
 	auto min = scene->get_min();
@@ -368,10 +368,10 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	// (left/right/top/bottom) stays the real per-frame value from above --
 	// that's about which pages are currently needed, not about Z
 	// comparability, and SHOULD track the live scene.
-	bounds_all.znear = VSM_LIGHT_Z_NEAR;
-	bounds_all.zfar  = VSM_LIGHT_Z_FAR;
+	bounds_all.znear = vsm_light_z_near;
+	bounds_all.zfar  = vsm_light_z_far;
 
-	uint64_t tick = ++m_frame_id;
+	uint64_t tick = ++frame_id;
 
 	const int pages_side      = page_table.clipmap.pages_per_level;
 	const int pages_per_level = pages_side * pages_side;
@@ -387,9 +387,9 @@ void VSM::plan_frame(FrameGraph::Graph& graph)
 	update_active_window(cam->z_far);
 	for (int level = active_min; level <= active_max; level++)
 		plan_level(level, cam_pos_ls, bounds_all, tick, pages_side, pages_per_level, all_pages_mask);
-	for (int level = 0; level < VSM::MaxLevels; level++)
+	for (int level = 0; level < VSM::max_levels; level++)
 		if (level < active_min || level > active_max)
-			m_plan[level].valid = false;
+			level_plans[level].valid = false;
 }
 
 void VSM::update_active_window(float z_far)
@@ -404,7 +404,7 @@ void VSM::update_active_window(float z_far)
 	float base = page_table.clipmap.base_page_world_size;
 	int   zero = page_table.clipmap.level_zero_slot;
 	int required_max = zero + (int)std::ceil(std::log2(std::max(z_far, 1.0f) / (2.0f * base)));
-	required_max = std::clamp(required_max, zero, VSM::MaxLevels - 1);
+	required_max = std::clamp(required_max, zero, VSM::max_levels - 1);
 
 	// active_min: quality knob, driven by the depth-analysis MIN-texel
 	// signal (same readback Phase 5.6 already built) -- finest level whose
@@ -420,18 +420,18 @@ void VSM::update_active_window(float z_far)
 	// means numerically larger (more coverage); "grow" for active_min means
 	// numerically smaller (more/finer detail).
 	if (required_max > active_max) { active_max = required_max; max_shrink_run = 0; }
-	else if (required_max < active_max) { if (++max_shrink_run >= ShrinkFrames) { active_max = required_max; max_shrink_run = 0; } }
+	else if (required_max < active_max) { if (++max_shrink_run >= shrink_frames) { active_max = required_max; max_shrink_run = 0; } }
 	else max_shrink_run = 0;
 
 	if (required_min < active_min) { active_min = required_min; min_shrink_run = 0; }
-	else if (required_min > active_min) { if (++min_shrink_run >= ShrinkFrames) { active_min = required_min; min_shrink_run = 0; } }
+	else if (required_min > active_min) { if (++min_shrink_run >= shrink_frames) { active_min = required_min; min_shrink_run = 0; } }
 	else min_shrink_run = 0;
 
 	// Active-window diagnostic: whether the computed window tracks
 	// z_far/measured sensibly. Throttled to every 120 frames.
 	{
-		static uint64_t s_diag_frame = 0;
-		if ((s_diag_frame++ % 120) == 0)
+		static uint64_t diag_frame = 0;
+		if ((diag_frame++ % 120) == 0)
 		{
 			Log::get() << (std::string("VSM active window diag: measured=") + std::to_string(measured)
 				+ " z_far=" + std::to_string(z_far)
@@ -507,7 +507,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 
 		if (!needed)
 		{
-			plan.slots[local] = (int)VSM_INVALID_SLOT;
+			plan.slots[local] = (int)vsm_invalid_slot;
 			// The allocator's reclaim path: a page the camera has
 			// panned away from gives its slot back so it's available
 			// for whatever's actually needed this frame. Safe to do
@@ -521,7 +521,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 		auto alloc = page_table.allocate_or_touch(level, abs_page, tick);
 		plan.slots[local] = (int)alloc.slot;
 
-		if (alloc.slot != VSM_INVALID_SLOT)
+		if (alloc.slot != vsm_invalid_slot)
 			plan.resident_mask |= (1u << local);
 
 		if (alloc.newly_allocated)
@@ -529,7 +529,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 			newly_allocated_mask |= (1u << local);
 			allocation_exhausted.store(false, std::memory_order_relaxed);
 		}
-		else if (alloc.slot == VSM_INVALID_SLOT)
+		else if (alloc.slot == vsm_invalid_slot)
 		{
 			// Pool exhausted AND nothing coarser than this level to
 			// steal from either. Log the start of an episode, then only
@@ -567,7 +567,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 	// every resident page's existing pyramid stale too (built under the
 	// old light projection). hiz_culling_enabled==false forces every
 	// resident page into this state -- the pyramid is never rebuilt for
-	// any of them (see m_renderpages_render), so none ever have valid
+	// any of them (see renderpages_render), so none ever have valid
 	// history to test against.
 	plan.skip_occlusion_mask = (newly_allocated_mask | (light_moved || !hiz_culling_enabled ? all_pages_mask : 0u)) & plan.resident_mask;
 
@@ -586,7 +586,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 	level_initialized[level] = true;
 	cached_origin[level]     = plan.origin;
 
-	m_plan[level] = plan;
+	level_plans[level] = plan;
 }
 
 VSM::VSM() : VariableContext(L"VSM")
@@ -607,8 +607,8 @@ VSM::VSM() : VariableContext(L"VSM")
 	// unshadowed instead of clamp-sampling). active_min/active_max both
 	// start at level_zero_slot (VSM.ixx's in-class initializers), matching
 	// today's default behavior before any real measurement/z_far arrives.
-	page_table.clipmap.level_count = VSM::MaxLevels;
-	page_table.clipmap.level_zero_slot = VSM::LevelZeroSlot;
+	page_table.clipmap.level_count = VSM::max_levels;
+	page_table.clipmap.level_zero_slot = VSM::level_zero_slot;
 	page_table.clipmap.pages_per_level = Constants::Shadows::VSM::VSM_PagesPerLevelSide;
 	page_table.clipmap.base_page_world_size = 32.0f;
 	// page_size (texels/page) is the resolution lever. The atlas is an array
@@ -635,7 +635,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// normal test scene at the old 128 budget. VRAM cost is committed for
 	// every slot regardless of use (atlas + Hi-Z pyramid together run
 	// ~2.6MB/slot at page_size=512, so 256 ~= 670MB). Push this higher only
-	// after checking it's actually still hitting VSM_INVALID_SLOT (a debug
+	// after checking it's actually still hitting vsm_invalid_slot (a debug
 	// counter would be the honest way to know, not currently wired up). A
 	// scene that genuinely needs far more resident pages than that wants
 	// this backed by a reserved/tiled resource instead (commit memory only
@@ -682,7 +682,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// consume it now.
 	// setup() is fully generated (vsm.prism's own [RunAlways]).
 
-	m_gatherdispatch_render = [this, pages_side, pages_per_level](Passes::Shadows::VSM::VSM_GatherDispatch::Context& data, FrameGraph::FrameContext& context)
+	gatherdispatch_render = [this, pages_side, pages_per_level](Passes::Shadows::VSM::VSM_GatherDispatch::Context& data, FrameGraph::FrameContext& context)
 	{
 		// GPU-driven replacement (Phase 5.12) for the old CPU
 		// scene->iterate_meshes() walk -- builds one small per-level info
@@ -691,7 +691,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// dispatches a compute shader that tests every scene mesh's AABB
 		// against every entry and Append()s a VSMDispatchCommandData for
 		// each overlap. plan_frame() already decided which levels are dirty
-		// (m_plan[]) -- this only decides which meshes matter for them.
+		// (level_plans[]) -- this only decides which meshes matter for them.
 		auto& command_list = context.get_list();
 		auto& compute       = command_list->get_compute();
 		compute.set_signature(Layouts::DefaultLayout);
@@ -707,10 +707,10 @@ VSM::VSM() : VariableContext(L"VSM")
 		if (!scene)
 			return;
 
-		m_level_dispatch_info.clear();
-		for (int level = 0; level < VSM::MaxLevels; level++)
+		level_dispatch_info.clear();
+		for (int level = 0; level < VSM::max_levels; level++)
 		{
-			const LevelPlan& plan = m_plan[level];
+			const LevelPlan& plan = level_plans[level];
 			if (!plan.valid || plan.dirty_mask == 0)
 				continue;
 
@@ -739,31 +739,31 @@ VSM::VSM() : VariableContext(L"VSM")
 			info.bounds_min = level_min;
 			info.bounds_max = level_max;
 			info.lod_threshold = frame_quanta ? frame_quanta_lod_px / (float)page_table.page_size : 0.0f;
-			m_level_dispatch_info.push_back(info);
+			level_dispatch_info.push_back(info);
 		}
 
-		if (m_level_dispatch_info.empty())
+		if (level_dispatch_info.empty())
 			return;
 
-		command_list->get_copy().update(*data.VSM_LevelDispatchInfo, 0, std::span{ m_level_dispatch_info });
+		command_list->get_copy().update(*data.VSM_LevelDispatchInfo, 0, std::span{ level_dispatch_info });
 
-		uint mesh_count = (uint)scene->command_ids[(int)MESH_TYPE::ALL].size();
+		uint mesh_count = (uint)scene->command_ids[(int)MeshType::All].size();
 		if (mesh_count == 0)
 			return;
 
-		camera light_view_cam = make_light_view_camera(frame_light_pos);
+		Camera light_view_cam = make_light_view_camera(frame_light_pos);
 
 		auto bind_gather = [&](uint level_base, uint level_count)
 		{
-			Slots::Shadows::VSM::VSMGatherDispatchData gatherData;
-			gatherData.GetLevels()            = data.VSM_LevelDispatchInfo->structured_buffer;
-			gatherData.GetLevel_count()       = level_count;
-			gatherData.GetLevel_base()        = level_base;
-			gatherData.GetDispatch_commands() = data.VSM_DispatchCommands->append_structured_buffer;
-			gatherData.GetLight_view()        = light_view_cam.get_view();
+			Slots::Shadows::VSM::VSMGatherDispatchData gather_data;
+			gather_data.GetLevels()            = data.VSM_LevelDispatchInfo->structured_buffer;
+			gather_data.GetLevel_count()       = level_count;
+			gather_data.GetLevel_base()        = level_base;
+			gather_data.GetDispatch_commands() = data.VSM_DispatchCommands->append_structured_buffer;
+			gather_data.GetLight_view()        = light_view_cam.get_view();
 
-			compute.set(gatherData);
-			compute.set(scene->compiledScene);
+			compute.set(gather_data);
+			compute.set(scene->compiled_scene);
 		};
 		auto set_gather_pipeline = [&]
 		{
@@ -797,21 +797,21 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		if (use_scene_bvh)
 		{
-			if (!m_bvh_culler)
-				m_bvh_culler = std::make_unique<SceneBvhCuller>();
+			if (!bvh_culler)
+				bvh_culler = std::make_unique<SceneBvhCuller>();
 
 			// One cull and one gather per level: each level has its own volume, so its own list of meshes.
 			bool culled = true;
-			for (uint level = 0; level < (uint)m_level_dispatch_info.size() && culled; level++)
+			for (uint level = 0; level < (uint)level_dispatch_info.size() && culled; level++)
 			{
-				culled = m_bvh_culler->cull(*command_list, *scene, MESH_TYPE::ALL, level_volume(m_level_dispatch_info[level]));
+				culled = bvh_culler->cull(*command_list, *scene, MeshType::All, level_volume(level_dispatch_info[level]));
 				if (!culled)
 					break;
 
 				bind_gather(level, 1);
-				compute.set(m_bvh_culler->gather);
+				compute.set(bvh_culler->gather);
 				set_gather_pipeline();
-				compute.exec_indirect(m_bvh_culler->args, 1);
+				compute.exec_indirect(bvh_culler->args, 1);
 			}
 
 			// No BVH to cull through (only possible before the first level, where the scene is the same): scan.
@@ -819,19 +819,19 @@ VSM::VSM() : VariableContext(L"VSM")
 				return;
 		}
 
-		bind_gather(0, (uint)m_level_dispatch_info.size());
-		compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
+		bind_gather(0, (uint)level_dispatch_info.size());
+		compute.set(scene->compiled_gather[(int)MeshType::All]);
 		set_gather_pipeline();
-		compute.dispatch(ivec2((int)mesh_count, (int)m_level_dispatch_info.size()), ivec2(64, 1));
+		compute.dispatch(ivec2((int)mesh_count, (int)level_dispatch_info.size()), ivec2(64, 1));
 	};
 
-	m_renderpages_render = [this, pages_side, pages_per_level, pyramid_mip_count](Passes::Shadows::VSM::VSM_RenderPages::Context& data, FrameGraph::FrameContext& context)
+	renderpages_render = [this, pages_side, pages_per_level, pyramid_mip_count](Passes::Shadows::VSM::VSM_RenderPages::Context& data, FrameGraph::FrameContext& context)
 	{
 		// All the decision-making (which pages get a slot, priority
 		// stealing, dirty tracking) already happened in plan_frame(),
 		// single-threaded, before this ran. This is purely "emit GPU
 		// commands for what was already decided" -- looping every level's
-		// m_plan[] instead of being called once per level.
+		// level_plans[] instead of being called once per level.
 		auto& command_list = context.get_list();
 		auto& graphics      = command_list->get_graphics();
 		auto& compute       = command_list->get_compute();
@@ -884,9 +884,9 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			PROFILE(L"vsm_plan_levels_process");
-			for (int level = 0; level < VSM::MaxLevels; level++)
+			for (int level = 0; level < VSM::max_levels; level++)
 			{
-				const LevelPlan& plan = m_plan[level];
+				const LevelPlan& plan = level_plans[level];
 				if (!plan.valid)
 					continue;
 
@@ -910,7 +910,7 @@ VSM::VSM() : VariableContext(L"VSM")
 					float2 page_min = page_table.clipmap.page_min(level, page, plan.origin);
 					float2 page_max = page_min + float2(page_table.clipmap.page_world_size(level));
 
-					camera page_cam = make_light_view_camera(frame_light_pos);
+					Camera page_cam = make_light_view_camera(frame_light_pos);
 					page_cam.set_projection_params(
 						page_min.x, page_max.x,
 						page_min.y, page_max.y,
@@ -1000,7 +1000,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		if (!any_dirty)
 			return;
 
-		const bool mesh_shaders = RenderSystem::get().device().is_mesh_shader_supported();
+		const bool mesh_shaders = RenderSystem::get().get_device().is_mesh_shader_supported();
 
 		if (mesh_shaders)
 		{
@@ -1026,27 +1026,27 @@ VSM::VSM() : VariableContext(L"VSM")
 				graphics.set(feedback);
 			}
 			{
-				Slots::Shadows::VSM::VSMPageTableData pageTableData;
-				pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
-				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
-				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
-				graphics.set(pageTableData);
+				Slots::Shadows::VSM::VSMPageTableData page_table_data;
+				page_table_data.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+				page_table_data.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+				page_table_data.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
+				graphics.set(page_table_data);
 			}
 			// No manual transition needed: like VSM_PageTable, graphics.set()
 			// tracks the read state for this SRV bind itself.
 			{
-				Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
-				graphics.set(pageHiZ);
+				Slots::Shadows::VSM::VSMPageHiZ page_hiz;
+				page_hiz.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
+				graphics.set(page_hiz);
 			}
-			graphics.set(scene->compiledScene);
+			graphics.set(scene->compiled_scene);
 
 			{
 				// Draw target: a DSV spanning every slot the mesh shader can
 				// ever route a primitive to via SV_RenderTargetArrayIndex
 				// (needs the multi-slice DSV support added in HAL.HLSL.ixx).
 				// atlas_array_view (narrowed to physical_page_count slots,
-				// not data.VSM_Atlas->depth_stencil's full MaxPhysicalSlots=
+				// not data.VSM_Atlas->depth_stencil's full max_physical_slots=
 				// 2048 reserved-resource array) is enough: VSMPageTable's
 				// allocator never returns a slot >= physical_page_count, so
 				// nothing can ever target a slice past this view's range.
@@ -1067,7 +1067,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 			// Every (level,mesh) pair's AS/MS dispatch in one call; each entry's
 			// draw id names its mesh and level (vsm_gather_dispatch.hlsl).
-			exec_draw_mesh_indirect(graphics, *data.VSM_DispatchCommands, (uint)MaxDispatchEntries);
+			exec_draw_mesh_indirect(graphics, *data.VSM_DispatchCommands, (uint)max_dispatch_entries);
 
 			// (Was a post-mortem on assert_shared_state / SubResourcesCPU folding.
 			//  That whole tracking layer is gone as of the 2026-08 barrier
@@ -1092,7 +1092,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// batch's draw until after every batch's gather would let a later
 			// batch's gather silently overwrite an earlier batch's still-
 			// unread entries.
-			if (!m_level_dispatch_info.empty() && scene)
+			if (!level_dispatch_info.empty() && scene)
 			{
 				// Lazily created once, same null-check-and-create shape the
 				// tile-dispatch-args members already use.
@@ -1100,13 +1100,13 @@ VSM::VSM() : VariableContext(L"VSM")
 				{
 					for (int i = 0; i < 8; i++)
 						vsm_material_commands_buffer[i] = HAL::StructuredBufferView<DrawMeshCommand>(
-							RenderSystem::get().device(), (size_t)MaxMaterialDispatchEntries, HAL::CounterType::Self,
+							RenderSystem::get().get_device(), (size_t)max_material_dispatch_entries, HAL::CounterType::Self,
 							HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 				}
 
-				camera light_view_cam = make_light_view_camera(frame_light_pos);
+				Camera light_view_cam = make_light_view_camera(frame_light_pos);
 				float4x4 light_view = light_view_cam.get_view();
-				uint mesh_count = (uint)scene->command_ids[(int)MESH_TYPE::ALL].size();
+				uint mesh_count = (uint)scene->command_ids[(int)MeshType::All].size();
 
 				// VSMDepthDrawMaterial's pixel shader is the material's real
 				// compiled PS (UniversalMaterial.hlsl) -- unlike the default
@@ -1123,18 +1123,18 @@ VSM::VSM() : VariableContext(L"VSM")
 				// fine -- there's no single "the VSM camera" the way PSSM
 				// has one, since VSM pages each carry their own.
 				{
-					Slots::Frame::FrameInfo frameInfo;
-					frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-					frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-					frameInfo.GetCamera() = context.graph->get_context<CameraInfo>().cam->camera_cb.current;
-					graphics.set(frameInfo);
+					Slots::Frame::FrameInfo frame_info;
+					frame_info.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+					frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+					frame_info.GetCamera() = context.graph->get_context<CameraInfo>().cam->camera_cb.current;
+					graphics.set(frame_info);
 				}
 
 				auto it  = scene->pipelines.begin();
 				auto end = scene->pipelines.end();
 				while (it != end && mesh_count != 0)
 				{
-					materials::Pipeline::ptr batch[8] = {};
+					Materials::Pipeline::ptr batch[8] = {};
 					int total = 0;
 					while (total < 8 && it != end)
 					{
@@ -1149,25 +1149,25 @@ VSM::VSM() : VariableContext(L"VSM")
 						compute.clear_counter(vsm_material_commands_buffer[i]);
 
 					{
-						Slots::Shadows::VSM::VSMGatherDispatchMaterialData gatherData;
-						gatherData.GetLevels()      = data.VSM_LevelDispatchInfo->structured_buffer;
-						gatherData.GetLevel_count() = (uint)m_level_dispatch_info.size();
-						gatherData.GetLight_view()  = light_view;
+						Slots::Shadows::VSM::VSMGatherDispatchMaterialData gather_data;
+						gather_data.GetLevels()      = data.VSM_LevelDispatchInfo->structured_buffer;
+						gather_data.GetLevel_count() = (uint)level_dispatch_info.size();
+						gather_data.GetLight_view()  = light_view;
 
-						uint* ids = reinterpret_cast<uint*>(gatherData.GetMaterial_pip_ids());
+						uint* ids = reinterpret_cast<uint*>(gather_data.GetMaterial_pip_ids());
 						for (int i = 0; i < 8; i++)
 							ids[i] = (i < total) ? (uint)batch[i]->get_id() : ~0u;
 
 						for (int i = 0; i < 8; i++)
-							gatherData.GetMaterial_commands()[i] = vsm_material_commands_buffer[i];
+							gather_data.GetMaterial_commands()[i] = vsm_material_commands_buffer[i];
 
-						compute.set(gatherData);
+						compute.set(gather_data);
 					}
 
-					compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
-					compute.set(scene->compiledScene);
+					compute.set(scene->compiled_gather[(int)MeshType::All]);
+					compute.set(scene->compiled_scene);
 					compute.set_pipeline<PSOS::Shadows::VSM::VSMGatherDispatchMaterial>();
-					compute.dispatch(ivec2((int)mesh_count, (int)m_level_dispatch_info.size()), ivec2(64, 1));
+					compute.dispatch(ivec2((int)mesh_count, (int)level_dispatch_info.size()), ivec2(64, 1));
 
 					for (int i = 0; i < total; i++)
 					{
@@ -1191,19 +1191,19 @@ VSM::VSM() : VariableContext(L"VSM")
 
 						graphics.set_pipeline(real_pso);
 						{
-							Slots::Shadows::VSM::VSMPageTableData pageTableData;
-							pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
-							pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
-							pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
-							graphics.set(pageTableData);
+							Slots::Shadows::VSM::VSMPageTableData page_table_data;
+							page_table_data.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+							page_table_data.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+							page_table_data.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
+							graphics.set(page_table_data);
 						}
 						{
-							Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-							pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
-							graphics.set(pageHiZ);
+							Slots::Shadows::VSM::VSMPageHiZ page_hiz;
+							page_hiz.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
+							graphics.set(page_hiz);
 						}
-						graphics.set(scene->compiledScene);
-						exec_draw_mesh_indirect(graphics, vsm_material_commands_buffer[i], (uint)MaxMaterialDispatchEntries);
+						graphics.set(scene->compiled_scene);
+						exec_draw_mesh_indirect(graphics, vsm_material_commands_buffer[i], (uint)max_material_dispatch_entries);
 					}
 				}
 			}
@@ -1220,18 +1220,18 @@ VSM::VSM() : VariableContext(L"VSM")
 
 			graphics.set_pipeline<PSOS::Shadows::VSM::VSMDepthDrawVS>();
 			{
-				Slots::Shadows::VSM::VSMPageTableData pageTableData;
-				pageTableData.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
-				pageTableData.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
-				pageTableData.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
-				graphics.set(pageTableData);
+				Slots::Shadows::VSM::VSMPageTableData page_table_data;
+				page_table_data.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
+				page_table_data.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
+				page_table_data.GetLevels()       = data.VSM_LevelDispatchInfo->structured_buffer;
+				graphics.set(page_table_data);
 			}
 			{
-				Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-				pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
-				graphics.set(pageHiZ);
+				Slots::Shadows::VSM::VSMPageHiZ page_hiz;
+				page_hiz.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
+				graphics.set(page_hiz);
 			}
-			graphics.set(scene->compiledScene);
+			graphics.set(scene->compiled_scene);
 			{
 				RT::Frame::DepthOnly rt;
 				rt.GetDepth() = atlas_array_view.depth_stencil;
@@ -1241,9 +1241,9 @@ VSM::VSM() : VariableContext(L"VSM")
 			graphics.set_scissor(data.VSM_Atlas->get_scissor());
 			graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 
-			for (int level = 0; level < VSM::MaxLevels; level++)
+			for (int level = 0; level < VSM::max_levels; level++)
 			{
-				const LevelPlan& plan = m_plan[level];
+				const LevelPlan& plan = level_plans[level];
 				if (!plan.valid || plan.dirty_mask == 0)
 					continue;
 
@@ -1256,7 +1256,7 @@ VSM::VSM() : VariableContext(L"VSM")
 				for (auto* instance : scene->mesh_objects)
 					for (auto& part : instance->rendering)
 					{
-						auto* material = dynamic_cast<materials::universal_material*>(part.material);
+						auto* material = dynamic_cast<Materials::UniversalMaterial*>(part.material);
 						if (!material)
 							continue;
 						auto pipeline = material->get_pipeline();
@@ -1275,7 +1275,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// ---- Hi-Z pyramid rebuild (Phase 5.17: async compute, see vsm.prism's
 	// VSM_HiZRebuild comment) -----------------------------------------------
 
-	m_hizrebuild_render = [this, pages_per_level, pyramid_mip_count](Passes::Shadows::VSM::VSM_HiZRebuild::Context& data, FrameGraph::FrameContext& context)
+	hizrebuild_render = [this, pages_per_level, pyramid_mip_count](Passes::Shadows::VSM::VSM_HiZRebuild::Context& data, FrameGraph::FrameContext& context)
 	{
 		// Rebuilds each just-redrawn page's pyramid for next time it's dirty
 		// -- skipped entirely when hiz_culling_enabled is false, not just
@@ -1308,9 +1308,9 @@ VSM::VSM() : VariableContext(L"VSM")
 		std::vector<uint32_t> dirty_slots;
 		{
 			PROFILE(L"vsm_hiz_collect");
-			for (int level = 0; level < VSM::MaxLevels; level++)
+			for (int level = 0; level < VSM::max_levels; level++)
 			{
-				const LevelPlan& plan = m_plan[level];
+				const LevelPlan& plan = level_plans[level];
 				if (!plan.valid || plan.dirty_mask == 0)
 					continue;
 
@@ -1402,7 +1402,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// in init_penumbra_dispatch_buffers() instead -- allocating and
 	// execute_and_wait()ing during graph setup was never the right place.
 
-	m_blockerclassify_render = [this](Passes::Shadows::VSM::VSM_BlockerClassify::Context& data, FrameGraph::FrameContext& context)
+	blockerclassify_render = [this](Passes::Shadows::VSM::VSM_BlockerClassify::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (debug_pcss_stages < 1.0f)
 			return;
@@ -1417,7 +1417,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
-		camera light_cam = make_light_view_camera(frame_light_pos);
+		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
 
 		compute.clear_counter(*data.VSM_LitTiles);
@@ -1426,7 +1426,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
 			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
 			// vsm_atlas/blue_noise/result/rtx_shadow_mask/vsm_shadow_result
@@ -1436,9 +1436,9 @@ VSM::VSM() : VariableContext(L"VSM")
 		}
 
 		{
-			Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
-			compute.set(pageHiZ);
+			Slots::Shadows::VSM::VSMPageHiZ page_hiz;
+			page_hiz.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
+			compute.set(page_hiz);
 		}
 
 		{
@@ -1498,7 +1498,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// samples directly.
 	// setup() is fully generated (vsm.prism's own [SetupCondition]).
 
-	m_blockersearch_render = [this](Passes::Shadows::VSM::VSM_BlockerSearch::Context& data, FrameGraph::FrameContext& context)
+	blockersearch_render = [this](Passes::Shadows::VSM::VSM_BlockerSearch::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (debug_pcss_stages < 2.0f)
 			return;
@@ -1513,12 +1513,12 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
-		camera light_cam = make_light_view_camera(frame_light_pos);
+		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
 
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
 			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
 			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
@@ -1527,9 +1527,9 @@ VSM::VSM() : VariableContext(L"VSM")
 		}
 
 		{
-			Slots::Shadows::VSM::VSMPageHiZ pageHiZ;
-			pageHiZ.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
-			compute.set(pageHiZ);
+			Slots::Shadows::VSM::VSMPageHiZ page_hiz;
+			page_hiz.GetPage_hiz() = data.VSM_PageHiZ->texture_2d_array;
+			compute.set(page_hiz);
 		}
 
 		{
@@ -1611,7 +1611,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// the classifying.
 	// setup() is fully generated (vsm.prism's own [SetupCondition]).
 
-	m_screenspaceshadow_render = [this](Passes::Shadows::VSM::VSM_ScreenSpaceShadow::Context& data, FrameGraph::FrameContext& context)
+	screenspaceshadow_render = [this](Passes::Shadows::VSM::VSM_ScreenSpaceShadow::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& sky_ctx    = context.graph->get_context<SkyInfo>();
 		auto& camera_ctx = context.graph->get_context<CameraInfo>();
@@ -1628,7 +1628,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		if (use_vsm_debug_clear_unwritten)
 			list.clear_uav(data.VSM_ContactShadow->rw_texture_2d);
 
-		auto light = float4(sky_ctx.sunDir, 0) * camera_ctx.cam->get_view_proj();
+		auto light = float4(sky_ctx.sun_dir, 0) * camera_ctx.cam->get_view_proj();
 		ivec2 size = ivec2(data.VSM_ContactShadow->get_size().x, data.VSM_ContactShadow->get_size().y);
 
 		Bend::DispatchList res = Bend::BuildDispatchList(
@@ -1638,7 +1638,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		for (int i = 0; i < res.DispatchCount; i++)
 		{
 			Slots::Shadows::VSM::VSMScreenSpaceShadowParams params;
-			gbuffer.SetTable(params.GetGbuffer());
+			gbuffer.set_table(params.GetGbuffer());
 			params.GetAmbiguous_mask()   = data.VSM_AmbiguousMask->texture_2d;
 			params.GetOutput()           = data.VSM_ContactShadow->rw_texture_2d;
 			params.GetLight_coordinate() = float4(
@@ -1662,7 +1662,7 @@ VSM::VSM() : VariableContext(L"VSM")
 	// setup() is fully generated (vsm.prism's own [SetupCondition]); the
 	// VSMSelectors mirror it used to also do now runs once in update_frame().
 
-	m_shadowresolve_render = [this](Passes::Shadows::VSM::VSM_ShadowResolve::Context& data, FrameGraph::FrameContext& context)
+	shadowresolve_render = [this](Passes::Shadows::VSM::VSM_ShadowResolve::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (debug_pcss_stages < 3.0f)
 			return;
@@ -1677,12 +1677,12 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
-		camera light_cam = make_light_view_camera(frame_light_pos);
+		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
 
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
 			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
 			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
@@ -1720,7 +1720,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		}
 
 		// The verify ray is an inline RayQuery against the scene TLAS.
-		bool rtx_capable = RenderSystem::get().device().is_ray_query_supported();
+		bool rtx_capable = RenderSystem::get().get_device().is_ray_query_supported();
 		bool rtx_verify  = rtx_capable && use_vsm_rtx_verify;
 
 		{
@@ -1811,7 +1811,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 	// setup() is fully generated (vsm.prism's own [SetupCondition]).
 
-	m_unshadowed_render = [](Passes::Shadows::VSM::VSM_Unshadowed::Context& data, FrameGraph::FrameContext& context)
+	unshadowed_render = [](Passes::Shadows::VSM::VSM_Unshadowed::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -1819,7 +1819,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
 		Slots::Shadows::VSM::VSMLighting lighting;
-		gbuffer.SetTable(lighting.GetGbuffer());
+		gbuffer.set_table(lighting.GetGbuffer());
 		lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 		compute.set(lighting);
 
@@ -1830,7 +1830,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		}
 	};
 
-	m_skyambient_render = [](Passes::Shadows::VSM::SkyAmbient::Context& data, FrameGraph::FrameContext& context)
+	skyambient_render = [](Passes::Shadows::VSM::SkyAmbient::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -1839,7 +1839,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
 		Slots::Shadows::VSM::SkyAmbientData ambient;
-		gbuffer.SetTable(ambient.GetGbuffer());
+		gbuffer.set_table(ambient.GetGbuffer());
 		ambient.GetSky()    = data.sky_cubemap_filtered->texture_cube;
 		ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->texture_cube;
 		ambient.GetResult() = data.ResultTexture->rw_texture_2d;
@@ -1852,7 +1852,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		}
 	};
 
-	m_combine_render = [this](Passes::Shadows::VSM::VSM_Combine::Context& data, FrameGraph::FrameContext& context)
+	combine_render = [this](Passes::Shadows::VSM::VSM_Combine::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -1864,12 +1864,12 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		context.graph->set_slot(SlotID::FrameInfo, compute);
 
-		camera light_cam = make_light_view_camera(frame_light_pos);
+		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
 
 		{
 			Slots::Shadows::VSM::VSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			lighting.GetVsm_atlas()    = data.VSM_Atlas->texture_2d_array;
 			lighting.GetPage_table()   = data.VSM_PageTable->texture_2d_array;
 			lighting.GetPage_cameras() = data.VSM_PageCameras->structured_buffer;
@@ -1924,7 +1924,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 	// setup() is fully generated (vsm.prism's own [SetupCondition]).
 
-	m_debugoverlay_render = [this](Passes::Shadows::VSM::Dev::VSM_DebugClassifyOverlay::Context& data, FrameGraph::FrameContext& context)
+	debugoverlay_render = [this](Passes::Shadows::VSM::Dev::VSM_DebugClassifyOverlay::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
@@ -1951,12 +1951,12 @@ VSM::VSM() : VariableContext(L"VSM")
 			auto  cam     = caminfo.cam;
 			context.graph->set_slot(SlotID::FrameInfo, compute);
 
-			camera light_cam = make_light_view_camera(frame_light_pos);
+			Camera light_cam = make_light_view_camera(frame_light_pos);
 			float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
 
 			{
 				Slots::Shadows::VSM::VSMLighting lighting;
-				gbuffer.SetTable(lighting.GetGbuffer());
+				gbuffer.set_table(lighting.GetGbuffer());
 				lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 				if (data.ShadowMask)
 					lighting.GetRtx_shadow_mask() = data.ShadowMask->texture_2d;
@@ -1996,7 +1996,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			Slots::Shadows::VSM::VSMLighting lighting;
 			// The tile overlays below don't read the GBuffer, but a nested table
 			// can't be left unbound.
-			GBufferViewDesc::actualize(data).SetTable(lighting.GetGbuffer());
+			GBufferViewDesc::actualize(data).set_table(lighting.GetGbuffer());
 			lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 			compute.set(lighting);
 		}
@@ -2047,7 +2047,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 	// setup() is fully generated (vsm.prism's own [RunAlways]).
 
-	m_depth_analysis_render = [this](Passes::Shadows::VSM::VSM_DepthAnalysis::Context& data, FrameGraph::FrameContext& context)
+	depth_analysis_render = [this](Passes::Shadows::VSM::VSM_DepthAnalysis::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -2089,7 +2089,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		{
 			Slots::Shadows::VSM::VSMDepthAnalysis analysis;
-			gbuffer.SetTable(analysis.GetGbuffer());
+			gbuffer.set_table(analysis.GetGbuffer());
 			analysis.GetResult() = data.VSM_DepthAnalysisResult->rw_structured_buffer;
 			compute.set(analysis);
 		}

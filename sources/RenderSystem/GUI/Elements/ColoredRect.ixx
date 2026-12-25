@@ -6,13 +6,13 @@ export namespace GUI
     namespace Elements
     {
 
-        class colored_rect : public base
+        class ColoredRect : public Base
         {
 
             public:
 
-                using ptr = s_ptr<colored_rect>;
-                using wptr = w_ptr<colored_rect>;
+                using ptr = s_ptr<ColoredRect>;
+                using wptr = w_ptr<ColoredRect>;
 
 
                 virtual void draw(Context& c) override;

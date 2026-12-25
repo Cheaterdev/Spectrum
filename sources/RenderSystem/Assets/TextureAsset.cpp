@@ -58,9 +58,9 @@ void TextureAssetRenderer::render(TextureAsset* asset, HAL::Texture::ptr target,
 
 
 //////////////////////////////////////////////////////////////////////////
-Asset_Type TextureAsset::get_type()
+AssetType TextureAsset::get_type()
 {
-	return Asset_Type::TEXTURE;
+	return AssetType::Texture;
 }
 
 HAL::Texture::ptr TextureAsset::get_texture()
@@ -74,7 +74,7 @@ HAL::Texture::ptr TextureAsset::get_texture()
 		auto data = std::make_shared<HAL::TextureData>();
 		if (storage.has("texdata") && storage.get("texdata", *data))
 		{
-			texture = HAL::Texture::create(RenderSystem::get().device(), data);
+			texture = HAL::Texture::create(RenderSystem::get().get_device(), data);
 			if (texture && texture->resource)
 				texture->resource->set_name(convert(name));
 		}
@@ -118,7 +118,7 @@ void TextureAsset::set_streamable(bool value)
 }
 
 // Below this a texture has too few tiles to be worth streaming.
-static constexpr uint MinStreamedSize = 1024;
+static constexpr uint min_streamed_size = 1024;
 
 bool TextureAsset::can_stream(const HAL::Texture::ptr& candidate) const
 {
@@ -130,7 +130,7 @@ bool TextureAsset::can_stream(const HAL::Texture::ptr& candidate) const
 		return false;
 
 	const auto texture_desc = desc.as_texture();
-	return texture_desc.is_2d() && texture_desc.array_size == 1 && std::max(texture_desc.dimensions.x, texture_desc.dimensions.y) >= MinStreamedSize
+	return texture_desc.is_2d() && texture_desc.array_size == 1 && std::max(texture_desc.dimensions.x, texture_desc.dimensions.y) >= min_streamed_size
 		&& std::max(texture_desc.dimensions.x, texture_desc.dimensions.y) > static_cast<uint>(std::max(TextureStreaming::Manager::resident_size(), 0));
 }
 
@@ -276,7 +276,7 @@ void TextureAsset::load_partitions(FileDataStorage& storage, universal_context* 
 TextureAsset::TextureAsset(std::filesystem::path file_name)
 {
 	auto task = task_info_manager::get().create_task(file_name.generic_wstring());
-	texture = HAL::Texture::get_resource(HAL::texure_header(file_name, true));
+	texture = HAL::Texture::get_resource(HAL::TextureHeader(file_name, true));
 
 	if (!texture)
 		texture = HAL::Texture::null;
@@ -290,7 +290,7 @@ TextureAsset::TextureAsset(HAL::TextureData::ptr data, std::wstring name)
 	auto task = task_info_manager::get().create_task(name);
 
 	if (data)
-		texture = HAL::Texture::create(RenderSystem::get().device(), data);
+		texture = HAL::Texture::create(RenderSystem::get().get_device(), data);
 
 	if (!texture)
 		texture = HAL::Texture::null;
@@ -317,9 +317,9 @@ TextureAsset::TextureAsset()
 void TextureAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
-	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"TextureAsset", HAL::CommandListType::DIRECT, true));
+	auto list = (RenderSystem::get().get_device().get_frame_manager().begin_frame()->start_list(L"TextureAsset", HAL::CommandListType::DIRECT, true));
 
 	TextureAssetRenderer::get().render(this, preview, list);
 	list->execute();

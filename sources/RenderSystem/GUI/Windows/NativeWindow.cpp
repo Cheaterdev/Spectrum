@@ -1,9 +1,15 @@
-﻿#include "Window.h"
+module NativeWindow;
 
+import Core;
+import HAL;
+import GUI;
 
+import <windows/windows_includes.h>;
 import windows;
 
-void TrackMouse(HWND hwnd)
+using GUI::NativeWindow;
+
+void track_mouse(HWND hwnd)
 {
     TRACKMOUSEEVENT tme;
     tme.cbSize = sizeof(TRACKMOUSEEVENT);
@@ -13,10 +19,9 @@ void TrackMouse(HWND hwnd)
     TrackMouseEvent(&tme);
 }
 
-
 namespace
 {
-    struct dwm_margins
+    struct DwmMargins
     {
         int left, right, top, bottom;
     };
@@ -29,10 +34,10 @@ namespace
         if (!dwm)
             return;
 
-        using extend_fn = HRESULT(WINAPI*)(HWND, const dwm_margins*);
+        using extend_fn = HRESULT(WINAPI*)(HWND, const DwmMargins*);
         if (auto extend = reinterpret_cast<extend_fn>(GetProcAddress(dwm, "DwmExtendFrameIntoClientArea")))
         {
-            const dwm_margins margins = { 0, 0, 1, 0 };
+            const DwmMargins margins = { 0, 0, 1, 0 };
             extend(hwnd, &margins);
         }
 
@@ -72,16 +77,16 @@ namespace
     {
         std::vector<uint32_t> pixels(size_t(size) * size, 0);
 
-        struct point { float x, y; };
-        const point a = { 0.50f, 0.08f }, b = { 0.93f, 0.90f }, c = { 0.07f, 0.90f };
-        const point centre = { (a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f };
+        struct Point { float x, y; };
+        const Point a = { 0.50f, 0.08f }, b = { 0.93f, 0.90f }, c = { 0.07f, 0.90f };
+        const Point centre = { (a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f };
 
         // Inside the triangle scaled about its centre by k (1 = the outline's outer edge).
         auto inside = [&](float px, float py, float k)
         {
-            auto scaled = [&](point p) { return point{ centre.x + (p.x - centre.x) * k, centre.y + (p.y - centre.y) * k }; };
-            const point s0 = scaled(a), s1 = scaled(b), s2 = scaled(c);
-            auto side = [](point p, point q, float x, float y) { return (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x); };
+            auto scaled = [&](Point p) { return Point{ centre.x + (p.x - centre.x) * k, centre.y + (p.y - centre.y) * k }; };
+            const Point s0 = scaled(a), s1 = scaled(b), s2 = scaled(c);
+            auto side = [](Point p, Point q, float x, float y) { return (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x); };
             const float d0 = side(s0, s1, px, py), d1 = side(s1, s2, px, py), d2 = side(s2, s0, px, py);
             return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
         };
@@ -120,27 +125,27 @@ namespace
     }
 }
 
-LRESULT CALLBACK MyWndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK window_proc(HWND hwnd, uint message, WPARAM wparam, LPARAM lparam)
 {
     // Recover the pointer to our class, don't forget to type cast it back
-    Window* winptr = reinterpret_cast<Window*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    NativeWindow* window = reinterpret_cast<NativeWindow*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
 
     // Check if the pointer is NULL and call the Default WndProc
-    if (winptr == NULL)
-        return DefWindowProcW(hwnd, message, wParam, lParam);
+    if (window == NULL)
+        return DefWindowProcW(hwnd, message, wparam, lparam);
     else
     {
-        // Call the Message Handler for my class (MsgProc in my case)
+        // Call the Message Handler for my class (handle_message)
         MSG msg;
         msg.hwnd = hwnd;
         msg.message = message;
-        msg.wParam = wParam;
-        msg.lParam = lParam;
-        return winptr->MsgProc(msg);
+        msg.wParam = wparam;
+        msg.lParam = lparam;
+        return window->handle_message(msg);
     }
 }
 
-void Window::InitWindow(int width, int height, LPCTSTR name)
+void NativeWindow::create_window(int width, int height, LPCTSTR name)
 {
     // The project builds as _MBCS, but the window is registered as Unicode
     // explicitly: an ANSI window gets WM_CHAR as code-page bytes, so anything
@@ -150,7 +155,7 @@ void Window::InitWindow(int width, int height, LPCTSTR name)
     WNDCLASSEXW wc = { 0 };
     wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = (WNDPROC)MyWndProc;
+    wc.lpfnWndProc = (WNDPROC)window_proc;
     wc.cbClsExtra = NULL;
     wc.cbWndExtra = NULL;
     wc.hInstance = GetModuleHandle(NULL);
@@ -179,64 +184,64 @@ void Window::InitWindow(int width, int height, LPCTSTR name)
     }
 
     // WS_EX_NOREDIRECTIONBITMAP: no GDI surface behind the swapchain.
-    HWND hWindow = CreateWindowExW(WS_EX_WINDOWEDGE | WS_EX_NOREDIRECTIONBITMAP, wname.c_str(), wname.c_str(), WS_OVERLAPPEDWINDOW, x, y, width, height, NULL, NULL, GetModuleHandle(NULL), NULL);
-    SetWindowLongPtrW(hWindow, GWLP_USERDATA, (LONG_PTR)this);
-    hwnd = hWindow;
+    HWND window = CreateWindowExW(WS_EX_WINDOWEDGE | WS_EX_NOREDIRECTIONBITMAP, wname.c_str(), wname.c_str(), WS_OVERLAPPEDWINDOW, x, y, width, height, NULL, NULL, GetModuleHandle(NULL), NULL);
+    SetWindowLongPtrW(window, GWLP_USERDATA, (LONG_PTR)this);
+    hwnd = window;
 
     // The taskbar and Alt+Tab icon.
-    SendMessageW(hWindow, WM_SETICON, ICON_BIG, (LPARAM)make_app_icon(GetSystemMetrics(SM_CXICON)));
-    SendMessageW(hWindow, WM_SETICON, ICON_SMALL, (LPARAM)make_app_icon(GetSystemMetrics(SM_CXSMICON)));
+    SendMessageW(window, WM_SETICON, ICON_BIG, (LPARAM)make_app_icon(GetSystemMetrics(SM_CXICON)));
+    SendMessageW(window, WM_SETICON, ICON_SMALL, (LPARAM)make_app_icon(GetSystemMetrics(SM_CXSMICON)));
 
     if (custom_frame)
     {
         // Keeps the system shadow and rounded corners with the frame gone: a one pixel
         // frame extension is enough for DWM to keep drawing them.
-        extend_frame_into_client(hWindow);
+        extend_frame_into_client(window);
 
         // Applies WM_NCCALCSIZE (client = the whole window) to the window just created.
-        SetWindowPos(hWindow, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    ShowWindow(hWindow, SW_SHOWNORMAL);
-    UpdateWindow(hWindow);
+    ShowWindow(window, SW_SHOWNORMAL);
+    UpdateWindow(window);
 }
 
-Window::Window(ivec2 size, const std::string& name)
-    : sizing(false), MinWindowSize{ 200, 100 }
+NativeWindow::NativeWindow(ivec2 size, const std::string& name)
+    : sizing(false), min_window_size{ 200, 100 }
 {
-    InitWindow(size.x, size.y, name.c_str());
+    create_window(size.x, size.y, name.c_str());
 }
 
-Window::~Window()
+NativeWindow::~NativeWindow()
 {
     if (hwnd)
         on_destroy();
 }
 
-void Window::on_destroy()
+void NativeWindow::on_destroy()
 {
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)0);
     ::DestroyWindow(hwnd);
     hwnd = 0;
 }
 
-void Window::on_size_begin()
+void NativeWindow::on_size_begin()
 {
 	sizing = true;
 }
 
-void Window::on_size_end()
+void NativeWindow::on_size_end()
 {
 	sizing = false;
 }
 
-void Window::on_paint()
+void NativeWindow::on_paint()
 {
 }
-void  Window::on_resize(vec2 size)
+void  NativeWindow::on_resize(vec2 size)
 {
 }
-LRESULT Window::MsgProc(MSG msg)
+LRESULT NativeWindow::handle_message(MSG msg)
 {
     switch (msg.message)
     {
@@ -250,7 +255,7 @@ LRESULT Window::MsgProc(MSG msg)
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
 			if (input_handler)input_handler->mouse_move_event(mouse_pos);
-            TrackMouse(hwnd);
+            track_mouse(hwnd);
             break;
         }
 
@@ -259,9 +264,9 @@ LRESULT Window::MsgProc(MSG msg)
             if (!GetCapture())
             {
                 vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-				if (input_handler)input_handler->mouse_action_event(mouse_action::CANCEL, mouse_button::LEFT, mouse_pos);
-				if (input_handler)input_handler->mouse_action_event(mouse_action::CANCEL, mouse_button::RIGHT, mouse_pos);
-				if (input_handler)input_handler->mouse_action_event(mouse_action::CANCEL, mouse_button::MIDDLE, mouse_pos);
+				if (input_handler)input_handler->mouse_action_event(MouseAction::Cancel, MouseButton::Left, mouse_pos);
+				if (input_handler)input_handler->mouse_action_event(MouseAction::Cancel, MouseButton::Right, mouse_pos);
+				if (input_handler)input_handler->mouse_action_event(MouseAction::Cancel, MouseButton::Middle, mouse_pos);
             }
 
             //  return 0;
@@ -271,42 +276,42 @@ LRESULT Window::MsgProc(MSG msg)
         case WM_LBUTTONDOWN:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::DOWN, mouse_button::LEFT, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Down, MouseButton::Left, mouse_pos);
             break;
         }
 
         case WM_LBUTTONUP:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::UP, mouse_button::LEFT, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Up, MouseButton::Left, mouse_pos);
             break;
         }
 
         case WM_MBUTTONDOWN:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::DOWN, mouse_button::MIDDLE, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Down, MouseButton::Middle, mouse_pos);
             break;
         }
 
         case WM_MBUTTONUP:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::UP, mouse_button::MIDDLE, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Up, MouseButton::Middle, mouse_pos);
             break;
         }
 
         case WM_RBUTTONDOWN:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::DOWN, mouse_button::RIGHT, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Down, MouseButton::Right, mouse_pos);
             break;
         }
 
         case WM_RBUTTONUP:
         {
             vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
-			if (input_handler)input_handler->mouse_action_event(mouse_action::UP, mouse_button::RIGHT, mouse_pos);
+			if (input_handler)input_handler->mouse_action_event(MouseAction::Up, MouseButton::Right, mouse_pos);
             break;
         }
 
@@ -314,19 +319,19 @@ LRESULT Window::MsgProc(MSG msg)
         {
             POINT pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
             ScreenToClient(hwnd, &pos);
-			if (input_handler)input_handler->mouse_wheel_event(mouse_wheel::VERTICAL, static_cast<float>(GET_WHEEL_DELTA_WPARAM(msg.wParam)) / WHEEL_DELTA, vec2(pos.x, pos.y));
+			if (input_handler)input_handler->mouse_wheel_event(MouseWheel::Vertical, static_cast<float>(GET_WHEEL_DELTA_WPARAM(msg.wParam)) / WHEEL_DELTA, vec2(pos.x, pos.y));
             break;
         }
 
         case  WM_KEYDOWN:
         {
-			if(input_handler)input_handler->key_action_event(key_action::DOWN, KeyCode(msg.wParam), current_key_mods());
+			if(input_handler)input_handler->key_action_event(KeyAction::Down, KeyCode(msg.wParam), current_key_mods());
             break;
         }
 
         case  WM_KEYUP:
         {
-			if(input_handler)input_handler->key_action_event(key_action::UP, KeyCode(msg.wParam), current_key_mods());
+			if(input_handler)input_handler->key_action_event(KeyAction::Up, KeyCode(msg.wParam), current_key_mods());
             break;
         }
 
@@ -399,7 +404,7 @@ LRESULT Window::MsgProc(MSG msg)
             {
                 const bool repeat = msg.message == WM_SYSKEYDOWN && (msg.lParam & (1 << 30)) != 0;
                 if (!repeat)
-                    input_handler->key_action_event(msg.message == WM_SYSKEYDOWN ? key_action::DOWN : key_action::UP, KeyCode(msg.wParam), current_key_mods());
+                    input_handler->key_action_event(msg.message == WM_SYSKEYDOWN ? KeyAction::Down : KeyAction::Up, KeyCode(msg.wParam), current_key_mods());
                 return 0;
             }
             break;
@@ -476,10 +481,10 @@ LRESULT Window::MsgProc(MSG msg)
                 {
                     switch (input_handler->hit_test_window(vec2(float(point.x), float(point.y))))
                     {
-                        case window_hit::caption:  return HTCAPTION;
-                        case window_hit::minimize: return HTMINBUTTON;
-                        case window_hit::maximize: return HTMAXBUTTON;
-                        case window_hit::close:    return HTCLOSE;
+                        case WindowHit::Caption:  return HTCAPTION;
+                        case WindowHit::Minimize: return HTMINBUTTON;
+                        case WindowHit::Maximize: return HTMAXBUTTON;
+                        case WindowHit::Close:    return HTCLOSE;
                         default: break;
                     }
                 }
@@ -517,17 +522,17 @@ LRESULT Window::MsgProc(MSG msg)
             {
                 POINT point = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
                 ScreenToClient(hwnd, &point);
-                input_handler->mouse_action_event(msg.message == WM_NCLBUTTONDOWN ? mouse_action::DOWN : mouse_action::UP,
-                                                  mouse_button::LEFT, vec2(float(point.x), float(point.y)));
+                input_handler->mouse_action_event(msg.message == WM_NCLBUTTONDOWN ? MouseAction::Down : MouseAction::Up,
+                                                  MouseButton::Left, vec2(float(point.x), float(point.y)));
                 return 0;
             }
             break;
 
         case WM_GETMINMAXINFO:
-            LPMINMAXINFO pMaxInfo = (LPMINMAXINFO)msg.lParam;
+            LPMINMAXINFO max_info = (LPMINMAXINFO)msg.lParam;
 
-            if (pMaxInfo)
-                pMaxInfo->ptMinTrackSize = MinWindowSize;
+            if (max_info)
+                max_info->ptMinTrackSize = min_window_size;
 
             break;
     }
@@ -535,27 +540,27 @@ LRESULT Window::MsgProc(MSG msg)
     return DefWindowProcW(msg.hwnd, msg.message, msg.wParam, msg.lParam);
 }
 
-void Window::minimize()
+void NativeWindow::minimize()
 {
     PostMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
 }
 
-void Window::toggle_maximize()
+void NativeWindow::toggle_maximize()
 {
     PostMessageW(hwnd, WM_SYSCOMMAND, IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE, 0);
 }
 
-void Window::request_close()
+void NativeWindow::request_close()
 {
     PostMessageW(hwnd, WM_CLOSE, 0, 0);
 }
 
-bool Window::is_maximized() const
+bool NativeWindow::is_maximized() const
 {
     return hwnd && IsZoomed(hwnd);
 }
 
-void Window::process_messages()
+void NativeWindow::process_messages()
 {
     MSG msg;
 
@@ -567,7 +572,7 @@ void Window::process_messages()
     }
 }
 
-std::wstring Window::get_clipboard_text() const
+std::wstring NativeWindow::get_clipboard_text() const
 {
     std::wstring result;
     if (!OpenClipboard(hwnd))
@@ -586,7 +591,7 @@ std::wstring Window::get_clipboard_text() const
     return result;
 }
 
-void Window::set_clipboard_text(std::wstring_view text) const
+void NativeWindow::set_clipboard_text(std::wstring_view text) const
 {
     // Needs a real owner window: after OpenClipboard(nullptr), EmptyClipboard
     // leaves the clipboard ownerless and SetClipboardData fails.
@@ -610,57 +615,55 @@ void Window::set_clipboard_text(std::wstring_view text) const
     CloseClipboard();
 }
 
-key_mods Window::current_key_mods()
+KeyMods NativeWindow::current_key_mods()
 {
-    key_mods mods;
+    KeyMods mods;
     mods.shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
     mods.ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     mods.alt   = (GetKeyState(VK_MENU) & 0x8000) != 0;
     return mods;
 }
 
-void Window::redraw()
+void NativeWindow::redraw()
 {
     if (!sizing)
         on_paint();
 }
 
-ivec2 Window::get_size() const
+ivec2 NativeWindow::get_size() const
 {
     return size;
 }
 
-
-std::vector<std::string> Window::file_open(const std::string& Name, const std::string& StartPath, const std::string& Extension)
+std::vector<std::string> NativeWindow::file_open(const std::string& name, const std::string& start_path, const std::string& extension)
 {
 	std::vector<std::string> result;
 
-	char Filestring[256];
-	std::string returnstring;
-	char FilterBuffer[512];
+	char files[256];
+	char filter[512];
 	{
-		std::memset(FilterBuffer, 0, sizeof(FilterBuffer));
-		std::memcpy(FilterBuffer, Extension.c_str(), std::min(Extension.size(), 512_t));
+		std::memset(filter, 0, sizeof(filter));
+		std::memcpy(filter, extension.c_str(), std::min(extension.size(), 512_t));
 
 		for (int i = 0; i < 512; i++)
 		{
-			if (FilterBuffer[i] == '|')
-				FilterBuffer[i] = 0;
+			if (filter[i] == '|')
+				filter[i] = 0;
 		}
 	}
     OPENFILENAMEA opf = { 0 };
 	opf.hwndOwner = 0;
-	opf.lpstrFilter = FilterBuffer;
+	opf.lpstrFilter = filter;
 	opf.lpstrCustomFilter = 0;
 	opf.nMaxCustFilter = 0L;
 	opf.nFilterIndex = 1L;
-	opf.lpstrFile = Filestring;
+	opf.lpstrFile = files;
 	opf.lpstrFile[0] = '\0';
 	opf.nMaxFile = 256;
 	opf.lpstrFileTitle = 0;
 	opf.nMaxFileTitle = 50;
-	opf.lpstrInitialDir = StartPath.c_str();
-	opf.lpstrTitle = Name.c_str();
+	opf.lpstrInitialDir = start_path.c_str();
+	opf.lpstrTitle = name.c_str();
 	opf.nFileOffset = 0;
 	opf.nFileExtension = 0;
 	opf.lpstrDefExt = "*.*";
@@ -682,7 +685,7 @@ std::vector<std::string> Window::file_open(const std::string& Name, const std::s
 			std::string dir = start;
 			start += dir.size() + 1;
 			dir += "\\";
-		
+
 			while (*start)
 			{
 				std::string file = start;
@@ -690,7 +693,7 @@ std::vector<std::string> Window::file_open(const std::string& Name, const std::s
 				result.push_back(dir+file);
 			}
 		}
-		
+
 }
 	return result;
 }

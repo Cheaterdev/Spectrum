@@ -22,16 +22,16 @@ export{
 		unsigned int primitive_offset;
 		unsigned int unique_offset;
 
-		std::vector<T> UniqueVertexIndices;
-		std::vector<T> PrimitiveIndices;
+		std::vector<T> unique_vertex_indices;
+		std::vector<T> primitive_indices;
 
 		Table::Meshes::MeshletCullData cull_data;
 
 	private:
 		SERIALIZE()
 		{
-			ar& NVP(UniqueVertexIndices);
-			ar& NVP(PrimitiveIndices);
+			ar& NVP(unique_vertex_indices);
+			ar& NVP(primitive_indices);
 			ar& NVP(cull_data);
 
 		}
@@ -162,7 +162,7 @@ export{
 			MeshAsset();
 		std::shared_ptr<MeshAssetInstance> preview_mesh;
 	public:
-		static const Asset_Type TYPE = Asset_Type::MESH;
+		static const AssetType type = AssetType::Mesh;
 
 		using ptr = s_ptr<MeshAsset>;
 		using ref = AssetReference<MeshAsset>;
@@ -202,10 +202,8 @@ export{
 		virtual ~MeshAsset();
 		std::shared_ptr<MeshAssetInstance> create_instance();
 		virtual void try_register();
-		// Until it is in its file an imported mesh keeps every Quanta page in memory and cannot stream them.
-		virtual bool save_when_added() const override { return true; }
 
-		virtual Asset_Type get_type();
+		virtual AssetType get_type();
 		virtual void update_preview(HAL::Texture::ptr preview);
 		virtual AssetStorage::ptr  register_new(std::wstring name = L"", Guid g = Guid());
 		virtual void reload_resource() override;
@@ -230,14 +228,14 @@ export{
 
 	};
 
-	class MeshAssetInstance : public scene_object, public AssetHolder, public Graphics::renderable
+	class MeshAssetInstance : public SceneObject, public AssetHolder, public Graphics::Renderable
 	{
-		friend class mesh_renderer;
-		friend class gpu_mesh_renderer;
-		friend class gpu_cached_renderer;
+		friend class MeshRenderer;
+		friend class GPUMeshRenderer;
+		friend class GPUCachedRenderer;
 
 
-		friend class stencil_renderer;
+		friend class StencilRenderer;
 
 			Slots::Meshes::MeshInstanceInfo::Compiled mesh_instance_info;
 		std::mutex m;
@@ -257,25 +255,25 @@ export{
 		HAL::StructuredBufferView<Table::Meshes::node_data> nodes_buffer_view;
 		bool need_update_mats = false;
 	public:
-		MESH_TYPE type = MESH_TYPE::STATIC;
+		MeshType type = MeshType::Static;
 			// The scene's mesh id of rendering[0] (SceneData.meshes, command_ids); rendering[i] is this + i. Only
 			// meaningful while the instance is in a scene.
 			uint first_mesh_id() const { return static_cast<uint>(meshpart_handle.get_offset()); }
 		MeshAsset::ref mesh_asset;
 
-		struct mesh_asset_node
+		struct MeshAssetNode
 		{
 			MeshNode* asset_node;
 			unsigned int global_index;
-			mesh_asset_node(MeshNode* node);
+			MeshAssetNode(MeshNode* node);
 		};
 
 
 		typed_handle<Table::Meshes::node_data::Compiled> nodes_handle;
-		// Every part's range in universal_meshlet_mask_manager (MeshInfo::
+		// Every part's range in UniversalMeshletMaskManager (MeshInfo::
 		// meshlet_mask_offset), one allocation for the whole instance.
 		typed_handle<uint> meshlet_mask_handle;
-		struct render_info
+		struct RenderInfo
 		{
 
 			std::shared_ptr<::primitive> primitive;
@@ -307,8 +305,8 @@ export{
 		// mesh has none), indexed like it. Held so the ranges live as long as the instance draws them.
 		std::vector<std::shared_ptr<Quanta::Resident>> quanta_residents;
 
-		std::vector<render_info> rendering;
-		std::vector<mesh_asset_node> nodes;
+		std::vector<RenderInfo> rendering;
+		std::vector<MeshAssetNode> nodes;
 		std::vector<int> nodes_indexes;
 
 		std::vector<MaterialAsset::ref> overrided_material;
@@ -329,7 +327,7 @@ export{
 		virtual void on_asset_change(Asset::ptr asset);
 
 
-		virtual void on_add(scene_object* parent) override;
+		virtual void on_add(SceneObject* parent) override;
 
 		virtual void on_remove() override;
 		virtual	bool update_transforms()override;
@@ -343,46 +341,46 @@ export{
 
 	};
 
-	class universal_rtx_manager :public singleton<universal_rtx_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>
+	class UniversalRTXManager :public singleton<UniversalRTXManager>, public HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>
 	{
-		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::RaytraceInstanceInfo);
+		static const size_t max_nodes_size = 100_mb / sizeof(Table::Meshes::RaytraceInstanceInfo);
 	public:
-		universal_rtx_manager();
+		UniversalRTXManager();
 	};
 
-	class universal_mesh_instance_manager :public singleton<universal_mesh_instance_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::MeshInstanceInfo>
+	class UniversalMeshInstanceManager :public singleton<UniversalMeshInstanceManager>, public HAL::VirtualGPUBuffer<Table::Meshes::MeshInstanceInfo>
 	{
-		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::MeshInstanceInfo);
+		static const size_t max_nodes_size = 100_mb / sizeof(Table::Meshes::MeshInstanceInfo);
 	public:
-		universal_mesh_instance_manager();
+		UniversalMeshInstanceManager();
 	};
 
 
-	class universal_nodes_manager :public singleton<universal_nodes_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::node_data>
+	class UniversalNodesManager :public singleton<UniversalNodesManager>, public HAL::VirtualGPUBuffer<Table::Meshes::node_data>
 	{
-		static const size_t MAX_NODES_SIZE = 100_mb / sizeof(Table::Meshes::node_data);
+		static const size_t max_nodes_size = 100_mb / sizeof(Table::Meshes::node_data);
 	public:
-		universal_nodes_manager();
+		UniversalNodesManager();
 	};
 
 
 	// Per-meshlet cull results the debug view's capture records (see
 	// MeshletCaptureWrite in meshrender.prism): one frame-tagged entry per
 	// cluster. Written only while the debug view captures.
-	class universal_meshlet_mask_manager :public singleton<universal_meshlet_mask_manager>, public HAL::VirtualGPUBuffer<uint>
+	class UniversalMeshletMaskManager :public singleton<UniversalMeshletMaskManager>, public HAL::VirtualGPUBuffer<uint>
 	{
-		static const size_t MAX_WORDS = 64_mb / sizeof(uint);
+		static const size_t max_words = 64_mb / sizeof(uint);
 	public:
-		universal_meshlet_mask_manager();
+		UniversalMeshletMaskManager();
 
 		static uint words_for(uint meshlet_count) { return meshlet_count; }
 	};
 
-	class universal_material_info_part_manager :public singleton<universal_material_info_part_manager>, public HAL::VirtualGPUBuffer<Table::Meshes::MaterialCommandData>
+	class UniversalMaterialInfoPartManager :public singleton<UniversalMaterialInfoPartManager>, public HAL::VirtualGPUBuffer<Table::Meshes::MaterialCommandData>
 	{
-		static const size_t MAX_COMMANDS_SIZE = 100_mb / sizeof(Table::Meshes::MaterialCommandData);
+		static const size_t max_commands_size = 100_mb / sizeof(Table::Meshes::MaterialCommandData);
 	public:
-		universal_material_info_part_manager();
+		UniversalMaterialInfoPartManager();
 	};
 
 	class SceneFrameManager :public singleton<SceneFrameManager>

@@ -62,12 +62,12 @@ public:
 export class VoxelGI : public events::prop_handler, VariableContext
 {
 public:
-	enum class VISUALIZE_TYPE :int
+	enum class VisualizeType :int
 	{
-		FULL = 0,
-		INDIRECT = 1,
-		REFLECTION = 2,
-		VOXEL = 3
+		Full = 0,
+		Indirect = 1,
+		Reflection = 2,
+		Voxel = 3
 	};
 
 	float3 min;
@@ -92,7 +92,7 @@ private:
 	void init_states();
 	int light_counter = 0;
 
-	std::future<visibility_update> vis_update;
+	std::future<VisibilityUpdate> vis_update;
 
 	struct EyeData : public prop_handler
 	{
@@ -106,19 +106,19 @@ private:
 	bool recreate_static = false;
 
 	// private render helpers (defined in VoxelGIGraph.cpp, use <RenderSystem.h> symbols)
-	void voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph& graph);
+	void voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& graph);
 
 	// Pass function members — bodies defined in VoxelGIGraph.cpp. Render only:
 	// every one of these passes states its enable condition in voxel.prism and
 	// gets a generated setup (PassSetupDefault<T>, pass_defaults.h).
-	Passes::GI::Voxel::Voxelize::render_func_type                     m_voxelize_render;
-	Passes::GI::Voxel::Lighting::render_func_type                     m_lighting_render;
-	Passes::GI::Voxel::Mipmapping::render_func_type                   m_mipmapping_render;
-	Passes::Post::Upscale::NormalRoughnessRepack::render_func_type        m_normalroughnessrepack_render;
-	Passes::Reflections::ReflCombine::render_func_type                  m_reflcombine_render;
-	Passes::GI::Voxel::Dev::VoxelDebug::render_func_type                   m_voxeldebug_render;
-	Passes::GI::Voxel::VoxelScreen::render_func_type                  m_voxelscreen_render;
-	Passes::Reflections::ScreenReflection::render_func_type             m_screenreflection_render;
+	Passes::GI::Voxel::Voxelize::render_func_type                     voxelize_render;
+	Passes::GI::Voxel::Lighting::render_func_type                     lighting_render;
+	Passes::GI::Voxel::Mipmapping::render_func_type                   mipmapping_render;
+	Passes::Post::Upscale::NormalRoughnessRepack::render_func_type        normalroughnessrepack_render;
+	Passes::Reflections::ReflCombine::render_func_type                  reflcombine_render;
+	Passes::GI::Voxel::Dev::VoxelDebug::render_func_type                   voxeldebug_render;
+	Passes::GI::Voxel::VoxelScreen::render_func_type                  voxelscreen_render;
+	Passes::Reflections::ScreenReflection::render_func_type             screenreflection_render;
 
 public:
 	using ptr = std::shared_ptr<VoxelGI>;
@@ -157,18 +157,18 @@ public:
 	void start_new(HAL::CommandList& list);
 
 	VoxelGI(Scene::ptr& scene, VSM& vsm);
-	void generate(MeshRenderContext::ptr& context, std::shared_ptr<main_renderer> r, PSSM& pssm);
+	void generate(MeshRenderContext::ptr& context, std::shared_ptr<MainRenderer> r, PSSM& pssm);
 
 	template<typename TPipeline>
 	explicit VoxelGI(TPipeline& pipeline, Scene::ptr& scene, VSM& vsm) : VoxelGI(scene, vsm)
 	{
-		pipeline.voxelize.render_func              = m_voxelize_render;
-		pipeline.lighting.render_func              = m_lighting_render;
-		pipeline.mipmapping.render_func            = m_mipmapping_render;
-		pipeline.normalRoughnessRepack.render_func = m_normalroughnessrepack_render;
-		pipeline.reflCombine.render_func           = m_reflcombine_render;
-		pipeline.voxelDebug.render_func            = m_voxeldebug_render;
-		pipeline.voxelScreen.render_func           = m_voxelscreen_render;
-		pipeline.screenReflection.render_func      = m_screenreflection_render;
+		pipeline.voxelize.render_func              = voxelize_render;
+		pipeline.lighting.render_func              = lighting_render;
+		pipeline.mipmapping.render_func            = mipmapping_render;
+		pipeline.normalRoughnessRepack.render_func = normalroughnessrepack_render;
+		pipeline.reflCombine.render_func           = reflcombine_render;
+		pipeline.voxelDebug.render_func            = voxeldebug_render;
+		pipeline.voxelScreen.render_func           = voxelscreen_render;
+		pipeline.screenReflection.render_func      = screenreflection_render;
 	}
 };

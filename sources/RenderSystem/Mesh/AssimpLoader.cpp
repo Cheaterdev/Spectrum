@@ -101,7 +101,7 @@ struct MeshLoadingSettings
 	bool any_specular_source = false;
 
 };
-class LoadingWindow : public GUI::Elements::window
+class LoadingWindow : public GUI::Elements::Window
 {
 	MeshLoadingSettings settings;
 
@@ -113,43 +113,43 @@ public:
 		auto short_name = std::filesystem::path(name).filename().string();
 		set_title("Import: " + short_name);
 
-		docking     = GUI::dock::FILL;
-		width_size  = GUI::size_type::FIXED;
-		height_size = GUI::size_type::FIXED;
+		docking     = GUI::Dock::Fill;
+		width_size  = GUI::SizeType::Fixed;
+		height_size = GUI::SizeType::Fixed;
 		size        = {420, 400};
 
-		contents->width_size  = GUI::size_type::MATCH_PARENT;
-		contents->height_size = GUI::size_type::MATCH_PARENT;
+		contents->width_size  = GUI::SizeType::MatchParent;
+		contents->height_size = GUI::SizeType::MatchParent;
 		contents->padding     = {8, 8, 8, 8};
 
 		// ---- Import Settings section ----
-		auto import_section = std::make_shared<GUI::Elements::collapsible_section>("Import Settings");
+		auto import_section = std::make_shared<GUI::Elements::CollapsibleSection>("Import Settings");
 		add_child(import_section);
 
 		// Scale row: label | slider | value
-		auto scale_row = std::make_shared<GUI::base>();
-		scale_row->docking     = GUI::dock::TOP;
-		scale_row->height_size = GUI::size_type::FIXED;
+		auto scale_row = std::make_shared<GUI::Base>();
+		scale_row->docking     = GUI::Dock::Top;
+		scale_row->height_size = GUI::SizeType::Fixed;
 		scale_row->size        = {0, 22};
 		import_section->content->add_child(scale_row);
 
-		auto scale_lbl = std::make_shared<GUI::Elements::label>();
+		auto scale_lbl = std::make_shared<GUI::Elements::Label>();
 		scale_lbl->text        = "Scale";
-		scale_lbl->docking     = GUI::dock::LEFT;
-		scale_lbl->width_size  = GUI::size_type::FIXED;
+		scale_lbl->docking     = GUI::Dock::Left;
+		scale_lbl->width_size  = GUI::SizeType::Fixed;
 		scale_lbl->size        = {60, 0};
 		scale_lbl->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
 		scale_row->add_child(scale_lbl);
 
-		auto scale_slider = std::make_shared<GUI::Elements::float_slider>();
+		auto scale_slider = std::make_shared<GUI::Elements::FloatSlider>();
 		scale_slider->min        = 0.01f;
 		scale_slider->max        = 100.0f;
 		scale_slider->logarithmic = true;
 		scale_slider->value     = settings.scale;
-		scale_slider->docking    = GUI::dock::FILL;
-		scale_slider->height_size = GUI::size_type::FIXED;
+		scale_slider->docking    = GUI::Dock::Fill;
+		scale_slider->height_size = GUI::SizeType::Fixed;
 		scale_slider->size       = {0, 14};
-		scale_slider->y_type     = GUI::pos_y_type::CENTER;
+		scale_slider->y_type     = GUI::PosYType::Center;
 		scale_row->add_child(scale_slider);
 
 		scale_slider->on_change = [this](float v)
@@ -157,12 +157,12 @@ public:
 			settings.scale = v;
 		};
 
-		import_section->content->add_child(std::make_shared<GUI::Elements::separator>());
+		import_section->content->add_child(std::make_shared<GUI::Elements::Separator>());
 
 		// Remove duplicate materials toggle
-		auto mats_row = std::make_shared<GUI::Elements::check_box_text>();
-		mats_row->docking = GUI::dock::TOP;
-		mats_row->x_type  = GUI::pos_x_type::LEFT;
+		auto mats_row = std::make_shared<GUI::Elements::CheckBoxText>();
+		mats_row->docking = GUI::Dock::Top;
+		mats_row->x_type  = GUI::PosXType::Left;
 		mats_row->get_label()->text = "Remove duplicate materials";
 		mats_row->get_check()->size = {30, 16};
 		mats_row->get_check()->set_checked(settings.materials_remove);
@@ -172,14 +172,14 @@ public:
 		// ---- Textures section ----
 		if (!settings.load_textures.empty())
 		{
-			add_child(std::make_shared<GUI::Elements::separator>());
+			add_child(std::make_shared<GUI::Elements::Separator>());
 
-			auto tex_section = std::make_shared<GUI::Elements::collapsible_section>("Textures");
+			auto tex_section = std::make_shared<GUI::Elements::CollapsibleSection>("Textures");
 			add_child(tex_section);
 
-			auto list = std::make_shared<GUI::Elements::scroll_container>();
-			list->docking     = GUI::dock::FILL;
-			list->height_size = GUI::size_type::FIXED;
+			auto list = std::make_shared<GUI::Elements::ScrollContainer>();
+			list->docking     = GUI::Dock::Fill;
+			list->height_size = GUI::SizeType::Fixed;
             list->size={160,160};
 			tex_section->content->add_child(list);
 
@@ -187,9 +187,9 @@ public:
 			{
 				if (!p.second) continue;
 
-				auto item = std::make_shared<GUI::Elements::check_box_text>();
-				item->docking = GUI::dock::TOP;
-				item->x_type  = GUI::pos_x_type::LEFT;
+				auto item = std::make_shared<GUI::Elements::CheckBoxText>();
+				item->docking = GUI::Dock::Top;
+				item->x_type  = GUI::PosXType::Left;
 				item->get_label()->text = p.first.filename().generic_string();
 				item->get_check()->set_checked(true);
 
@@ -209,14 +209,14 @@ public:
 		// needs to be a per-import choice rather than something auto-detected.
 		if (settings.any_specular_source)
 		{
-			add_child(std::make_shared<GUI::Elements::separator>());
+			add_child(std::make_shared<GUI::Elements::Separator>());
 
-			auto spec_section = std::make_shared<GUI::Elements::collapsible_section>("Specular");
+			auto spec_section = std::make_shared<GUI::Elements::CollapsibleSection>("Specular");
 			add_child(spec_section);
 
-			auto load_row = std::make_shared<GUI::Elements::check_box_text>();
-			load_row->docking = GUI::dock::TOP;
-			load_row->x_type  = GUI::pos_x_type::LEFT;
+			auto load_row = std::make_shared<GUI::Elements::CheckBoxText>();
+			load_row->docking = GUI::Dock::Top;
+			load_row->x_type  = GUI::PosXType::Left;
 			load_row->get_label()->text = "Load specular textures";
 			load_row->get_check()->size = {30, 16};
 			load_row->get_check()->set_checked(settings.load_specular_textures);
@@ -225,11 +225,11 @@ public:
 
 			auto add_channel_row = [this, &spec_section](std::string_view label_text, SpecularChannelUse& field)
 			{
-				auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-				row->docking = GUI::dock::TOP;
-				row->x_type  = GUI::pos_x_type::LEFT;
+				auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+				row->docking = GUI::Dock::Top;
+				row->x_type  = GUI::PosXType::Left;
 
-				auto label = std::make_shared<GUI::Elements::label>();
+				auto label = std::make_shared<GUI::Elements::Label>();
 				label->text = std::string(label_text);
 				row->add_child(label);
 
@@ -240,13 +240,13 @@ public:
 					{"Roughness",      SpecularChannelUse::Roughness},
 				};
 
-				auto combo = std::make_shared<GUI::Elements::combo_box>();
+				auto combo = std::make_shared<GUI::Elements::ComboBox>();
 				combo->size = {120, combo->size->y};
 				for (auto& opt : options)
 				{
 					auto item = combo->add_item(opt.first);
 					auto value = opt.second;
-					auto combo_wptr = GUI::Elements::combo_box::wptr(combo);
+					auto combo_wptr = GUI::Elements::ComboBox::wptr(combo);
 					item->on_select = [this, &field, value, combo_wptr]()
 					{
 						field = value;
@@ -266,16 +266,16 @@ public:
 		}
 
 		// ---- OK button ----
-		add_child(std::make_shared<GUI::Elements::separator>());
+		add_child(std::make_shared<GUI::Elements::Separator>());
 
-		auto ok = std::make_shared<GUI::Elements::button>();
-		ok->docking     = GUI::dock::TOP;
-		ok->width_size  = GUI::size_type::MATCH_PARENT;
-		ok->height_size = GUI::size_type::FIXED;
+		auto ok = std::make_shared<GUI::Elements::Button>();
+		ok->docking     = GUI::Dock::Top;
+		ok->width_size  = GUI::SizeType::MatchParent;
+		ok->height_size = GUI::SizeType::Fixed;
 		ok->size        = {0, 30};
 		ok->margin      = {0, 6, 0, 0};
 		ok->get_label()->text = "Import";
-		ok->on_click = [this](GUI::Elements::button::ptr)
+		ok->on_click = [this](GUI::Elements::Button::ptr)
 		{
 			result.set_value(settings);
 			remove_from_parent();
@@ -669,6 +669,8 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
 
         result->materials.resize(scene->mNumMeshes);
 
+        const std::string mesh_name = convert(to_path(file_name).stem().wstring());
+
         for (unsigned int i = 0; i < scene->mNumMaterials; i++)
         {
             bool load_specular_textures = settings.load_specular_textures;
@@ -676,7 +678,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
             SpecularChannelUse specular_g = settings.specular_g;
             SpecularChannelUse specular_b = settings.specular_b;
 
-            tasks.emplace_back(thread_pool::get().enqueue([&materials ,scene,i,directory, &get_texture,
+            tasks.emplace_back(thread_pool::get().enqueue([&materials ,scene,i,directory, &get_texture, &mesh_name,
                 load_specular_textures, specular_r, specular_g, specular_b]()
             {
               try
@@ -684,6 +686,13 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
                 auto& native_material = scene->mMaterials[i];
                 aiString path;
                 MaterialGraph::ptr graph(new MaterialGraph);
+
+                // "DefaultMaterial" is what assimp calls a material the file does not name.
+                std::string material_name = native_material->GetName().C_Str();
+                if (material_name.empty() || material_name == "DefaultMaterial")
+                    material_name = mesh_name + "_material_" + std::to_string(i);
+                graph->name = material_name;
+
                 SamplingNode::ptr  tex_node;
                 TextureAsset::ptr  albedo_tex;
 
@@ -979,7 +988,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
                 // Translucency (glass/water) vs. cutout: a per-pixel opacity
                 // map means cutout; a flat opacity factor < 1 or a glTF
                 // transmission factor means a see-through surface. The mode
-                // follows from the wiring (universal_material::
+                // follows from the wiring (UniversalMaterial::
                 // resolve_transparency_mode): linked opacity -> Masked, linked
                 // refraction (IOR) -> Translucent.
                 bool translucent = false;
@@ -1051,14 +1060,9 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
                 //  m->shader = HAL::PixelShader::get_resource({ "material.hlsl", "PS", 0, {} });
                 //  m->shader_color = HAL::PixelShader::get_resource({ "material.hlsl", "PS_Color", 0, {} });
                 //   m->compile();
-                aiString mat_name;
-                //if (aiGetMaterialString(native_material, AI_MATKEY_NAME, &mat_name) == aiReturn_SUCCESS)
-                //    m->name.assign(mat_name.C_Str(), mat_name.C_Str() + mat_name.length);
-                //MaterialAsset* mat = m;//(new MaterialAsset(m));
+				Materials::UniversalMaterial* m = (new Materials::UniversalMaterial(graph));
 
-				materials::universal_material* m = (new materials::universal_material(graph));
-
-                m->register_new();
+                m->register_new(convert(material_name));
 				materials[i] = m->get_ptr<MaterialAsset>();
                 return true;
               }
@@ -1169,7 +1173,7 @@ std::shared_ptr<MeshData> MeshData::load_assimp(const std::string& file_name, Re
                 mesh.primitive = get_best_primitive(position_function, native_mesh->mNumVertices);
              
 
-                mesh.base_meshlet_count = BuildMeshlets(
+                mesh.base_meshlet_count = build_meshlets(
                     indices.data() + mesh.index_offset, mesh.index_count,
                     vertices.data() + mesh.vertex_offset, mesh.vertex_count,
                     mesh.meshlets, mesh.lod_groups, mesh.lod_nodes

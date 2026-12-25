@@ -8,26 +8,26 @@ export namespace GUI
 {
     namespace Elements
     {
-        enum class direction : int
+        enum class Direction : int
         {
-            LEFT = 1, RIGHT = 2, TOP = 4, BOTTOM = 8,
+            Left = 1, Right = 2, Top = 4, Bottom = 8,
 
-            LEFT_TOP = LEFT | TOP, RIGHT_TOP = RIGHT | TOP,
-            LEFT_BOTTOM = LEFT | BOTTOM, RIGHT_BOTTOM = RIGHT | BOTTOM
+            LeftTop = Left | Top, RightTop = Right | Top,
+            LeftBottom = Left | Bottom, RightBottom = Right | Bottom
         };
 
-        direction to_direction(dock d);
+        Direction to_direction(Dock d);
 
-        dock invert(dock d);
+        Dock invert(Dock d);
 
-        class resizer : public dragger
+        class Resizer : public Dragger
         {
 
         public:
-            direction dir = direction::BOTTOM;
-            using ptr = s_ptr<resizer>;
-            using wptr = w_ptr<resizer>;
-            resizer();
+            Direction dir = Direction::Bottom;
+            using ptr = s_ptr<Resizer>;
+            using wptr = w_ptr<Resizer>;
+            Resizer();
             virtual void on_mouse_enter(vec2) override;
 
             virtual void on_mouse_leave(vec2) override;

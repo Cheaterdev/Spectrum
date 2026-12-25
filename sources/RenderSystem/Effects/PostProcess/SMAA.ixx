@@ -12,7 +12,7 @@ export class SMAA
 	HAL::Texture::ptr search_tex;
 
 	// setup() is generated (smaa.prism's own [SetupCondition]) -- render only.
-	Passes::Post::AA::SMAA::render_func_type m_smaa_render;
+	Passes::Post::AA::SMAA::render_func_type smaa_render;
 
 public:
 	// Default constructor: loads the SMAA lookup textures from disk and
@@ -26,6 +26,6 @@ public:
 	template<typename TPipeline>
 	explicit SMAA(TPipeline& pipeline) : SMAA()
 	{
-		pipeline.sMAA.render_func = m_smaa_render;
+		pipeline.sMAA.render_func = smaa_render;
 	}
 };

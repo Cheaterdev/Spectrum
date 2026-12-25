@@ -13,28 +13,28 @@ export namespace GUI
         {
 
 
-            class comment : public resizable, public selectable
+            class Comment : public Resizable, public Selectable
             {
-                    label::ptr label_text;
-                    dragger::ptr title_bar;
-                    resizer::ptr resiz;
+                    Label::ptr label_text;
+                    Dragger::ptr title_bar;
+                    Resizer::ptr resiz;
 
-                    button::ptr close_button;
+                    Button::ptr close_button;
                     ::FlowGraph::Window* wnd;
 
-                    friend class canvas;
+                    friend class Canvas;
 
-                    canvas* canva;
-                    std::vector<base::ptr> inner_components;
+                    Canvas* canva;
+                    std::vector<Base::ptr> inner_components;
 
                 public:
 
 
-                    using ptr = s_ptr<comment>;
-                    using wptr = w_ptr<comment>;
+                    using ptr = s_ptr<Comment>;
+                    using wptr = w_ptr<Comment>;
 
                     virtual void draw(Context& c) override;
-                    comment(canvas* canva, ::FlowGraph::Window* wnd);
+                    Comment(Canvas* canva, ::FlowGraph::Window* wnd);
 
                     virtual void on_pos_changed(const vec2& r) override;
 
@@ -45,7 +45,7 @@ export namespace GUI
                     virtual bool test(vec2 at) override;
 
                     virtual void on_touch() override;
-                    virtual void on_child_touched(base::ptr child) override;
+                    virtual void on_child_touched(Base::ptr child) override;
 
                     virtual bool test_full(vec2 from, vec2 to) override;
 

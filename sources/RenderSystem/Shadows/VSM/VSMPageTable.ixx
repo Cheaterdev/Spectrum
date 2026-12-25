@@ -6,11 +6,11 @@ import :VSMClipmap;
 export
 {
 	// Sentinel written to the indirection texture (and matched in shaders via
-	// VSM_INVALID_SLOT) for a page that has no physical slot this frame --
+	// vsm_invalid_slot) for a page that has no physical slot this frame --
 	// unreachable while physical_page_count covers every level's pages, but
 	// load-bearing once residency culling (Phase 5.4) lets demand exceed
 	// supply.
-	inline constexpr uint32_t VSM_INVALID_SLOT = 0xFFFFFFFFu;
+	inline constexpr uint32_t vsm_invalid_slot = 0xFFFFFFFFu;
 
 	// A page's identity: which clip level, and its abs_page() grid coord
 	// (stable across recentering -- see VSMClipmap::abs_page).
@@ -53,7 +53,7 @@ export
 	// stealing while renders were in flight is exactly what caused pages to
 	// render on top of each other under load in an earlier version of this
 	// allocator. If there's nothing coarser to steal from either,
-	// allocate_or_touch fails closed (VSM_INVALID_SLOT); the shader's
+	// allocate_or_touch fails closed (vsm_invalid_slot); the shader's
 	// get_vsm_slot() falls back to a coarser resident level instead of
 	// showing a hole.
 	class VSMPageTable
@@ -68,14 +68,14 @@ export
 
 		struct AllocResult
 		{
-			uint32_t slot = VSM_INVALID_SLOT;
+			uint32_t slot = vsm_invalid_slot;
 			bool newly_allocated = false;
 		};
 
 		// Returns this page's physical slot, allocating (from the free list,
 		// or by stealing from a strictly coarser level -- see class comment)
 		// if it isn't already resident. Touches last_used_frame either way.
-		// Returns VSM_INVALID_SLOT (newly_allocated=false) if the free list
+		// Returns vsm_invalid_slot (newly_allocated=false) if the free list
 		// is empty and nothing coarser is resident to steal from.
 		//
 		// Caller must guarantee single-threaded, once-per-frame use (see

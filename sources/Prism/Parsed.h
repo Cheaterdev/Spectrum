@@ -6,17 +6,17 @@ enum ValueType
 	SRV,
 	UAV,
 	SMP,
-	STRUCT,
-	COUNT
+	Struct,
+	Count
 };
 
-struct my_stream
+struct GeneratedFile
 {
 	std::stringstream stream;
 	std::string path;
 
-	my_stream(std::string dir, const std::string& filename);
-	~my_stream();
+	GeneratedFile(std::string dir, const std::string& filename);
+	~GeneratedFile();
 
 	template <class T>
 	std::stringstream& operator<<(const T& data);
@@ -28,17 +28,17 @@ struct my_stream
 std::vector<std::string> remove_stale_outputs(const std::vector<std::string>& roots);
 
 template <class T>
-std::stringstream& my_stream::operator<<(const T& data)
+std::stringstream& GeneratedFile::operator<<(const T& data)
 {
 	stream << data;
 	return stream;
 }
 
-struct table_offsets : public std::vector<int>
+struct TableOffsets : public std::vector<int>
 {
-	table_offsets()
+	TableOffsets()
 	{
-		resize(ValueType::COUNT);
+		resize(ValueType::Count);
 	}
 };
 
@@ -49,14 +49,14 @@ struct SourceLocation
 	size_t column = 0;
 };
 
-struct parsed_type
+struct ParsedType
 {
 	bool debug = false;
 	SourceLocation loc; // for diagnostics only; not serialized, so it cannot reach generated output
-	virtual ~parsed_type() = default;
+	virtual ~ParsedType() = default;
 };
 
-struct have_name : public virtual parsed_type
+struct HaveName : public virtual ParsedType
 {
 	std::string name;
 	std::string source_file; // path of the .prism file that defined this item
@@ -72,13 +72,13 @@ struct have_name : public virtual parsed_type
 	// a file in it needs to reach its category folder, for relative #includes.
 	std::string dqn, ns_dir, ns_up;
 	// Markers a template puts around a definition (set_namespace_text in
-	// Main.cpp); my_stream expands them (layout_namespaces, Parsed.cpp).
+	// Main.cpp); GeneratedFile expands them (layout_namespaces, Parsed.cpp).
 	// ns_close adds the HLSL flat alias `using UI::Text::Name;`, ns_braces
 	// (C++) none. All empty at file scope, so a file without namespaces
 	// renders byte-identically.
 	std::string ns_open, ns_close, ns_braces;
 
-	~have_name() override = default;
+	~HaveName() override = default;
 
 
 	SERIALIZE()
@@ -97,7 +97,7 @@ struct have_name : public virtual parsed_type
 };
 
 
-struct have_hlsl		  : public virtual parsed_type
+struct HaveHLSL		  : public virtual ParsedType
 {
 	std::string hlsl;        // everything pasted into the generated HLSL: %{ }% text and [HLSL] functions
 	std::string inserted;    // only the %{ }% text, for diagnostics; not serialized
@@ -109,7 +109,7 @@ struct have_hlsl		  : public virtual parsed_type
 	}
 };
 
-struct inherited	  : public virtual parsed_type
+struct Inherited	  : public virtual ParsedType
 {
 	std::vector<std::string> parent;
 
@@ -119,9 +119,9 @@ struct inherited	  : public virtual parsed_type
 	}
 };
 
-struct have_options;
+struct HaveOptions;
 
-struct have_type	: public virtual parsed_type
+struct HaveType	: public virtual ParsedType
 {
 	bool u_norm = false;
 	//std::string type;
@@ -132,7 +132,7 @@ struct have_type	: public virtual parsed_type
 
 	bool pointer = false;
 	bool bindless = false;
-	virtual void detect_type(have_options* options = nullptr);
+	virtual void detect_type(HaveOptions* options = nullptr);
 
 
 	std::string get_type() const
@@ -168,7 +168,7 @@ struct have_type	: public virtual parsed_type
 
 
 template <class T>
-class my_container
+class ItemList
 {
 	std::list<T> container;
 
@@ -207,13 +207,13 @@ public:
 	}
 
 
-	void merge(my_container& other)
+	void merge(ItemList& other)
 	{
 		container.splice(container.end(), other.container);
 	}
 
 
-	T* find(std::string_view s) requires (std::is_base_of_v<have_name, T>)
+	T* find(std::string_view s) requires (std::is_base_of_v<HaveName, T>)
 	{
 		for (auto& d : container)
 		{
@@ -223,7 +223,7 @@ public:
 		return nullptr;
 	}
 
-	const T* find(std::string_view s) const requires (std::is_base_of_v<have_name, T>)
+	const T* find(std::string_view s) const requires (std::is_base_of_v<HaveName, T>)
 	{
 		for (auto& d : container)
 		{
@@ -233,7 +233,7 @@ public:
 		return nullptr;
 	}
 
-	T* find(std::string_view s) requires (!std::is_base_of_v<have_name, T> && std::is_base_of_v<have_type, T>)
+	T* find(std::string_view s) requires (!std::is_base_of_v<HaveName, T> && std::is_base_of_v<HaveType, T>)
 	{
 		for (auto& d : container)
 		{
@@ -243,7 +243,7 @@ public:
 		return nullptr;
 	}
 
-	const T* find(std::string_view s) const requires (!std::is_base_of_v<have_name, T> && std::is_base_of_v<have_type, T>)
+	const T* find(std::string_view s) const requires (!std::is_base_of_v<HaveName, T> && std::is_base_of_v<HaveType, T>)
 	{
 		for (auto& d : container)
 		{
@@ -258,12 +258,12 @@ public:
 	{
 		//ar&NVP(container);
 
-		if constexpr (std::is_base_of_v<have_name, T>)
+		if constexpr (std::is_base_of_v<HaveName, T>)
 		{
 			for (const auto& i : container)
 				ar& cereal::make_nvp(i.name, i);
 		}
-		else if constexpr (!std::is_base_of_v<have_name, T> && std::is_base_of_v<have_type, T>)
+		else if constexpr (!std::is_base_of_v<HaveName, T> && std::is_base_of_v<HaveType, T>)
 		{
 			for (const auto& i : container)
 				ar& cereal::make_nvp(i.class_no_template, i);
@@ -272,7 +272,7 @@ public:
 };
 
 
-struct have_array
+struct HaveArray
 {
 	int as_array = false;
 	int array_count = 1;
@@ -319,7 +319,7 @@ struct have_array
 };
 
 
-struct have_owner	  : public virtual parsed_type
+struct HaveOwner	  : public virtual ParsedType
 {
 	std::string owner_name;
 
@@ -335,7 +335,7 @@ struct have_owner	  : public virtual parsed_type
 // resolving Qualified -- deciding whether `Owner::name` is a Table:: context
 // field or an enum value -- needs parsed.tables/parsed.enums fully populated,
 // and the struct may be declared in a .prism file parsed after this one.
-struct ExprTerm : public virtual parsed_type
+struct ExprTerm : public virtual ParsedType
 {
 	enum Kind
 	{
@@ -369,7 +369,7 @@ struct ExprTerm : public virtual parsed_type
 // of parsing conditions rather than pasting them: it is what lets a consumer
 // know that e.g. VSM_Combine's enable decision reads exactly
 // VSMSelectors::use_vsm_penumbra and nothing else.
-struct FieldRef : public virtual parsed_type
+struct FieldRef : public virtual ParsedType
 {
 	std::string owner;
 	std::string field;
@@ -381,7 +381,7 @@ struct FieldRef : public virtual parsed_type
 	}
 };
 
-struct have_expr: public virtual parsed_type
+struct HaveExpr: public virtual ParsedType
 {
 	std::string expr;
 
@@ -428,44 +428,44 @@ struct have_expr: public virtual parsed_type
 };
 			 
 					 
-struct have_values : public virtual parsed_type
+struct HaveValues : public virtual ParsedType
 {
-	std::list<have_expr> values;
+	std::list<HaveExpr> values;
 
 	SERIALIZE()
 	{
 		ar& NVP(values);
 	}
 };
-struct ValueAtom : public have_expr, have_owner, have_name		 ,have_values
+struct ValueAtom : public HaveExpr, HaveOwner, HaveName		 ,HaveValues
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_expr);
-		SAVE_PARENT_MERGED(have_owner);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_values);
+		SAVE_PARENT_MERGED(HaveExpr);
+		SAVE_PARENT_MERGED(HaveOwner);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveValues);
 	}
 };
-struct option : public have_name
+struct Option : public HaveName
 {
 	ValueAtom value_atom;
 
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(HaveName);
 
 		ar& NVP(value_atom);
 	}
 };
 
 
-struct have_options
+struct HaveOptions
 {
-	my_container<option> options;
+	ItemList<Option> options;
 
-	const option* find_option(std::string s) const
+	const Option* find_option(std::string s) const
 	{
 		return options.find(s);
 	}
@@ -478,7 +478,7 @@ struct have_options
 };
 
 
-struct Value : public have_name, have_options, have_type, have_expr, have_array,have_values
+struct Value : public HaveName, HaveOptions, HaveType, HaveExpr, HaveArray,HaveValues
 {
 	int offset = 0;
 	int size = 0;
@@ -487,16 +487,16 @@ struct Value : public have_name, have_options, have_type, have_expr, have_array,
 	// A [raypayload] field's DXR qualifiers, e.g. "(closesthit,caller)"; empty
 	// elsewhere. Resolved from [Access]/[Read]/[Write] by resolve_payloads.
 	std::string stage_read, stage_write;
-	void detect_type(have_options* options) override;
+	void detect_type(HaveOptions* options) override;
 
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(have_type);
-		SAVE_PARENT_MERGED(have_expr);
-		SAVE_PARENT_MERGED(have_array);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(HaveType);
+		SAVE_PARENT_MERGED(HaveExpr);
+		SAVE_PARENT_MERGED(HaveArray);
 
 		ar& NVP(offset);
 		ar& NVP(size);
@@ -509,12 +509,12 @@ struct Value : public have_name, have_options, have_type, have_expr, have_array,
 
 struct Layout;
 
-struct Sampler : public have_name, have_expr
+struct Sampler : public HaveName, HaveExpr
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_expr);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveExpr);
 	}
 };
 
@@ -523,12 +523,12 @@ std::string get_name_for(ValueType type);
 std::string get_cpp_for(const Value& v);
 class Slot;
 
-struct Layout : public inherited, have_options, have_name
+struct Layout : public Inherited, HaveOptions, HaveName
 {
 	Layout* parent_ptr = nullptr;
 	std::list<Layout*> child_layouts;
-	my_container<Slot> slots;
-	my_container<Sampler> samplers;
+	ItemList<Slot> slots;
+	ItemList<Sampler> samplers;
 
 
 	int types_counts;
@@ -546,8 +546,8 @@ struct Layout : public inherited, have_options, have_name
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 		ar& NVP(slots);
 		ar& NVP(samplers);
 		ar& NVP(types_counts);
@@ -557,20 +557,20 @@ struct Layout : public inherited, have_options, have_name
 	}
 };
 
-struct Slot : public have_options, have_name
+struct Slot : public HaveOptions, HaveName
 {
 	Layout* layout = nullptr;
 	int id = 0;
-	table_offsets max_counts;
-	table_offsets ids;
+	TableOffsets max_counts;
+	TableOffsets ids;
 
 	Slot();
 
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 		ar& NVP(max_counts);
 		ar& NVP(ids);
 		ar& NVP(id);
@@ -582,64 +582,64 @@ struct Slot : public have_options, have_name
 };
 
 
-struct DSV : public have_name
+struct DSV : public HaveName
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(HaveName);
 	}
 };
 
-struct RTV : public have_name, have_type
+struct RTV : public HaveName, HaveType
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_type);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveType);
 	}
 };
 
-struct RenderTarget : public inherited, have_options, have_name
+struct RenderTarget : public Inherited, HaveOptions, HaveName
 {
 	std::list<RTV> rtvs;
 	std::optional<DSV> dsv;
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(inherited);
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(Inherited);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(HaveName);
 
 		ar& NVP(dsv);
 		ar& NVP(rtvs);
 	}
 };
 
-struct RootSig : public have_name
+struct RootSig : public HaveName
 {
 };
 
-struct EnumValue : public have_name, have_expr
+struct EnumValue : public HaveName, HaveExpr
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_expr);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveExpr);
 	}
 };
 
-struct Enum : public have_name
+struct Enum : public HaveName
 {
 	std::list<EnumValue> values;
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(HaveName);
 		ar& NVP(values);
 	}
 };
 
-struct Shader : public have_name, have_options
+struct Shader : public HaveName, HaveOptions
 {
 	std::string path; // relative to workdir/shaders, without ".hlsl" -- what the templates paste
 
@@ -651,8 +651,8 @@ struct Shader : public have_name, have_options
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 
 
 		ar& NVP(path);
@@ -660,49 +660,49 @@ struct Shader : public have_name, have_options
 };
 
 
-struct Define : public have_options, have_name, have_values
+struct Define : public HaveOptions, HaveName, HaveValues
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_values);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveValues);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 	}
 };
 
 
-struct PSO_RTV : public have_options, public have_name, public have_values
+struct PSORTV : public HaveOptions, public HaveName, public HaveValues
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_values);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveValues);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 	}
 };
 
-struct PSO_Blend : public have_options, public have_name, public have_values
+struct PSOBlend : public HaveOptions, public HaveName, public HaveValues
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_values);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveValues);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 	}
 };
 
-struct PSO_Param : public have_options, public have_values, public have_type, public have_expr, public virtual parsed_type
+struct PSOParam : public HaveOptions, public HaveValues, public HaveType, public HaveExpr, public virtual ParsedType
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(have_values);
-		SAVE_PARENT_MERGED(have_type);
-		SAVE_PARENT_MERGED(have_expr);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(HaveValues);
+		SAVE_PARENT_MERGED(HaveType);
+		SAVE_PARENT_MERGED(HaveExpr);
 	}
 };
 
-struct root_holder
+struct RootHolder
 {
 	RootSig root_sig;
 
@@ -712,9 +712,9 @@ struct root_holder
 	}
 };
 
-struct shader_holder
+struct ShaderHolder
 {
-	my_container<Shader> shaders;
+	ItemList<Shader> shaders;
 
 
 	SERIALIZE()
@@ -723,11 +723,11 @@ struct shader_holder
 	}
 };
 
-struct param_holder
+struct ParamHolder
 {
-	my_container<PSO_Param> params;
+	ItemList<PSOParam> params;
 
-	PSO_Param* find_param(std::string v)
+	PSOParam* find_param(std::string v)
 	{
 		return params.find(v);
 	}
@@ -739,27 +739,27 @@ struct param_holder
 };
 
 
-struct View_Param : public have_options, public have_type, public virtual parsed_type, public have_name
+struct ViewParam : public HaveOptions, public HaveType, public virtual ParsedType, public HaveName
 {
 
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(have_type);
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(HaveType);
+		SAVE_PARENT_MERGED(HaveName);
 	}
 };
 
-struct View:public inherited, public have_options, public have_name
+struct View:public Inherited, public HaveOptions, public HaveName
 {
-	std::list<View_Param> params;
+	std::list<ViewParam> params;
 	SERIALIZE()
 	{
 
-		SAVE_PARENT_MERGED(inherited);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(Inherited);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 
 
 		ar& NVP(params);
@@ -775,9 +775,9 @@ struct Pass:public View
 	}
 };
 
-struct PSO : public inherited, public have_options, public have_name, public shader_holder, public root_holder
+struct PSO : public Inherited, public HaveOptions, public HaveName, public ShaderHolder, public RootHolder
 {
-	my_container<Define> defines;
+	ItemList<Define> defines;
 
 	Define* find_define(std::string s)
 	{
@@ -787,11 +787,11 @@ struct PSO : public inherited, public have_options, public have_name, public sha
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(inherited);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(root_holder);
-		SAVE_PARENT_MERGED(shader_holder);
+		SAVE_PARENT_MERGED(Inherited);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(RootHolder);
+		SAVE_PARENT_MERGED(ShaderHolder);
 
 		ar& NVP(defines);
 	}
@@ -813,15 +813,15 @@ struct ComputePSO : public PSO
 	}
 };
 
-struct GraphicsPSO : public PSO, public param_holder
+struct GraphicsPSO : public PSO, public ParamHolder
 {
-	PSO_RTV rtv;
-	PSO_Blend blend;
+	PSORTV rtv;
+	PSOBlend blend;
 
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(PSO);
-		SAVE_PARENT_MERGED(param_holder);
+		SAVE_PARENT_MERGED(ParamHolder);
 		ar& NVP(rtv);
 		ar& NVP(blend);
 		bool graphics = true;
@@ -830,14 +830,14 @@ struct GraphicsPSO : public PSO, public param_holder
 };
 
 
-struct RaytracePass : public PSO, public param_holder
+struct RaytracePass : public PSO, public ParamHolder
 {
 	int index = 0;
 
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(PSO);
-		SAVE_PARENT_MERGED(param_holder);
+		SAVE_PARENT_MERGED(ParamHolder);
 		ar& NVP(index);
 	}
 };
@@ -856,8 +856,8 @@ struct RaytraceGen : public PSO
 
 struct RaytracePSO : public PSO
 {
-	my_container<RaytraceGen> gens;
-	my_container<RaytracePass> passes;
+	ItemList<RaytraceGen> gens;
+	ItemList<RaytracePass> passes;
 
 	SERIALIZE()
 	{
@@ -869,34 +869,34 @@ struct RaytracePSO : public PSO
 	}
 };
 			
-struct WorkgraphNodeOutput : public have_name, public have_type, public have_options, public virtual parsed_type
+struct WorkgraphNodeOutput : public HaveName, public HaveType, public HaveOptions, public virtual ParsedType
 {
 	int max_records = 1;
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_type);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveType);
+		SAVE_PARENT_MERGED(HaveOptions);
 		ar& NVP(max_records);
 	}
 };
 
-struct WorkgraphNode : public have_name, public param_holder, public virtual parsed_type
+struct WorkgraphNode : public HaveName, public ParamHolder, public virtual ParsedType
 {
 	std::list<WorkgraphNodeOutput> outputs;
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(param_holder);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(ParamHolder);
 		ar& NVP(outputs);
 	}
 };
 
 struct WorkgraphPSO : public PSO
 {
-	my_container<WorkgraphNode> nodes;
+	ItemList<WorkgraphNode> nodes;
 
 	SERIALIZE()
 	{
@@ -934,14 +934,14 @@ struct Parsed;
 // An HLSL function declared in a struct body. Only the signature is
 // understood; `source` is the function exactly as written, pasted into the
 // generated HLSL. Not serialized: templates see it through Table::hlsl.
-struct Function : public have_name, public have_options, public have_type
+struct Function : public HaveName, public HaveOptions, public HaveType
 {
 	std::string params;  // parameter list as written, without the parentheses
 	std::string source;  // the whole function from its return type to the closing brace, first-line indentation included
 	SourceLocation body_loc; // the opening brace
 };
 
-struct Table : public inherited, have_options, have_name, have_hlsl
+struct Table : public Inherited, HaveOptions, HaveName, HaveHLSL
 {
 	std::list<Function> functions;
 
@@ -950,8 +950,8 @@ struct Table : public inherited, have_options, have_name, have_hlsl
 	std::list<Value> values;
 	std::set<std::string> used_tables;
 
-	table_offsets offsets;
-	table_offsets counts;
+	TableOffsets offsets;
+	TableOffsets counts;
 	Value* bindless_srv = nullptr;
 	Table* bindless_table = nullptr;
 
@@ -969,9 +969,9 @@ struct Table : public inherited, have_options, have_name, have_hlsl
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_options);
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_hlsl);
+		SAVE_PARENT_MERGED(HaveOptions);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveHLSL);
 
 		ar& NVP(path);
 		ar& NVP(hlsl_create);
@@ -996,64 +996,64 @@ struct Table : public inherited, have_options, have_name, have_hlsl
 // One pass slot in a Pipeline block. Options here are placement decisions for
 // THIS pipeline (e.g. [Async]), as opposed to the PassNode's own options which
 // describe what the pass is (e.g. [Compute] = it uses compute shaders).
-struct PipelineEntry : public have_name, public have_options
+struct PipelineEntry : public HaveName, public HaveOptions
 {
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
-		SAVE_PARENT_MERGED(have_options);
+		SAVE_PARENT_MERGED(HaveName);
+		SAVE_PARENT_MERGED(HaveOptions);
 	}
 };
 
-struct Pipeline : public have_name
+struct Pipeline : public HaveName
 {
-	my_container<PipelineEntry> entries;
+	ItemList<PipelineEntry> entries;
 
 	SERIALIZE()
 	{
-		SAVE_PARENT_MERGED(have_name);
+		SAVE_PARENT_MERGED(HaveName);
 		ar& NVP(entries);
 	}
 };
 
 // One `[options] namespace Name { ... }` block. A namespace may be reopened, in
 // the same file or another, so there can be several with the same path; the
-// declarations inside record the path in have_name::ns.
-struct Namespace : public have_options, have_name
+// declarations inside record the path in HaveName::ns.
+struct Namespace : public HaveOptions, HaveName
 {
 	std::string path; // ns + "::" + name, or just name at file scope
 };
 
-struct Parsed : public parsed_type
+struct Parsed : public ParsedType
 {
 	// Not serialized: templates only need each declaration's own ns.
-	my_container<Namespace> namespaces;
+	ItemList<Namespace> namespaces;
 
-	my_container<Layout> layouts;
-	my_container<Table> tables;
+	ItemList<Layout> layouts;
+	ItemList<Table> tables;
 	std::list<Layout*> root_layouts;
-	my_container<RenderTarget> rt;
+	ItemList<RenderTarget> rt;
 
 
-	my_container<ComputePSO> compute_pso;
-	my_container<GraphicsPSO> graphics_pso;
-	my_container<WorkgraphPSO> workgraph_pso;
+	ItemList<ComputePSO> compute_pso;
+	ItemList<GraphicsPSO> graphics_pso;
+	ItemList<WorkgraphPSO> workgraph_pso;
 
-	my_container<RaytracePSO> raytrace_pso;
-	my_container<RaytracePass> raytrace_pass;
-	my_container<RaytraceGen> raytrace_gen;
+	ItemList<RaytracePSO> raytrace_pso;
+	ItemList<RaytracePass> raytrace_pass;
+	ItemList<RaytraceGen> raytrace_gen;
 
 
-	my_container<View> views;
-	my_container<Pass> passes;
-	my_container<Pipeline> pipelines;
-	my_container<Enum> enums;
+	ItemList<View> views;
+	ItemList<Pass> passes;
+	ItemList<Pipeline> pipelines;
+	ItemList<Enum> enums;
 
 	// Top-level `const Name = value;` declarations (PrismGrammar.h's const_definition).
 	// Reuses `option`'s existing name+ValueAtom shape rather than a bespoke
 	// struct -- a const's value supports exactly the same literal/owner-ref/
 	// raw forms a bind_option's value already does.
-	my_container<option> consts;
+	ItemList<Option> consts;
 
 	Layout* find_layout(std::string_view name);
 	Table* find_table(std::string_view name);

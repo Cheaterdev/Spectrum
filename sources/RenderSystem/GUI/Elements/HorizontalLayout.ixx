@@ -6,21 +6,21 @@ export namespace GUI
 	namespace Elements
 	{
 
-		namespace layouts
+		namespace BoxLayouts
 		{
-			class horizontal : public base
+			class Horizontal : public Base
 			{
 			public:
-				using ptr = s_ptr<horizontal>;
-				using wptr = w_ptr<horizontal>;
+				using ptr = s_ptr<Horizontal>;
+				using wptr = w_ptr<Horizontal>;
 
-				horizontal();
+				Horizontal();
 
 				void on_bounds_changed(const rect &r) override;
 				virtual sizer update_layout(sizer r,float scale) override;
 
 		
-				virtual void add_child(base::ptr obj) override;
+				virtual void add_child(Base::ptr obj) override;
 
 			};
 		}

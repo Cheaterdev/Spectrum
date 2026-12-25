@@ -13,7 +13,7 @@ class PipelineHolder
 public:
     VirtualGPUBuffer<command>::ptr commands;
 
-    std::vector<materials::render_pass> passes;
+    std::vector<Materials::RenderPass> passes;
 };
 
 class PipelineHolderManager
@@ -21,7 +21,7 @@ class PipelineHolderManager
 	std::map<size_t, PipelineHolder> pipelines;
     
 public:
-    PipelineHolder get_for(materials::universal_material* mat)
+    PipelineHolder get_for(Materials::UniversalMaterial* mat)
     {
         auto id = mat->get_pipeline_id();
 
@@ -38,12 +38,12 @@ public:
     }
 };
 */
-export class Scene : public scene_object, events::prop_handler
+export class Scene : public SceneObject, events::prop_handler
 {
 
 
-    //	std::set<scene_object*> static_objects;
-    //	std::set<scene_object*> dynamic_objects;
+    //	std::set<SceneObject*> static_objects;
+    //	std::set<SceneObject*> dynamic_objects;
 public:
     using ptr = s_ptr<Scene>;
     using wptr = w_ptr<Scene>;
@@ -52,14 +52,14 @@ public:
     HAL::RaytracingAccelerationStructure::ptr raytrace_scene;
     Scene();
 
-    events::event<scene_object*> on_element_add;
-    events::event<scene_object*> on_element_remove;
-    events::event<scene_object*> on_moved;
-    events::event<scene_object*> on_changed;
+    events::event<SceneObject*> on_element_add;
+    events::event<SceneObject*> on_element_remove;
+    events::event<SceneObject*> on_moved;
+    events::event<SceneObject*> on_changed;
 
     
-    std::set<scene_object*> static_objects;
-	std::set<scene_object*> dynamic_objects;
+    std::set<SceneObject*> static_objects;
+	std::set<SceneObject*> dynamic_objects;
 
 	// Contiguous, already-typed view of the two sets above. The sets only ever
 	// receive MeshAssetInstance (see the on_element_add handler), so iterating
@@ -68,7 +68,7 @@ public:
 
 
  
-	static const int MAX_COMMANDS_SIZE = 1024 * 1024 * 64;
+	static const int max_commands_size = 1024 * 1024 * 64;
     HAL::VirtualGPUBuffer<Table::Meshes::MeshCommandData>::ptr mesh_infos;// (MAX_COMMANDS_SIZE)
     HAL::VirtualGPUBuffer<HAL::InstanceDesc>::ptr raytrace;
 
@@ -77,15 +77,15 @@ public:
 	// Derived from the scene contents, which change far less often than once a
 	// frame -- rebuilt on demand rather than from scratch every update().
 	std::set<MaterialAsset*> mats;
-	std::map<size_t, materials::Pipeline::ptr> pipelines;
+	std::map<size_t, Materials::Pipeline::ptr> pipelines;
 
 	// Must be called by anything that adds/removes an object. Material and
-	// pipeline changes are picked up via universal_material::pipeline_epoch.
+	// pipeline changes are picked up via UniversalMaterial::pipeline_epoch.
 	void invalidate_scene_caches();
 
-	Slots::Frame::SceneData::Compiled compiledScene;
+	Slots::Frame::SceneData::Compiled compiled_scene;
 
-    Slots::Meshes::GatherPipelineGlobal::Compiled compiledGather[8];
+    Slots::Meshes::GatherPipelineGlobal::Compiled compiled_gather[8];
 
     // A BVH over every mesh part of the scene (command_ids[ALL]), for the GPU to cull the whole scene without
     // testing each part (SceneBvhCuller). Built from the parts' world AABBs on the CPU, split into
@@ -94,7 +94,7 @@ public:
     // built separately, so a moving object only rebuilds the dynamic one.
     struct Bvh
     {
-        static constexpr uint TreeletLeaves = 32;
+        static constexpr uint treelet_leaves = 32;
 
         // Eight dwords per node: min.xyz, a, max.xyz, b. A leaf has b == 0 and a = the mesh id; an inner node
         // has the node indices of its children in a and b.
@@ -140,7 +140,7 @@ public:
     void update(HAL::FrameResources& frame);
 
 
-    void iterate_meshes(MESH_TYPE mesh_type, std::function<void(scene_object::ptr)> f);
+    void iterate_meshes(MeshType mesh_type, std::function<void(SceneObject::ptr)> f);
 
 
 
@@ -158,7 +158,7 @@ public:
     // Fills `gather` and `args` with the parts of `type` (STATIC, DYNAMIC or ALL) that touch `volume`. The parts that are
     // kept are a superset of the ones inside it. False when there is nothing to cull through (no BVH, or a scene larger
     // than the buffers): the caller scans the whole list instead.
-    bool cull(HAL::CommandList& list, Scene& scene, MESH_TYPE type, const Table::Frame::Frustum& volume);
+    bool cull(HAL::CommandList& list, Scene& scene, MeshType type, const Table::Frame::Frustum& volume);
 
     // The result in the shape the gathers take as their input list, and the indirect dispatch sized for it.
     Slots::Meshes::GatherPipelineGlobal::Compiled gather;

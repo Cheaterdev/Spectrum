@@ -9,46 +9,46 @@ export namespace GUI
     namespace Elements
     {
 
-        class button : public base
+        class Button : public Base
         {
 
-                label::ptr label_text;
-                image::ptr im;
-                vector_icon::ptr vec_icon;
+                Label::ptr label_text;
+                Image::ptr im;
+                VectorIcon::ptr vec_icon;
 
             public:
-                enum class view_style
+                enum class ViewStyle
                 {
-                    DEFAULT, NO_BACKGROUND, FLAT
+                    Default, NoBackground, Flat
                 };
 
-                enum class click_styles
+                enum class ClickStyles
                 {
-                    DEFAULT, IMMEDIATELY
+                    Default, Immediately
                 };
 
-                using ptr = s_ptr<button>;
-                using wptr = w_ptr<button>;
+                using ptr = s_ptr<Button>;
+                using wptr = w_ptr<Button>;
                events::event<ptr> on_click;
-                view_style background_style = view_style::DEFAULT;
-                click_styles click_style = click_styles::DEFAULT;
+                ViewStyle background_style = ViewStyle::Default;
+                ClickStyles click_style = ClickStyles::Default;
                 Skin::Button skin;
 
 
 
-                button();
+                Button();
 
                 virtual void draw(Context& c) override;
 
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
                 virtual void on_bounds_changed(const rect& r) override;
 
-                label::ptr get_label();
+                Label::ptr get_label();
 
-                image::ptr get_image();
+                Image::ptr get_image();
 
-                // Shows a built-in vector icon (see vector_icon) filling the
+                // Shows a built-in vector icon (see VectorIcon) filling the
                 // button instead of the label and image. UI thread.
                 void set_icon(std::string name);
 

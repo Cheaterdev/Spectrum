@@ -72,7 +72,7 @@ namespace Meshes
 		# MeshAssetInstance::update_nodes().
 		uint object_id;
 
-		# This part's first entry in universal_meshlet_mask_manager, one per
+		# This part's first entry in UniversalMeshletMaskManager, one per
 		# cluster of the whole DAG (MeshletCaptureWrite).
 		uint meshlet_mask_offset;
 
@@ -132,7 +132,7 @@ namespace Meshes
 		StructuredBuffer<mesh_vertex_input> vertexes;
 		StructuredBuffer<uint> indices;
 		# Phase 5.19: same value as MeshCommandData.material_id (both come from
-		# universal_material::get_material_id()) -- lets a hit shader/inline
+		# UniversalMaterial::get_material_id()) -- lets a hit shader/inline
 		# RayQuery reach GetSceneData().GetMaterials()[material_id] from
 		# InstanceID() alone, the same way the main render path already reaches
 		# it from a mesh index. Needed because per-material hit-group shader-
@@ -291,7 +291,7 @@ namespace Meshes
 	{
 		uint material_cb;
 		uint pipeline_id;
-		# Set from universal_material's transparency mode at the same site
+		# Set from UniversalMaterial's transparency mode at the same site
 		# material_cb/pipeline_id are populated. Lets GPU-side passes (VSM's
 		# vsm_gather_dispatch.hlsl, VSM_ShadowResolve's inline RayQuery,
 		# TranslucentRTX) route a mesh without decoding the material graph.
@@ -299,7 +299,7 @@ namespace Meshes
 		# RAW bindless descriptor-heap index (ResourceDescriptorHeap[this] is a
 		# plain Texture2D, from anywhere) of whichever texture directly drives
 		# this material's opacity graph output, or ~0u ("unknown") if there
-		# isn't a simple single-texture answer (universal_material.cpp's
+		# isn't a simple single-texture answer (UniversalMaterial.cpp's
 		# find_opacity_texture() only recognizes the common direct-wiring case).
 		# Only set for Masked materials.
 		# Deliberately NOT an index into MaterialInfo.textures[] -- that array
@@ -317,7 +317,7 @@ namespace Meshes
 	struct GatherPipelineGlobal
 	{
 		StructuredBuffer<uint> meshes_count;
-		# [Auto]: mesh_renderer's gather_boxes_commands binds only meshes_count --
+		# [Auto]: MeshRenderer's gather_boxes_commands binds only meshes_count --
 		# its sole reader (occluder_cs_dispatch_init.hlsl) never reads commands.
 		# Structured, not a typed Buffer<uint>: the Vulkan heap has no texel-buffer
 		# descriptors, so a typed read goes through a storage-buffer descriptor --
@@ -336,7 +336,7 @@ namespace Meshes
 
 	# Debug view culling capture (Graphics:CullCapture): every mesh this gather
 	# sends to a draw gets stamps[mesh id] = stamp, (frame << 2) | stage. Only the
-	# main view's GBuffer draws set it -- see mesh_renderer::capture.
+	# main view's GBuffer draws set it -- see MeshRenderer::capture.
 	[Bind = DefaultLayout::Instance2]
 	struct CullCaptureWrite
 	{
@@ -445,13 +445,13 @@ namespace Meshes
 		define CaptureVisibility;
 
 		# Hands out lod_draw_commands instead of draw_commands. Must match the
-		# draws' GBufferDraw ClusterLod permutation (mesh_renderer sets both).
+		# draws' GBufferDraw ClusterLod permutation (MeshRenderer sets both).
 		[rename = CLUSTER_LOD]
 		[CS, nullable]
 		define ClusterLod;
 
 		# Hands out quanta_draw_commands (implies ClusterLod). Must match the draws' GBufferDraw
-		# Quanta permutations (mesh_renderer sets both).
+		# Quanta permutations (MeshRenderer sets both).
 		[rename = QUANTA]
 		[CS, nullable]
 		define Quanta;

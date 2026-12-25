@@ -551,8 +551,8 @@ namespace
 			SourceLocation loc;
 		};
 
-		static constexpr int K_Method = 2, K_Field = 5, K_Class = 7, K_Module = 9, K_Property = 10, K_Enum = 13,
-		                     K_Keyword = 14, K_File = 17, K_EnumMember = 20, K_Constant = 21, K_Struct = 22;
+		static constexpr int kind_method = 2, kind_field = 5, kind_class = 7, kind_module = 9, kind_property = 10, kind_enum = 13,
+		                     kind_keyword = 14, kind_file = 17, kind_enum_member = 20, kind_constant = 21, kind_struct = 22;
 
 		// Declaration keyword -> KNOWN_OPTIONS kind of that declaration.
 		inline static const std::map<std::string, std::string> DECL_KIND = {
@@ -569,7 +569,7 @@ namespace
 		};
 
 		// Mirrors PrismGrammar.h's shader_type rule.
-		inline static const std::set<std::string> SHADER_STAGES = {
+		inline static const std::set<std::string> shader_stages = {
 			"compute", "vertex", "pixel", "domain", "hull", "geometry", "miss", "closest_hit",
 			"any_hit", "raygen", "amplification", "mesh", "shader",
 		};
@@ -768,7 +768,7 @@ namespace
 			if (next == "rtv") return "rtv";
 			if (next == "blend") return "blend";
 			if (next == "NodeOutput") return "workgraph node output";
-			if (SHADER_STAGES.count(next)) return "shader";
+			if (shader_stages.count(next)) return "shader";
 			return "PSO param";
 		}
 
@@ -804,20 +804,20 @@ namespace
 				for (const auto& item : container)
 					out.push_back({ item.name, detail, kind, item.name_loc });
 			};
-			add(model.tables, "struct", K_Struct);
-			add(model.enums, "enum", K_Enum);
-			add(model.layouts, "layout", K_Module);
-			add(model.views, "PassView", K_Class);
-			add(model.passes, "PassNode", K_Class);
-			add(model.compute_pso, "ComputePSO", K_Class);
-			add(model.graphics_pso, "GraphicsPSO", K_Class);
-			add(model.workgraph_pso, "WorkgraphPSO", K_Class);
-			add(model.raytrace_pso, "RaytracePSO", K_Class);
-			add(model.raytrace_gen, "RaytraceRaygen", K_Class);
-			add(model.raytrace_pass, "RaytracePass", K_Class);
-			add(model.rt, "render target", K_Class);
-			add(model.pipelines, "Pipeline", K_Module);
-			add(model.consts, "const", K_Constant);
+			add(model.tables, "struct", kind_struct);
+			add(model.enums, "enum", kind_enum);
+			add(model.layouts, "layout", kind_module);
+			add(model.views, "PassView", kind_class);
+			add(model.passes, "PassNode", kind_class);
+			add(model.compute_pso, "ComputePSO", kind_class);
+			add(model.graphics_pso, "GraphicsPSO", kind_class);
+			add(model.workgraph_pso, "WorkgraphPSO", kind_class);
+			add(model.raytrace_pso, "RaytracePSO", kind_class);
+			add(model.raytrace_gen, "RaytraceRaygen", kind_class);
+			add(model.raytrace_pass, "RaytracePass", kind_class);
+			add(model.rt, "render target", kind_class);
+			add(model.pipelines, "Pipeline", kind_module);
+			add(model.consts, "const", kind_constant);
 			return out;
 		}
 
@@ -829,34 +829,34 @@ namespace
 			if (const Table* t = model.tables.find(owner))
 			{
 				for (const auto& v : t->values)
-					out.push_back({ v.name, v.get_type(), K_Field, v.name_loc });
+					out.push_back({ v.name, v.get_type(), kind_field, v.name_loc });
 				// Functions carry their whole signature as detail.
 				for (const auto& f : t->functions)
-					out.push_back({ f.name, f.get_type() + " " + f.name + "(" + f.params + ")", K_Method, f.name_loc });
+					out.push_back({ f.name, f.get_type() + " " + f.name + "(" + f.params + ")", kind_method, f.name_loc });
 				for (const auto& parent : t->parent)
 					collect_members(parent, out, depth + 1);
 			}
 			if (const Enum* e = model.enums.find(owner))
 				for (const auto& v : e->values)
-					out.push_back({ v.name, owner, K_EnumMember, v.name_loc });
+					out.push_back({ v.name, owner, kind_enum_member, v.name_loc });
 			if (owner == "Constants")
 				for (const auto& c : model.consts)
-					out.push_back({ c.name, "const = " + c.value_atom.expr, K_Constant, c.name_loc });
+					out.push_back({ c.name, "const = " + c.value_atom.expr, kind_constant, c.name_loc });
 			if (const Layout* l = model.layouts.find(owner))
 			{
 				for (const auto& s : l->slots)
-					out.push_back({ s.name, "slot", K_Field, s.name_loc });
+					out.push_back({ s.name, "slot", kind_field, s.name_loc });
 				for (const auto& s : l->samplers)
-					out.push_back({ s.name, "sampler", K_Field, s.name_loc });
+					out.push_back({ s.name, "sampler", kind_field, s.name_loc });
 				for (const auto& parent : l->parent)
 					collect_members(parent, out, depth + 1);
 			}
 			auto add_params = [&](const View* v)
 			{
 				for (const auto& p : v->params)
-					out.push_back({ p.name, p.get_type(), K_Field, p.name_loc });
+					out.push_back({ p.name, p.get_type(), kind_field, p.name_loc });
 				if (v->find_option("Multiple"))
-					out.push_back({ "pass_index", "uint32_t, implicit on [Multiple]", K_Field, {} });
+					out.push_back({ "pass_index", "uint32_t, implicit on [Multiple]", kind_field, {} });
 			};
 			if (const Pass* p = model.passes.find(owner))
 				add_params(p);
@@ -913,7 +913,7 @@ namespace
 			ShaderString s;
 			s.stage = text.substr(sb, i - sb);
 			skip_ws();
-			if (!SHADER_STAGES.count(s.stage) || i >= le || text[i] != '=')
+			if (!shader_stages.count(s.stage) || i >= le || text[i] != '=')
 				return {};
 			++i;
 			skip_ws();
@@ -999,9 +999,9 @@ namespace
 		std::set<std::string> values_used_for(const std::string& option_name) const
 		{
 			std::set<std::string> out;
-			for_each_option_holder([&](const have_options& holder)
+			for_each_option_holder([&](const HaveOptions& holder)
 			{
-				const option* o = holder.find_option(option_name);
+				const Option* o = holder.find_option(option_name);
 				if (!o || o->value_atom.is_raw)
 					return;
 				const auto& atom = o->value_atom;
@@ -1044,8 +1044,8 @@ namespace
 					out += std::format("\n... {} more", members.size() - 40);
 					break;
 				}
-				out += "\n" + (m.kind == K_Method ? m.detail + ";"
-				             : m.detail.empty() || m.kind == K_EnumMember ? m.name : m.detail + " " + m.name);
+				out += "\n" + (m.kind == kind_method ? m.detail + ";"
+				             : m.detail.empty() || m.kind == kind_enum_member ? m.name : m.detail + " " + m.name);
 			}
 			return out;
 		}
@@ -1111,8 +1111,8 @@ namespace
 			for (const auto& m : members)
 				if (m.name == w.text)
 				{
-					lines += (lines.empty() ? "" : "\n") + (m.kind == K_Method ? m.detail
-						: (m.kind == K_EnumMember ? "" : m.detail + " ") + m.name);
+					lines += (lines.empty() ? "" : "\n") + (m.kind == kind_method ? m.detail
+						: (m.kind == kind_enum_member ? "" : m.detail + " ") + m.name);
 					if (first_where.empty())
 						first_where = where(m.loc);
 				}
@@ -1287,7 +1287,7 @@ namespace
 						continue;
 					size_t ml = m.loc.line - 1, mc = m.loc.column - 1;
 					children += (children.empty() ? "" : ",") + std::format(R"({{"name":"{}","detail":"{}","kind":{},"range":{},"selectionRange":{}}})",
-						json_escape(m.name), json_escape(m.detail), m.kind == K_EnumMember ? 22 : m.kind == K_Method ? 6 : 8,
+						json_escape(m.name), json_escape(m.detail), m.kind == kind_enum_member ? 22 : m.kind == kind_method ? 6 : 8,
 						range_json(ml, mc, ml, mc + m.name.size()), range_json(ml, mc, ml, mc + m.name.size()));
 				}
 
@@ -1359,7 +1359,7 @@ namespace
 		// ---- semantic tokens: colour user-declared names wherever they are used ----
 
 		// Order is the legend sent in initialize.
-		enum TokenType { T_Struct, T_Enum, T_Class, T_Namespace, T_EnumMember, T_Property, T_Variable };
+		enum TokenType { StructToken, EnumToken, ClassToken, NamespaceToken, EnumMemberToken, PropertyToken, VariableToken };
 
 		std::string semantic_tokens(const Json& params)
 		{
@@ -1373,8 +1373,8 @@ namespace
 
 			std::map<std::string, int> types;
 			for (const auto& d : declarations())
-				types.emplace(d.name, d.kind == 23 ? T_Struct : d.kind == 10 ? T_Enum : d.kind == 3 ? T_Namespace
-				                    : d.kind == 14 ? T_Variable : T_Class);
+				types.emplace(d.name, d.kind == 23 ? StructToken : d.kind == 10 ? EnumToken : d.kind == 3 ? NamespaceToken
+				                    : d.kind == 14 ? VariableToken : ClassToken);
 
 			std::string data;
 			size_t prev_line = 0, prev_col = 0, line = 0, line_start = 0;
@@ -1427,9 +1427,9 @@ namespace
 						while (ob > 0 && is_ident(t[ob - 1])) --ob;
 						std::string owner = t.substr(ob, e - ob);
 						if (model.enums.find(owner))
-							emit(b, id.size(), T_EnumMember);
+							emit(b, id.size(), EnumMemberToken);
 						else if (model.tables.find(owner) || model.layouts.find(owner))
-							emit(b, id.size(), T_Property);
+							emit(b, id.size(), PropertyToken);
 						continue;
 					}
 
@@ -1528,7 +1528,7 @@ namespace
 				for (const auto& f : shader_files(shaders_root(uri_to_path(uri))))
 					list += (list.empty() ? "" : ",") + std::format(
 						R"({{"label":"{}","kind":{},"filterText":"{}","textEdit":{{"range":{},"newText":"{}"}}}})",
-						json_escape(f), K_File, json_escape(f), range_json(line0, from, line0, to), json_escape(f));
+						json_escape(f), kind_file, json_escape(f), range_json(line0, from, line0, to), json_escape(f));
 				return R"({"isIncomplete":false,"items":[)" + list + "]}";
 			}
 
@@ -1543,7 +1543,7 @@ namespace
 			{
 				std::string kind = option_kind_at(*text, offset);
 				for (const auto& name : known_options(kind))
-					items.push_back({ name, "option on " + kind, K_Property, {} });
+					items.push_back({ name, "option on " + kind, kind_property, {} });
 			}
 			else if (auto option = option_value_at(*text, offset))
 			{
@@ -1554,30 +1554,30 @@ namespace
 					|| ((*option == "Read" || *option == "Write") && option_kind_at(*text, offset) == "struct field");
 				if (stages)
 					for (const auto& [name, dxr] : payload_stages())
-						items.push_back({ name, "payload stage (" + dxr + ")", K_Constant, {} });
+						items.push_back({ name, "payload stage (" + dxr + ")", kind_constant, {} });
 				else if (e && !e->names.empty())
 					for (const auto& v : e->names)
-						items.push_back({ v, e->cpp_name, K_Constant, {} });
+						items.push_back({ v, e->cpp_name, kind_constant, {} });
 				else
 					for (const auto& v : values_used_for(*option))
-						items.push_back({ v, "used for [" + *option + "]", K_Constant, {} });
+						items.push_back({ v, "used for [" + *option + "]", kind_constant, {} });
 
 				// These are expressions built from size functions, Owner::field
 				// reads and Constants::X rather than reused values.
 				if (*option == "Size" || *option == "ArrayCount" || *option == "MipCount")
 				{
 					for (const auto& [name, cpp] : size_functions())
-						items.push_back({ name, "size function -> " + cpp, K_Method, {} });
-					items.push_back({ "Constants", "Prism consts", K_Module, {} });
+						items.push_back({ name, "size function -> " + cpp, kind_method, {} });
+					items.push_back({ "Constants", "Prism consts", kind_module, {} });
 					for (const auto& table : model.tables)
-						items.push_back({ table.name, "struct", K_Struct, table.name_loc });
+						items.push_back({ table.name, "struct", kind_struct, table.name_loc });
 				}
 			}
 			else
 			{
 				items = top_level_symbols();
 				for (const auto& kw : sig_keywords())
-					items.push_back({ kw, "keyword", K_Keyword, {} });
+					items.push_back({ kw, "keyword", kind_keyword, {} });
 			}
 
 			std::set<std::string> seen;

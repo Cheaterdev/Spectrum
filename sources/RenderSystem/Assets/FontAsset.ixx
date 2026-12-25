@@ -40,7 +40,7 @@ export class FontAsset : public Asset
         bool is_emoji();
         const std::vector<Sample>& samples();
 
-        virtual Asset_Type get_type();
+        virtual AssetType get_type();
         virtual void update_preview(HAL::Texture::ptr preview);
         virtual void try_register();
         virtual void reload_resource() override;

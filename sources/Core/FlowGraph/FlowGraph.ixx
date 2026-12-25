@@ -344,7 +344,7 @@ export
 			}
 
 			// True if any input is neither linked, directly set, nor backed by a default_value, so the node
-			// cannot produce a meaningful result. The editor flags such nodes (see component_window::draw).
+			// cannot produce a meaningful result. The editor flags such nodes (see ComponentWindow::draw).
 			bool is_broken()
 			{
 				for (auto& i : input_parametres)

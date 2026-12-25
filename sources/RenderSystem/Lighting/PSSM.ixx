@@ -18,7 +18,7 @@ export class PSSM
 	// than cached by PSSM_Global's setup -- that setup is generated now, and the
 	// value is a one-line function of cam->z_far that only the cascade renders
 	// read anyway.
-	float cascade_scaler(const camera* cam) const;
+	float cascade_scaler(const Camera* cam) const;
 
 	// Mirrors pssm.prism's own PSSM_RendersSize (PSSM_Cascade's ArrayCount/
 	// buffer-size there) -- the many loop bounds/scaler math below need a
@@ -33,10 +33,10 @@ export class PSSM
 
 	// Every PSSM pass is [RunAlways] (pssm.prism), so all four setups are
 	// generated and only the render halves live here.
-	Passes::Shadows::PSSM::PSSM_Global::render_func_type m_global_render;
-	std::array<Passes::Shadows::PSSM::PSSM_Cascade::render_func_type, renders_size> m_cascade_render;
-	Passes::Shadows::PSSM::PSSM_GenerateMask::render_func_type m_mask_render;
-	Passes::Shadows::PSSM::PSSM_Combine::render_func_type m_combine_render;
+	Passes::Shadows::PSSM::PSSM_Global::render_func_type global_render;
+	std::array<Passes::Shadows::PSSM::PSSM_Cascade::render_func_type, renders_size> cascade_render;
+	Passes::Shadows::PSSM::PSSM_GenerateMask::render_func_type mask_render;
+	Passes::Shadows::PSSM::PSSM_Combine::render_func_type combine_render;
 
 public:
 
@@ -48,12 +48,12 @@ public:
 	template<typename TPipeline>
 	explicit PSSM(TPipeline& pipeline) : PSSM()
 	{
-		pipeline.pSSM_Global.render_func = m_global_render;
+		pipeline.pSSM_Global.render_func = global_render;
 
 		for (int i = 0; i < renders_size; i++)
-			pipeline.pSSM_Cascade.render_funcs[i] = m_cascade_render[i];
+			pipeline.pSSM_Cascade.render_funcs[i] = cascade_render[i];
 
-		pipeline.pSSM_GenerateMask.render_func = m_mask_render;
-		pipeline.pSSM_Combine.render_func      = m_combine_render;
+		pipeline.pSSM_GenerateMask.render_func = mask_render;
+		pipeline.pSSM_Combine.render_func      = combine_render;
 	}
 };

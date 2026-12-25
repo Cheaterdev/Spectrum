@@ -9,7 +9,7 @@ export namespace GUI
 	{
 		namespace Debug
 		{
-			struct block_data
+			struct BlockData
 			{
 				//TimedBlock *block;
 				std::chrono::time_point<std::chrono::high_resolution_clock> start_time;
@@ -23,7 +23,7 @@ export namespace GUI
 			};
 
 
-			struct gpu_block_data
+			struct GPUBlockData
 			{
 				//TimedBlock *block;
 				uint depth;
@@ -32,10 +32,10 @@ export namespace GUI
 				HAL::CommandListType queue_type;
 				const wchar_t* name = nullptr; // points at the TimedBlock's LiteralWStr (static storage) - no copy
 			};
-			struct collected_data
+			struct CollectedData
 			{
-				std::vector<block_data> blocks;
-				std::vector<gpu_block_data> gpu_blocks;
+				std::vector<BlockData> blocks;
+				std::vector<GPUBlockData> gpu_blocks;
 
 
 
@@ -44,21 +44,21 @@ export namespace GUI
 				std::atomic_int gpu_block_id;
 				void reset();
 			};
-			class solid_rect : public image
+			class SolidRect : public Image
 			{
 			public:
-				using ptr = std::shared_ptr<solid_rect>;
+				using ptr = std::shared_ptr<SolidRect>;
 				float4 color = {1,1,1,1};
 				void draw(Context& c) override;
 			};
 
-			class GraphElement :public image
+			class GraphElement :public Image
 			{
 			//	StackTrace trace;
 				const wchar_t* name = nullptr;
 
 				float4 block_color;
-				base::ptr info;
+				Base::ptr info;
 				double start_time;
 				double end_time;
 
@@ -66,8 +66,8 @@ export namespace GUI
 
 
 				using ptr = std::shared_ptr<GraphElement>;
-				GraphElement(block_data* block);
-				GraphElement(gpu_block_data* block);
+				GraphElement(BlockData* block);
+				GraphElement(GPUBlockData* block);
 
 				void draw(Context& c) override;
 				void on_mouse_enter(vec2 pos) override;
@@ -77,7 +77,7 @@ export namespace GUI
 			};
 
 
-			class TimeGraph : public scroll_container, public CPUTimerListener
+			class TimeGraph : public ScrollContainer, public CPUTimerListener
 			{
 				std::chrono::time_point<std::chrono::high_resolution_clock>  start;
 				std::chrono::time_point<std::chrono::high_resolution_clock>  end;
@@ -91,11 +91,11 @@ export namespace GUI
 			//	std::map<std::thread::id, size_t> threads;
 			//	std::map<TimedBlock*, size_t> thread_ids;
 
-				collected_data data;
+				CollectedData data;
 
-				base::ptr front;
-				base::ptr names_col;
-				label::ptr max_level_lbl;
+				Base::ptr front;
+				Base::ptr names_col;
+				Label::ptr max_level_lbl;
 				float  build_scaler      = 500000.0f;
 				double build_t0          = 0.0;
 				float  pending_scroll_x  = 0.0f;

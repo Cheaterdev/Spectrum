@@ -337,10 +337,10 @@ export namespace Test
 			if (graphs.size() != 1)
 				throw Test::TestFailure("import produced " + std::to_string(graphs.size()) + " graphs");
 
-			auto* material = new materials::universal_material(graphs[0].second);
+			auto* material = new Materials::UniversalMaterial(graphs[0].second);
 			material->register_new(L"preview_sky_light");
 
-			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().device(),
+			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().get_device(),
 				HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
@@ -399,10 +399,10 @@ export namespace Test
 			if (graphs.size() != 1)
 				throw Test::TestFailure("import produced " + std::to_string(graphs.size()) + " graphs");
 
-			auto* material = new materials::universal_material(graphs[0].second);
+			auto* material = new Materials::UniversalMaterial(graphs[0].second);
 			material->register_new(L"preview_subsurface");
 
-			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().device(),
+			HAL::Texture::ptr preview(new HAL::Texture(RenderSystem::get().get_device(),
 				HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { 256, 256 }, 1, 0,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
@@ -450,7 +450,7 @@ export namespace Test
 			if (graphs.size() != 1)
 				throw Test::TestFailure("import produced " + std::to_string(graphs.size()) + " graphs");
 
-			auto* material = new materials::universal_material(graphs[0].second);
+			auto* material = new Materials::UniversalMaterial(graphs[0].second);
 			material->register_new(L"preview_settings_test");
 			return material->get_ptr<MaterialAsset>();
 		}
@@ -458,7 +458,7 @@ export namespace Test
 		// Luminance of a 256x256 render of the material through the editor's preview renderer.
 		inline std::vector<float> render(SceneTextureRenderer& renderer, MaterialAsset::ptr material)
 		{
-			HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
+			HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().get_device(),
 				HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 					HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
@@ -517,7 +517,7 @@ export namespace Test
 
 		auto mesh = EngineAssets::preview_rounded_cube.get_asset();
 
-		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
+		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
@@ -555,7 +555,7 @@ export namespace Test
 		while (!material->is_ready_to_draw() && std::chrono::steady_clock::now() < deadline)
 			std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
-		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().device(),
+		HAL::Texture::ptr target(new HAL::Texture(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
@@ -718,7 +718,7 @@ export namespace Test
 			if (graphs.size() != 1)
 				throw Test::TestFailure("import produced " + std::to_string(graphs.size()) + " graphs");
 
-			materials::universal_material material(graphs[0].second);
+			Materials::UniversalMaterial material(graphs[0].second);
 			material.generate_material();
 			return material.get_transparency_mode();
 		};
@@ -747,7 +747,7 @@ export namespace Test
 			R"(<constant name="rough" type="float"><input name="value" type="float" value="0.35" /></constant>)"));
 		ASSERT_EQ(size_t(1), graphs.size());
 
-		materials::universal_material material(graphs[0].second);
+		Materials::UniversalMaterial material(graphs[0].second);
 		material.generate_material();
 		// Folded into the input's constant rather than built as a node.
 		auto* rough = source_as<ScalarNode>(graphs[0].second->get_roughness());
@@ -825,7 +825,7 @@ export namespace Test
 	// metalness; the existing "glossy and metallic" rule still applies.
 	TEST(MaterialX.GPU, TileClassifyAnisotropic)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = 64, H = 64, T = W / 8;
 		const auto rw = HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess;
 

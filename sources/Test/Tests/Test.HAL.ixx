@@ -23,18 +23,18 @@ export namespace Test
 	// Device tests
 	TEST(Core.HAL, DeviceCreation)
 	{
-		ASSERT_TRUE(&RenderSystem::get().device() != nullptr);
+		ASSERT_TRUE(&RenderSystem::get().get_device() != nullptr);
 	}
 
 	TEST(Core.HAL, DeviceProperties)
 	{
-		const auto& props = RenderSystem::get().device().get_properties();
+		const auto& props = RenderSystem::get().get_device().get_properties();
 		ASSERT_TRUE(!props.name.empty());
 	}
 
 	TEST(Core.HAL, DeviceVRAM)
 	{
-		size_t vram = RenderSystem::get().device().get_vram();
+		size_t vram = RenderSystem::get().get_device().get_vram();
 		ASSERT_TRUE(vram > 0);
 	}
 
@@ -62,32 +62,32 @@ export namespace Test
 	// Queue tests
 	TEST(Core.HAL, GetDirectQueue)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT);
 		ASSERT_TRUE(queue != nullptr);
 	}
 
 	TEST(Core.HAL, GetComputeQueue)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::COMPUTE);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::COMPUTE);
 		ASSERT_TRUE(queue != nullptr);
 	}
 
 	TEST(Core.HAL, GetCopyQueue)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::COPY);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::COPY);
 		ASSERT_TRUE(queue != nullptr);
 	}
 
 	TEST(Core.HAL, QueueSignalAndWait)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT);
 		queue->signal_and_wait();
 		ASSERT_TRUE(true);
 	}
 
 	TEST(Core.HAL, QueueSignal)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT);
 		auto waiter = queue->signal();
 		waiter.wait();
 		ASSERT_TRUE(true);
@@ -95,14 +95,14 @@ export namespace Test
 
 	TEST(Core.HAL, ComputeQueueSignalAndWait)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::COMPUTE);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::COMPUTE);
 		queue->signal_and_wait();
 		ASSERT_TRUE(true);
 	}
 
 	TEST(Core.HAL, CopyQueueSignalAndWait)
 	{
-		auto& queue = RenderSystem::get().device().get_queue(HAL::CommandListType::COPY);
+		auto& queue = RenderSystem::get().get_device().get_queue(HAL::CommandListType::COPY);
 		queue->signal_and_wait();
 		ASSERT_TRUE(true);
 	}
@@ -110,7 +110,7 @@ export namespace Test
 	// Buffer creation tests
 	TEST(Core.HAL, CreateUploadBuffer)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
@@ -119,7 +119,7 @@ export namespace Test
 
 	TEST(Core.HAL, CreateDefaultBuffer)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(256),
 			HAL::HeapType::DEFAULT);
@@ -128,7 +128,7 @@ export namespace Test
 
 	TEST(Core.HAL, CreateReadbackBuffer)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::READBACK);
@@ -137,7 +137,7 @@ export namespace Test
 
 	TEST(Core.HAL, CreateLargeBuffer)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 1024 * 1024; // 1 MB
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(SIZE),
@@ -148,7 +148,7 @@ export namespace Test
 
 	TEST(Core.HAL, UploadBufferCPUAccess)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 256;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
@@ -160,7 +160,7 @@ export namespace Test
 
 	TEST(Core.HAL, ReadbackBufferCPUAccess)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 256;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
@@ -171,7 +171,7 @@ export namespace Test
 
 	TEST(Core.HAL, BufferHeapType)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto upload = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(256, HAL::ResFlags::None),
 			HAL::HeapType::UPLOAD);
@@ -189,7 +189,7 @@ export namespace Test
 
 	TEST(Core.HAL, BufferResourceDesc)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 512;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(SIZE),
@@ -201,7 +201,7 @@ export namespace Test
 	// Texture creation tests
 	TEST(Core.HAL, CreateTexture2D)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1),
 			HAL::HeapType::DEFAULT);
@@ -210,7 +210,7 @@ export namespace Test
 
 	TEST(Core.HAL, CreateTexture2DUAV)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, {64, 64}, 1, 1,
 				HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource),
@@ -220,7 +220,7 @@ export namespace Test
 
 	TEST(Core.HAL, TextureResourceDesc)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, {128, 128}, 1, 1),
 			HAL::HeapType::DEFAULT);
@@ -234,7 +234,7 @@ export namespace Test
 	// Command list tests
 	TEST(Core.HAL, ExecuteEmptyDirectCommandList)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
 		auto list = queue->get_free_list();
 		list->begin(L"EmptyDirect");
@@ -244,7 +244,7 @@ export namespace Test
 
 	TEST(Core.HAL, ExecuteEmptyCopyCommandList)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto& queue = device.get_queue(HAL::CommandListType::COPY);
 		auto list = queue->get_free_list();
 		list->begin(L"EmptyCopy");
@@ -254,7 +254,7 @@ export namespace Test
 
 	TEST(Core.HAL, ExecuteMultipleCommandLists)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
 
 		for (int i = 0; i < 3; ++i)
@@ -269,7 +269,7 @@ export namespace Test
 	// Data upload/copy/readback round-trip
 	TEST(Core.HAL, WriteToUploadBuffer)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 64;
 		auto buffer = std::make_shared<HAL::Buffer>(device,
 			HAL::ResourceDesc::buffer(SIZE, HAL::ResFlags::None),
@@ -293,7 +293,7 @@ export namespace Test
 
 	TEST(Core.HAL, BufferCopyUploadToReadback)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 256;
 
 		auto upload = std::make_shared<HAL::Buffer>(device,
@@ -326,7 +326,7 @@ export namespace Test
 
 	TEST(Core.HAL, UploadListHelperPattern)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr size_t SIZE = 128;
 
 		auto upload = std::make_shared<HAL::Buffer>(device,
@@ -351,7 +351,7 @@ export namespace Test
 	// Texture content tests
 	TEST(Core.HAL, RainbowTexture)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = 256;
 		constexpr uint HEIGHT = 64;
 
@@ -400,7 +400,7 @@ export namespace Test
 
 	TEST(Core.HAL, VerticalRainbowTexture)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = 64;
 		constexpr uint HEIGHT = 256;
 
@@ -456,7 +456,7 @@ export namespace Test
 #ifdef SPECTRUM_PLATFORM_ANDROID
 		throw Test::TestSkipped("the device has no JPEG decoder (textures are pre-baked by spectrum_tool)");
 #endif
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto file = FileSystem::get().get_file("resources/icon.jpg");
 		ASSERT_TRUE(file != nullptr);
@@ -484,7 +484,7 @@ export namespace Test
 	// Texture clear tests
 	TEST(Core.HAL, ClearTextureToColor)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = 64;
 		constexpr uint HEIGHT = 64;
 
@@ -513,7 +513,7 @@ export namespace Test
 
 	TEST(Core.HAL, ClearIgnoresScissor)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = 64;
 		constexpr uint HEIGHT = 64;
 
@@ -550,7 +550,7 @@ export namespace Test
 
 	TEST(Core.HAL, ClearTextureUAV)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = 64;
 		constexpr uint HEIGHT = 64;
 
@@ -586,7 +586,7 @@ export namespace Test
 	// Reads every mip of `texture` back and compares it byte for byte with `expected`.
 	void expect_mips_match(HAL::TextureResource* texture, const HAL::TextureData& expected, HAL::Format format)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		const uint mips = expected.mip_maps;
 		const auto& want_mips = expected.array[0]->mips;
 
@@ -646,7 +646,7 @@ export namespace Test
 				{ { 0, 256, 3, 3, 1 } } },
 		};
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto check = [](const Case& c, const HAL::TextureRangeLayout& got, const char* source) {
 			auto fail = [&](const std::string& what) {
 				throw Test::TestFailure(std::string(c.name) + " (" + source + "): " + what);
@@ -680,7 +680,7 @@ export namespace Test
 		// upload_data retypes data->format; keep what the CPU mips hold.
 		const HAL::Format format = data->format;
 		auto expected = data;
-		auto texture = HAL::Texture::create(RenderSystem::get().device(), data);
+		auto texture = HAL::Texture::create(RenderSystem::get().get_device(), data);
 		ASSERT_TRUE(texture != nullptr);
 		expect_mips_match(texture->resource.get(), *expected, format);
 	}
@@ -692,7 +692,7 @@ export namespace Test
 		auto data = load_mipped_test_texture();
 		const HAL::Format format = data->format;
 
-		const HAL::texure_header header(L"resources/neon.png", false, true);
+		const HAL::TextureHeader header(L"resources/neon.png", false, true);
 		ASSERT_TRUE(HAL::Texture::get_resource(header) != nullptr);
 		HAL::Texture::reset_manager();
 		auto cached = HAL::Texture::get_resource(header);
@@ -708,7 +708,7 @@ export namespace Test
 	// derivatives.
 	TEST(Core.HAL, Sampler_FilteringProbe)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto data = load_mipped_test_texture();
 		auto texture = HAL::Texture::create(device, data);
 		ASSERT_TRUE(texture != nullptr);
@@ -751,7 +751,7 @@ export namespace Test
 		if (HAL::get_backend_name() != "vulkan")
 			throw TestSkipped("D3D12 UAV descriptors embed their counter");
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto data    = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::buffer(1024, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
 		auto counter = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::buffer(256, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
 		auto heap    = std::make_shared<HAL::DescriptorHeap>(device, 4, HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible);

@@ -10,7 +10,7 @@ void GUI::Elements::Debug::TimedLabel::think(float dt)
 GUI::Elements::Debug::TimedLabel* GUI::Elements::Debug::TimedLabel::set(TimedBlock* timer)
 {
 				
-	docking = dock::LEFT;
+	docking = Dock::Left;
 	thinkable = true;
 	//	time_text->text = convert(elem->get_name());
 	magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
@@ -32,26 +32,26 @@ GUI::Elements::Debug::TimedLabel* GUI::Elements::Debug::TimedLabel::set(TimedBlo
 	return this;
 }
 
-void GUI::Elements::Debug::TimeCreator::init_element(tree_element<TimedBlock>* tree, TimedBlock* elem)
+void GUI::Elements::Debug::TimeCreator::init_element(TreeElement<TimedBlock>* tree, TimedBlock* elem)
 {
 	auto timer = dynamic_cast<TimedBlock*>(elem);
 	base::ptr l(new line(tree));
-	toogle_icon::ptr	open_icon(new toogle_icon());
+	ToggleIcon::ptr	open_icon(new ToggleIcon());
 	open_icon->set_icon({});
-	open_icon->size = { 16, 16 }; // size_type::MATCH_PARENT;
-	open_icon->docking = dock::LEFT;
+	open_icon->size = { 16, 16 }; // SizeType::MatchParent;
+	open_icon->docking = Dock::Left;
 	//open_icon->visible = false;
 	l->add_child(open_icon);
 	image::ptr icon(new image());
 	//
-	icon->size = { 16, 16 }; // size_type::MATCH_PARENT;
-	icon->docking = dock::LEFT;
-	icon->width_size = size_type::FIXED;
-	icon->height_size = size_type::FIXED;
+	icon->size = { 16, 16 }; // SizeType::MatchParent;
+	icon->docking = Dock::Left;
+	icon->width_size = SizeType::Fixed;
+	icon->height_size = SizeType::Fixed;
 	l->add_child(icon);
 	{
 		label::ptr label_text(new label());
-		label_text->docking = dock::LEFT;
+		label_text->docking = Dock::Left;
 		label_text->text = convert(elem->get_name());
 		label_text->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
 		label_text->margin = { 5, 0, 0, 0 };
@@ -67,7 +67,7 @@ void GUI::Elements::Debug::TimeCreator::init_element(tree_element<TimedBlock>* t
 	}
 }
 
-GUI::Elements::Debug::TimerWatcher::TimerWatcher(): GUI::Elements::tree<TimedBlock>(tree_creator<TimedBlock>::ptr(new TimeCreator))
+GUI::Elements::Debug::TimerWatcher::TimerWatcher(): GUI::Elements::TreeView<TimedBlock>(TreeCreator<TimedBlock>::ptr(new TimeCreator))
 {
 }
 							 */

@@ -5,7 +5,7 @@ import HAL;
 
 // Immediate-mode schematic shapes (lines, boxes, frustums, ...) for debug views.
 // Callable from any thread; everything submitted is drawn once, by the next
-// debug_view render, then dropped -- resubmit every frame to keep a shape up.
+// DebugView render, then dropped -- resubmit every frame to keep a shape up.
 // Matrices follow the CPU convention (row vectors: p * m).
 export class DebugDraw : public singleton<DebugDraw>
 {

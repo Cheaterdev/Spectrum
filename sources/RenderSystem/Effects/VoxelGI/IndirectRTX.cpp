@@ -85,9 +85,9 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 	// voxel-texture/cubemap fields are left unset; MyRaygenShaderIndirectRTXOnly
 	// never reads them.
 	{
-		Slots::GI::Voxel::VoxelScreen voxelScreen;
-		gbuffer.SetTable(voxelScreen.GetGbuffer());
-		compute.set(voxelScreen);
+		Slots::GI::Voxel::VoxelScreen voxel_screen;
+		gbuffer.set_table(voxel_screen.GetGbuffer());
+		compute.set(voxel_screen);
 	}
 
 	{

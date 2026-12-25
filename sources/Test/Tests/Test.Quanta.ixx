@@ -382,7 +382,7 @@ export namespace Test
 		auto resident = residency.acquire(mesh);
 		ASSERT_TRUE(residency.acquire(mesh) == resident);   // same mesh, same copy
 
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"QuantaResidency");
 		residency.prepare(list);
 
@@ -391,11 +391,11 @@ export namespace Test
 		std::vector<uint> group_dwords, node_dwords;
 		std::vector<std::future<bool>> pending;
 		for (uint32_t p = 0; p < mesh->pages.size(); p++)
-			pending.push_back(list->get_copy().read<uint>(residency.pages.buffer, residency.page_dword_offset(*resident, p), Quanta::PageDwords,
+			pending.push_back(list->get_copy().read<uint>(residency.pages.buffer, residency.page_dword_offset(*resident, p), Quanta::dwords_per_page,
 				[&, p](std::span<uint> r) { page_dwords[p].assign(r.begin(), r.end()); }));
-		pending.push_back(list->get_copy().read<uint>(residency.groups.buffer, resident->group_offset() * Quanta::GroupDwords, mesh->groups.size() * Quanta::GroupDwords,
+		pending.push_back(list->get_copy().read<uint>(residency.groups.buffer, resident->group_offset() * Quanta::dwords_per_group, mesh->groups.size() * Quanta::dwords_per_group,
 			[&](std::span<uint> r) { group_dwords.assign(r.begin(), r.end()); }));
-		pending.push_back(list->get_copy().read<uint>(residency.nodes.buffer, resident->node_offset() * Quanta::NodeDwords, mesh->nodes.size() * Quanta::NodeDwords,
+		pending.push_back(list->get_copy().read<uint>(residency.nodes.buffer, resident->node_offset() * Quanta::dwords_per_node, mesh->nodes.size() * Quanta::dwords_per_node,
 			[&](std::span<uint> r) { node_dwords.assign(r.begin(), r.end()); }));
 		std::vector<uint> slot_dwords;
 		pending.push_back(list->get_copy().read<uint>(residency.page_slots.buffer, resident->page_id_base(), mesh->pages.size(),
@@ -411,16 +411,16 @@ export namespace Test
 		for (size_t p = 0; p < mesh->pages.size(); p++)
 		{
 			const auto& data = mesh->pages[p].data;
-			ASSERT_EQ(size_t(Quanta::PageDwords), page_dwords[p].size());
+			ASSERT_EQ(size_t(Quanta::dwords_per_page), page_dwords[p].size());
 			ASSERT_TRUE(std::memcmp(page_dwords[p].data(), data.data(), data.size()) == 0);
 		}
 
 		// The group records carry the page's dword offset in the shared buffer; the node's groups are global indices.
-		ASSERT_EQ(mesh->groups.size() * Quanta::GroupDwords, group_dwords.size());
+		ASSERT_EQ(mesh->groups.size() * Quanta::dwords_per_group, group_dwords.size());
 		for (size_t g = 0; g < mesh->groups.size(); g++)
 		{
 			Quanta::Group gpu;
-			std::memcpy(&gpu, &group_dwords[g * Quanta::GroupDwords], sizeof(gpu));
+			std::memcpy(&gpu, &group_dwords[g * Quanta::dwords_per_group], sizeof(gpu));
 			ASSERT_EQ(uint32_t(resident->page_id_base() + mesh->groups[g].page), gpu.page);
 			ASSERT_EQ(uint32_t(resident->group_offset() + Quanta::family_first(mesh->groups[g].family)), Quanta::family_first(gpu.family));
 			ASSERT_EQ(Quanta::family_count(mesh->groups[g].family), Quanta::family_count(gpu.family));
@@ -428,11 +428,11 @@ export namespace Test
 			ASSERT_EQ(mesh->groups[g].lod_error, gpu.lod_error);
 		}
 
-		ASSERT_EQ(mesh->nodes.size() * Quanta::NodeDwords, node_dwords.size());
+		ASSERT_EQ(mesh->nodes.size() * Quanta::dwords_per_node, node_dwords.size());
 		for (size_t n = 0; n < mesh->nodes.size(); n++)
 		{
 			Quanta::Node gpu;
-			std::memcpy(&gpu, &node_dwords[n * Quanta::NodeDwords], sizeof(gpu));
+			std::memcpy(&gpu, &node_dwords[n * Quanta::dwords_per_node], sizeof(gpu));
 			ASSERT_EQ(uint32_t(resident->group_offset() + mesh->nodes[n].first_group), gpu.first_group);
 			ASSERT_EQ(mesh->nodes[n].group_count, gpu.group_count);
 		}
@@ -465,14 +465,14 @@ export namespace Test
 		auto& residency = Quanta::Residency::get();
 		auto resident = residency.acquire(mesh);
 
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"QuantaResidencyFile");
 		residency.prepare(list);
 
 		std::vector<std::vector<uint>> page_dwords(mesh->pages.size());
 		std::vector<std::future<bool>> pending;
 		for (uint32_t p = 0; p < mesh->pages.size(); p++)
-			pending.push_back(list->get_copy().read<uint>(residency.pages.buffer, residency.page_dword_offset(*resident, p), Quanta::PageDwords,
+			pending.push_back(list->get_copy().read<uint>(residency.pages.buffer, residency.page_dword_offset(*resident, p), Quanta::dwords_per_page,
 				[&, p](std::span<uint> r) { page_dwords[p].assign(r.begin(), r.end()); }));
 		list->execute_and_wait();
 		for (auto& p : pending)

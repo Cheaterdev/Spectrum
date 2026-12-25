@@ -19,7 +19,7 @@ import FrameGraph;
 export namespace Test
 {
 	// Exercises the complete UIPipeline path end-to-end:
-	//   GUI::user_interface layout → UIPipeline::add_passes (Profiler + 16×UI_Render)
+	//   GUI::UserInterface layout → UIPipeline::add_passes (Profiler + 16×UI_Render)
 	//   → create_graph → Graph::setup/compile/render/commit → golden image comparison.
 	//
 	// UI: dark background fill, a 64px red top band, and a green fill area.
@@ -27,7 +27,7 @@ export namespace Test
 	TEST(Core.HAL, FrameGraph_UIPipeline)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto rt = std::make_shared<HAL::TextureResource>(device,
@@ -36,32 +36,32 @@ export namespace Test
 			HAL::HeapType::DEFAULT);
 
 		// ---- Build the UI hierarchy -------------------------------------------
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
 		// Full-screen dark-blue background (dock NONE, MATCH_PARENT)
 		{
-			auto bg = std::make_shared<GUI::Elements::colored_rect>();
+			auto bg = std::make_shared<GUI::Elements::ColoredRect>();
 			bg->color       = float4(0.10f, 0.15f, 0.25f, 1.0f);
-			bg->width_size  = GUI::size_type::MATCH_PARENT;
-			bg->height_size = GUI::size_type::MATCH_PARENT;
+			bg->width_size  = GUI::SizeType::MatchParent;
+			bg->height_size = GUI::SizeType::MatchParent;
 			ui.add_child(bg);
 		}
 		// Red top band, 64px tall
 		{
-			auto top = std::make_shared<GUI::Elements::colored_rect>();
+			auto top = std::make_shared<GUI::Elements::ColoredRect>();
 			top->color       = float4(0.70f, 0.15f, 0.10f, 1.0f);
-			top->docking     = GUI::dock::TOP;
-			top->height_size = GUI::size_type::FIXED;
-			top->width_size  = GUI::size_type::MATCH_PARENT;
+			top->docking     = GUI::Dock::Top;
+			top->height_size = GUI::SizeType::Fixed;
+			top->width_size  = GUI::SizeType::MatchParent;
 			top->size        = vec2(0.0f, 64.0f);
 			ui.add_child(top);
 		}
 		// Green fill area (remaining space after the top band)
 		{
-			auto fill = std::make_shared<GUI::Elements::colored_rect>();
+			auto fill = std::make_shared<GUI::Elements::ColoredRect>();
 			fill->color   = float4(0.10f, 0.55f, 0.25f, 1.0f);
-			fill->docking = GUI::dock::FILL;
+			fill->docking = GUI::Dock::Fill;
 			ui.add_child(fill);
 		}
 

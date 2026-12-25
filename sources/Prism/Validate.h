@@ -22,7 +22,7 @@ const std::map<std::string, std::string>& payload_stages();
 
 // The flag names an option lists (`A | B` or a single `A`); empty for a
 // backtick or Owner::-qualified value, which Validate reports.
-std::vector<std::string> option_flags(const option& opt);
+std::vector<std::string> option_flags(const Option& opt);
 
 // The stages that read (write = false) or write a [raypayload] field: the
 // field's own [Read]/[Write], else its [Access], else the struct's [Access].

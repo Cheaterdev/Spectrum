@@ -25,7 +25,7 @@
 
 {%- macro declare_func(type) -%}
 {%- for v in (table.values|unique|selectattr('value_type','==', type)) -%}
-	{%- if (not v.pointer and (v.value_type == ValueType.CB or v.value_type == ValueType.STRUCT)) %}
+	{%- if (not v.pointer and (v.value_type == ValueType.CB or v.value_type == ValueType.Struct)) %}
 	{{v.type}} {{v.name}}{{v.array}}{{": SV_DispatchGrid" if v.options.DispatchSize }}; // {{v.type}}
 	{%-else %}
 	uint {{v.name}}{{v.array if not v.bindless }}; // {{v.type}}
@@ -42,14 +42,14 @@ struct {{"[raypayload]" if table.options.raypayload is defined}}{{table.name}}
 	{{-declare_func(ValueType.SRV)}}
 	{{-declare_func(ValueType.UAV)}}
 	{{-declare_func(ValueType.SMP)}}
-	{{-declare_func(ValueType.STRUCT)}}
+	{{-declare_func(ValueType.Struct)}}
 
 {%- for v in (table.values|unique|list) -%}
-{%- if v.value_type == ValueType.CB or v.value_type == ValueType.STRUCT %}
+{%- if v.value_type == ValueType.CB or v.value_type == ValueType.Struct %}
 	{%- if v.as_array and v.array_count > 1 %}
 	{{v.type if not v.pointer else "uint"}} Get{{v.name|camel}}(int i) { return {{v.name}}[i]; }
 	{%- else %}
-	{%- if v.value_type == ValueType.STRUCT and not v.pointer and not v.as_array %}
+	{%- if v.value_type == ValueType.Struct and not v.pointer and not v.as_array %}
 	{{v.type}} Get{{v.name|camel}}() { return {{v.name}}; }
 	{%- else %}
 	{{v.type if not v.pointer else "uint"}} Get{{v.name|camel}}({{"int i" if v.as_array}}) { return {{v.name}}{{"[i]" if v.as_array}}; }
@@ -59,7 +59,7 @@ struct {{"[raypayload]" if table.options.raypayload is defined}}{{table.name}}
 {%-endfor-%}
 
 {%- for v in (table.values|unique|list) -%}
-{%- if v.value_type != ValueType.CB and v.value_type != ValueType.STRUCT -%}
+{%- if v.value_type != ValueType.CB and v.value_type != ValueType.Struct -%}
 {%- set type = v.type | replace_start("RenderTarget", "Texture2D") | replace_start("DepthStencil", "Texture2D")-%}
 {%if v.as_array and v.bindless %}
 	{{type}} Get{{v.name|camel}}(int i)

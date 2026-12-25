@@ -12,7 +12,7 @@ void MeshRenderContext::begin()
     draw_count = 0;
 }
 
-void GBuffer::SetTable(Table::Meshes::GBuffer& table)
+void GBuffer::set_table(Table::Meshes::GBuffer& table)
 {
     table.GetAlbedo() = albedo.texture_2d;
     table.GetNormals() = normals.texture_2d;

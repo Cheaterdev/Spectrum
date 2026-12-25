@@ -37,14 +37,14 @@ export namespace GUI
     // Not for labels that show an emoji or an icon glyph, those size themselves.
     namespace FontSizes
     {
-        inline float Small   = 9.0f;
-        inline float Default = 12.0f;
-        inline float Big     = 16.0f;
+        inline float small   = 9.0f;
+        inline float regular = 12.0f;
+        inline float big     = 16.0f;
     }
 
     namespace Elements
     {
-        class label : public base
+        class Label : public Base
         {
                 Text::Layout layout;
                 vec2 text_size;
@@ -67,13 +67,13 @@ export namespace GUI
                 vec2 text_origin(vec2 bounds_size, vec2 text_px) const;
             public:
                 int magnet_text;
-                using ptr = s_ptr<label>;
-                using wptr = w_ptr<label>;
+                using ptr = s_ptr<Label>;
+                using wptr = w_ptr<Label>;
 
                 // Set before text: the label is measured with it as soon as the text is set.
                 Text::FontId font = 0;
-                property<std::string> text;
-                property<float> font_size;
+                Property<std::string> text;
+                Property<float> font_size;
                 float4 color;
 
                 // Drop shadow behind the text; off while the alpha is 0. The offset is in
@@ -83,8 +83,8 @@ export namespace GUI
                 bool   default_shadow = true;
                 float4 shadow_color  = float4(0, 0, 0, 0);
                 vec2   shadow_offset = vec2(1, 1);
-                label();
-                virtual	~label();
+                Label();
+                virtual	~Label();
                 virtual void draw(Context& c) override;
 
                 // Caret queries in text-local logical units: origin at the top-left
@@ -100,7 +100,7 @@ export namespace GUI
 
                 virtual bool on_mouse_move(vec2 pos) override;
                 virtual void on_mouse_leave(vec2 pos) override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
         };
     }
 }

@@ -38,6 +38,7 @@ export import :StencilRenderer;
 export import :DebugDraw;
 export import :CullCapture;
 export import :DebugView;
+export import :StatsPanels;
 export import :FrameGraphContext;
 export import :AssetExplorer;
 

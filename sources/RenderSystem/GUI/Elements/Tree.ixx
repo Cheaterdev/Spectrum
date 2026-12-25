@@ -12,28 +12,28 @@ export namespace GUI
     namespace Elements
     {
         template<class TreeNode, class creator>
-        class tree_element;
+        class TreeElement;
 
         template<class TreeNode, class creator>
-        class tree;
+        class TreeView;
 
         template<class TreeNode, class creator>
-        class line;
+        class Line;
 
 
         // Expand/collapse arrow: chevron_right when collapsed, chevron_down when
         // expanded, turning between the two (the chevron_0..chevron_90 icons) when
         // it changes inside a UI.
-        class toogle_icon : public vector_icon
+        class ToggleIcon : public VectorIcon
         {
             public:
 
-                using ptr = s_ptr<toogle_icon>;
+                using ptr = s_ptr<ToggleIcon>;
                 std::function<void()> on_toogle;
 
 
-                toogle_icon();
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                ToggleIcon();
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
                 // Inverted, as the callers that predate set_expanded use it:
                 // true = collapsed (right arrow), false = expanded (down arrow).
@@ -59,9 +59,9 @@ export namespace GUI
 
         // Draws a SlidingHighlight bar (y and h relative to content_y) over x..x+w,
         // clipped to box. Out of line: the Renderer is not visible from this file.
-        void draw_selection_bar(base::Context& c, const rect& box, float content_y, const SlidingHighlight& bar, float x, float w, float strength = 1.0f);
+        void draw_selection_bar(Base::Context& c, const rect& box, float content_y, const SlidingHighlight& bar, float x, float w, float strength = 1.0f);
 
-    	class line_base: public base
+    	class LineBase: public Base
     	{
     	protected:
             bool dropping = false;
@@ -71,43 +71,43 @@ export namespace GUI
     	};
     	inline float tree_row_padding = 0;
     	template<class TreeNode, class Creator>
-        class line : public line_base
+        class Line : public LineBase
         {
               
 
             public:
-                GUI::Elements::tree_element<TreeNode, Creator>* owner;
+                GUI::Elements::TreeElement<TreeNode, Creator>* owner;
 
            
                 void draw(Context& c)
                 {
-                    line_base::draw(c);
+                    LineBase::draw(c);
                 }
-                void on_drop_leave(GUI::drag_n_drop_package::ptr)
+                void on_drop_leave(GUI::DragNDropPackage::ptr)
                 {
                     dropping = false;
                 }
 
-                void on_drop_enter(GUI::drag_n_drop_package::ptr)
+                void on_drop_enter(GUI::DragNDropPackage::ptr)
                 {
                     dropping = true;
                 }
 
 
-                bool can_accept(GUI::drag_n_drop_package::ptr p)
+                bool can_accept(GUI::DragNDropPackage::ptr p)
                 {
                     bool is_tree = p->name == "tree_item";
 
                     if (!is_tree)
                         return false;
 
-                    auto elem = dynamic_cast<line<TreeNode, Creator>*>(p->element.lock().get());
+                    auto elem = dynamic_cast<Line<TreeNode, Creator>*>(p->element.lock().get());
                     return !owner->node->is_parent(elem->owner->node);
                 }
 
-                bool on_drop(GUI::drag_n_drop_package::ptr p, vec2)
+                bool on_drop(GUI::DragNDropPackage::ptr p, vec2)
                 {
-                    auto elem = dynamic_cast<line<TreeNode, Creator>*>(p->element.lock().get());
+                    auto elem = dynamic_cast<Line<TreeNode, Creator>*>(p->element.lock().get());
               //      owner->node->add_child(elem->owner->node);
                     ASSERT(false);
                     return true;
@@ -118,23 +118,23 @@ export namespace GUI
                     return owner->main_tree.lock()->draggable;
                 }
 
-                bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+                bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
                 {
-                    if (button == mouse_button::LEFT)
-                        if (action == mouse_action::DOWN)
-                            owner->main_tree.lock()->on_select_internal(owner->template get_ptr<tree_element<TreeNode,Creator>>());
+                    if (button == MouseButton::Left)
+                        if (action == MouseAction::Down)
+                            owner->main_tree.lock()->on_select_internal(owner->template get_ptr<TreeElement<TreeNode,Creator>>());
 
                     return true;
                 }
 
-                line(GUI::Elements::tree_element<TreeNode,Creator>* owner)
+                Line(GUI::Elements::TreeElement<TreeNode,Creator>* owner)
                 {
                     this->owner = owner;
                     owner->row = this;
-                    docking = GUI::dock::TOP;
-                    height_size = GUI::size_type::MATCH_CHILDREN;
-                    width_size = GUI::size_type::MATCH_PARENT;
-                    x_type = GUI::pos_x_type::LEFT;
+                    docking = GUI::Dock::Top;
+                    height_size = GUI::SizeType::MatchChildren;
+                    width_size = GUI::SizeType::MatchParent;
+                    x_type = GUI::PosXType::Left;
                     set_package("tree_item");
                 }
 
@@ -142,41 +142,41 @@ export namespace GUI
         };
     	
         template<class TreeNode>
-        class tree_creator
+        class TreeCreator
         {
-            using Creator = tree_creator<TreeNode>;
+            using Creator = TreeCreator<TreeNode>;
         public:
-            using ptr = s_ptr<tree_creator<TreeNode>>;
+            using ptr = s_ptr<TreeCreator<TreeNode>>;
 
 
-           virtual void init_element(tree_element<TreeNode, Creator>* tree, TreeNode* elem)
+           virtual void init_element(TreeElement<TreeNode, Creator>* tree, TreeNode* elem)
             {
-                base::ptr l(new line<TreeNode,Creator>(tree));
+                Base::ptr l(new Line<TreeNode,Creator>(tree));
 
-                base::ptr space(new base);
+                Base::ptr space(new Base);
 
                 space->size = { elem->calculate_depth() * 10,0 };
-                space->docking = dock::LEFT;
+                space->docking = Dock::Left;
                 l->add_child(space);
 
-                toogle_icon::ptr	open_icon(new toogle_icon());
+                ToggleIcon::ptr	open_icon(new ToggleIcon());
 
                 open_icon->on_toogle = [tree]() {tree->toogle();};
                 //  open_icon->texture = HAL::Texture::null;
-              //    open_icon->size = { 16, 16 }; // size_type::MATCH_PARENT;
-                open_icon->docking = dock::LEFT;
+              //    open_icon->size = { 16, 16 }; // SizeType::MatchParent;
+                open_icon->docking = Dock::Left;
 
                 open_icon->visible = elem->get_child_count() > 0;
                 l->add_child(open_icon);
                 /*    image::ptr icon(new image());
                     //
-                    icon->size = { 16, 16 }; // size_type::MATCH_PARENT;
-                    icon->docking = dock::LEFT;
-                    icon->width_size = size_type::FIXED;
-                    icon->height_size = size_type::FIXED;
+                    icon->size = { 16, 16 }; // SizeType::MatchParent;
+                    icon->docking = Dock::Left;
+                    icon->width_size = SizeType::Fixed;
+                    icon->height_size = SizeType::Fixed;
                     l->add_child(icon);*/
-                label::ptr label_text(new label());
-                label_text->docking = dock::LEFT;
+                Label::ptr label_text(new Label());
+                label_text->docking = Dock::Left;
                 label_text->text = convert(elem->get_name());
                 label_text->magnet_text = FW1_TEXT_FLAG::FW1_LEFT | FW1_TEXT_FLAG::FW1_VCENTER | FW1_TEXT_FLAG::FW1_NOWORDWRAP;
                 label_text->margin = { 5, tree_row_padding, 0, tree_row_padding };
@@ -193,15 +193,15 @@ export namespace GUI
             }
 
         };
-        class other_all : public GUI::base
+        class OtherAll : public GUI::Base
         {
         public:
-            using ptr = s_ptr<other_all>;
+            using ptr = s_ptr<OtherAll>;
             std::function<void()> on_empty;
 
-            virtual void remove_child(GUI::base::ptr obj) override
+            virtual void remove_child(GUI::Base::ptr obj) override
             {
-                base::remove_child(obj);
+                Base::remove_child(obj);
 
                 if (childs.size() == 0)
                     on_empty();
@@ -210,20 +210,20 @@ export namespace GUI
 
         };
 
-    	template<class TreeNode, class Creator =   tree_creator<TreeNode> >
-        class tree_element : public base
+    	template<class TreeNode, class Creator =   TreeCreator<TreeNode> >
+        class TreeElement : public Base
         {
-                friend class GUI::Elements::tree<TreeNode, Creator>;
-                friend class toogle_icon;
-                friend class line<TreeNode,Creator>;
+                friend class GUI::Elements::TreeView<TreeNode, Creator>;
+                friend class ToggleIcon;
+                friend class Line<TreeNode,Creator>;
 
-                using creator_type = typename Creator::ptr;
+                using CreatorType = typename Creator::ptr;
                 //  label::ptr label_text;
                 //   image::ptr icon;
            //     image::ptr open_icon;
-                other_all::ptr other;
-		        w_ptr<GUI::Elements::tree<TreeNode, Creator>> main_tree;
-                creator_type creator;
+                OtherAll::ptr other;
+		        w_ptr<GUI::Elements::TreeView<TreeNode, Creator>> main_tree;
+                CreatorType creator;
 
             public:
 
@@ -231,13 +231,13 @@ export namespace GUI
 				events::event<bool> on_toogle;
                 bool selected = false;
                 // The element's own row (the line the creator built), for the tree's selection bar.
-                base* row = nullptr;
+                Base* row = nullptr;
 
                 TreeNode* node;
-                using ptr = s_ptr<tree_element>;
-                using wptr = w_ptr<tree_element>;
+                using ptr = s_ptr<TreeElement>;
+                using wptr = w_ptr<TreeElement>;
 
-                void init(creator_type creator, TreeNode* node)
+                void init(CreatorType creator, TreeNode* node)
                 {
                     auto tree_elem = add_tree(creator, node);
                     tree_elem->node = node;
@@ -254,29 +254,29 @@ export namespace GUI
                 }
 
 
-                GUI::Elements::tree_element<TreeNode,Creator>::ptr add_tree(creator_type creator, TreeNode* elem)
+                GUI::Elements::TreeElement<TreeNode,Creator>::ptr add_tree(CreatorType creator, TreeNode* elem)
                 {
-                    tree_element<TreeNode,Creator>::ptr res(new tree_element<TreeNode,Creator>(creator, elem));
+                    TreeElement<TreeNode,Creator>::ptr res(new TreeElement<TreeNode,Creator>(creator, elem));
                     other->add_child(res);
                     res->main_tree = main_tree;
                     return res;
                 }
 
-               tree_element(creator_type creator, TreeNode* elem)
+               TreeElement(CreatorType creator, TreeNode* elem)
                 {
                     this->creator = creator;
                     thinkable = true;   // drives the expand / collapse animation
-                    height_size = size_type::MATCH_CHILDREN;
-                    width_size = size_type::MATCH_PARENT;
+                    height_size = SizeType::MatchChildren;
+                    width_size = SizeType::MatchParent;
                     size = { 100, 0 };
-                    x_type = pos_x_type::LEFT;
-                    docking = dock::TOP;
+                    x_type = PosXType::Left;
+                    docking = Dock::Top;
           
-                    other.reset(new other_all());
-                    other->docking = dock::TOP;
-                    other->height_size = size_type::MATCH_CHILDREN;
-                    other->width_size = size_type::MATCH_PARENT;
-                    other->x_type = pos_x_type::LEFT;
+                    other.reset(new OtherAll());
+                    other->docking = Dock::Top;
+                    other->height_size = SizeType::MatchChildren;
+                    other->width_size = SizeType::MatchParent;
+                    other->x_type = PosXType::Left;
                     other->padding = { 0, 2, 0, 2 };
                     other->on_empty = [this]() {on_empty();};
                   
@@ -322,7 +322,7 @@ export namespace GUI
                         // natural_height). Measuring through other's MATCH_CHILDREN
                         // height instead pushed every row below down by the full height
                         // for the frames that takes, then snapped them back.
-                        other->height_size = size_type::FIXED;
+                        other->height_size = SizeType::Fixed;
                         other->size = vec2(other->size->x, 0.0f);
                         other->visible = true;
                         other->layer_opacity = 0.0f;
@@ -338,7 +338,7 @@ export namespace GUI
                             return;
                         }
                         anim_height = height;
-                        other->height_size = size_type::FIXED;
+                        other->height_size = SizeType::Fixed;
                         other->size = vec2(other->size->x, height);
                         anim_s = 1.0f;
                         measure_frames = 0;
@@ -360,7 +360,7 @@ export namespace GUI
                         // The children are laid out at their natural height now.
                         if (anim_target <= 0.0f)   // collapsed again while measuring
                         {
-                            other->height_size = size_type::MATCH_CHILDREN;
+                            other->height_size = SizeType::MatchChildren;
                             other->visible = false;
                             other->layer_opacity = 1.0f;
                             animating = false;
@@ -370,7 +370,7 @@ export namespace GUI
                         const float height = natural_height();
                         if (height <= 0.5f)
                         {
-                            other->height_size = size_type::MATCH_CHILDREN;
+                            other->height_size = SizeType::MatchChildren;
                             other->layer_opacity = 1.0f;
                             animating = false;
                             return;
@@ -388,7 +388,7 @@ export namespace GUI
 
                     if (anim_s == anim_target)
                     {
-                        other->height_size = size_type::MATCH_CHILDREN;
+                        other->height_size = SizeType::MatchChildren;
                         other->layer_opacity = 1.0f;
                         other->visible = anim_target > 0.0f;
                         animating = false;
@@ -431,17 +431,17 @@ export namespace GUI
         };
 
 
-        template<class TreeNode, class Creator =   tree_creator<TreeNode>>
-        class tree : public scroll_container
+        template<class TreeNode, class Creator =   TreeCreator<TreeNode>>
+        class TreeView : public ScrollContainer
         {
-                friend class tree_element<TreeNode>;
-                friend class toogle_icon;
-                friend class line<TreeNode,Creator>;
-                w_ptr<tree_element<TreeNode,Creator>> selected_item ;
-                using creator_ptr_type = typename Creator::ptr;
+                friend class TreeElement<TreeNode>;
+                friend class ToggleIcon;
+                friend class Line<TreeNode,Creator>;
+                w_ptr<TreeElement<TreeNode,Creator>> selected_item ;
+                using CreatorPtrType = typename Creator::ptr;
 
-                using elemet_type = typename tree_element<TreeNode,Creator>::ptr;
-                void on_select_internal(elemet_type elem)
+                using ElementType = typename TreeElement<TreeNode,Creator>::ptr;
+                void on_select_internal(ElementType elem)
                 {
                     auto prev = selected_item.lock();
 
@@ -455,7 +455,7 @@ export namespace GUI
 
                      on_select(elem->node);
                 }
-                creator_ptr_type creator;
+                CreatorPtrType creator;
 
 
 
@@ -464,18 +464,18 @@ export namespace GUI
                 // the scrolled content).
                 SlidingHighlight bar;
                 float bar_x = 0.0f, bar_w = 0.0f;
-                base* bar_row = nullptr;   // the row the bar is on, to tell a move from a new selection
+                Base* bar_row = nullptr;   // the row the bar is on, to tell a move from a new selection
                 // The row under the cursor: a fainter bar, same idea.
                 SlidingHighlight hover_bar;
                 float hover_x = 0.0f, hover_w = 0.0f;
-                base* hover_row = nullptr;
+                Base* hover_row = nullptr;
 
                 virtual void on_pre_render(Context& c) override
                 {
-                    scroll_container::on_pre_render(c);
+                    ScrollContainer::on_pre_render(c);
 
                     auto item = selected_item.lock();
-                    base* row = item ? item->row : nullptr;
+                    Base* row = item ? item->row : nullptr;
 
                     float y = 0.0f, h = 0.0f;
                     if (row)
@@ -498,16 +498,16 @@ export namespace GUI
                     // The row under the cursor: the hit test finds a label or an
                     // icon, so go up to the nearest row of this tree. A nested
                     // tree's row is found first, as it should be.
-                    base* hovered = nullptr;
+                    Base* hovered = nullptr;
                     if (user_ui)
                         if (auto hit = user_ui->get_hovered().lock())
                         {
-                            base* candidate = nullptr;
+                            Base* candidate = nullptr;
                             bool inside = false;
-                            for (base* p = hit.get(); p; p = p->get_raw_parent())
+                            for (Base* p = hit.get(); p; p = p->get_raw_parent())
                             {
                                 if (!candidate)
-                                    if (auto* l = dynamic_cast<line_base*>(p))
+                                    if (auto* l = dynamic_cast<LineBase*>(p))
                                         candidate = l;
 
                                 if (p == this)
@@ -553,8 +553,8 @@ export namespace GUI
                 events::event<TreeNode*> on_select;
                 bool draggable = false;
                 //tree_contoller_base* controller;
-                using ptr = s_ptr<tree>;
-                using wptr = w_ptr<tree>;
+                using ptr = s_ptr<TreeView>;
+                using wptr = w_ptr<TreeView>;
 
          
                 void init(TreeNode* root)
@@ -573,20 +573,20 @@ export namespace GUI
 
 
 
-                elemet_type add_tree(TreeNode* elem)
+                ElementType add_tree(TreeNode* elem)
                 {
-                    elemet_type res(new tree_element<TreeNode,Creator>(creator, elem));
+                    ElementType res(new TreeElement<TreeNode,Creator>(creator, elem));
                     contents->add_child(res);
-                    res->main_tree = get_ptr<GUI::Elements::tree<TreeNode, Creator>>();
+                    res->main_tree = get_ptr<GUI::Elements::TreeView<TreeNode, Creator>>();
                     return res;
                 }
 
-               tree(creator_ptr_type creator = std::make_shared<Creator>())
+               TreeView(CreatorPtrType creator = std::make_shared<Creator>())
         		{
                     contents->size = { 20, 00 };
-                    contents->width_size = size_type::MATCH_PARENT;
-                    contents->height_size = size_type::MATCH_CHILDREN;
-                    x_type = pos_x_type::LEFT;
+                    contents->width_size = SizeType::MatchParent;
+                    contents->height_size = SizeType::MatchChildren;
+                    x_type = PosXType::Left;
                     this->creator = creator;
                 }
 

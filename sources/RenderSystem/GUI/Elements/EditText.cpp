@@ -34,11 +34,11 @@ namespace
 	const Text::Style edit_style = { 16, Text::Weight::Light };
 }
 
-GUI::Elements::edit_text::edit_text() : edit_text(edit_style)
+GUI::Elements::EditText::EditText() : EditText(edit_style)
 {
 }
 
-GUI::Elements::edit_text::edit_text(Text::Style style) : style(style), editor(style)
+GUI::Elements::EditText::EditText(Text::Style style) : style(style), editor(style)
 {
 	clickable = true;
 	auto& light = add_effect<LightOverlay>();
@@ -69,16 +69,16 @@ GUI::Elements::edit_text::edit_text(Text::Style style) : style(style), editor(st
 	// Hidden until sync_scroll_bars (multiline only) finds content that
 	// doesn't fit. The bars live no longer than this element, so they can hold
 	// a raw this.
-	using scroll_type = scroll_bar::scroll_type;
-	for (auto [bar, type] : { std::pair{ &vbar, scroll_type::VERTICAL }, std::pair{ &hbar, scroll_type::HORIZONTAL } })
+	using ScrollType = ScrollBar::ScrollType;
+	for (auto [bar, type] : { std::pair{ &vbar, ScrollType::Vertical }, std::pair{ &hbar, ScrollType::Horizontal } })
 	{
-		*bar = std::make_shared<scroll_bar>(type);
-		(*bar)->docking = type == scroll_type::VERTICAL ? dock::RIGHT : dock::BOTTOM;
+		*bar = std::make_shared<ScrollBar>(type);
+		(*bar)->docking = type == ScrollType::Vertical ? Dock::Right : Dock::Bottom;
 		(*bar)->visible = false;
-		(*bar)->on_move = [this, vertical = type == scroll_type::VERTICAL](float t)
+		(*bar)->on_move = [this, vertical = type == ScrollType::Vertical](float t)
 			{
 				std::lock_guard<std::mutex> guard(m);
-				events.emplace_back(scrollbar_input{ vertical, t });
+				events.emplace_back(ScrollbarInput{ vertical, t });
 			};
 		add_child(*bar);
 	}
@@ -87,13 +87,13 @@ GUI::Elements::edit_text::edit_text(Text::Style style) : style(style), editor(st
 // Mouse positions arrive in window pixels, the same space as render bounds;
 // the editor's origin is the text area (right of the gutter), shifted by the
 // scroll position.
-vec2 GUI::Elements::edit_text::to_editor(vec2 window_pos, float scale)
+vec2 GUI::Elements::EditText::to_editor(vec2 window_pos, float scale)
 {
 	const vec2 origin = vec2(get_render_bounds().pos) + vec2(padding->left + gutter_width, padding->top) * scale;
 	return (window_pos - origin) / scale + scroll;
 }
 
-void GUI::Elements::edit_text::set_text(const std::string& t)
+void GUI::Elements::EditText::set_text(const std::string& t)
 {
 	std::lock_guard<std::mutex> guard(m);
 	editor.set_text(t);
@@ -101,7 +101,7 @@ void GUI::Elements::edit_text::set_text(const std::string& t)
 	text_dirty = false;
 }
 
-std::string GUI::Elements::edit_text::get_text()
+std::string GUI::Elements::EditText::get_text()
 {
 	std::lock_guard<std::mutex> guard(m);
 	if (text_dirty)
@@ -112,7 +112,7 @@ std::string GUI::Elements::edit_text::get_text()
 	return text;
 }
 
-float GUI::Elements::edit_text::single_line_height()
+float GUI::Elements::EditText::single_line_height()
 {
 	// The caret spans the line box (ascender to descender), which is what the
 	// editor lays a line out in -- taller than the glyphs' own bounds.
@@ -120,26 +120,26 @@ float GUI::Elements::edit_text::single_line_height()
 	return std::ceil(line) + padding->top + padding->bottom + 2;
 }
 
-void GUI::Elements::edit_text::set_diagnostics(std::vector<Text::Diagnostic> diagnostics)
+void GUI::Elements::EditText::set_diagnostics(std::vector<Text::Diagnostic> diagnostics)
 {
 	editor.set_diagnostics(std::move(diagnostics));
 }
 
-void GUI::Elements::edit_text::goto_line(uint32_t line, uint32_t column)
+void GUI::Elements::EditText::goto_line(uint32_t line, uint32_t column)
 {
 	std::lock_guard<std::mutex> guard(m);
 	editor.set_caret(line, column);
 	follow_caret = true;
 }
 
-void GUI::Elements::edit_text::on_key_action(key_action action, KeyCode key, key_mods mods)
+void GUI::Elements::EditText::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
 {
-	if (action != key_action::DOWN) return;
+	if (action != KeyAction::Down) return;
 	std::lock_guard<std::mutex> guard(m);
-	events.emplace_back(key_input{ key, mods });
+	events.emplace_back(KeyInput{ key, mods });
 }
 
-void GUI::Elements::edit_text::on_char(char32_t ch)
+void GUI::Elements::EditText::on_char(char32_t ch)
 {
 	// Ctrl+letter arrives as a control character too; shortcuts are handled
 	// from the key event instead.
@@ -148,21 +148,21 @@ void GUI::Elements::edit_text::on_char(char32_t ch)
 	events.emplace_back(ch);
 }
 
-bool GUI::Elements::edit_text::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool GUI::Elements::EditText::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
 	std::lock_guard<std::mutex> guard(m);
-	base::on_mouse_action(action, button, pos);
+	Base::on_mouse_action(action, button, pos);
 
-	if (button == mouse_button::RIGHT && action == mouse_action::UP)
+	if (button == MouseButton::Right && action == MouseAction::Up)
 		open_context_menu(pos);
 
-	if (button == mouse_button::LEFT)
+	if (button == MouseButton::Left)
 	{
-		using Kind = mouse_input::Kind;
+		using Kind = MouseInput::Kind;
 		const bool was_selecting = mouse_selecting;
-		mouse_selecting = action == mouse_action::DOWN;
+		mouse_selecting = action == MouseAction::Down;
 
-		if (action == mouse_action::DOWN)
+		if (action == MouseAction::Down)
 		{
 			drag_candidate = editor.selection_contains(to_editor(pos, result_scale));
 			drag_started   = false;
@@ -174,13 +174,13 @@ bool GUI::Elements::edit_text::on_mouse_action(mouse_action action, mouse_button
 
 			last_mouse_pos = pos;
 
-			mouse_input down{ Kind::Down, pos, now_seconds() };
+			MouseInput down{ Kind::Down, pos, now_seconds() };
 			down.in_selection = drag_candidate;
 			events.emplace_back(down);
 		}
 		else if (was_selecting)
 		{
-			mouse_input up{ action == mouse_action::UP ? Kind::Up : Kind::Cancel, pos };
+			MouseInput up{ action == MouseAction::Up ? Kind::Up : Kind::Cancel, pos };
 			up.after_drag = drag_started;
 			events.emplace_back(up);
 			drag_candidate = false;
@@ -192,52 +192,52 @@ bool GUI::Elements::edit_text::on_mouse_action(mouse_action action, mouse_button
 	return true;
 }
 
-bool GUI::Elements::edit_text::on_mouse_move(vec2 pos)
+bool GUI::Elements::EditText::on_mouse_move(vec2 pos)
 {
 	std::lock_guard<std::mutex> guard(m);
 	// A press held for drag-and-drop doesn't extend the selection.
 	if (mouse_selecting && !drag_candidate)
-		events.emplace_back(mouse_input{ mouse_input::Kind::Drag, pos });
+		events.emplace_back(MouseInput{ MouseInput::Kind::Drag, pos });
 	last_mouse_pos = pos;
 
 	// The tooltip manager shows whatever this holds while hovered.
 	tooltip = editor.diagnostic_at(to_editor(pos, result_scale));
-	return base::on_mouse_move(pos);
+	return Base::on_mouse_move(pos);
 }
 
-bool GUI::Elements::edit_text::on_wheel(mouse_wheel type, float value, vec2 pos)
+bool GUI::Elements::EditText::on_wheel(MouseWheel type, float value, vec2 pos)
 {
 	// Single-line fields leave the wheel to whatever scrolls around them
 	// (e.g. the Properties panel).
-	if (!multiline || type != mouse_wheel::VERTICAL) return false;
+	if (!multiline || type != MouseWheel::Vertical) return false;
 
 	std::lock_guard<std::mutex> guard(m);
-	events.emplace_back(wheel_input{ value });
+	events.emplace_back(WheelInput{ value });
 	return true;
 }
 
-bool GUI::Elements::edit_text::need_drag_drop()
+bool GUI::Elements::EditText::need_drag_drop()
 {
 	std::lock_guard<std::mutex> guard(m);
 	return drag_candidate && !read_only;
 }
 
-void GUI::Elements::edit_text::on_drag_start()
+void GUI::Elements::EditText::on_drag_start()
 {
 	std::lock_guard<std::mutex> guard(m);
 	drag_started = true;
 }
 
 // UI thread, at drag start: a faded copy of the dragged text follows the cursor.
-void GUI::Elements::edit_text::generate_container(base::ptr holder)
+void GUI::Elements::EditText::generate_container(Base::ptr holder)
 {
-	auto preview = std::make_shared<label>();
+	auto preview = std::make_shared<Label>();
 	preview->text  = editor.get_selected_text();
 	preview->color = float4(text_color.x, text_color.y, text_color.z, 0.6f);
 	holder->add_child(preview);
 }
 
-bool GUI::Elements::edit_text::can_accept(drag_n_drop_package::ptr package)
+bool GUI::Elements::EditText::can_accept(DragNDropPackage::ptr package)
 {
 	if (!package || read_only) return false;
 	if (package->name == "text") return true;
@@ -247,22 +247,22 @@ bool GUI::Elements::edit_text::can_accept(drag_n_drop_package::ptr package)
 	return multiline && accept_images && image_from_package && image_from_package(package, image);
 }
 
-void GUI::Elements::edit_text::on_drop_move(drag_n_drop_package::ptr package, vec2 pos)
+void GUI::Elements::EditText::on_drop_move(DragNDropPackage::ptr package, vec2 pos)
 {
 	std::lock_guard<std::mutex> guard(m);
 	drop_hover = true;
 	drop_pos   = pos;
-	cursor     = cursor_style::ALL;
+	cursor     = CursorStyle::All;
 }
 
-void GUI::Elements::edit_text::on_drop_leave(drag_n_drop_package::ptr package)
+void GUI::Elements::EditText::on_drop_leave(DragNDropPackage::ptr package)
 {
 	std::lock_guard<std::mutex> guard(m);
 	drop_hover = false;
-	cursor     = cursor_style::BEAM;
+	cursor     = CursorStyle::Beam;
 }
 
-bool GUI::Elements::edit_text::on_drop(drag_n_drop_package::ptr package, vec2 pos)
+bool GUI::Elements::EditText::on_drop(DragNDropPackage::ptr package, vec2 pos)
 {
 	Image image;
 	if (package->name != "text" && multiline && accept_images && image_from_package && image_from_package(package, image))
@@ -270,13 +270,13 @@ bool GUI::Elements::edit_text::on_drop(drag_n_drop_package::ptr package, vec2 po
 		std::lock_guard<std::mutex> guard(m);
 		const uint32_t id = next_image_id++;
 		inserted_images[id] = std::move(image);
-		events.emplace_back(image_input{ pos, id });
+		events.emplace_back(ImageInput{ pos, id });
 		drop_hover = false;
-		cursor     = cursor_style::BEAM;
+		cursor     = CursorStyle::Beam;
 		return true;
 	}
 
-	auto source = std::dynamic_pointer_cast<edit_text>(package->element.lock());
+	auto source = std::dynamic_pointer_cast<EditText>(package->element.lock());
 	if (!source) return false;
 
 	// Mouse events carry no modifiers, and this runs on the UI thread rather
@@ -284,32 +284,32 @@ bool GUI::Elements::edit_text::on_drop(drag_n_drop_package::ptr package, vec2 po
 	const bool copy = is_key_down(KeyCode::Control);
 
 	std::lock_guard<std::mutex> guard(m);
-	events.emplace_back(drop_input{ pos, source, copy });
+	events.emplace_back(DropInput{ pos, source, copy });
 	drop_hover = false;
-	cursor     = cursor_style::BEAM;
+	cursor     = CursorStyle::Beam;
 	return true;
 }
 
 // Runs on the UI thread from on_mouse_action, with m held. Items don't edit
 // directly: they queue the same key events their shortcuts produce, so edits
 // still happen on the tree-walk thread through process_key.
-void GUI::Elements::edit_text::open_context_menu(vec2 pos)
+void GUI::Elements::EditText::open_context_menu(vec2 pos)
 {
 	user_ui->close_menus();
 
-	auto menu = std::make_shared<menu_list>();
-	w_ptr<edit_text> weak = get_ptr<edit_text>();
+	auto menu = std::make_shared<MenuList>();
+	w_ptr<EditText> weak = get_ptr<EditText>();
 
 	auto add = [&](const char* name, KeyCode key, bool ctrl)
 		{
-			menu->add_item(name)->on_click = [weak, key, ctrl](menu_list_element::ptr)
+			menu->add_item(name)->on_click = [weak, key, ctrl](MenuListElement::ptr)
 				{
 					if (auto self = weak.lock())
 					{
 						std::lock_guard<std::mutex> guard(self->m);
-						key_mods mods;
+						KeyMods mods;
 						mods.ctrl = ctrl;
-						self->events.emplace_back(key_input{ key, mods });
+						self->events.emplace_back(KeyInput{ key, mods });
 					}
 				};
 		};
@@ -332,12 +332,12 @@ void GUI::Elements::edit_text::open_context_menu(vec2 pos)
 		auto colors = menu->add_item("Color")->get_menu();
 		auto add_color = [&](const char* name, std::optional<float4> color)
 			{
-				colors->add_item(name)->on_click = [weak, color](menu_list_element::ptr)
+				colors->add_item(name)->on_click = [weak, color](MenuListElement::ptr)
 					{
 						if (auto self = weak.lock())
 						{
 							std::lock_guard<std::mutex> guard(self->m);
-							self->events.emplace_back(color_input{ color });
+							self->events.emplace_back(ColorInput{ color });
 						}
 					};
 			};
@@ -353,13 +353,13 @@ void GUI::Elements::edit_text::open_context_menu(vec2 pos)
 	menu->self_open(user_ui);
 }
 
-void GUI::Elements::edit_text::copy_selection()
+void GUI::Elements::EditText::copy_selection()
 {
 	if (!editor.has_selection() || !user_ui || !user_ui->set_clipboard) return;
 	user_ui->set_clipboard(utf8_to_utf16(editor.get_selected_text()));
 }
 
-void GUI::Elements::edit_text::process_key(KeyCode key, key_mods mods)
+void GUI::Elements::EditText::process_key(KeyCode key, KeyMods mods)
 {
 	// AltGr arrives as Ctrl+Alt and produces printable WM_CHARs on many layouts,
 	// so it must not be taken for a Ctrl shortcut.
@@ -432,7 +432,7 @@ void GUI::Elements::edit_text::process_key(KeyCode key, key_mods mods)
 // The text area in window pixels, without the scroll offset: mouse input
 // arrives in that space, and draw_color adds the offset itself. Everything
 // laid out by the editor lives here; the gutter is to its left.
-rect GUI::Elements::edit_text::content_rect(Context& c)
+rect GUI::Elements::EditText::content_rect(Context& c)
 {
 	rect r = get_render_bounds();
 	r.x += (padding->left + gutter_width) * c.scale;
@@ -447,7 +447,7 @@ rect GUI::Elements::edit_text::content_rect(Context& c)
 }
 
 // The strip left of the text area holding line numbers (same height).
-rect GUI::Elements::edit_text::gutter_rect(Context& c)
+rect GUI::Elements::EditText::gutter_rect(Context& c)
 {
 	rect r = content_rect(c);
 	r.x -= gutter_width * c.scale;
@@ -457,7 +457,7 @@ rect GUI::Elements::edit_text::gutter_rect(Context& c)
 
 // Bar properties belong to the UI thread, and this runs on the tree walk:
 // hand the numbers over, only when they changed.
-void GUI::Elements::edit_text::sync_scroll_bars(vec2 view, vec2 content)
+void GUI::Elements::EditText::sync_scroll_bars(vec2 view, vec2 content)
 {
 	if (view == synced_view && content == synced_content && scroll == synced_scroll)
 		return;
@@ -473,7 +473,7 @@ void GUI::Elements::edit_text::sync_scroll_bars(vec2 view, vec2 content)
 		});
 }
 
-void GUI::Elements::edit_text::process_events(Context& c)
+void GUI::Elements::EditText::process_events(Context& c)
 {
 	for (auto& e : events)
 	{
@@ -483,28 +483,28 @@ void GUI::Elements::edit_text::process_events(Context& c)
 		// following it would undo a wheel scroll made mid-drag, or on release
 		// jump to whichever end of the selection Skribidi calls the caret.
 		// drag_select_scroll handles scrolling during a drag.
-		if (auto w = std::get_if<wheel_input>(&e))
+		if (auto w = std::get_if<WheelInput>(&e))
 		{
 			const float line = caret.height > 0 ? caret.height : style.size * 1.3f;
 			scroll.y -= w->notches * line * 3;
 			continue;
 		}
-		auto ms = std::get_if<mouse_input>(&e);
+		auto ms = std::get_if<MouseInput>(&e);
 		if (!ms)
 			follow_caret = true;
 
-		if (auto k = std::get_if<key_input>(&e))
+		if (auto k = std::get_if<KeyInput>(&e))
 			process_key(k->key, k->mods);
 		else if (ms)
 			process_mouse(*ms, to_editor(ms->pos, c.scale));
-		else if (auto d = std::get_if<drop_input>(&e))
+		else if (auto d = std::get_if<DropInput>(&e))
 			process_drop(*d, to_editor(d->pos, c.scale));
-		else if (auto col = std::get_if<color_input>(&e))
+		else if (auto col = std::get_if<ColorInput>(&e))
 		{
 			if (col->color) editor.set_color(*col->color);
 			else            editor.clear_color();
 		}
-		else if (auto img = std::get_if<image_input>(&e))
+		else if (auto img = std::get_if<ImageInput>(&e))
 		{
 			// Natural size, capped in height and to the view's width.
 			const auto found = inserted_images.find(img->id);
@@ -520,9 +520,9 @@ void GUI::Elements::edit_text::process_events(Context& c)
 
 			editor.insert_image(to_editor(img->pos, c.scale), img->id, height);
 		}
-		else if (auto bar = std::get_if<scrollbar_input>(&e))
+		else if (auto bar = std::get_if<ScrollbarInput>(&e))
 		{
-			// Same mapping as scroll_container: t spans the scrollable range.
+			// Same mapping as ScrollContainer: t spans the scrollable range.
 			const rect content = content_rect(c);
 			const vec2 view  = vec2(content.w, content.h) / c.scale;
 			const vec2 range = vec2::max(vec2(0, 0), editor.content_size() + vec2(4, 0) - view);
@@ -538,7 +538,7 @@ void GUI::Elements::edit_text::process_events(Context& c)
 
 // Keeps the caret in view after edits and caret moves, and keeps the view
 // inside the content (which may have shrunk). Logical units.
-void GUI::Elements::edit_text::update_scroll(vec2 view)
+void GUI::Elements::EditText::update_scroll(vec2 view)
 {
 	if (follow_caret)
 	{
@@ -566,7 +566,7 @@ void GUI::Elements::edit_text::update_scroll(vec2 view)
 // faster the further out it is, and whenever the view moved (that or the
 // wheel) the selection is extended to what is now under the pointer -- which
 // may not have moved at all, so no Drag event would do it.
-void GUI::Elements::edit_text::drag_select_scroll(Context& c, rect content, vec2 view, vec2 scroll_before)
+void GUI::Elements::EditText::drag_select_scroll(Context& c, rect content, vec2 view, vec2 scroll_before)
 {
 	if (!mouse_selecting || drag_candidate)
 		return;
@@ -595,9 +595,9 @@ void GUI::Elements::edit_text::drag_select_scroll(Context& c, rect content, vec2
 		editor.mouse_drag(to_editor(p, c.scale));
 }
 
-void GUI::Elements::edit_text::process_mouse(const mouse_input& e, vec2 pos)
+void GUI::Elements::EditText::process_mouse(const MouseInput& e, vec2 pos)
 {
-	using Kind = mouse_input::Kind;
+	using Kind = MouseInput::Kind;
 
 	switch (e.kind)
 	{
@@ -629,7 +629,7 @@ void GUI::Elements::edit_text::process_mouse(const mouse_input& e, vec2 pos)
 
 // Tree-walk thread, like every other editor mutation. The source field is
 // touched from here too, which is safe because both run on this one thread.
-void GUI::Elements::edit_text::process_drop(const drop_input& e, vec2 pos)
+void GUI::Elements::EditText::process_drop(const DropInput& e, vec2 pos)
 {
 	auto source = e.source.lock();
 	if (!source) return;
@@ -648,7 +648,7 @@ void GUI::Elements::edit_text::process_drop(const drop_input& e, vec2 pos)
 		source->editor.delete_selection();
 }
 
-void GUI::Elements::edit_text::on_pre_render(Context& c)
+void GUI::Elements::EditText::on_pre_render(Context& c)
 {
 	PROFILE(L"edit_text_build");
 
@@ -756,14 +756,14 @@ void GUI::Elements::edit_text::on_pre_render(Context& c)
 		on_change(changed_text);
 }
 
-void GUI::Elements::edit_text::pre_draw(HAL::CommandList::ptr list)
+void GUI::Elements::EditText::pre_draw(HAL::CommandList::ptr list)
 {
 	Text::Engine::get().upload(list);
 }
 
-void GUI::Elements::edit_text::draw(Context& c)
+void GUI::Elements::EditText::draw(Context& c)
 {
-	c.renderer->draw(c, Skin::get().DefaultEditBox.Normal, get_render_bounds());
+	c.renderer->draw(c, Skin::get().default_edit_box.normal, get_render_bounds());
 
 	std::lock_guard<std::mutex> guard(m);
 
@@ -809,7 +809,7 @@ void GUI::Elements::edit_text::draw(Context& c)
 }
 
 // After draw: the text goes over the selection highlight, the caret over the text.
-void GUI::Elements::edit_text::draw_after(Context& c)
+void GUI::Elements::EditText::draw_after(Context& c)
 {
 	std::lock_guard<std::mutex> guard(m);
 
@@ -867,12 +867,12 @@ void GUI::Elements::edit_text::draw_after(Context& c)
 	}
 }
 
-void GUI::Elements::edit_text::on_mouse_enter(vec2 pos)
+void GUI::Elements::EditText::on_mouse_enter(vec2 pos)
 {
-	cursor = cursor_style::BEAM;
+	cursor = CursorStyle::Beam;
 }
 
-void GUI::Elements::edit_text::on_mouse_leave(vec2 pos)
+void GUI::Elements::EditText::on_mouse_leave(vec2 pos)
 {
-	cursor = cursor_style::ARROW;
+	cursor = CursorStyle::Arrow;
 }

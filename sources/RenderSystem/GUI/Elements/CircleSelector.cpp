@@ -7,28 +7,28 @@ namespace GUI
 {
 	namespace Elements
 	{
-		circle_selector::circle_selector()
+		CircleSelector::CircleSelector()
 		{
 			draw_helper = true;
 
-			center.reset(new image);
+			center.reset(new Image);
 
 			center->size = {7,7 };
 			center->pos = { 10,10 };
 		//	center->draw_helper = true;
 			center->clickable = false;
 
-			center->texture = Skin::get().DefaultCircleSelector.Inner;
-			texture = Skin::get().DefaultCircleSelector.Main;
+			center->texture = Skin::get().default_circle_selector.inner;
+			texture = Skin::get().default_circle_selector.main;
 			add_child(center);
 			clickable = true;
 			//catch_clicks = true;
 			size = { 64,64 };
-			width_size = GUI::size_type::FIXED;
-			height_size = GUI::size_type::FIXED;
+			width_size = GUI::SizeType::Fixed;
+			height_size = GUI::SizeType::Fixed;
 		}
 
-		bool circle_selector::on_mouse_move(vec2 pos)
+		bool CircleSelector::on_mouse_move(vec2 pos)
 		{
 			if (movable)
 			{
@@ -50,21 +50,21 @@ namespace GUI
 			return true;
 		}
 
-		bool circle_selector::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+		bool CircleSelector::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 		{
-			if (action == mouse_action::DOWN && button == mouse_button::LEFT)
+			if (action == MouseAction::Down && button == MouseButton::Left)
 
 			{
 				set_movable(true); movable = true;
 			}
-			if (action != mouse_action::DOWN && button == mouse_button::LEFT)
+			if (action != MouseAction::Down && button == MouseButton::Left)
 			{
 				set_movable(false); movable = false;
 			}
 			return true;
 		}
 
-		void circle_selector::set_value(float2 value)
+		void CircleSelector::set_value(float2 value)
 		{
 			center->pos = value*size.get() + size.get() / 2 - center->size.get() / 2;
 			on_change(value);

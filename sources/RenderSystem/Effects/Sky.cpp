@@ -22,14 +22,14 @@ using namespace HAL;
 
 namespace EngineAssets
 {
-	SKY_TEXTURE(Transmit);
+	SKY_TEXTURE(transmit);
 	SKY_TEXTURE(irradianceTexture);
 	SKY_TEXTURE(inscatterTexture);
 }
 
 SkyRender::SkyRender()
 {
-	transmittance = EngineAssets::Transmit.get_asset()->get_texture();
+	transmittance = EngineAssets::transmit.get_asset()->get_texture();
 	irradiance    = EngineAssets::irradianceTexture.get_asset()->get_texture();
 	inscatter     = EngineAssets::inscatterTexture.get_asset()->get_texture();
 
@@ -40,7 +40,7 @@ SkyRender::SkyRender()
 	// is CubeSky's [PreSetup] hook plus [RenderCondition] (sky.prism) now, see
 	// PassSetupDefault<Passes::Environment::CubeSky>::pre_setup below.
 
-	m_cubesky_render = [this](Passes::Environment::CubeSky::Context& data, FrameGraph::FrameContext& context)
+	cubesky_render = [this](Passes::Environment::CubeSky::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& sky     = context.graph->get_context<SkyInfo>();
 		auto& compute = context.get_list()->get_compute();
@@ -54,7 +54,7 @@ SkyRender::SkyRender()
 			skydata.GetInscatter()     = inscatter->texture_3d().texture_3d;
 			skydata.GetIrradiance()    = irradiance->texture_2d().texture_2d;
 			skydata.GetTransmittance() = transmittance->texture_2d().texture_2d;
-			skydata.GetSunDir()        = sky.sunDir;
+			skydata.GetSunDir()        = sky.sun_dir;
 			skydata.GetStudio()        = sky.studio;
 			skydata.GetStudio_fill()   = sky.studio_fill;
 			compute.set(skydata);
@@ -87,7 +87,7 @@ SkyRender::SkyRender()
 
 	// Sky: full-screen sky pass that composites over the GBuffer depth.
 	// setup() is fully generated (sky.prism's own [RunAlways]).
-	m_sky_render = [this](Passes::Environment::Sky::Context& data, FrameGraph::FrameContext& context)
+	sky_render = [this](Passes::Environment::Sky::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& sky     = context.graph->get_context<SkyInfo>();
 		auto& compute = context.get_list()->get_compute();
@@ -100,7 +100,7 @@ SkyRender::SkyRender()
 			skydata.GetIrradiance()    = irradiance->texture_2d().texture_2d;
 			skydata.GetTransmittance() = transmittance->texture_2d().texture_2d;
 			skydata.GetDepthBuffer()   = data.GBuffer_Depth->texture_2d;
-			skydata.GetSunDir()        = sky.sunDir;
+			skydata.GetSunDir()        = sky.sun_dir;
 			skydata.GetStudio()        = sky.studio;
 			skydata.GetStudio_fill()   = sky.studio_fill;
 			skydata.GetResult()        = data.ResultTexture->rw_texture_2d;
@@ -128,12 +128,12 @@ void PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(FrameGraph::Graph
 	auto& sky   = graph.get_context<SkyInfo>();
 	auto& state = graph.get_context<Table::Environment::SkyState>();
 
-	state.sky_changed = ((sky.sunDir - state.prev_sun_dir).length() > 0.001f)
+	state.sky_changed = ((sky.sun_dir - state.prev_sun_dir).length() > 0.001f)
 		|| sky.studio != state.prev_studio || sky.studio_fill != state.prev_studio_fill;
 
 	if (state.sky_changed)
 	{
-		state.prev_sun_dir      = sky.sunDir;
+		state.prev_sun_dir      = sky.sun_dir;
 		state.prev_studio       = sky.studio;
 		state.prev_studio_fill  = sky.studio_fill;
 	}

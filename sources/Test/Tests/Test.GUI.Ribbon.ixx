@@ -24,11 +24,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(800.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		auto view = rb->add_tab("View");
 		auto object = rb->add_tab("Object", true);
@@ -92,11 +92,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(800.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		auto group = home->add_group("Clipboard");
 
@@ -110,7 +110,7 @@ export namespace Test
 		auto s2 = group->add_small("C", "Copy file");
 		auto s3 = group->add_small("D", "Dup");
 		auto s4 = group->add_small("E", "Next column");
-		auto menu = std::make_shared<GUI::Elements::menu_list>();
+		auto menu = std::make_shared<GUI::Elements::MenuList>();
 		menu->add_item("Mesh");
 		auto dropdown = group->add_large("F", "Add", {}, menu);
 		ui.add_child(rb);
@@ -137,11 +137,11 @@ export namespace Test
 		ASSERT_TRUE(dropdown->get_render_bounds().x > b4.x);
 
 		// Disabled: a click does nothing. Enabled: it calls back.
-		large->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(L.x + 2.0f, L.y + 2.0f));
+		large->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(L.x + 2.0f, L.y + 2.0f));
 		ASSERT_TRUE(clicks == 0);
 		enabled = true;
 		frame(0.03f);
-		large->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(L.x + 2.0f, L.y + 2.0f));
+		large->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(L.x + 2.0f, L.y + 2.0f));
 		ASSERT_TRUE(clicks == 1);
 
 		// The state callbacks are read per frame, not cached.
@@ -170,11 +170,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1400.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		for (const char* title : { "Clipboard", "Font", "Paragraph", "Styles" })
 		{
@@ -219,7 +219,7 @@ export namespace Test
 		settle();
 		for (int i = 0; i < 4; i++)
 		{
-			ASSERT_TRUE(level(i) == GUI::Elements::ribbon_group::max_level);
+			ASSERT_TRUE(level(i) == GUI::Elements::RibbonGroup::max_level);
 			ASSERT_TRUE(home->group(i)->get_popup() != nullptr);
 			ASSERT_TRUE(home->group(i)->get_popup()->contents->get_child_count() == 1);   // the group's body moved in
 		}
@@ -241,21 +241,21 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1000.0f, 500.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		auto group = home->add_group("Create");
-		auto menu = std::make_shared<GUI::Elements::menu_list>();
+		auto menu = std::make_shared<GUI::Elements::MenuList>();
 		menu->add_item("Mesh");
 		auto dropdown = group->add_large("A", "Add", {}, menu);
 		ui.add_child(rb);
 
-		auto below = std::make_shared<GUI::Elements::colored_rect>();
+		auto below = std::make_shared<GUI::Elements::ColoredRect>();
 		below->color = float4(0.2f, 0.2f, 0.2f, 1.0f);
-		below->docking = GUI::dock::FILL;
+		below->docking = GUI::Dock::Fill;
 		below->clickable = true;
 		ui.add_child(below);
 
@@ -270,9 +270,9 @@ export namespace Test
 		{
 			ui.mouse_move_event_internal(p);
 			frame(0.016f);
-			ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, p);
 			frame(0.016f);
-			ui.mouse_action_event_internal(mouse_action::UP, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Up, MouseButton::Left, p);
 			settle();
 		};
 
@@ -317,20 +317,20 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1000.0f, 500.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		home->add_group("File")->add_large("A", "New");
 		auto view = rb->add_tab("View");
 		view->add_group("Show")->add_large("B", "Grid");
 		ui.add_child(rb);
 
-		auto below = std::make_shared<GUI::Elements::colored_rect>();
+		auto below = std::make_shared<GUI::Elements::ColoredRect>();
 		below->color = float4(0.2f, 0.2f, 0.2f, 1.0f);
-		below->docking = GUI::dock::FILL;
+		below->docking = GUI::Dock::Fill;
 		below->clickable = true;
 		ui.add_child(below);
 
@@ -345,9 +345,9 @@ export namespace Test
 		{
 			ui.mouse_move_event_internal(p);
 			frame(0.016f);
-			ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, p);
 			frame(0.016f);
-			ui.mouse_action_event_internal(mouse_action::UP, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Up, MouseButton::Left, p);
 			settle();
 		};
 
@@ -385,11 +385,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1000.0f, 500.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		home->add_group("File")->add_large("A", "New");
 		rb->add_tab("View")->add_group("Show")->add_large("B", "Grid");
@@ -404,9 +404,9 @@ export namespace Test
 		auto settle = [&] { for (int i = 0; i < 25; i++) frame(0.03f); };
 		auto press = [&](vec2 p)
 		{
-			ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, p);
 			frame(0.016f);
-			ui.mouse_action_event_internal(mouse_action::UP, mouse_button::LEFT, p);
+			ui.mouse_action_event_internal(MouseAction::Up, MouseButton::Left, p);
 			frame(0.016f);
 		};
 		auto double_click = [&](vec2 p)
@@ -448,16 +448,16 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		constexpr float W = 1000.0f;
 		ui.size = vec2(W, 500.0f);
 
-		std::vector<window_command> commands;
-		ui.window_command_handler = [&](window_command c) { commands.push_back(c); };
+		std::vector<WindowCommand> commands;
+		ui.window_command_handler = [&](WindowCommand c) { commands.push_back(c); };
 		ui.window_maximized = [] { return false; };
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		rb->set_window_icon("app");
 		rb->set_window_controls(true);
 		rb->set_window_title("Spectrum");
@@ -475,32 +475,32 @@ export namespace Test
 			frame(0.03f);
 
 		// Buttons are 46 px wide at the default metrics; close is the outermost.
-		ASSERT_TRUE(ui.hit_test_window(vec2(W - 23.0f, 14.0f)) == window_hit::close);
-		ASSERT_TRUE(ui.hit_test_window(vec2(W - 46.0f - 23.0f, 14.0f)) == window_hit::maximize);
-		ASSERT_TRUE(ui.hit_test_window(vec2(W - 92.0f - 23.0f, 14.0f)) == window_hit::minimize);
+		ASSERT_TRUE(ui.hit_test_window(vec2(W - 23.0f, 14.0f)) == WindowHit::Close);
+		ASSERT_TRUE(ui.hit_test_window(vec2(W - 46.0f - 23.0f, 14.0f)) == WindowHit::Maximize);
+		ASSERT_TRUE(ui.hit_test_window(vec2(W - 92.0f - 23.0f, 14.0f)) == WindowHit::Minimize);
 
-		ASSERT_TRUE(ui.hit_test_window(vec2(W * 0.5f, 14.0f)) == window_hit::caption);   // empty tab bar: drag the window
-		ASSERT_TRUE(ui.hit_test_window(vec2(18.0f, 14.0f)) == window_hit::caption);      // the app icon is part of the title bar
-		ASSERT_TRUE(ui.hit_test_window(vec2(70.0f, 14.0f)) == window_hit::client);       // a tab title is a click
-		ASSERT_TRUE(ui.hit_test_window(vec2(W - 138.0f - 14.0f, 14.0f)) == window_hit::client);   // the collapse button too
-		ASSERT_TRUE(ui.hit_test_window(vec2(300.0f, 28.0f + 40.0f)) == window_hit::client);       // the strip
-		ASSERT_TRUE(ui.hit_test_window(vec2(300.0f, 400.0f)) == window_hit::client);              // below the ribbon
+		ASSERT_TRUE(ui.hit_test_window(vec2(W * 0.5f, 14.0f)) == WindowHit::Caption);   // empty tab bar: drag the window
+		ASSERT_TRUE(ui.hit_test_window(vec2(18.0f, 14.0f)) == WindowHit::Caption);      // the app icon is part of the title bar
+		ASSERT_TRUE(ui.hit_test_window(vec2(70.0f, 14.0f)) == WindowHit::Client);       // a tab title is a click
+		ASSERT_TRUE(ui.hit_test_window(vec2(W - 138.0f - 14.0f, 14.0f)) == WindowHit::Client);   // the collapse button too
+		ASSERT_TRUE(ui.hit_test_window(vec2(300.0f, 28.0f + 40.0f)) == WindowHit::Client);       // the strip
+		ASSERT_TRUE(ui.hit_test_window(vec2(300.0f, 400.0f)) == WindowHit::Client);              // below the ribbon
 
 		// Clicking a window button runs the command; the same pointer events the window forwards.
 		const vec2 close_at(W - 23.0f, 14.0f);
 		ui.mouse_move_event_internal(close_at);
 		frame(0.016f);
-		ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, close_at);
+		ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, close_at);
 		frame(0.016f);
-		ui.mouse_action_event_internal(mouse_action::UP, mouse_button::LEFT, close_at);
+		ui.mouse_action_event_internal(MouseAction::Up, MouseButton::Left, close_at);
 		frame(0.016f);
-		ASSERT_TRUE(commands.size() == 1 && commands[0] == window_command::close);
+		ASSERT_TRUE(commands.size() == 1 && commands[0] == WindowCommand::Close);
 
 		// Without window controls the tab bar is plain UI again.
 		rb->set_window_controls(false);
 		for (int i = 0; i < 5; i++)
 			frame(0.03f);
-		ASSERT_TRUE(ui.hit_test_window(vec2(W * 0.5f, 14.0f)) == window_hit::client);
+		ASSERT_TRUE(ui.hit_test_window(vec2(W * 0.5f, 14.0f)) == WindowHit::Client);
 	}
 
 	// Group priority: when the ribbon runs out of width, the groups with the lowest priority
@@ -509,11 +509,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1400.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		for (const char* title : { "Clipboard", "Font", "Styles" })
 		{
@@ -550,15 +550,15 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(800.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto group = rb->add_tab("Home")->add_group("Clipboard");
 
 		int clicks = 0;
-		auto menu = std::make_shared<GUI::Elements::menu_list>();
+		auto menu = std::make_shared<GUI::Elements::MenuList>();
 		menu->add_item("Paste special");
 		auto large = group->add_large("A", "Paste", [&] { clicks++; }, menu, true);
 		ui.add_child(rb);
@@ -569,10 +569,10 @@ export namespace Test
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 		};
-		auto press = [&](GUI::Elements::ribbon_button& b, vec2 p)
+		auto press = [&](GUI::Elements::RibbonButton& b, vec2 p)
 		{
-			b.on_mouse_action(mouse_action::DOWN, mouse_button::LEFT, p);
-			b.on_mouse_action(mouse_action::UP, mouse_button::LEFT, p);
+			b.on_mouse_action(MouseAction::Down, MouseButton::Left, p);
+			b.on_mouse_action(MouseAction::Up, MouseButton::Left, p);
 		};
 		for (int i = 0; i < 10; i++)
 			frame(0.03f);
@@ -612,11 +612,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1400.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		for (const char* title : { "Clipboard", "Font", "Paragraph", "Styles", "Editing" })
 		{
@@ -643,12 +643,12 @@ export namespace Test
 		ASSERT_TRUE(home->get_max_scroll() > 0.0f);
 		ASSERT_TRUE(home->get_scroll() == 0.0f);
 
-		home->on_wheel(mouse_wheel::VERTICAL, -1.0f, vec2(10.0f, 60.0f));      // wheel down scrolls towards the end
+		home->on_wheel(MouseWheel::Vertical, -1.0f, vec2(10.0f, 60.0f));      // wheel down scrolls towards the end
 		ASSERT_TRUE(home->get_scroll() > 0.0f);
 		for (int i = 0; i < 40; i++)
-			home->on_wheel(mouse_wheel::VERTICAL, -1.0f, vec2(10.0f, 60.0f));
+			home->on_wheel(MouseWheel::Vertical, -1.0f, vec2(10.0f, 60.0f));
 		ASSERT_TRUE(home->get_scroll() == home->get_max_scroll());              // clamped at the end
-		home->on_wheel(mouse_wheel::VERTICAL, 1.0f, vec2(10.0f, 60.0f));
+		home->on_wheel(MouseWheel::Vertical, 1.0f, vec2(10.0f, 60.0f));
 		ASSERT_TRUE(home->get_scroll() < home->get_max_scroll());
 
 		ui.size = vec2(1400.0f, 400.0f);
@@ -660,35 +660,35 @@ export namespace Test
 	// Shortcut texts: modifiers and a key joined by '+', any case, written back in one form.
 	TEST(Core.HAL, GUICommands_KeyChordParsing)
 	{
-		auto ctrl_s = GUI::key_chord::parse("ctrl + s");
+		auto ctrl_s = GUI::KeyChord::parse("ctrl + s");
 		ASSERT_TRUE(ctrl_s.has_value());
 		ASSERT_TRUE(ctrl_s->ctrl && !ctrl_s->shift && !ctrl_s->alt && ctrl_s->key == KeyCode('S'));
 		ASSERT_TRUE(ctrl_s->to_string() == "Ctrl+S");
 
-		auto all = GUI::key_chord::parse("Alt+Shift+Ctrl+F5");
+		auto all = GUI::KeyChord::parse("Alt+Shift+Ctrl+F5");
 		ASSERT_TRUE(all.has_value() && all->ctrl && all->shift && all->alt && all->key == KeyCode::F5);
 		ASSERT_TRUE(all->to_string() == "Ctrl+Shift+Alt+F5");
 
-		ASSERT_TRUE(GUI::key_chord::parse("Del")->key == KeyCode::Delete);
-		ASSERT_TRUE(GUI::key_chord::parse("Esc")->key == KeyCode::Escape);
-		ASSERT_TRUE(GUI::key_chord::parse("Ctrl+Left")->key == KeyCode::Left);
-		ASSERT_TRUE(GUI::key_chord::parse("7")->key == KeyCode('7'));
-		ASSERT_TRUE(GUI::key_chord::parse("Ctrl+Del")->to_string() == "Ctrl+Delete");
+		ASSERT_TRUE(GUI::KeyChord::parse("Del")->key == KeyCode::Delete);
+		ASSERT_TRUE(GUI::KeyChord::parse("Esc")->key == KeyCode::Escape);
+		ASSERT_TRUE(GUI::KeyChord::parse("Ctrl+Left")->key == KeyCode::Left);
+		ASSERT_TRUE(GUI::KeyChord::parse("7")->key == KeyCode('7'));
+		ASSERT_TRUE(GUI::KeyChord::parse("Ctrl+Del")->to_string() == "Ctrl+Delete");
 
 		// Text that is not a shortcut.
-		ASSERT_TRUE(!GUI::key_chord::parse("").has_value());
-		ASSERT_TRUE(!GUI::key_chord::parse("Ctrl+").has_value());          // no key
-		ASSERT_TRUE(!GUI::key_chord::parse("Ctrl").has_value());
-		ASSERT_TRUE(!GUI::key_chord::parse("Ctrl+A+B").has_value());       // two keys
-		ASSERT_TRUE(!GUI::key_chord::parse("Ctrl+Banana").has_value());
-		ASSERT_TRUE(!GUI::key_chord::parse("F13").has_value());
+		ASSERT_TRUE(!GUI::KeyChord::parse("").has_value());
+		ASSERT_TRUE(!GUI::KeyChord::parse("Ctrl+").has_value());          // no key
+		ASSERT_TRUE(!GUI::KeyChord::parse("Ctrl").has_value());
+		ASSERT_TRUE(!GUI::KeyChord::parse("Ctrl+A+B").has_value());       // two keys
+		ASSERT_TRUE(!GUI::KeyChord::parse("Ctrl+Banana").has_value());
+		ASSERT_TRUE(!GUI::KeyChord::parse("F13").has_value());
 	}
 
 	// The registry: one command per id (adding it again returns the same one), lookup, running
 	// with the enabled state respected, and the titles falling back sensibly.
 	TEST(Core.HAL, GUICommands_RegistryBasics)
 	{
-		GUI::command_registry commands;
+		GUI::CommandRegistry commands;
 		int saves = 0;
 		bool allowed = false;
 
@@ -714,8 +714,8 @@ export namespace Test
 		commands.add("view.grid").title("Grid").short_title("G").checked([] { return true; });
 		ASSERT_TRUE(bare.get_short_title() == "G" && bare.is_toggle() && bare.is_checked());
 
-		ASSERT_TRUE(commands.find_shortcut(*GUI::key_chord::parse("Ctrl+S")) == save);
-		ASSERT_TRUE(commands.find_shortcut(*GUI::key_chord::parse("Ctrl+Shift+S")) == nullptr);
+		ASSERT_TRUE(commands.find_shortcut(*GUI::KeyChord::parse("Ctrl+S")) == save);
+		ASSERT_TRUE(commands.find_shortcut(*GUI::KeyChord::parse("Ctrl+Shift+S")) == nullptr);
 	}
 
 	// Shortcuts: a key hook runs the command for a chord, but not a disabled one, not a plain key
@@ -724,26 +724,26 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(800.0f, 400.0f);
 
-		GUI::command_registry commands;
+		GUI::CommandRegistry commands;
 		int saves = 0, grids = 0;
 		bool allowed = true;
 		commands.add("file.save").shortcut("Ctrl+S").enabled([&] { return allowed; }).run([&] { saves++; });
 		commands.add("view.grid").shortcut("G").run([&] { grids++; });
 		commands.install_shortcuts(ui);
 
-		auto field = std::make_shared<GUI::Elements::edit_text>();
+		auto field = std::make_shared<GUI::Elements::EditText>();
 		ui.add_child(field);
 
 		auto press = [&](KeyCode code, bool ctrl)
 		{
-			key_mods mods;
+			KeyMods mods;
 			mods.ctrl = ctrl;
-			ui.key_action_event_internal(key_action::DOWN, code, mods);
-			ui.key_action_event_internal(key_action::UP, code, mods);
+			ui.key_action_event_internal(KeyAction::Down, code, mods);
+			ui.key_action_event_internal(KeyAction::Up, code, mods);
 		};
 
 		press(KeyCode('S'), true);
@@ -777,18 +777,18 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(800.0f, 400.0f);
 
-		GUI::command_registry commands;
+		GUI::CommandRegistry commands;
 		int saves = 0;
 		bool allowed = false, lit = false;
 		commands.add("file.save").title("Save").short_title("Sv").icon("S").shortcut("Ctrl+S")
 			.enabled([&] { return allowed; }).run([&] { saves++; });
 		commands.add("view.grid").title("Grid").checked([&] { return lit; }).run([&] { lit = !lit; });
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto group = rb->add_tab("Home")->add_group("File");
 		auto save = group->add_command(commands, "file.save");
 		auto small_save = group->add_command(commands.find("file.save"), false);
@@ -810,19 +810,19 @@ export namespace Test
 			frame(0.03f);
 
 		const rect S = save->get_render_bounds();
-		save->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(S.x + 2.0f, S.y + 2.0f));
+		save->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(S.x + 2.0f, S.y + 2.0f));
 		ASSERT_TRUE(saves == 0);                                             // disabled: the button follows the command
 		allowed = true;
 		frame(0.03f);
-		save->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(S.x + 2.0f, S.y + 2.0f));
+		save->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(S.x + 2.0f, S.y + 2.0f));
 		ASSERT_TRUE(saves == 1);
 
 		const rect G = grid->get_render_bounds();
-		grid->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(G.x + 2.0f, G.y + 2.0f));
+		grid->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(G.x + 2.0f, G.y + 2.0f));
 		ASSERT_TRUE(lit);                                                    // a toggle command toggles
 
 		// A menu item.
-		GUI::Elements::menu_list menu;
+		GUI::Elements::MenuList menu;
 		auto item = menu.add_command(commands.find("file.save"));
 		ASSERT_TRUE(item->text == "Save");
 		item->on_click(item);
@@ -838,11 +838,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1400.0f, 400.0f);
 
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		for (const char* title : { "Clipboard", "Font", "Paragraph", "Styles", "Editing" })
 		{
@@ -866,18 +866,18 @@ export namespace Test
 		ASSERT_TRUE(home->get_max_scroll() > 0.0f);
 
 		const float y = 28.0f + 40.0f;
-		ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 1, 120.0f, y));
-		ui.on_touch_event(make_touch(GUI::touch_event::MOVE, 1, 118.0f, y));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 1, 120.0f, y));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::move, 1, 118.0f, y));
 		ASSERT_TRUE(home->get_scroll() == 0.0f);                                // inside the slop: a tap, no scrolling
 
-		ui.on_touch_event(make_touch(GUI::touch_event::MOVE, 1, 90.0f, y));    // past it: the drag begins
-		ui.on_touch_event(make_touch(GUI::touch_event::MOVE, 1, 40.0f, y));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::move, 1, 90.0f, y));    // past it: the drag begins
+		ui.on_touch_event(make_touch(GUI::TouchEvent::move, 1, 40.0f, y));
 		ASSERT_TRUE(home->get_scroll() > 0.0f);                                 // left drag shows what is to the right
 		const float after_left = home->get_scroll();
 
-		ui.on_touch_event(make_touch(GUI::touch_event::MOVE, 1, 100.0f, y));   // and back
+		ui.on_touch_event(make_touch(GUI::TouchEvent::move, 1, 100.0f, y));   // and back
 		ASSERT_TRUE(home->get_scroll() < after_left);
-		ui.on_touch_event(make_touch(GUI::touch_event::UP, 1, 100.0f, y));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::up, 1, 100.0f, y));
 	}
 
 	// Keyboard access: Alt on its own shows letters over the tabs, a letter opens that tab
@@ -886,12 +886,12 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(1000.0f, 500.0f);
 
 		int views = 0;
-		auto rb = std::make_shared<GUI::Elements::ribbon>();
+		auto rb = std::make_shared<GUI::Elements::Ribbon>();
 		auto home = rb->add_tab("Home");
 		int deletes = 0;
 		auto file_group = home->add_group("File");
@@ -907,12 +907,12 @@ export namespace Test
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 		};
-		auto key = [&](KeyCode code, key_action action)
+		auto key = [&](KeyCode code, KeyAction action)
 		{
-			ui.key_action_event_internal(action, code, key_mods());
+			ui.key_action_event_internal(action, code, KeyMods());
 			frame(0.016f);
 		};
-		auto tap = [&](KeyCode code) { key(code, key_action::DOWN); key(code, key_action::UP); };
+		auto tap = [&](KeyCode code) { key(code, KeyAction::Down); key(code, KeyAction::Up); };
 		constexpr KeyCode alt = KeyCode::Alt, escape = KeyCode::Escape;
 
 		for (int i = 0; i < 6; i++)
@@ -936,9 +936,9 @@ export namespace Test
 		ASSERT_TRUE(!ui.keys_captured);
 
 		// Alt with another key is not a tap.
-		key(alt, key_action::DOWN);
+		key(alt, KeyAction::Down);
 		tap(KeyCode('H'));
-		key(alt, key_action::UP);
+		key(alt, KeyAction::Up);
 		ASSERT_TRUE(rb->get_key_level() == 0);
 
 		// Escape goes back a step, then out.
@@ -979,7 +979,7 @@ export namespace Test
 		// A mouse press leaves it too.
 		tap(alt);
 		ASSERT_TRUE(rb->get_key_level() == 1);
-		ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, vec2(500.0f, 300.0f));
+		ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, vec2(500.0f, 300.0f));
 		frame(0.016f);
 		ASSERT_TRUE(rb->get_key_level() == 0);
 		ASSERT_TRUE(!ui.keys_captured);

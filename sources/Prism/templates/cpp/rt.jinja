@@ -43,14 +43,14 @@ export namespace RT
 
 {%- for v in rt.values |list -%}
 {%-if v.options.dynamic is undefined  -%}
-{%-if v.value_type != ValueType.STRUCT  %}
+{%-if v.value_type != ValueType.Struct  %}
 		HLSL::{{v.type}}{{v.cpp_array}} Get{{v.name|title}}() { return {{v.name}}; }
 {%-endif-%}
 {%-endif-%}
 {%-endfor-%}
 
 {%- for v in rt.values |list -%}
-{%-if v.value_type == ValueType.STRUCT  %}
+{%-if v.value_type == ValueType.Struct  %}
 	{{v.type}}{{v.cpp_array}} Get{{v.name|title}}() { return {{v.name}}; }
 {%-endif-%}
 {%-endfor-%}
@@ -62,7 +62,7 @@ export namespace RT
 			{{-compile_func(ValueType.SRV)}}
 			{{-compile_func(ValueType.UAV)}}
 			{{-compile_func(ValueType.SMP)}}
-			{{-compile_func(ValueType.STRUCT)}}
+			{{-compile_func(ValueType.Struct)}}
 		}
 
 {%-if rt.options.serialize is defined  -%}
@@ -70,7 +70,7 @@ export namespace RT
 		SERIALIZE()
 		{
 {%- for v in rt.values |list -%}
-{%if not((v.value_type != ValueType.CB) and (v.value_type != ValueType.STRUCT)) %}
+{%if not((v.value_type != ValueType.CB) and (v.value_type != ValueType.Struct)) %}
 			ar& NVP({{v.name}});
 {%endif %}
 {%endfor%}

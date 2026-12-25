@@ -1,49 +1,17 @@
 ﻿#pragma once
-#include "Platform/Window.h"
 #include "Viewport.h"
-#include "FrameFlowGraph.h"
-#include "StatsPanels.h"
 
 import Core;
 import HAL;
 import Graphics;
 import GUI;
 import FrameGraph;
-
-class count_meter
-{
-	double time = 0;
-	tick_timer t;
-	unsigned int ticks = 0;
-
-	double average = 0;
-
-public:
-	bool tick()
-	{
-		time += t.tick();
-		ticks++;
-
-		if (time > 1)
-		{
-			average = ticks / time;
-			ticks = 0;
-			time = 0;
-			return true;
-		}
-
-		return false;
-	}
-
-	float get()
-	{
-		return (float)average;
-	}
-};
+import FrameGraphDebug;
+import NativeWindow;
 
 // The application window: the UI tree, the frame graph and the loop that renders them.
 // The frame is in GraphRender.cpp, the UI built by the constructor in GraphRender.UI.cpp.
-class GraphRender : public Window, public GUI::user_interface
+class GraphRender : public GUI::NativeWindow, public GUI::UserInterface
 {
 	HAL::SwapChain::ptr swap_chain;
 
@@ -58,7 +26,7 @@ class GraphRender : public Window, public GUI::user_interface
 
 	// The application's actions, defined once (the File commands so far); the ribbon shows
 	// them and their shortcuts work through its key hook.
-	GUI::command_registry commands;
+	GUI::CommandRegistry commands;
 
 	tick_timer main_timer;
 	ivec2 new_size;
@@ -79,17 +47,17 @@ class GraphRender : public Window, public GUI::user_interface
 	bool alive = false;
 	count_meter fps;
 
-	GUI::Elements::label::ptr label_fps;
-	GUI::Elements::label::ptr label_tiles;
-	GUI::Elements::label::ptr label_graph_cache;
-	GUI::Elements::label::ptr instance_info;
+	GUI::Elements::Label::ptr label_fps;
+	GUI::Elements::Label::ptr label_tiles;
+	GUI::Elements::Label::ptr label_graph_cache;
+	GUI::Elements::Label::ptr instance_info;
 
 	StatsPanels stats_panels;
 
-	std::shared_ptr<triangle_drawer> drawer;
-	std::shared_ptr<triangle_drawer> drawer2;
-	std::shared_ptr<FrameFlowGraph> frameFlowGraph;
-	GUI::base::ptr area;
+	std::shared_ptr<SceneViewport> drawer;
+	std::shared_ptr<SceneViewport> drawer2;
+	std::shared_ptr<FrameFlowGraph> frame_flow_graph;
+	GUI::Base::ptr area;
 
 
 	size_t graph_usage = 0;
@@ -100,10 +68,10 @@ public:
 	virtual void render();
 	void setup_graph();
 
-	GUI::Elements::dock_base::ptr docker;
+	GUI::Elements::DockBase::ptr docker;
 
 	// Doesn't make GraphRender itself derive VariableContext (it already
-	// inherits GUI::base's add_child(GUI::base::ptr) via GUI::user_interface;
+	// inherits GUI::Base's add_child(GUI::Base::ptr) via GUI::UserInterface;
 	// adding a second, unrelated add_child from VariableContext would make
 	// every existing unqualified add_child(...) call elsewhere in this class
 	// ambiguous) -- a plain owned context, same as AssetRenderer::preview_context.

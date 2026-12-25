@@ -27,7 +27,7 @@ public:
 		Retest = 2,
 	};
 
-	// Set by the owner (debug_view) before graph setup, read by the writer.
+	// Set by the owner (DebugView) before graph setup, read by the writer.
 	bool capturing = false;
 	// Stamp of the most recent captured frame; readers compare against it.
 	// Stays put while capturing is off, which is what freezing means.

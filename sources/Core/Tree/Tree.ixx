@@ -132,7 +132,7 @@ public:
 	virtual void iterate(std::function<bool(T*)> f);
 };
 
-// `::tree` because some importing files also see GUI::Elements::tree, and MSVC looks the name up again there.
+// `::tree` because some importing files also see GUI::Elements::TreeView, and MSVC looks the name up again there.
 template<class T, class _child_holder, class ...Args>
 bool ::Tree<T, _child_holder, Args...>::is_parent(BaseTree* obj)
 {
@@ -326,7 +326,7 @@ public:
 	static std::unique_ptr<VariableContext> create(std::wstring name);
 
 	// While alive, any VariableContext constructed with a name attaches under `context` instead of the global root, so
-	// that several instances of one class (mesh_renderer) can be told apart by where they are constructed. Scopes nest
+	// that several instances of one class (MeshRenderer) can be told apart by where they are constructed. Scopes nest
 	// and must be destroyed in LIFO order.
 	//
 	// Takes an existing context instead of owning one: what is constructed under it usually outlives the statement

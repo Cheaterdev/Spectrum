@@ -31,8 +31,8 @@ void PassDefault<Passes::Meshes::Scene>::render(
     command_list->get_compute().set_signature(Layouts::DefaultLayout);
 
     GBuffer gbuffer = GBufferViewDesc::actualize(data);
-    gbuffer.HalfBuffer.hiZ_depth     = *(data.GBuffer_HiZ);
-    gbuffer.HalfBuffer.hiZ_depth_uav = *(data.GBuffer_HiZ_UAV);
+    gbuffer.half_buffer.hiz_depth     = *(data.GBuffer_HiZ);
+    gbuffer.half_buffer.hiz_depth_uav = *(data.GBuffer_HiZ_UAV);
 
     command_list->clear_uav(gbuffer.depth_mips.rw_texture_2d);
 
@@ -54,17 +54,17 @@ void PassDefault<Passes::Meshes::Scene>::render(
 
     {
         RT::Frame::DepthOnly rtv;
-        rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depth_stencil;
-        gbuffer.HalfBuffer.compiled = rtv.compile(*command_list);
+        rtv.GetDepth()              = gbuffer.half_buffer.hiz_depth.depth_stencil;
+        gbuffer.half_buffer.compiled = rtv.compile(*command_list);
     }
 
     // Fresh/resized HiZ allocation holds garbage — clear to far (0, reversed-Z)
     // so pass 1 of the occlusion culler can't falsely cull against it.
     if (data.GBuffer_HiZ.is_new())
         command_list->get_graphics().set_rtv(
-            gbuffer.HalfBuffer.compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearDepth);
+            gbuffer.half_buffer.compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearDepth);
 
-    ctx->g_buffer = &gbuffer;
+    ctx->gbuffer = &gbuffer;
 
     command_list->get_graphics().set_rtv(
         gbuffer.compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearAll);

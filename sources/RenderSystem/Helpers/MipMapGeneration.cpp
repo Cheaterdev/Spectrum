@@ -37,55 +37,55 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 		return view.resource->create_view<HAL::Texture2DView>(compute_context.get_base(), vdesc);
 	};
 
-	for (uint32_t TopMip = 0; TopMip < maps;)
+	for (uint32_t top_mip = 0; top_mip < maps;)
 	{
-		uint32_t SrcWidth = uint32_t(size.x >> TopMip);
-		uint32_t SrcHeight = uint32_t(size.y >> TopMip);
-		uint32_t DstWidth = SrcWidth >> 1;
-		uint32_t DstHeight = SrcHeight >> 1;
-		uint32_t NonPowerOfTwo = (SrcWidth & 1) | (SrcHeight & 1) << 1;
+		uint32_t src_width = uint32_t(size.x >> top_mip);
+		uint32_t src_height = uint32_t(size.y >> top_mip);
+		uint32_t dst_width = src_width >> 1;
+		uint32_t dst_height = src_height >> 1;
+		uint32_t non_power_of_two = (src_width & 1) | (src_height & 1) << 1;
 
 		{
 			PROFILE(L"set_pipeline");
 
 			compute_context.set_pipeline<PSOS::Utility::MipMapping>(
-				PSOS::Utility::MipMapping::NonPowerOfTwo(NonPowerOfTwo)
+				PSOS::Utility::MipMapping::NonPowerOfTwo(non_power_of_two)
 				| PSOS::Utility::MipMapping::Gamma.use(desc.format.is_srgb())
 				| PSOS::Utility::MipMapping::Slices.use(true)
 				);
 		}
 
 		// How many times both sizes halve evenly.
-		const uint AdditionalMips = std::countr_zero(DstWidth | DstHeight);
-		uint32_t NumMips = 1 + (AdditionalMips > 3 ? 3 : AdditionalMips);
+		const uint additional_mips = std::countr_zero(dst_width | dst_height);
+		uint32_t num_mips = 1 + (additional_mips > 3 ? 3 : additional_mips);
 
-		if (TopMip + NumMips > maps)
-			NumMips = maps - TopMip;
+		if (top_mip + num_mips > maps)
+			num_mips = maps - top_mip;
 
-		if (DstWidth == 0)
-			DstWidth = 1;
+		if (dst_width == 0)
+			dst_width = 1;
 
-		if (DstHeight == 0)
-			DstHeight = 1;
+		if (dst_height == 0)
+			dst_height = 1;
 
 		// Value-initialised: the 2D fields and the unused array mips stay zero.
 		Slots::Utility::MipMapping data{};
-		data.GetSrcMipLevel() = TopMip;
-		data.GetNumMipLevels() = NumMips;
-		data.GetTexelSize() = { 1.0f / DstWidth, 1.0f / DstHeight };
+		data.GetSrcMipLevel() = top_mip;
+		data.GetNumMipLevels() = num_mips;
+		data.GetTexelSize() = { 1.0f / dst_width, 1.0f / dst_height };
 		{
 			PROFILE(L"create_mip");
-			for (uint32_t i = 0; i < NumMips; i++)
+			for (uint32_t i = 0; i < num_mips; i++)
 			{
-				data.GetOutMipArray()[i] = slice_span(TopMip + 1 + i).rw_texture_2d_array;
+				data.GetOutMipArray()[i] = slice_span(top_mip + 1 + i).rw_texture_2d_array;
 			}
-			data.GetSrcMipArray() = slice_span(TopMip).texture_2d_array;
+			data.GetSrcMipArray() = slice_span(top_mip).texture_2d_array;
 		}
 		compute_context.set(data);
 
-		compute_context.dispatch(ivec3(DstWidth, DstHeight, slices), ivec3(8, 8, 1));
+		compute_context.dispatch(ivec3(dst_width, dst_height, slices), ivec3(8, 8, 1));
 
-		TopMip += NumMips;
+		top_mip += num_mips;
 	}
 }
 
@@ -98,57 +98,57 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 	uint32_t maps = view.get_mip_count() - 1;
 	auto size = view.get_size();
 
-	for (uint32_t TopMip = 0; TopMip < maps;)
+	for (uint32_t top_mip = 0; top_mip < maps;)
 	{
 
-		uint32_t SrcWidth = uint32_t(size.x >> TopMip);
-		uint32_t SrcHeight = uint32_t(size.y >> TopMip);
-		uint32_t DstWidth = SrcWidth >> 1;
-		uint32_t DstHeight = SrcHeight >> 1;
-		uint32_t NonPowerOfTwo = (SrcWidth & 1) | (SrcHeight & 1) << 1;
+		uint32_t src_width = uint32_t(size.x >> top_mip);
+		uint32_t src_height = uint32_t(size.y >> top_mip);
+		uint32_t dst_width = src_width >> 1;
+		uint32_t dst_height = src_height >> 1;
+		uint32_t non_power_of_two = (src_width & 1) | (src_height & 1) << 1;
 
 		{
 			PROFILE(L"set_pipeline");
 
 			compute_context.set_pipeline<PSOS::Utility::MipMapping>(
-				PSOS::Utility::MipMapping::NonPowerOfTwo(NonPowerOfTwo)
+				PSOS::Utility::MipMapping::NonPowerOfTwo(non_power_of_two)
 				| PSOS::Utility::MipMapping::Gamma.use(view.get_desc().as_texture().format.is_srgb())
 				);
 		}
 		// How many times both sizes halve evenly.
-		const uint AdditionalMips = std::countr_zero(DstWidth | DstHeight);
-		uint32_t NumMips = 1 + (AdditionalMips > 3 ? 3 : AdditionalMips);
+		const uint additional_mips = std::countr_zero(dst_width | dst_height);
+		uint32_t num_mips = 1 + (additional_mips > 3 ? 3 : additional_mips);
 
-		if (TopMip + NumMips > maps)
-			NumMips = maps - TopMip;
+		if (top_mip + num_mips > maps)
+			num_mips = maps - top_mip;
 
 		// These are clamped to 1 after computing additional mips because clamped
 		// dimensions should not limit us from downsampling multiple times.  (E.g.
 		// 16x1 -> 8x1 -> 4x1 -> 2x1 -> 1x1.)
-		if (DstWidth == 0)
-			DstWidth = 1;
+		if (dst_width == 0)
+			dst_width = 1;
 
-		if (DstHeight == 0)
-			DstHeight = 1;
+		if (dst_height == 0)
+			dst_height = 1;
 
 		Slots::Utility::MipMapping data;
-		data.GetSrcMipLevel() = TopMip;
-		data.GetNumMipLevels() = NumMips;
-		data.GetTexelSize() = { 1.0f / DstWidth, 1.0f / DstHeight };
+		data.GetSrcMipLevel() = top_mip;
+		data.GetNumMipLevels() = num_mips;
+		data.GetTexelSize() = { 1.0f / dst_width, 1.0f / dst_height };
 		{
 			PROFILE(L"create_mip");
-			for (uint32_t i = 0; i < NumMips; i++)
+			for (uint32_t i = 0; i < num_mips; i++)
 			{
-				data.GetOutMip()[i] = view.create_mip(TopMip + 1 + i, compute_context.get_base()).rw_texture_2d;
+				data.GetOutMip()[i] = view.create_mip(top_mip + 1 + i, compute_context.get_base()).rw_texture_2d;
 			}
-			data.GetSrcMip() = view.create_mip(TopMip, compute_context.get_base()).texture_2d;
+			data.GetSrcMip() = view.create_mip(top_mip, compute_context.get_base()).texture_2d;
 		}
 		compute_context.set(data);
 
-		compute_context.dispatch(ivec2(DstWidth, DstHeight), ivec2(8, 8));
+		compute_context.dispatch(ivec2(dst_width, dst_height), ivec2(8, 8));
 
 		//compute_context.get_base().transition_uav(view.resource.get());
-		TopMip += NumMips;
+		top_mip += num_mips;
 
 	}
 }
@@ -168,21 +168,21 @@ void MipMapGenerator::build_hiz_pyramid(HAL::ComputeContext& compute_context, HA
 	// generate()'s 4-mips-per-dispatch batching.
 	for (uint32_t mip = 0; mip < maps; mip++)
 	{
-		uint32_t DstWidth = uint32_t(size.x >> (mip + 1));
-		uint32_t DstHeight = uint32_t(size.y >> (mip + 1));
+		uint32_t dst_width = uint32_t(size.x >> (mip + 1));
+		uint32_t dst_height = uint32_t(size.y >> (mip + 1));
 
-		if (DstWidth == 0)
-			DstWidth = 1;
+		if (dst_width == 0)
+			dst_width = 1;
 
-		if (DstHeight == 0)
-			DstHeight = 1;
+		if (dst_height == 0)
+			dst_height = 1;
 
 		Slots::Utility::DownsampleDepthMip data;
 		data.GetSrcMip() = view.create_mip(mip, compute_context.get_base()).texture_2d;
 		data.GetDstMip() = view.create_mip(mip + 1, compute_context.get_base()).rw_texture_2d;
 		compute_context.set(data);
 
-		compute_context.dispatch(ivec2(DstWidth, DstHeight), ivec2(8, 8));
+		compute_context.dispatch(ivec2(dst_width, dst_height), ivec2(8, 8));
 	}
 }
 
@@ -211,29 +211,29 @@ compute_context.set(data);
 
 }
 
-void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, GBuffer& buffer,
-	HAL::Texture2DView tempColor)
+void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, Camera* cam, GBuffer& buffer,
+	HAL::Texture2DView temp_color)
 {
 
 	PROFILE_GPU(L"generate_quality");
 	list.set_signature(Layouts::DefaultLayout);
 
 	list.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
-	list.set_viewport(tempColor.get_viewport());
-	list.set_scissor(tempColor.get_scissor());
+	list.set_viewport(temp_color.get_viewport());
+	list.set_scissor(temp_color.get_scissor());
 
 
 	{
 		{
 			Slots::Meshes::GBuffer gbuffer;
-			buffer.SetTable(gbuffer);
+			buffer.set_table(gbuffer);
 			list.set(gbuffer);
 		}
 		list.set_pipeline<PSOS::Utility::QualityColor>();
 
 		{
 			RT::Frame::SingleColor rt;
-			rt.GetColor() = tempColor.render_target;
+			rt.GetColor() = temp_color.render_target;
 			list.set_rtv(rt);
 		}
 
@@ -245,7 +245,7 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, camera* cam, 
 	{
 
 		Slots::Meshes::GBufferQuality quality;
-		quality.GetRef() = tempColor.texture_2d;
+		quality.GetRef() = temp_color.texture_2d;
 		list.set(quality);
 
 		list.set_pipeline<PSOS::Utility::QualityToStencil>();

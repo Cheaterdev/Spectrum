@@ -22,8 +22,8 @@ export namespace Quanta
 		//   grouped:  GroupedLayout, version, count, a BlobEntry per mesh, every mesh's metadata, every mesh's pages.
 		// Loading needs only the metadata. In the old layout each mesh's metadata sits behind the previous mesh's pages,
 		// which is one scattered read per mesh; grouped, it is one read for the whole asset.
-		static constexpr uint32_t GroupedLayout = 0xFFFFFFFFu;
-		static constexpr uint32_t GroupedVersion = 1;
+		static constexpr uint32_t grouped_layout = 0xFFFFFFFFu;
+		static constexpr uint32_t grouped_version = 1;
 
 		struct BlobEntry
 		{
@@ -33,7 +33,7 @@ export namespace Quanta
 
 		SERIALIZE()
 		{
-			uint32_t count = GroupedLayout;
+			uint32_t count = grouped_layout;
 			ar& NVP(count);
 
 			if constexpr (Archive::is_loading::value)
@@ -45,12 +45,12 @@ export namespace Quanta
 				const std::filesystem::path& file = context.template get_context<std::filesystem::path>();
 				meshes.clear();
 
-				if (count == GroupedLayout)
+				if (count == grouped_layout)
 				{
 					uint32_t version = 0;
 					ar& NVP(version);
 					ar& NVP(count);
-					if (version != GroupedVersion)
+					if (version != grouped_version)
 						throw std::runtime_error("unknown Quanta partition layout in asset file");
 
 					std::vector<BlobEntry> entries(count);
@@ -130,8 +130,8 @@ export namespace Quanta
 				// then touched twice per mesh (that read and the seek over the pages) instead of five or six times. A mesh whose
 				// metadata does not fit the window is read again at its own size. A window that runs past the end of the file
 				// leaves a failed stream: the failure is cleared and every mesh is checked against the bytes it got.
-				constexpr size_t Window = 16 * 1024;
-				auto window = std::make_unique_for_overwrite<uint8_t[]>(Window);
+				constexpr size_t window_size = 16 * 1024;
+				auto window = std::make_unique_for_overwrite<uint8_t[]>(window_size);
 
 				// For the metadata that outgrew the window: grown to the largest and never zero-filled.
 				std::unique_ptr<uint8_t[]> buffer;
@@ -145,18 +145,18 @@ export namespace Quanta
 					}
 				};
 
-				constexpr uint64_t Unknown = std::numeric_limits<uint64_t>::max();
+				constexpr uint64_t unknown = std::numeric_limits<uint64_t>::max();
 				uint64_t start = static_cast<uint64_t>(stream->tellg());   // where the next mesh's size field is
 				uint64_t position = start;                                  // where the stream stands, or Unknown
 
 				for (uint32_t i = 0; i < count; i++)
 				{
-					stream->read(reinterpret_cast<char*>(window.get()), static_cast<std::streamsize>(Window));
+					stream->read(reinterpret_cast<char*>(window.get()), static_cast<std::streamsize>(window_size));
 					const size_t got = static_cast<size_t>(stream->gcount());
 					if (stream->fail())
 					{
 						stream->clear();
-						position = Unknown;
+						position = unknown;
 					}
 					else
 						position = start + got;
@@ -171,9 +171,9 @@ export namespace Quanta
 					const size_t have = got - sizeof(size);
 
 					uint64_t metadata = size;
-					if (!Quanta::keep_page_data() && size >= Quanta::FileHeaderBytes)
+					if (!Quanta::keep_page_data() && size >= Quanta::file_header_bytes)
 					{
-						if (have < Quanta::FileHeaderBytes)
+						if (have < Quanta::file_header_bytes)
 							throw std::runtime_error("corrupt Quanta data in asset file");
 
 						// An older file needs its page bytes to build the parent table: read it whole.
@@ -217,7 +217,7 @@ export namespace Quanta
 			}
 			else
 			{
-				uint32_t version = GroupedVersion;
+				uint32_t version = grouped_version;
 				ar& NVP(version);
 				count = static_cast<uint32_t>(meshes.size());
 				ar& NVP(count);
@@ -232,15 +232,15 @@ export namespace Quanta
 					PROFILE(L"quanta_partition_plan");
 					// Planning compresses the pages a mesh still has in memory (every page of a mesh just imported), one
 					// 64 KB tile each: spread over the pool a slice of meshes at a time. Nothing is shared between meshes.
-					constexpr size_t Slice = 16;
+					constexpr size_t slice = 16;
 					plans.resize(meshes.size());
 					std::vector<std::future<void>> tasks;
-					tasks.reserve(meshes.size() / Slice + 1);
-					for (size_t first = 0; first < meshes.size(); first += Slice)
+					tasks.reserve(meshes.size() / slice + 1);
+					for (size_t first = 0; first < meshes.size(); first += slice)
 						tasks.emplace_back(thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &plans, first]()
 						{
 							PROFILE(L"quanta_partition_plan_slice");
-							const size_t last = std::min(meshes.size(), first + Slice);
+							const size_t last = std::min(meshes.size(), first + slice);
 							for (size_t i = first; i < last; i++)
 								plans[i] = Quanta::plan_blob(*meshes[i]);
 						}));

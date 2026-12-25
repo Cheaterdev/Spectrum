@@ -6,16 +6,16 @@ namespace FrameGraph
 {
 	namespace
 	{
-		id_generator<thread::lockable> g_ids;
+		id_generator<thread::lockable> ids;
 	}
 
 	UpscalerViewport::UpscalerViewport()
 	{
-		handle = uint32_t(g_ids.get());
+		handle = uint32_t(ids.get());
 	}
 
 	UpscalerViewport::~UpscalerViewport()
 	{
-		g_ids.put(int(handle));
+		ids.put(int(handle));
 	}
 }

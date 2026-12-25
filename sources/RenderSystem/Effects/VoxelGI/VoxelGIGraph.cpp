@@ -25,10 +25,10 @@ void Texture3DMultiTiles::flush(HAL::CommandList& list)
 void Texture3DMultiTiles::set(HAL::ResourceDesc desc)
 {
 	desc.flags |= ResFlags::Virtual;
-	tex_dynamic.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
-	tex_static.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
+	tex_dynamic.reset(new HAL::Texture(RenderSystem::get().get_device(), desc, TextureLayout::SHADER_RESOURCE));
+	tex_static.reset(new HAL::Texture(RenderSystem::get().get_device(), desc, TextureLayout::SHADER_RESOURCE));
 
-	tex_result.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
+	tex_result.reset(new HAL::Texture(RenderSystem::get().get_device(), desc, TextureLayout::SHADER_RESOURCE));
 
 	// Allocated outside the FrameGraph's allocator, but only ever transitioned
 	// by its passes -- so the graph owns their state, which is what the
@@ -103,7 +103,7 @@ void Texture3DRefTiles::flush(HAL::CommandList& list)
 void Texture3DRefTiles::set(HAL::ResourceDesc desc)
 {
 	desc.flags |= ResFlags::Virtual;
-	tex_result.reset(new HAL::Texture(RenderSystem::get().device(), desc, TextureLayout::SHADER_RESOURCE));
+	tex_result.reset(new HAL::Texture(RenderSystem::get().get_device(), desc, TextureLayout::SHADER_RESOURCE));
 
 	// See Texture3DMultiTiles::set -- FrameGraph passes own its transitions.
 	tex_result->resource->frame_graph_managed = true;
@@ -211,7 +211,7 @@ void VoxelGI::update_frame(FrameGraph::Graph& graph)
 
 	// The static voxels are drawn only in these regeneration frames: a mesh whose material's voxel PSO variant was
 	// not built then (it is created on first use) would be missing from them for good.
-	if (materials::PipelinePasses::skip_record(RENDER_TYPE::VOXEL, MESH_TYPE::STATIC).take_redo())
+	if (Materials::PipelinePasses::skip_record(RenderType::Voxel, MeshType::Static).take_redo())
 		need_start_new = true;
 
 	if (need_start_new)
@@ -269,15 +269,15 @@ namespace
 
 	// Pure eyeball-tuned values -- see TileClassifyData's own comment
 	// (pssm.prism) for what they gate.
-	Variable<float> g_roughness_threshold = { 0.5f,  "Reflection roughness threshold", &tile_classify_context(), 0.0f, 1.0f };
-	Variable<float> g_metallic_threshold  = { 0.05f, "Reflection metallic threshold",  &tile_classify_context(), 0.0f, 1.0f };
+	Variable<float> roughness_threshold = { 0.5f,  "Reflection roughness threshold", &tile_classify_context(), 0.0f, 1.0f };
+	Variable<float> metallic_threshold  = { 0.05f, "Reflection metallic threshold",  &tile_classify_context(), 0.0f, 1.0f };
 }
 
 void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 	Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& command_list = context.get_list();
-	auto tempColor = *data.GBuffer_TempColor;
+	auto temp_color = *data.GBuffer_TempColor;
 	GBuffer gbuffer = GBufferViewDesc::actualize(data);
 	auto& graphics = command_list->get_graphics();
 	auto& compute  = command_list->get_compute();
@@ -286,7 +286,7 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 
 	context.graph->set_slot(SlotID::FrameInfo, graphics);
 
-	//MipMapGenerator::get().generate_quality(graphics, nullptr, gbuffer, tempColor);
+	//MipMapGenerator::get().generate_quality(graphics, nullptr, gbuffer, temp_color);
 
 	{
 		PROFILE_GPU(L"gbuffer_tile_classify");
@@ -305,7 +305,7 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 
 		{
 			Slots::Meshes::TileClassifyData params;
-			gbuffer.SetTable(params.GetGbuffer());
+			gbuffer.set_table(params.GetGbuffer());
 			params.GetHalf_depth()   = data.GBuffer_HalfDepth->rw_texture_2d;
 			params.GetHalf_normals() = data.GBuffer_HalfNormals->rw_texture_2d;
 			params.GetTile_hi()      = data.TileClassifyHi->append_structured_buffer;
@@ -316,8 +316,8 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 			params.GetTile_roughness_hi()    = data.TileRoughnessHi->append_structured_buffer;
 			params.GetTile_roughness_low()   = data.TileRoughnessLow->append_structured_buffer;
 			params.GetTile_roughness_flags() = data.TileRoughnessTiles->rw_texture_2d;
-			params.GetRoughness_threshold()  = g_roughness_threshold;
-			params.GetMetallic_threshold()   = g_metallic_threshold;
+			params.GetRoughness_threshold()  = roughness_threshold;
+			params.GetMetallic_threshold()   = metallic_threshold;
 			compute.set(params);
 		}
 
@@ -330,12 +330,12 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 
 VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableContext(L"VoxelGI")
 {
-	scene->on_element_add.register_handler(this, [this](scene_object* object) {
+	scene->on_element_add.register_handler(this, [this](SceneObject* object) {
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
 
-		if (render_object->type == MESH_TYPE::STATIC)
+		if (render_object->type == MeshType::Static)
 			need_start_new = true;
 		});
 
@@ -403,7 +403,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 	// setup() is fully generated (voxel.prism's own [SetupCondition]); the voxel-
 	// bounds/VoxelInfo update it used to also do now runs in update_frame().
 
-	m_voxelize_render = [this](Passes::GI::Voxel::Voxelize::Context& data, FrameGraph::FrameContext& context)
+	voxelize_render = [this](Passes::GI::Voxel::Voxelize::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto& cam          = context.graph->get_context<CameraInfo>();
@@ -432,7 +432,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_lighting_render = [this](Passes::GI::Voxel::Lighting::Context& data, FrameGraph::FrameContext& context)
+	lighting_render = [this](Passes::GI::Voxel::Lighting::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto  sky_cubemap_diffuse = *data.sky_cubemap_filtered_diffuse;
@@ -489,7 +489,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_mipmapping_render = [this](Passes::GI::Voxel::Mipmapping::Context& data, FrameGraph::FrameContext& context)
+	mipmapping_render = [this](Passes::GI::Voxel::Mipmapping::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto  voxel_lighted = *data.VoxelLighted;
@@ -564,12 +564,12 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 	// evaluate() call (see UpscalingDLSSRR.cpp / HAL.DLSSRR.cpp). Both are
 	// pure GBuffer-derived material properties, not reflection-specific, so
 	// this doesn't gate on `reflecton` -- only on DLSS-RR being the user's
-	// selected upscaler. No availability re-check: g_upscaler_type can't
+	// selected upscaler. No availability re-check: upscaler_type can't
 	// hold an unavailable type (see its invariant, UpscalingDLSS.ixx).
 
 	// setup() is fully generated (UpscalingDLSSRR.prism's own [SetupCondition]).
 
-	m_normalroughnessrepack_render = [this](Passes::Post::Upscale::NormalRoughnessRepack::Context& data, FrameGraph::FrameContext& context)
+	normalroughnessrepack_render = [this](Passes::Post::Upscale::NormalRoughnessRepack::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& compute = context.get_list()->get_compute();
 		auto  sz      = context.graph->get_context<ViewportInfo>().frame_size;
@@ -593,7 +593,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_reflcombine_render = [this](Passes::Reflections::ReflCombine::Context& data, FrameGraph::FrameContext& context)
+	reflcombine_render = [this](Passes::Reflections::ReflCombine::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto  target_tex   = *data.ResultTexture;
@@ -608,7 +608,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		{
 			Slots::Reflections::ReflectionCombine combine;
-			gbuffer.SetTable(combine.GetGbuffer());
+			gbuffer.set_table(combine.GetGbuffer());
 			combine.GetReflection() = data.RTXReflectionDenoised->texture_2d;
 			combine.GetCoat()       = data.RTXReflectionCoat->texture_2d;
 			combine.GetTarget()     = data.ResultTexture->rw_texture_2d;
@@ -623,7 +623,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_voxeldebug_render = [this](Passes::GI::Voxel::Dev::VoxelDebug::Context& data, FrameGraph::FrameContext& context)
+	voxeldebug_render = [this](Passes::GI::Voxel::Dev::VoxelDebug::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto  voxel_lighted = *data.VoxelLighted;
@@ -659,7 +659,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		{
 			Slots::GI::Voxel::Dev::VoxelDebug debug;
 			debug.GetVolume() = voxel_lighted.texture_3d;
-			gbuffer.SetTable(debug.GetGbuffer());
+			gbuffer.set_table(debug.GetGbuffer());
 			graphics.set(debug);
 		}
 		graphics.draw(4);
@@ -669,7 +669,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_voxelscreen_render = [this](Passes::GI::Voxel::VoxelScreen::Context& data, FrameGraph::FrameContext& context)
+	voxelscreen_render = [this](Passes::GI::Voxel::VoxelScreen::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 
@@ -689,11 +689,11 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		context.graph->set_slot(SlotID::VoxelInfo, compute);
 
 		{
-			Slots::GI::Voxel::VoxelScreen voxelScreen;
-			gbuffer.SetTable(voxelScreen.GetGbuffer());
-			voxelScreen.GetVoxels() = voxel_lighted.texture_3d;
-			voxelScreen.GetTex_cube() = sky_cubemap.texture_cube;
-			compute.set(voxelScreen);
+			Slots::GI::Voxel::VoxelScreen voxel_screen;
+			gbuffer.set_table(voxel_screen.GetGbuffer());
+			voxel_screen.GetVoxels() = voxel_lighted.texture_3d;
+			voxel_screen.GetTex_cube() = sky_cubemap.texture_cube;
+			compute.set(voxel_screen);
 		}
 
 		{
@@ -712,7 +712,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-	m_screenreflection_render = [this](Passes::Reflections::ScreenReflection::Context& data, FrameGraph::FrameContext& context)
+	screenreflection_render = [this](Passes::Reflections::ScreenReflection::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 
@@ -732,11 +732,11 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		context.graph->set_slot(SlotID::VoxelInfo, compute);
 
 		{
-			Slots::GI::Voxel::VoxelScreen voxelScreen;
-			gbuffer.SetTable(voxelScreen.GetGbuffer());
-			voxelScreen.GetVoxels() = voxel_lighted.texture_3d;
-			voxelScreen.GetTex_cube() = sky_cubemap.texture_cube;
-			compute.set(voxelScreen);
+			Slots::GI::Voxel::VoxelScreen voxel_screen;
+			gbuffer.set_table(voxel_screen.GetGbuffer());
+			voxel_screen.GetVoxels() = voxel_lighted.texture_3d;
+			voxel_screen.GetTex_cube() = sky_cubemap.texture_cube;
+			compute.set(voxel_screen);
 		}
 
 		{
@@ -781,7 +781,7 @@ void VoxelGI::start_new(HAL::CommandList& list)
 }
 
 
-void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph& graph)
+void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& graph)
 {
 	auto& graphics = context->list->get_graphics();
 	auto& compute = context->list->get_compute();
@@ -809,7 +809,7 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 		dynamic_generator_lighted.begin(scene->voxel_info.GetMin().xyz, scene->voxel_info.GetMin().xyz + scene->voxel_info.GetSize().xyz);
 		dynamic_generator_voxelizing.begin(scene->voxel_info.GetMin().xyz, scene->voxel_info.GetMin().xyz + scene->voxel_info.GetSize().xyz);
 
-		scene->iterate_meshes(MESH_TYPE::DYNAMIC, [this](scene_object::ptr obj) {
+		scene->iterate_meshes(MeshType::Dynamic, [this](SceneObject::ptr obj) {
 
 			MeshAssetInstance* mesh = dynamic_cast<MeshAssetInstance*>(obj.get());
 
@@ -878,7 +878,7 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 	}
 
 
-	context->render_type = RENDER_TYPE::VOXEL;
+	context->render_type = RenderType::Voxel;
 
 	Slots::GI::Voxel::Voxelization voxelization;
 	voxelization.GetInfo().GetMin() = scene->voxel_info.GetMin();
@@ -891,13 +891,13 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, main_renderer* r, Graph&
 
 	if (all_scene_regen_counter)
 	{
-		context->render_mesh = MESH_TYPE::STATIC;
+		context->render_mesh = MeshType::Static;
 		voxelization.GetAlbedo() = albedo.tex_static->texture_3d().mips[0].rw_texture_3d;
 		voxelization.GetNormals() = normal.tex_static->texture_3d().mips[0].rw_texture_3d;
 	}
 	else
 	{
-		context->render_mesh = MESH_TYPE::DYNAMIC;
+		context->render_mesh = MeshType::Dynamic;
 
 		voxelization.GetAlbedo() = albedo.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
 		voxelization.GetNormals() = normal.tex_dynamic->texture_3d().mips[0].rw_texture_3d;

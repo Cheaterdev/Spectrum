@@ -3,15 +3,15 @@ import :Renderer;
 
 namespace
 {
-    struct pending_toast
+    struct PendingToast
     {
         std::string                 text;
-        GUI::Elements::toast_kind   kind;
+        GUI::Elements::ToastKind   kind;
         float                       seconds;
     };
 
     std::mutex                 pending_m;
-    std::vector<pending_toast> pending;
+    std::vector<PendingToast> pending;
 
     constexpr float fade_time = 0.4f;
     constexpr float slide_in  = 36.0f;   // px, the distance it arrives from
@@ -22,9 +22,9 @@ namespace GUI
 {
     namespace Elements
     {
-        // ---- toast_widget ----
+        // ---- ToastWidget ----
 
-        toast_widget::toast_widget(const std::string& text, toast_kind kind, float seconds)
+        ToastWidget::ToastWidget(const std::string& text, ToastKind kind, float seconds)
             : remaining(seconds), lifetime(seconds)
         {
             static const float4 accents[] = {
@@ -36,8 +36,8 @@ namespace GUI
             accent = accents[std::clamp(int(kind), 0, 3)];
 
             clickable   = true;
-            docking     = dock::TOP;
-            height_size = size_type::MATCH_CHILDREN;
+            docking     = Dock::Top;
+            height_size = SizeType::MatchChildren;
             margin      = { 0, 6, 0, 0 };
             // Frosted: the dark background below is translucent, so the blur of
             // what is behind the toast shows through it.
@@ -47,39 +47,39 @@ namespace GUI
             // comes from its own margins instead.
             padding     = { 0, 0, 0, 0 };
 
-            // Background and strip follow the toast's size (MATCH_PARENT), which
+            // Background and strip follow the toast's size (MatchParent), which
             // also keeps them out of its fit-to-children height; counted, their
             // height fed back into the toast's and grew it to the window.
-            background = std::make_shared<colored_rect>();
-            background->docking     = dock::PARENT;
-            background->width_size  = size_type::MATCH_PARENT;
-            background->height_size = size_type::MATCH_PARENT;
+            background = std::make_shared<ColoredRect>();
+            background->docking     = Dock::Parent;
+            background->width_size  = SizeType::MatchParent;
+            background->height_size = SizeType::MatchParent;
             add_child(background);
 
-            strip = std::make_shared<colored_rect>();
-            strip->docking     = dock::PARENT;
-            strip->x_type      = pos_x_type::LEFT;
-            strip->width_size  = size_type::FIXED;
-            strip->height_size = size_type::MATCH_PARENT;
+            strip = std::make_shared<ColoredRect>();
+            strip->docking     = Dock::Parent;
+            strip->x_type      = PosXType::Left;
+            strip->width_size  = SizeType::Fixed;
+            strip->height_size = SizeType::MatchParent;
             strip->size        = { 4, 0 };
             add_child(strip);
 
-            message = std::make_shared<label>();
+            message = std::make_shared<Label>();
             message->text        = text;
-            message->docking     = dock::TOP;
+            message->docking     = Dock::Top;
             message->margin      = { 14, 8, 10, 8 };   // clear of the 4px strip
-            message->x_type      = pos_x_type::LEFT;
-            message->y_type      = pos_y_type::TOP;
-            // FIXED: label sizes itself from its text (see tooltip_widget).
-            message->width_size  = size_type::FIXED;
-            message->height_size = size_type::FIXED;
+            message->x_type      = PosXType::Left;
+            message->y_type      = PosYType::Top;
+            // FIXED: label sizes itself from its text (see TooltipWidget).
+            message->width_size  = SizeType::Fixed;
+            message->height_size = SizeType::Fixed;
             message->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
             add_child(message);
 
             set_opacity(0);
         }
 
-        void toast_widget::set_opacity(float a)
+        void ToastWidget::set_opacity(float a)
         {
             // As a group the blur, background, strip and text fade together;
             // per-element alpha would let the strip show through the text
@@ -93,7 +93,7 @@ namespace GUI
             message->color    = float4(1, 1, 1, alpha);
         }
 
-        void toast_widget::set_offset(float dx)
+        void ToastWidget::set_offset(float dx)
         {
             if (std::abs(dx - offset) < 0.05f)
                 return;
@@ -107,17 +107,17 @@ namespace GUI
             set_update_layout();
         }
 
-        bool toast_widget::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool ToastWidget::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button, pos);
-            if (button == mouse_button::LEFT && action == mouse_action::UP)
+            Base::on_mouse_action(action, button, pos);
+            if (button == MouseButton::Left && action == MouseAction::Up)
                 remaining = std::min(remaining, fade_time);
             return true;
         }
 
-        // ---- toast_manager ----
+        // ---- ToastManager ----
 
-        void toast_manager::show(std::string text, toast_kind kind, float seconds)
+        void ToastManager::show(std::string text, ToastKind kind, float seconds)
         {
             std::lock_guard<std::mutex> guard(pending_m);
             // Nothing drains the queue until a manager is added; don't let an
@@ -126,27 +126,27 @@ namespace GUI
                 pending.push_back({ std::move(text), kind, std::max(seconds, 2 * fade_time) });
         }
 
-        toast_manager::toast_manager()
+        ToastManager::ToastManager()
         {
             clickable = false;
             thinkable = true;
-            docking   = dock::NONE;
+            docking   = Dock::None;
             visible   = false;   // the manager itself draws nothing
         }
 
-        void toast_manager::on_add(base* parent)
+        void ToastManager::on_add(Base* parent)
         {
-            base::on_add(parent);
+            Base::on_add(parent);
 
             if (auto ui = get_user_ui())
             {
-                stack = std::make_shared<base>();
+                stack = std::make_shared<Base>();
                 stack->clickable   = false;
-                stack->docking     = dock::NONE;
-                stack->x_type      = pos_x_type::RIGHT;
-                stack->y_type      = pos_y_type::BOTTOM;
-                stack->width_size  = size_type::FIXED;
-                stack->height_size = size_type::MATCH_CHILDREN;
+                stack->docking     = Dock::None;
+                stack->x_type      = PosXType::Right;
+                stack->y_type      = PosYType::Bottom;
+                stack->width_size  = SizeType::Fixed;
+                stack->height_size = SizeType::MatchChildren;
                 stack->size        = { 360, 0 };
                 stack->margin      = { 0, 0, 16, 16 };
                 // The toasts slide in from beyond its right edge.
@@ -155,11 +155,11 @@ namespace GUI
             }
         }
 
-        void toast_manager::think(float dt)
+        void ToastManager::think(float dt)
         {
             if (!stack) return;
 
-            std::vector<pending_toast> incoming;
+            std::vector<PendingToast> incoming;
             {
                 std::lock_guard<std::mutex> guard(pending_m);
                 incoming.swap(pending);
@@ -167,7 +167,7 @@ namespace GUI
 
             for (auto& p : incoming)
             {
-                auto t = std::make_shared<toast_widget>(p.text, p.kind, p.seconds);
+                auto t = std::make_shared<ToastWidget>(p.text, p.kind, p.seconds);
                 stack->add_child(t);
                 toasts.push_back(t);
             }

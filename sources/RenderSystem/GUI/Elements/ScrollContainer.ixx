@@ -8,28 +8,28 @@ export namespace GUI
 	namespace Elements
 	{
 
-		class scroll_container : public base
+		class ScrollContainer : public Base
 		{
 		public:
-			GUI::Elements::scroll_bar::ptr vert;
-			GUI::Elements::scroll_bar::ptr hor;
-			GUI::base::ptr filled;
-			GUI::base::ptr over_filled;
+			GUI::Elements::ScrollBar::ptr vert;
+			GUI::Elements::ScrollBar::ptr hor;
+			GUI::Base::ptr filled;
+			GUI::Base::ptr over_filled;
 			bool allow_overflow = false;
 			vec2 speed;
 			vec2 fling_velocity;   // dp/s, set when a touch drag is released; decays in think()
 		public:
-			GUI::base::ptr contents;
+			GUI::Base::ptr contents;
 
-			using ptr = s_ptr<scroll_container>;
-			using wptr = w_ptr<scroll_container>;
+			using ptr = s_ptr<ScrollContainer>;
+			using wptr = w_ptr<ScrollContainer>;
 			bool draw_background;
 			bool auto_size = false;
-			scroll_container();
+			ScrollContainer();
 
-			void add_child(base::ptr obj) override;
+			void add_child(Base::ptr obj) override;
 
-			void remove_child(base::ptr obj) override;
+			void remove_child(Base::ptr obj) override;
 
 			virtual void resized();
 
@@ -43,7 +43,7 @@ export namespace GUI
 			virtual void on_pinch(vec2 center, float ratio, bool ended) {}
 
 
-			virtual	bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
+			virtual	bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
 
 			virtual void think(float dt) override;

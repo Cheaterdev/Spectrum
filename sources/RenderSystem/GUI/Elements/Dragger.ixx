@@ -6,7 +6,7 @@ export namespace GUI
 {
     namespace Elements
     {
-        class dragger : public base
+        class Dragger : public Base
         {
         protected:
             bool dragging = false;
@@ -15,7 +15,7 @@ export namespace GUI
             vec2 orig_size;
             float orig_scale;
         public:
-            base* target;
+            Base* target;
             bool allow_x = true;
             bool allow_y = true;
 
@@ -24,10 +24,10 @@ export namespace GUI
             bool draw_color = true;
             float4 idle_color   = float4(0, 0, 0, 0.12f);
             float4 active_color = float4(0.25f, 0.5f, 1.0f, 0.6f);
-            dragger();
+            Dragger();
             bool is_dragging() const { return dragging; }
-            using ptr = s_ptr<dragger>;
-            using wptr = w_ptr<dragger>;
+            using ptr = s_ptr<Dragger>;
+            using wptr = w_ptr<Dragger>;
             std::function<void(vec2, vec2)> on_move;
             std::function<void()> on_start_drag;
             std::function<void()> on_end_drag;
@@ -36,7 +36,7 @@ export namespace GUI
             virtual void on_mouse_enter(vec2 pos) override;
             virtual void on_mouse_leave(vec2 pos) override;
 
-            virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+            virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
             
             virtual void draw(Context& c)	 override;
 

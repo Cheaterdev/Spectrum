@@ -49,7 +49,7 @@ namespace Post
 
 
 		# Runs when FSR is the selected upscaler -- which, since upscaler_type can
-		# only ever hold an available type (see g_upscaler_type's invariant,
+		# only ever hold an available type (see upscaler_type's invariant,
 		# UpscalingDLSS.ixx), already covers "DLSS/DLSS-RR was asked for but this
 		# hardware can't run it": set_upscaler_type() clamped that to FSR at the
 		# point of selection, so there is nothing left to re-derive here.

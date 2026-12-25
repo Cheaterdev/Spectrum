@@ -18,8 +18,8 @@ export class SkyRender
 	// pipelines still keep separate histories even though the diff now runs in
 	// a static [PreSetup] hook. Both passes' setups are generated, so only the
 	// render halves are members.
-	Passes::Environment::CubeSky::render_func_type m_cubesky_render;
-	Passes::Environment::Sky::render_func_type     m_sky_render;
+	Passes::Environment::CubeSky::render_func_type cubesky_render;
+	Passes::Environment::Sky::render_func_type     sky_render;
 
 public:
 	using ptr = std::shared_ptr<SkyRender>;
@@ -37,10 +37,10 @@ public:
 	{
 		// Optional: a pipeline that only draws the sky (SkyViewPipeline) has no cubemap bake.
 		if constexpr (requires { pipeline.cubeSky; })
-			pipeline.cubeSky.render_func = m_cubesky_render;
+			pipeline.cubeSky.render_func = cubesky_render;
 		// Optional: a pipeline that only bakes the cubemaps (the FrameGraph
 		// tests' FGT_SkyPipeline) has no full-screen Sky pass.
 		if constexpr (requires { pipeline.sky; })
-			pipeline.sky.render_func = m_sky_render;
+			pipeline.sky.render_func = sky_render;
 	}
 };

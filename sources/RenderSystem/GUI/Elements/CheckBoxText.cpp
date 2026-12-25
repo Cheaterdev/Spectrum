@@ -4,11 +4,11 @@ namespace GUI
 {
 	namespace Elements
 	{
-		class clickable_label : public label
+		class ClickableLabel : public Label
 		{
-			base* owner;
+			Base* owner;
 		public:
-			explicit clickable_label(base* owner) : owner(owner)
+			explicit ClickableLabel(Base* owner) : owner(owner)
 			{
 				clickable = true;
 			}
@@ -18,7 +18,7 @@ namespace GUI
 				return owner->on_mouse_move(pos);
 			}
 
-			virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+			virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
 			{
 				return owner->on_mouse_action(action, button, pos);
 			}
@@ -34,48 +34,48 @@ namespace GUI
 			}
 		};
 
-		label::ptr check_box_text::get_label()
+		Label::ptr CheckBoxText::get_label()
 		{
 			return label_text;
 		}
 
-		bool check_box_text::is_checked()
+		bool CheckBoxText::is_checked()
 		{
 			return check->is_checked();
 		}
 
-		toggle_switch::ptr check_box_text::get_check()
+		ToggleSwitch::ptr CheckBoxText::get_check()
 		{
 			return check;
 		}
 
-		check_box_text::check_box_text()
+		CheckBoxText::CheckBoxText()
 		{
-			check.reset(new toggle_switch());
+			check.reset(new ToggleSwitch());
 			check->margin = { 0, 0, 3, 0 };
 			check->on_toggle = [this](bool value) { if (on_check) on_check(value); };
 
-			label_text.reset(new clickable_label(check.get()));
+			label_text.reset(new ClickableLabel(check.get()));
 			label_text->text = "checkbox";
 			label_text->magnet_text = FW1_LEFT | FW1_VCENTER;
 			add_child(check);
 			add_child(label_text);
 		}
 
-		check_box_text::check_box_text(Variable<bool>& v)
+		CheckBoxText::CheckBoxText(Variable<bool>& v)
 		{
-			check.reset(new toggle_switch());
+			check.reset(new ToggleSwitch());
 			check->margin = { 0, 0, 3, 0 };
 			check->set_checked((bool)v);
 			check->on_toggle = [&v](bool value) { v = value; };
 
-			label_text.reset(new clickable_label(check.get()));
+			label_text.reset(new ClickableLabel(check.get()));
 			label_text->magnet_text = FW1_LEFT | FW1_VCENTER;
 			add_child(check);
 			add_child(label_text);
 			label_text->text = v.get_name();
-			docking = GUI::dock::TOP;
-			x_type = GUI::pos_x_type::LEFT;
+			docking = GUI::Dock::Top;
+			x_type = GUI::PosXType::Left;
 		}
 	}
 }

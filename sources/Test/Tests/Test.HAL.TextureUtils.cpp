@@ -129,7 +129,7 @@ namespace Test
 
 	HAL::TextureData::ptr readback_texture(HAL::TextureResource* tex, uint sub_resource)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto& tdesc  = tex->get_desc().as_texture();
 		uint  width  = tdesc.dimensions.x;
 		uint  height = tdesc.dimensions.y ? tdesc.dimensions.y : 1;

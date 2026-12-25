@@ -5,30 +5,30 @@ namespace GUI
 {
     namespace Elements
     {
-        separator::separator(orientation o)
+        Separator::Separator(Orientation o)
         {
             orient  = o;
             clickable = false;
 
-            if (o == orientation::horizontal)
+            if (o == Orientation::Horizontal)
             {
-                docking     = dock::TOP;
-                height_size = size_type::FIXED;
+                docking     = Dock::Top;
+                height_size = SizeType::Fixed;
                 size        = {0, thickness};
             }
             else
             {
-                docking    = dock::LEFT;
-                width_size = size_type::FIXED;
+                docking    = Dock::Left;
+                width_size = SizeType::Fixed;
                 size       = {thickness, 0};
             }
         }
 
-        void separator::draw(Context& c)
+        void Separator::draw(Context& c)
         {
             rect b = get_render_bounds();
 
-            if (orient == orientation::horizontal)
+            if (orient == Orientation::Horizontal)
                 b.size.y = thickness * c.scale;
             else
                 b.size.x = thickness * c.scale;

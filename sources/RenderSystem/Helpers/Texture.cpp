@@ -3,18 +3,18 @@ import RenderSystem;
 
 import HAL;
 
-SERIALIZE_IMPL(HAL::texure_header)
+SERIALIZE_IMPL(HAL::TextureHeader)
 {
 	ar& NVP(name)& NVP(force_srgb)& NVP(mips);
 }
 
 // Texture headers are also printed to the log.
-SERIALIZE_INSTANTIATE(SimpleLogArchive, HAL::texure_header)
+SERIALIZE_INSTANTIATE(SimpleLogArchive, HAL::TextureHeader)
 
 SERIALIZE_IMPL(HAL::Texture)
 {
 	IF_LOAD()
-		cereal::get_user_data<universal_context>(ar).template get_context<Device*>() = &RenderSystem::get().device();
+		cereal::get_user_data<universal_context>(ar).template get_context<Device*>() = &RenderSystem::get().get_device();
 
 	ar& NVP(resource);
 
@@ -67,7 +67,7 @@ namespace HAL
 
 	const Texture::ptr Texture::null(new Texture(nullptr));
 
-	texure_header::texure_header(std::filesystem::path name, bool force_srgb /*= false*/, bool mips /*= true*/)
+	TextureHeader::TextureHeader(std::filesystem::path name, bool force_srgb /*= false*/, bool mips /*= true*/)
 	{
 		this->name = name;
 		this->force_srgb = force_srgb;
@@ -83,11 +83,11 @@ namespace HAL
 		init();
 	}
 
-	Texture::Texture(Device& device, HAL::ResourceDesc desc, TextureLayout initialLayout, vec4 clear_value)
+	Texture::Texture(Device& device, HAL::ResourceDesc desc, TextureLayout initial_layout, vec4 clear_value)
 	{
-		m_device = &device;
+		this->device = &device;
 
-		resource = std::make_shared<HAL::TextureResource>(device, desc, desc.is_virtual()?HeapType::RESERVED:HeapType::DEFAULT,  initialLayout, clear_value);
+		resource = std::make_shared<HAL::TextureResource>(device, desc, desc.is_virtual()?HeapType::RESERVED:HeapType::DEFAULT,  initial_layout, clear_value);
 		init();
 	}
 
@@ -114,10 +114,10 @@ namespace HAL
 					{
 						auto& mip = *data.array[a]->mips[m];
 
-						using strided = std::layout_stride;
+						using Strided = std::layout_stride;
 						const std::dextents<size_t, 3> extents(mip.depth, mip.num_rows, mip.width_stride);
-						std::mdspan dst(mip.data.data(), strided::mapping(extents, std::array<size_t, 3>{ mip.slice_stride, mip.width_stride, 1 }));
-						std::mdspan src(reinterpret_cast<const unsigned char*>(memory.data()), strided::mapping(extents, std::array<size_t, 3>{ layout.slice_stride, layout.row_stride, 1 }));
+						std::mdspan dst(mip.data.data(), Strided::mapping(extents, std::array<size_t, 3>{ mip.slice_stride, mip.width_stride, 1 }));
+						std::mdspan src(reinterpret_cast<const unsigned char*>(memory.data()), Strided::mapping(extents, std::array<size_t, 3>{ layout.slice_stride, layout.row_stride, 1 }));
 
 						for (size_t z = 0; z < extents.extent(0); z++)
 							for (size_t w = 0; w < extents.extent(1); w++)
@@ -148,10 +148,10 @@ namespace HAL
 			desc = HAL::ResourceDesc::tex2d(data.format, { data.width, data.height }, data.array_size, data.mip_maps);
 
 		desc.flags |= HAL::ResFlags::Immutable;
-		ASSERT(m_device);
-		resource = std::make_shared<HAL::TextureResource>(*m_device, desc,  desc.is_virtual()?HeapType::RESERVED:HeapType::DEFAULT, TextureLayout::COPY_DEST);
+		ASSERT(device);
+		resource = std::make_shared<HAL::TextureResource>(*device, desc,  desc.is_virtual()?HeapType::RESERVED:HeapType::DEFAULT, TextureLayout::COPY_DEST);
 
-		auto list = (m_device->get_upload_list());
+		auto list = (device->get_upload_list());
 
 		if (data.array_size * data.mip_maps)
 		{
@@ -186,12 +186,12 @@ namespace HAL
 		return create(resource->get_device(), data);
 	}
 
-	Texture::ptr Texture::load_native(const texure_header& header, ResourceFileDepender& depender)
+	Texture::ptr Texture::load_native(const TextureHeader& header, ResourceFileDepender& depender)
 	{
-		return load_native(RenderSystem::get().device(), header, depender);
+		return load_native(RenderSystem::get().get_device(), header, depender);
 	}
 
-	Texture::ptr Texture::load_native(Device& device, const texure_header& header, ResourceFileDepender& depender)
+	Texture::ptr Texture::load_native(Device& device, const TextureHeader& header, ResourceFileDepender& depender)
 	{
 		auto file = FileSystem::get().get_file(header.name);
 

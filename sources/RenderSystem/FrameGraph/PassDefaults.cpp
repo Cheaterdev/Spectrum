@@ -131,10 +131,10 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 		compute.set(rtx);
 	}
 	{
-		Slots::GI::Voxel::VoxelScreen voxelScreen;
-		gbuffer.SetTable(voxelScreen.GetGbuffer());
-		voxelScreen.GetPrev_depth() = gbuffer.depth_prev_mips;
-		compute.set(voxelScreen);
+		Slots::GI::Voxel::VoxelScreen voxel_screen;
+		gbuffer.set_table(voxel_screen.GetGbuffer());
+		voxel_screen.GetPrev_depth() = gbuffer.depth_prev_mips;
+		compute.set(voxel_screen);
 	}
 
 	// Debug reference mode (see RTX::debug_full_reference_shadow's own
@@ -147,7 +147,7 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	if (RTX::get().debug_full_reference_shadow)
 	{
 		Slots::Shadows::RTXShadowReference reference;
-		gbuffer.SetTable(reference.GetGbuffer());
+		gbuffer.set_table(reference.GetGbuffer());
 		reference.GetOutput() = data.ShadowMask->rw_texture_2d;
 		compute.set(reference);
 
@@ -156,7 +156,7 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 		return;
 	}
 
-	auto light = float4(sky_ctx.sunDir, 0) * camera_ctx.cam->get_view_proj();
+	auto light = float4(sky_ctx.sun_dir, 0) * camera_ctx.cam->get_view_proj();
 
 	Bend::DispatchList res = Bend::BuildDispatchList(
 	    { light.x, light.y, light.z, light.w },
@@ -165,25 +165,25 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	    { data.ShadowMask->get_size().x, data.ShadowMask->get_size().y },
 	    false, 64);
 
-	Slots::Shadows::Screen::DispatchParameters dispatchParameters;
-	dispatchParameters.GetDepthTexture()    = gbuffer.depth.texture_2d;
-	dispatchParameters.GetOutputTexture()   = data.ShadowMask->rw_texture_2d;
-	dispatchParameters.GetLightCoordinate() = float4(
+	Slots::Shadows::Screen::DispatchParameters dispatch_parameters;
+	dispatch_parameters.GetDepthTexture()    = gbuffer.depth.texture_2d;
+	dispatch_parameters.GetOutputTexture()   = data.ShadowMask->rw_texture_2d;
+	dispatch_parameters.GetLightCoordinate() = float4(
 	    res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
 	    res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
-	dispatchParameters.FarDepthValue       = 0;
-	dispatchParameters.NearDepthValue      = 1;
-	dispatchParameters.InvDepthTextureSize = float2(
+	dispatch_parameters.FarDepthValue       = 0;
+	dispatch_parameters.NearDepthValue      = 1;
+	dispatch_parameters.InvDepthTextureSize = float2(
 	    1.0f / data.ShadowMask->get_size().x,
 	    1.0f / data.ShadowMask->get_size().y);
 
-	dispatchParameters.SurfaceThickness  =0.001;
+	dispatch_parameters.SurfaceThickness  =0.001;
 	// render_size / upscale_size - keeps the shadow's screen-space search
 	// reach a constant fraction of the DISPLAY resolution, regardless of
 	// DLSS's current render scale (frame.frame_size varies, upscale_size
 	// doesn't). See PixelStepScale's doc comment in SS_Shadow.prism.
-	dispatchParameters.GetPixelStepScale() = float(frame.frame_size.x) / float(frame.upscale_size.x);
-	compute.set(dispatchParameters);
+	dispatch_parameters.GetPixelStepScale() = float(frame.frame_size.x) / float(frame.upscale_size.x);
+	compute.set(dispatch_parameters);
 
 	// Build the emulation FlowGraph once per render call.
 	// graph::start() resets all parameter values on each call, so the same
@@ -198,16 +198,16 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	classify->get_output(0)->link(shadows->get_input(0));
 
 	// WaveCount[0] is always 64 (fixed wave size). Split YZ into chunks of 16.
-	constexpr int MAX_YZ_CHUNK = 16;
+	constexpr int max_yz_chunk = 16;
 
 	for (int i = 0; i < res.DispatchCount; i++)
 	{
 		auto& e        = res.Dispatch[i];
 		int   total_yz = e.WaveCount[1] * e.WaveCount[2];
 
-		for (int yz_base = 0; yz_base < total_yz; yz_base += MAX_YZ_CHUNK)
+		for (int yz_base = 0; yz_base < total_yz; yz_base += max_yz_chunk)
 		{
-			int yz_count = std::min(MAX_YZ_CHUNK, total_yz - yz_base);
+			int yz_count = std::min(max_yz_chunk, total_yz - yz_base);
 			WGContext wg_ctx(context, compute, e, yz_base, yz_count, data.WorkGraphBuffer);
 			wg_graph.start(&wg_ctx);
 		}

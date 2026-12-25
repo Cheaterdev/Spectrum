@@ -9,34 +9,34 @@ export namespace GUI
 
     namespace Elements
     {        
-         class list_box;
-        class list_element : public base
+         class ListBox;
+        class ListElement : public Base
         {
 
             public:
-                using ptr = s_ptr<list_element>;
-                using wptr = w_ptr<list_element>;
-                std::function<void(list_element::ptr)> on_select;
+                using ptr = s_ptr<ListElement>;
+                using wptr = w_ptr<ListElement>;
+                std::function<void(ListElement::ptr)> on_select;
                 bool selected = false;
-                list_box* owner;
+                ListBox* owner;
 
                 // The highlight eases in and out (0..1) instead of switching.
                 float selection_t = 0.0f;
 
-                list_element(list_box* owner);
+                ListElement(ListBox* owner);
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw(Context& c) override;
 
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
         };
 
 
 
-        class list_box : public scroll_container
+        class ListBox : public ScrollContainer
         {
 
-                std::vector<list_element::ptr > elements;
+                std::vector<ListElement::ptr > elements;
                 int anchor = -1;   // where a shift-click range starts
                 // Single selection: one bar slides to the selected row (multi-select
                 // fades each row's own highlight instead).
@@ -62,17 +62,17 @@ export namespace GUI
                 void clear_items();
                 //	class renderer;
                 //friend class renderer;
-                using ptr = s_ptr<list_box>;
-                using wptr = w_ptr<list_box>;
+                using ptr = s_ptr<ListBox>;
+                using wptr = w_ptr<ListBox>;
                 //	std::function<void(void)> on_click;
                 //		bool draw_background;
-                list_box();
+                ListBox();
 
-                list_element::ptr add_item(std::string elem);
+                ListElement::ptr add_item(std::string elem);
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw(Context& c) override;
 
-                  void on_select(list_element*, bool shift = false, bool ctrl = false);
+                  void on_select(ListElement*, bool shift = false, bool ctrl = false);
              
                 /*	virtual void on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
 

@@ -44,16 +44,24 @@ AssetManager::AssetManager()
 {
 	//has_worker = false;
 
-	tree_folders.reset(new folder_item(std::wstring(L"All assets")));
-	std::function<void(std::filesystem::path, folder_item::ptr)> iter;
-	iter = [this, &iter](std::filesystem::path name, folder_item::ptr  w)
+	tree_folders.reset(new FolderItem(std::wstring(L"All assets")));
+	std::function<void(std::filesystem::path, FolderItem::ptr)> iter;
+	iter = [this, &iter](std::filesystem::path name, FolderItem::ptr  w)
 	{
 		auto new_path = name / std::wstring(L"");
 		auto  folder_name = name.filename();
-		folder_item::ptr f_item(new folder_item(folder_name));
+		FolderItem::ptr f_item(new FolderItem(folder_name));
 		w->add_child(f_item);
 		FileSystem::get().iterate(name, [this, f_item](File::ptr f)
 			{
+				// Left by a save that was cut short. A complete one would claim the id of the asset it was replacing.
+				if (to_path(f->file_name).extension() == L".tmp")
+				{
+					std::error_code ec;
+					std::filesystem::remove(f->file_name, ec);
+					return;
+				}
+
 				AssetStorage::ptr asset = AssetStorage::try_load(f);
 
 				if (asset)
@@ -67,7 +75,7 @@ AssetManager::AssetManager()
 		FileSystem::get().iterate_dirs(new_path, std::bind(iter, std::placeholders::_1, f_item), false);
 	};
 	{
-		auto t = CounterManager::get().start_count<folder_item>();
+		auto t = CounterManager::get().start_count<FolderItem>();
 		iter(std::wstring(L"assets"), tree_folders);
 	}
 	msg_box_func = [](const std::string& str)
@@ -76,11 +84,33 @@ AssetManager::AssetManager()
 	};
 }
 
+namespace
+{
+	// Previews are drawn on the render thread, from tact(). A preview is a render of a Scene, and every
+	// scene draws from the same global node/mesh/material GPU buffers, which PreScene uploads into the
+	// command list of whoever calls it first. Drawn from another thread while the main frame uploads, a
+	// preview reads data that has not reached the GPU and comes out black.
+	//
+	// A job returns false when what it draws is not ready yet (a pipeline still compiling) and is tried
+	// again on a later frame.
+	std::mutex preview_jobs_mutex;
+	std::deque<std::function<bool()>> preview_jobs;
+
+	constexpr int preview_max_attempts = 1200;   // frames; a material that never compiles is given up on
+	constexpr auto preview_frame_budget = std::chrono::milliseconds(8);
+}
+
 AssetManager::~AssetManager()
 {
 	preview_executor.stop_and_wait();
 	//  std::lock_guard<std::mutex> g(m);
 	tree_folders = nullptr;
+
+	// Previews never drawn hold their assets, which must not outlive the device.
+	{
+		std::lock_guard<std::mutex> g(preview_jobs_mutex);
+		preview_jobs.clear();
+	}
 	/*  while (assets.size())
 	  {
 		  Log::get() << "delete " << assets.begin()->second->get_name() << Log::endl;
@@ -96,22 +126,6 @@ void AssetManager::add_func(std::function<void()> f)
 	funcs.emplace_back(f);
 }
 
-namespace
-{
-	// Previews are drawn on the render thread, from tact(). A preview is a render of a Scene, and every
-	// scene draws from the same global node/mesh/material GPU buffers, which PreScene uploads into the
-	// command list of whoever calls it first. Drawn from another thread while the main frame uploads, a
-	// preview reads data that has not reached the GPU and comes out black.
-	//
-	// A job returns false when what it draws is not ready yet (a pipeline still compiling) and is tried
-	// again on a later frame.
-	std::mutex preview_jobs_mutex;
-	std::deque<std::function<bool()>> preview_jobs;
-
-	constexpr int PREVIEW_MAX_ATTEMPTS = 1200;   // frames; a material that never compiles is given up on
-	constexpr auto PREVIEW_FRAME_BUDGET = std::chrono::milliseconds(8);
-}
-
 void AssetManager::add_preview(Asset::ptr asset)
 {
 	auto attempts = std::make_shared<int>(0);
@@ -125,15 +139,15 @@ void AssetManager::add_preview(Asset::ptr asset)
 		try
 		{
 			if (!*target)
-				target->reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { 256, 256 }, 1, 0, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+				target->reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { 256, 256 }, 1, 0, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 			AssetRenderer::take_deferred();
 			asset->update_preview(*target);
-			RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->signal_and_wait();
+			RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->signal_and_wait();
 
 			if (AssetRenderer::take_deferred())
 			{
-				if (++*attempts < PREVIEW_MAX_ATTEMPTS)
+				if (++*attempts < preview_max_attempts)
 					return false;
 
 				Log::get() << Log::level_warning << "Preview of " << convert(asset->get_name()) << " gave up: what it draws never became ready" << Log::endl;
@@ -148,12 +162,12 @@ void AssetManager::add_preview(Asset::ptr asset)
 
 		// Published on the render thread, so resource state tracking is coherent. Written to the file off it: that
 		// reads the texture back and does file IO.
-		add_func([asset, finished = *target]() {
+		add_func([this, asset, finished = *target]() {
 			asset->holder->editor->preview = finished;
 			asset->holder->on_preview(asset->holder->get_preview());
 
 			if (!Application::test_mode)
-				create_task([storage = asset->holder->get_ptr()]() { storage->save_preview(); });
+				run_save([storage = asset->holder->get_ptr()]() { storage->save_preview(); });
 		});
 
 		return true;
@@ -165,23 +179,103 @@ void AssetManager::add_preview(Asset::ptr asset)
 
 AssetStorage::ptr AssetManager::get_storage(Guid id)
 {
-	//std::lock_guard<std::mutex> g(m);
+	std::lock_guard<std::mutex> g(assets_mutex);
 	auto it = assets.find(id);
+	return it != assets.end() ? it->second : nullptr;
+}
 
-	if (it != assets.end())
-		return assets[id];
+void AssetManager::insert_asset(Guid id, const AssetStorage::ptr& storage)
+{
+	AssetStorage::ptr replaced;
+	{
+		std::lock_guard<std::mutex> g(assets_mutex);
+		auto& slot = assets[id];
+		replaced = slot;
+		slot = storage;
 
-	return nullptr;
+		if (replaced)
+			edit_container::remove(replaced.get());
+		edit_container::add(storage.get());
+	}
+	assets_version++;
+
+	if (!replaced)
+		return;
+
+	storage->file_path = replaced->file_path;
+	if (replaced->folder)
+		replaced->folder->remove_asset(replaced);
+	on_remove_asset(replaced.get());
+}
+
+void AssetManager::run_save(std::function<void()> save)
+{
+	{
+		std::lock_guard<std::mutex> g(saves_mutex);
+		saves_running++;
+	}
+
+	// Shared, so it can be emptied while the task object still exists: it holds the asset, which must not outlive the
+	// device that wait_for_saves() lets go.
+	auto job = std::make_shared<std::function<void()>>(std::move(save));
+	create_task([this, job]()
+		{
+			try
+			{
+				(*job)();
+			}
+			catch (const std::exception& e)
+			{
+				Log::get() << Log::level_error << "asset save failed: " << e.what() << Log::endl;
+			}
+			*job = nullptr;
+
+			std::lock_guard<std::mutex> g(saves_mutex);
+			saves_running--;
+			saves_done.notify_all();
+		});
+}
+
+void AssetManager::wait_for_saves()
+{
+	std::unique_lock<std::mutex> g(saves_mutex);
+	saves_done.wait(g, [this]() { return saves_running == 0; });
+}
+
+void AssetManager::save_with_references(const AssetStorage::ptr& storage)
+{
+	for (auto& reference : storage->asset->get_referenced_assets())
+	{
+		if (!reference->holder)
+			continue;
+
+		auto needed = reference->holder->get_ptr();
+		if (needed->is_on_disk())
+			continue;
+
+		save_with_references(needed);
+		if (!needed->is_on_disk())
+		{
+			Log::get() << Log::level_error << "asset " << convert(storage->get_name()) << " not saved: it references " << convert(needed->get_name()) << ", which could not be saved" << Log::endl;
+			storage->mark_changed();
+			return;
+		}
+	}
+
+	// Cleared first: a change made while the save runs (a preview, an edit) marks it changed again.
+	storage->on_save();
+	storage->save();
 }
 
 void AssetManager::reload_resources()
 {
-	for (auto&& a : assets)
-		a.second->get_asset()->reload_resource();
+	for (auto&& a : get_assets())
+		if (auto asset = a.second->get_asset())
+			asset->reload_resource();
 }
 
 
-folder_item::ptr AssetManager::get_folders()
+FolderItem::ptr AssetManager::get_folders()
 {
 	return tree_folders;
 }
@@ -206,12 +300,12 @@ void AssetManager::tact()
 		if (!batch.empty())
 		{
 			// Uploads wait for this thread's flush: do it now rather than at the next frame.
-			RenderSystem::get().device().flush_uploads();
+			RenderSystem::get().get_device().flush_uploads();
 
 			std::deque<std::function<bool()>> not_ready;
 			const auto start = std::chrono::steady_clock::now();
 
-			while (!batch.empty() && std::chrono::steady_clock::now() - start < PREVIEW_FRAME_BUDGET)
+			while (!batch.empty() && std::chrono::steady_clock::now() - start < preview_frame_budget)
 			{
 				auto job = std::move(batch.front());
 				batch.pop_front();
@@ -245,11 +339,11 @@ void AssetManager::save(edit_object* obj)
 	//  funcs.push_back([obj]()
 	//  {
 	AssetStorage* asset = static_cast<AssetStorage*>(obj);
-	create_task([asset]()
+	run_save([storage = asset->get_ptr()]()
 		{
-			// Cleared first: a change made while the save runs (a preview, an edit) marks it changed again.
-			asset->on_save();
-			asset->save();
+			// Only a loaded asset can have changed; an asset that is not loaded has nothing to write.
+			if (storage->is_loaded())
+				save_with_references(storage);
 		});
 	//  FileSystem::get().save_data("assets\\" + asset->name + ".asset", serializer::serialize(asset->get_ptr()));
 	//  });
@@ -263,11 +357,11 @@ void AssetManager::save_new(AssetStorage::ptr storage)
 		return;
 
 	// The task holds the storage: the asset may be removed before it runs.
-	create_task([storage]()
+	run_save([storage]()
 		{
-			// Cleared first: an edit made while the save runs marks it changed again.
-			storage->on_save();
-			storage->save();
+			// Not if the save of an asset that references this one has already written it.
+			if (storage->is_changed())
+				save_with_references(storage);
 		});
 }
 
@@ -488,7 +582,7 @@ AssetStorage::AssetStorage(File::ptr f)
 
 			universal_context load_ctx;
 					if (RenderSystem::is_good())
-						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
+						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
 	
 		Header res = archive->get<Header>("header", &load_ctx);
 		return res;
@@ -499,7 +593,7 @@ AssetStorage::AssetStorage(File::ptr f)
 		auto archive = get_archive();
 					universal_context load_ctx;
 					if (RenderSystem::is_good())
-						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
+						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
 	
 		auto res = archive->get<Editor>("editor",&load_ctx);
 	
@@ -516,9 +610,20 @@ AssetStorage::AssetStorage(File::ptr f)
 	};
 }
 
-void AssetStorage::set_folder(folder_item* f)
+void AssetStorage::set_folder(FolderItem* f)
 {
 	folder = f;
+}
+
+std::filesystem::path AssetStorage::make_file_name(const std::wstring& name, Guid id)
+{
+	// The name comes from an imported file and can hold anything; the id keeps the file name unique.
+	std::wstring safe = name.substr(0, 64);
+	for (auto& c : safe)
+		if (c < 32 || c > 126 || std::wstring_view(L"<>:\"/\\|?*").contains(c))
+			c = L'_';
+
+	return to_path(safe + L"_" + convert(to_string(id)) + L".asset");
 }
 
 AssetStorage::AssetStorage(Asset::ptr _asset) : asset(_asset)
@@ -534,27 +639,27 @@ AssetStorage::AssetStorage(Asset::ptr _asset) : asset(_asset)
 		header->name = convert(to_string(header->id));
 
 	header->type = asset->get_type();
-	std::wstring s_type = L"";
+	std::wstring type = L"";
 
-	if (header->type == Asset_Type::MATERIAL)
-		s_type = L"Materials";
+	if (header->type == AssetType::Material)
+		type = L"Materials";
 
-	if (header->type == Asset_Type::MESH)
-		s_type = L"Meshes";
+	if (header->type == AssetType::Mesh)
+		type = L"Meshes";
 
-	if (header->type == Asset_Type::TEXTURE)
-		s_type = L"Textures";
+	if (header->type == AssetType::Texture)
+		type = L"Textures";
 
-	if (header->type == Asset_Type::BINARY)
-		s_type = L"Binary";
+	if (header->type == AssetType::Binary)
+		type = L"Binary";
 
-	if (header->type == Asset_Type::TILED_TEXTURE)
-		s_type = L"TiledTextures";
+	if (header->type == AssetType::TiledTexture)
+		type = L"TiledTextures";
 
-	if (header->type == Asset_Type::FONT)
-		s_type = L"Fonts";
+	if (header->type == AssetType::Font)
+		type = L"Fonts";
 
-	file_path = to_path(L"assets") / to_path(s_type) / to_path(header->name + L"_" + convert(to_string(header->id)) + L".asset");
+	file_path = to_path(L"assets") / to_path(type) / make_file_name(header->name, header->id);
 	folder = AssetManager::get().get_folders()->get_folder(file_path).get();
 	folder->add_asset(ptr(this));
 	update_preview();
@@ -574,7 +679,7 @@ AssetStorage::~AssetStorage()
 
 }
 
-folder_item* AssetStorage::get_folder()
+FolderItem* AssetStorage::get_folder()
 {
 	return folder;
 }
@@ -628,7 +733,7 @@ std::wstring AssetStorage::get_name()
 {
 	return header->name;
 }
-Asset_Type AssetStorage::get_type()
+AssetType AssetStorage::get_type()
 {
 	return header->type;
 }
@@ -699,6 +804,9 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 		if (!get_archive())
 			return task_from_exception<Asset::ptr>(std::make_exception_ptr(std::exception()));
 
+		if (!has_all_references())
+			return task_from_result(Asset::ptr());
+
 		loading = std::make_shared<task<Asset::ptr>>(done);
 	}
 	auto in_flight = *loading;
@@ -722,14 +830,8 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 		{
 				auto storage = AssetManager::get().get_storage(r);
 
-			// A reference to an asset that isn't in any asset folder (not shipped, deleted): the load
-			// fails like any other failed reference instead of dereferencing nothing.
-			if (!storage)
-			{
-				Log::get() << Log::level_error << "asset " << convert(header->name) << " references " << r << ", which does not exist" << Log::endl;
-				tasks.emplace_back(task_from_result(false));
-				continue;
-			}
+			// has_all_references() found them all, and assets are never removed.
+			ASSERT(storage);
 
 			if(!storage->is_loaded())
 			// Chained, not waited on: a thread blocked per dependency starves the pool, which only adds threads slowly.
@@ -746,13 +848,15 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 							return false;
 
 						PROFILE(L"asset_load_reference");
-						finished.get();
+						if (!finished.get())
+							return false;
 								Log::get() << "asset loaded " << storage->get_name()<<" " << r <<Log::endl;
 					}
 
 					catch (const std::exception& e)
 					{
 						Log::get() << "asset loading fail" << e.what() << Log::endl;
+						return false;
 					}
 
 					return true;
@@ -774,6 +878,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 						for (auto r : results)
 							if (!r)
 							{
+								load_failed = true;
 								finish(nullptr);
 								return;
 							}
@@ -783,7 +888,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 
 						universal_context load_ctx;
 						if (RenderSystem::is_good())
-							load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().device();
+							load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
 						{
 							PROFILE(L"asset_deserialize");
 							asset = archive->get<Asset::ptr>("asset", &load_ctx);
@@ -799,9 +904,11 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 
 						// Files saved before references were tracked, or edited since, carry a stale header.
 						refresh_header = asset->get_reference_ids() != header->references;
+						load_failed = false;
 					}
 					catch (const std::exception& e)
 					{
+						load_failed = true;
 						Log::get() << "asset loading fail" << e.what() << Log::endl;
 					}
 
@@ -833,6 +940,60 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 bool AssetStorage::is_loaded()
 {
 	return !!asset;
+}
+
+bool AssetStorage::has_all_references()
+{
+	if (asset)
+		return true;
+
+	std::lock_guard<std::mutex> g(references_mutex);
+	const uint64_t version = AssetManager::get().assets_version;
+	if (references_checked_at == version)
+		return references_present;
+
+	PROFILE(L"asset_check_references");
+	std::set<Guid> seen;
+	std::vector<AssetStorage::ptr> to_visit;
+	references_present = true;
+
+	auto visit = [&](AssetStorage& owner)
+	{
+		// A loaded asset has everything it references in memory.
+		if (owner.asset)
+			return;
+
+		for (auto& id : owner.header->references)
+		{
+			if (!seen.insert(id).second)
+				continue;
+
+			if (auto storage = AssetManager::get().get_storage(id))
+			{
+				to_visit.push_back(storage);
+				continue;
+			}
+
+			references_present = false;
+			Log::get() << Log::level_error << "asset " << convert(header->name) << " is broken: " << convert(owner.header->name) << " references " << id << ", which does not exist" << Log::endl;
+		}
+	};
+
+	visit(*this);
+	while (!to_visit.empty())
+	{
+		auto storage = to_visit.back();
+		to_visit.pop_back();
+		visit(*storage);
+	}
+
+	references_checked_at = version;
+	return references_present;
+}
+
+bool AssetStorage::is_broken()
+{
+	return !asset && (load_failed || !has_all_references());
 }
 
 Asset::ptr AssetStorage::get_asset()
@@ -872,7 +1033,7 @@ void AssetStorage::save()
 			// DirectStorage keeps the asset files its streamed reads use open (which blocks the rename) and reopens them on
 			// the next read: let go only now, under the lock, once its reads in flight are done.
 			if (RenderSystem::is_good())
-				RenderSystem::get().device().get_ds_queue().close_file(file_path);
+				RenderSystem::get().get_device().get_ds_queue().close_file(file_path);
 			asset->before_replace();
 
 			if (!storage.save())
@@ -897,6 +1058,12 @@ void AssetStorage::save()
 	}
 }
 
+bool AssetStorage::is_on_disk()
+{
+	std::lock_guard<std::mutex> g(archive_mutex);
+	return std::filesystem::exists(file_path);
+}
+
 void AssetStorage::save_preview()
 {
 	// Behind a save in progress, whose file it then writes into.
@@ -917,7 +1084,7 @@ void AssetStorage::save_preview()
 		// DirectStorage keeps the files it reads open, which stops this one being replaced. It lets go once its reads in
 		// flight are done, and opens the file again on its next read.
 		if (RenderSystem::is_good())
-			RenderSystem::get().device().get_ds_queue().close_file(file_path);
+			RenderSystem::get().get_device().get_ds_queue().close_file(file_path);
 		if (asset)
 			asset->before_replace();
 
@@ -984,6 +1151,16 @@ std::set<Guid> AssetHolder::get_reference_ids()
 	return r;
 }
 
+std::vector<std::shared_ptr<Asset>> AssetHolder::get_referenced_assets()
+{
+	std::lock_guard<std::mutex> g(m);
+	std::vector<std::shared_ptr<Asset>> result;
+	for (auto a : assets)
+		if (a && a->base_asset)
+			result.push_back(a->base_asset);
+	return result;
+}
+
 std::shared_ptr<FileDataStorage> AssetStorage::get_archive()
 {
 	std::lock_guard<std::mutex> g(stream_mutex);
@@ -1001,14 +1178,14 @@ std::set<Guid> AssetStorage::get_references()
 	return header->references;
 }
 
-folder_item::folder_item(std::filesystem::path name)
+FolderItem::FolderItem(std::filesystem::path name)
 {
 	this->name = name;
 }
 
-Asset_Type Asset::get_type()
+AssetType Asset::get_type()
 {
-	return Asset_Type::UNKNOWN;
+	return AssetType::Unknown;
 }
 
 void Asset::shutdown()
@@ -1042,7 +1219,7 @@ AssetHolder::~AssetHolder()
 
 AssetStorage::ptr AssetManager::find_storage_by_name(std::wstring name)
 {
-	for (auto& storage : assets)
+	for (auto& storage : get_assets())
 	{
 		if (storage.second->get_name() == name) return storage.second;
 	}
@@ -1051,6 +1228,7 @@ AssetStorage::ptr AssetManager::find_storage_by_name(std::wstring name)
 
 std::map<Guid, AssetStorage::ptr> AssetManager::get_assets()
 {
+	std::lock_guard<std::mutex> g(assets_mutex);
 	return assets;
 }
 
@@ -1061,19 +1239,25 @@ Guid AssetReferenceBase::get_id()
 	return Guid();
 }
 
-std::wstring  folder_item::get_name() const
+std::wstring  FolderItem::get_name() const
 {
 	return name.generic_wstring();
 }
 
-void folder_item::add_asset(AssetStorage::ptr a)
+void FolderItem::add_asset(AssetStorage::ptr a)
 {
 	m.lock();
 	assets.push_back(a);
 	m.unlock();
 }
 
-void folder_item::iterate_assets(std::function<void(AssetStorage::ptr)> f)
+void FolderItem::remove_asset(const AssetStorage::ptr& a)
+{
+	std::lock_guard<std::mutex> g(m);
+	std::erase(assets, a);
+}
+
+void FolderItem::iterate_assets(std::function<void(AssetStorage::ptr)> f)
 {
 	m.lock();
 
@@ -1083,7 +1267,7 @@ void folder_item::iterate_assets(std::function<void(AssetStorage::ptr)> f)
 	m.unlock();
 }
 
-folder_item::ptr folder_item::get_folder(std::filesystem::path name)
+FolderItem::ptr FolderItem::get_folder(std::filesystem::path name)
 {
 	std::lock_guard<std::mutex> g(m);
 	//	name = name.substr(0, name.find_last_of(L"\\") + 1);
@@ -1107,7 +1291,7 @@ folder_item::ptr folder_item::get_folder(std::filesystem::path name)
 	}
 
 	//	std::wstring next_folder_name = other_name.substr(0, other_name.find_first_of(L"\\"));
-	folder_item::ptr p(new folder_item(folder_name));
+	FolderItem::ptr p(new FolderItem(folder_name));
 	add_child(p);
 	return p->get_folder(other_name);
 	//	tree_folders->

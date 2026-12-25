@@ -8,10 +8,10 @@ export namespace GUI
     {
         namespace Debug
         {
-            class TaskViewer : public  GUI::Elements::scroll_container
+            class TaskViewer : public  GUI::Elements::ScrollContainer
             {
 
-                    std::map<task_info*, base::ptr> tasks;
+                    std::map<task_info*, Base::ptr> tasks;
                     std::mutex m;
                 public:
                     using ptr = s_ptr<TaskViewer>;

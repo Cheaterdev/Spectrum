@@ -7,23 +7,23 @@ export namespace GUI
 {
     namespace Elements
     {
-        class option_group : public base
+        class OptionGroup : public Base
         {
             public:
 
-                using ptr = s_ptr<option_group>;
-                using wptr = w_ptr<option_group>;
+                using ptr = s_ptr<OptionGroup>;
+                using wptr = w_ptr<OptionGroup>;
 
             protected:
-                std::vector<toggle_switch::ptr> all;
-                void on_check(toggle_switch::ptr obj);
+                std::vector<ToggleSwitch::ptr> all;
+                void on_check(ToggleSwitch::ptr obj);
             public:
 
-                option_group();
-                ~option_group();
-                toggle_switch::ptr add_option(toggle_switch::ptr obj);
+                OptionGroup();
+                ~OptionGroup();
+                ToggleSwitch::ptr add_option(ToggleSwitch::ptr obj);
 
-                check_box_text::ptr create_option(bool value = false);
+                CheckBoxText::ptr create_option(bool value = false);
 
         };
     }

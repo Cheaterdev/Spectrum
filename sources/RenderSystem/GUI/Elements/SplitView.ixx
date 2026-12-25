@@ -8,17 +8,17 @@ export namespace GUI
         // Two panels with a draggable divider between them. The split is kept
         // as a ratio, so it survives resizing; each panel keeps at least
         // min_panel logical units. Put content into first() and second().
-        class split_view : public base
+        class SplitView : public Base
         {
-                class divider;
-                base::ptr first_panel, second_panel;
-                s_ptr<divider> bar;
+                class Divider;
+                Base::ptr first_panel, second_panel;
+                s_ptr<Divider> bar;
 
                 void set_ratio_from(vec2 pos);   // pos in window pixels
 
             public:
-                using ptr  = s_ptr<split_view>;
-                using wptr = w_ptr<split_view>;
+                using ptr  = s_ptr<SplitView>;
+                using wptr = w_ptr<SplitView>;
 
                 // true: side by side, divider vertical; false: stacked.
                 const bool horizontal;
@@ -30,10 +30,10 @@ export namespace GUI
                 // After a drag moved the divider. UI thread.
                 std::function<void(float)> on_ratio_change;
 
-                explicit split_view(bool horizontal = true);
+                explicit SplitView(bool horizontal = true);
 
-                base::ptr first() const  { return first_panel; }
-                base::ptr second() const { return second_panel; }
+                Base::ptr first() const  { return first_panel; }
+                Base::ptr second() const { return second_panel; }
 
                 void set_ratio(float r);
 

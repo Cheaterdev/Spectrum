@@ -1,29 +1,35 @@
-#include "Viewport.h"
-#include "StatsPanels.h"
+module Graphics:StatsPanels;
+import RenderSystem;
+
+import :Quanta;
+import :QuantaResidency;
+import :Streaming;
+import :TextureStreaming;
+import HAL;
 
 namespace
 {
-	GUI::base::ptr create_panel()
+	GUI::Base::ptr create_panel()
 	{
-		auto panel = std::make_shared<GUI::base>();
-		panel->docking      = GUI::dock::FILL;
-		panel->width_size   = GUI::size_type::MATCH_PARENT;
-		panel->height_size  = GUI::size_type::MATCH_PARENT;
+		auto panel = std::make_shared<GUI::Base>();
+		panel->docking      = GUI::Dock::Fill;
+		panel->width_size   = GUI::SizeType::MatchParent;
+		panel->height_size  = GUI::SizeType::MatchParent;
 		return panel;
 	}
 
-	GUI::Elements::stat_graph::ptr add_graph(const GUI::base::ptr& panel, const char* title, float min_range)
+	GUI::Elements::StatGraph::ptr add_graph(const GUI::Base::ptr& panel, const char* title, float min_range)
 	{
-		GUI::Elements::stat_graph::ptr graph(new GUI::Elements::stat_graph());
+		GUI::Elements::StatGraph::ptr graph(new GUI::Elements::StatGraph());
 		graph->title     = title;
 		graph->size      = {0, 70};
 		graph->min_range = min_range;
-		graph->mode      = GUI::Elements::stat_graph::draw_mode::lines;
+		graph->mode      = GUI::Elements::StatGraph::DrawMode::Lines;
 		panel->add_child(graph);
 		return graph;
 	}
 
-	GUI::Elements::stat_graph::ptr add_graph(const GUI::base::ptr& panel, const char* title, float min_range, float4 color)
+	GUI::Elements::StatGraph::ptr add_graph(const GUI::Base::ptr& panel, const char* title, float min_range, float4 color)
 	{
 		auto graph = add_graph(panel, title, min_range);
 		graph->line_color = color;
@@ -32,7 +38,7 @@ namespace
 	}
 }
 
-void StatsPanels::add_pages(GUI::Elements::tab_control& tabs)
+void StatsPanels::add_pages(GUI::Elements::TabControl& tabs)
 {
 	auto stats_panel = create_panel();
 	graph_fps       = add_graph(stats_panel, "FPS", 150.0f);
@@ -64,7 +70,7 @@ void StatsPanels::add_pages(GUI::Elements::tab_control& tabs)
 
 void StatsPanels::push(float frame_dt)
 {
-	auto& dev = RenderSystem::get().device();
+	auto& dev = RenderSystem::get().get_device();
 	if (graph_fps)       graph_fps->push(1.0f / frame_dt, frame_dt);
 	if (graph_frametime) graph_frametime->push(frame_dt * 1000.0f, frame_dt);
 

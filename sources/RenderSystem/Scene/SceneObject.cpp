@@ -2,17 +2,17 @@ import Graphics;
 import Core;
 import HAL;
 
-void scene_object::set_local_transform(mat4x4& transform)
+void SceneObject::set_local_transform(mat4x4& transform)
 {
     local_transform = transform;
 
     update_layout();
 }
 
-void scene_object::update_layout()
+void SceneObject::update_layout()
 {
     need_update_layout = true;
-    scene_object* p = parent;
+    SceneObject* p = parent;
 
     while (p && !p->need_update_layout)
     {
@@ -21,21 +21,21 @@ void scene_object::update_layout()
     }
 }
 
-std::wstring scene_object::get_name() const
+std::wstring SceneObject::get_name() const
 {
     return name;
 }
 
-scene_object::~scene_object()
+SceneObject::~SceneObject()
 {
 }
 
-object_type scene_object::get_type()
+ObjectType SceneObject::get_type()
 {
-    return object_type::OBJECT;
+    return ObjectType::Object;
 }
 
-std::shared_ptr<scene_object> scene_object::find_by_name(std::wstring name)
+std::shared_ptr<SceneObject> SceneObject::find_by_name(std::wstring name)
 {
     if (name == this->name) return get_ptr();
 
@@ -50,7 +50,7 @@ std::shared_ptr<scene_object> scene_object::find_by_name(std::wstring name)
 }
 
 
-bool scene_object::update_transforms()
+bool SceneObject::update_transforms()
 {
 
 //	if (!need_update_layout) return false;
@@ -90,7 +90,7 @@ bool scene_object::update_transforms()
 
 }
 
-scene_object::scene_object()
+SceneObject::SceneObject()
 {
     local_transform.identity();
 	global_transform.identity();
@@ -101,13 +101,13 @@ scene_object::scene_object()
   //  recalculate_aabb = true;
 }
 
- void scene_object::on_add(scene_object* parent) 
+ void SceneObject::on_add(SceneObject* parent) 
 {
-	parent_type::on_add(parent);
+	ParentType::on_add(parent);
 	auto scene = parent->scene;
 	if (scene)
 	{
-		iterate([scene](scene_object * object) {
+		iterate([scene](SceneObject * object) {
 			object->scene = scene;
 			scene->on_element_add(object);
 		return true;		
@@ -118,12 +118,12 @@ scene_object::scene_object()
 }
 
 
- void scene_object::on_remove() 
+ void SceneObject::on_remove() 
 {
 //	 auto scene = parent->scene;
 	 if (scene)
 	{
-		iterate([this](scene_object * object) {
+		iterate([this](SceneObject * object) {
 				scene->on_element_remove(object);
 				object->scene = nullptr;
 
@@ -132,28 +132,28 @@ scene_object::scene_object()
 	}
 
 	 scene = nullptr;
-	parent_type::on_remove();
+	ParentType::on_remove();
 }
 
 /*
-void Scene::on_element_add(scene_object* node, scene_object* add_node)
+void Scene::on_element_add(SceneObject* node, SceneObject* add_node)
 {
 	//throw std::runtime_error("The method or operation is not implemented.");
 }
 
-void Scene::on_element_remove(scene_object * node, scene_object* remove_node)
+void Scene::on_element_remove(SceneObject * node, SceneObject* remove_node)
 {
 	//throw std::runtime_error("The method or operation is not implemented.");
 }
 
-scene_object* Scene::get_child(scene_object*node, int i)
+SceneObject* Scene::get_child(SceneObject*node, int i)
 {
 	auto it = node->get_childs().begin();
 	std::advance(it, i);
 		return it->get();
 }
 
-int Scene::get_child_count(scene_object*node)
+int Scene::get_child_count(SceneObject*node)
 {
 	return node->get_childs().size();
 }

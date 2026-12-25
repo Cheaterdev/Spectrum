@@ -9,7 +9,7 @@ namespace Post
 			DLSSRR;
 		}
 
-		# Mirrors UpscalingDLSS.ixx's g_upscaler_type/g_upscaling_enabled globals --
+		# Mirrors UpscalingDLSS.ixx's upscaler_type/upscaling_enabled globals --
 		# synced there every frame (main.cpp's generate()), so [SetupCondition=...]
 		# on passes like NRD_GBufferPack/NRD_IndirectCombine (nrd_sig_test.prism) can
 		# read the live selection via get_context<Table::UpscalerSelectors>()

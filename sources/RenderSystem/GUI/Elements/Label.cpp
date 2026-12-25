@@ -5,22 +5,22 @@ namespace GUI
 {
 	namespace Elements
 	{
-		label::label() : text(std::bind(&label::on_text_changed, this, std::placeholders::_1)), font_size(std::bind(&label::on_size_changed, this, std::placeholders::_1))
+		Label::Label() : text(std::bind(&Label::on_text_changed, this, std::placeholders::_1)), font_size(std::bind(&Label::on_size_changed, this, std::placeholders::_1))
 		{
 			clickable = false;
 			magnet_text = FW1_LEFT | FW1_TOP | FW1_NOWORDWRAP;
 			color = float4(1, 1, 1, 1);
-			font_size = FontSizes::Default;
+			font_size = FontSizes::regular;
 		}
 
-		label::~label()
+		Label::~Label()
 		{
 		}
 
 		// Sized on change rather than from on_pre_render: the tree walk skips
 		// on_pre_render for an element with empty bounds, so a label sized only
 		// there would stay 0x0 and never be drawn.
-		void label::on_text_changed(const std::string& str)
+		void Label::on_text_changed(const std::string& str)
 		{
 			text_size = Text::Engine::get().measure(str, style()) + vec2(2, 2);
 			text_size.x = std::ceil(text_size.x);
@@ -28,12 +28,12 @@ namespace GUI
 			size = text_size;
 		}
 
-		void label::on_size_changed(const float& new_size)
+		void Label::on_size_changed(const float& new_size)
 		{
 			on_text_changed(text.get());
 		}
 
-		void label::on_pre_render(Context& c)
+		void Label::on_pre_render(Context& c)
 		{
 			PROFILE(L"label_build");
 
@@ -55,7 +55,7 @@ namespace GUI
 
 		// Alignment only applies while the text fits; overflowing text stays
 		// anchored at the top-left and is clipped.
-		vec2 label::text_origin(vec2 bounds_size, vec2 text_px) const
+		vec2 Label::text_origin(vec2 bounds_size, vec2 text_px) const
 		{
 			vec2 origin = { 0, 0 };
 
@@ -72,7 +72,7 @@ namespace GUI
 			return origin;
 		}
 
-		void label::set_links(std::vector<Text::Link> new_links, std::function<void(size_t)> on_click)
+		void Label::set_links(std::vector<Text::Link> new_links, std::function<void(size_t)> on_click)
 		{
 			std::lock_guard<std::mutex> guard(links_m);
 			links     = std::move(new_links);
@@ -80,7 +80,7 @@ namespace GUI
 			clickable = !links.empty();
 		}
 
-		bool label::on_mouse_move(vec2 pos)
+		bool Label::on_mouse_move(vec2 pos)
 		{
 			std::vector<Text::Link> current_links;
 			{
@@ -88,7 +88,7 @@ namespace GUI
 				current_links = links;
 			}
 			if (current_links.empty())
-				return base::on_mouse_move(pos);
+				return Base::on_mouse_move(pos);
 
 			// Same pixel space build() lays the text out in; mouse positions and
 			// render bounds are both window pixels.
@@ -100,20 +100,20 @@ namespace GUI
 
 			const int hit = Text::Engine::get().hit_link(text.get(), s, current_links, local);
 			hovered_link = hit;
-			cursor = hit >= 0 ? cursor_style::HAND : cursor_style::ARROW;
-			return base::on_mouse_move(pos);
+			cursor = hit >= 0 ? CursorStyle::Hand : CursorStyle::Arrow;
+			return Base::on_mouse_move(pos);
 		}
 
-		void label::on_mouse_leave(vec2 pos)
+		void Label::on_mouse_leave(vec2 pos)
 		{
 			hovered_link = -1;
-			cursor = cursor_style::ARROW;
-			base::on_mouse_leave(pos);
+			cursor = CursorStyle::Arrow;
+			Base::on_mouse_leave(pos);
 		}
 
-		bool label::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+		bool Label::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 		{
-			const bool handled = base::on_mouse_action(action, button, pos);
+			const bool handled = Base::on_mouse_action(action, button, pos);
 
 			{
 				std::lock_guard<std::mutex> guard(links_m);
@@ -122,7 +122,7 @@ namespace GUI
 			}
 
 			const int hit = hovered_link.load();
-			if (action == mouse_action::UP && button == mouse_button::LEFT && hit >= 0)
+			if (action == MouseAction::Up && button == MouseButton::Left && hit >= 0)
 			{
 				std::function<void(size_t)> callback;
 				{
@@ -135,14 +135,14 @@ namespace GUI
 			return true;
 		}
 
-		void label::pre_draw(HAL::CommandList::ptr list)
+		void Label::pre_draw(HAL::CommandList::ptr list)
 		{
 			Text::Engine::get().upload(list);
 		}
 
-		void label::draw(Context& c)
+		void Label::draw(Context& c)
 		{
-			base::draw(c);
+			Base::draw(c);
 			PROFILE(L"label");
 
 			rect bounds = render_bounds.get();
@@ -186,17 +186,17 @@ namespace GUI
 			Text::Engine::get().draw(c.command_list, layout, pos, color, clip, c.window_size, false, default_text_shadow);
 		}
 
-		unsigned int label::get_index(vec2 at)
+		unsigned int Label::get_index(vec2 at)
 		{
 			return Text::Engine::get().hit_test(text.get(), style(), at);
 		}
 
-		vec2 label::get_caret_pos(unsigned int index)
+		vec2 Label::get_caret_pos(unsigned int index)
 		{
 			return Text::Engine::get().caret(text.get(), style(), index).center;
 		}
 
-		float label::get_line_height()
+		float Label::get_line_height()
 		{
 			return Text::Engine::get().caret(text.get(), style(), 0).height;
 		}

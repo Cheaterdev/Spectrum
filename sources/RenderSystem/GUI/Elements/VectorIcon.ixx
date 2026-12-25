@@ -10,7 +10,7 @@ export namespace GUI
         // chevron_down, close, error, warning), fitted into this element's
         // bounds and tinted with color. Rasterized at the exact on-screen size,
         // so it stays sharp at any UI scale. An empty name draws nothing.
-        class vector_icon : public base
+        class VectorIcon : public Base
         {
             Text::Layout layout;
 
@@ -19,12 +19,12 @@ export namespace GUI
             std::string icon;
 
         public:
-            using ptr = s_ptr<vector_icon>;
-            using wptr = w_ptr<vector_icon>;
+            using ptr = s_ptr<VectorIcon>;
+            using wptr = w_ptr<VectorIcon>;
 
             float4 color = float4(1, 1, 1, 1);
 
-            vector_icon(std::string icon = {});
+            VectorIcon(std::string icon = {});
 
             void set_icon(std::string name);
 

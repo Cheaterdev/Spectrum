@@ -9,7 +9,7 @@ import Core;
 
 using namespace HAL;
 
-SERIALIZE_IMPL(materials::render_pass)
+SERIALIZE_IMPL(Materials::RenderPass)
 {
 	ar& NVP(ps_shader);
 	ar& NVP(ds_shader);
@@ -19,13 +19,13 @@ SERIALIZE_IMPL(materials::render_pass)
 		init_pipeline_id();
 }
 
-SERIALIZE_IMPL(materials::PipelineSimple)
+SERIALIZE_IMPL(Materials::PipelineSimple)
 {
 	SAVE_PARENT(Pipeline);
 	ar& NVP(pixel);
 }
 
-SERIALIZE_IMPL(materials::PipelinePasses)
+SERIALIZE_IMPL(Materials::PipelinePasses)
 {
 	SAVE_PARENT(Pipeline);
 
@@ -67,21 +67,21 @@ SERIALIZE_IMPL(materials::PipelinePasses)
 	}
 }
 
-REGISTER_TYPE(materials::PipelinePasses);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(materials::Pipeline, materials::PipelinePasses);
-CEREAL_FORCE_REGISTER(materials::PipelinePasses);
-CEREAL_FORCE_REGISTER_RELATION(materials::Pipeline, materials::PipelinePasses);
+REGISTER_TYPE_AS(Materials::PipelinePasses, "materials::PipelinePasses");
+CEREAL_REGISTER_POLYMORPHIC_RELATION(Materials::Pipeline, Materials::PipelinePasses);
+CEREAL_FORCE_REGISTER(Materials::PipelinePasses);
+CEREAL_FORCE_REGISTER_RELATION(Materials::Pipeline, Materials::PipelinePasses);
 
-REGISTER_TYPE(materials::PipelineSimple);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(materials::Pipeline, materials::PipelineSimple);
-CEREAL_FORCE_REGISTER(materials::PipelineSimple);
-CEREAL_FORCE_REGISTER_RELATION(materials::Pipeline, materials::PipelineSimple);
+REGISTER_TYPE_AS(Materials::PipelineSimple, "materials::PipelineSimple");
+CEREAL_REGISTER_POLYMORPHIC_RELATION(Materials::Pipeline, Materials::PipelineSimple);
+CEREAL_FORCE_REGISTER(Materials::PipelineSimple);
+CEREAL_FORCE_REGISTER_RELATION(Materials::Pipeline, Materials::PipelineSimple);
 
 // ---------------------------------------------------------------------------
 // PipelinePasses
 // ---------------------------------------------------------------------------
 
-materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode) :Pipeline(id), transparency_mode(mode)
+Materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode) :Pipeline(id), transparency_mode(mode)
 {
 	// clip() only in Masked PSOs: a discard anywhere in the pixel shader turns
 	// off early depth for every draw using it, even when opacity is always 1.
@@ -113,7 +113,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	eager = eager_variants();
 	const auto creation = eager ? PSOCreation::Eager : PSOCreation::Lazy;
 
-	depth_draw = std::make_shared<PSOS::Meshes::DepthDraw>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::DepthDraw::Keys& )
+	depth_draw = std::make_shared<PSOS::Meshes::DepthDraw>(RenderSystem::get().get_device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::DepthDraw::Keys& )
 	{
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, pixel_macros, true };
@@ -129,7 +129,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		}
 	});
 
-	gbuffer = std::make_shared<PSOS::Meshes::GBufferDraw>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDraw::Keys& )
+	gbuffer = std::make_shared<PSOS::Meshes::GBufferDraw>(RenderSystem::get().get_device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDraw::Keys& )
 	{
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, gbuffer_macros, true };
@@ -145,7 +145,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		}
 	});
 
-	voxelization = std::make_shared<PSOS::GI::Voxel::Voxelization>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::GI::Voxel::Voxelization::Keys& )
+	voxelization = std::make_shared<PSOS::GI::Voxel::Voxelization>(RenderSystem::get().get_device(), creation, [&](SimpleGraphicsPSO& target, PSOS::GI::Voxel::Voxelization::Keys& )
 	{
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS_VOXEL", HAL::ShaderOptions::None, voxel_macros, true };
@@ -170,7 +170,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	// plain VSMDepthDraw PSO.
 	if (mode == Meshes::TransparencyMode::Masked)
 	{
-		vsm_depth_draw = std::make_shared<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Shadows::VSM::VSMDepthDrawMaterial::Keys&)
+		vsm_depth_draw = std::make_shared<PSOS::Shadows::VSM::VSMDepthDrawMaterial>(RenderSystem::get().get_device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Shadows::VSM::VSMDepthDrawMaterial::Keys&)
 		{
 			target.name += std::to_string(id);
 			// PS_VSM_DEPTH, not PS -- mesh_shader_vsm.hlsl's vertex output is
@@ -184,12 +184,12 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	}
 
 	// Not with tessellation: its front end is hull/domain shaders, and a vertex stage is no replacement.
-	if (tess.empty() && (!RenderSystem::get().device().is_mesh_shader_supported() || PipelineOptions::vertex_front_end()))
+	if (tess.empty() && (!RenderSystem::get().get_device().is_mesh_shader_supported() || PipelineOptions::vertex_front_end()))
 	{
 		auto vertex_macros = gbuffer_macros;
 		vertex_macros.emplace_back("VERTEX_FRONT_END", "1");   // draw id as a flat input (draw_data.hlsl)
 
-		gbuffer_vs = std::make_shared<PSOS::Meshes::GBufferDrawVS>(RenderSystem::get().device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDrawVS::Keys&)
+		gbuffer_vs = std::make_shared<PSOS::Meshes::GBufferDrawVS>(RenderSystem::get().get_device(), creation, [&](SimpleGraphicsPSO& target, PSOS::Meshes::GBufferDrawVS::Keys&)
 		{
 			target.name += std::to_string(id);
 			target.pixel = { pixel, "PS", HAL::ShaderOptions::None, vertex_macros, true };
@@ -197,7 +197,7 @@ materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		});
 	}
 
-	if (RenderSystem::get().device().is_rtx_supported())
+	if (RenderSystem::get().get_device().is_rtx_supported())
 		raytrace_lib = HAL::LibraryShader::get_resource({ raytracing, "" , HAL::ShaderOptions::None, context->hit_shader.macros, true });
 }
 
@@ -209,17 +209,17 @@ namespace
 		return *ctx;
 	}
 
-	Variable<bool> g_eager_pso_variants = { false, "Eager PSO variants", &pso_variant_context() };
+	Variable<bool> eager_pso_variants = { false, "Eager PSO variants", &pso_variant_context() };
 }
 
-bool materials::PipelinePasses::eager_variants()
+bool Materials::PipelinePasses::eager_variants()
 {
 	// Tools save every variant's shaders after waiting for is_built(), and tests compare frames that assume every
 	// variant exists: both keep the old behaviour.
-	return g_eager_pso_variants || Application::test_mode;
+	return eager_pso_variants || Application::test_mode;
 }
 
-void materials::PipelinePasses::warm_variants() const
+void Materials::PipelinePasses::warm_variants() const
 {
 	PROFILE(L"pso_variant_warm");
 	gbuffer->psos.warm(true);
@@ -233,7 +233,7 @@ void materials::PipelinePasses::warm_variants() const
 		gbuffer_vs->psos.warm(true);
 }
 
-bool materials::PipelinePasses::is_built() const
+bool Materials::PipelinePasses::is_built() const
 {
 	auto ready = [this](const auto& set) {
 		if (!set)
@@ -248,12 +248,12 @@ bool materials::PipelinePasses::is_built() const
 	return g && d && v;
 }
 
-void materials::PipelinePasses::set_vertex_front_end(HAL::GraphicsContext& graphics)
+void Materials::PipelinePasses::set_vertex_front_end(HAL::GraphicsContext& graphics)
 {
 	bind_vertex_front_end(graphics);
 }
 
-bool materials::PipelinePasses::bind_vertex_front_end(HAL::GraphicsContext& graphics)
+bool Materials::PipelinePasses::bind_vertex_front_end(HAL::GraphicsContext& graphics)
 {
 	auto pso = gbuffer_vs ? gbuffer_vs->get_pso() : nullptr;
 	if (!pso || !pso->is_built())
@@ -262,24 +262,24 @@ bool materials::PipelinePasses::bind_vertex_front_end(HAL::GraphicsContext& grap
 	return true;
 }
 
-void materials::PipelinePasses::set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
+void Materials::PipelinePasses::set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
 {
 	bind(render_type, type, graphics, hiz_occlusion, capture_meshlets, cluster_lod);
 }
 
-PSOSkipRecord& materials::PipelinePasses::skip_record(RENDER_TYPE render_type, MESH_TYPE type)
+PSOSkipRecord& Materials::PipelinePasses::skip_record(RenderType render_type, MeshType type)
 {
 	static PSOSkipRecord records[3][8];
 	return records[(int)render_type][(int)type & 7];
 }
 
-bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
+bool Materials::PipelinePasses::bind(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
 {
 	const auto seen = PSOSkipRecord::now();
 	HAL::PipelineState::ptr pso;
-	if (render_type == RENDER_TYPE::DEPTH)
+	if (render_type == RenderType::Depth)
 	{
-		// Must agree with mesh_renderer::render_meshes (only a context with a LOD threshold walks the clusters).
+		// Must agree with MeshRenderer::render_meshes (only a context with a LOD threshold walks the clusters).
 		const bool quanta = cluster_lod && Quanta::draw_enabled();
 		pso = depth_draw->get_pso(
 			PSOS::Meshes::DepthDraw::HiZOcclusion.use(hiz_occlusion) |
@@ -287,9 +287,9 @@ bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HA
 			PSOS::Meshes::DepthDraw::Quanta.use(quanta));
 	}
 	else
-		if (render_type == RENDER_TYPE::PIXEL)
+		if (render_type == RenderType::Pixel)
 		{
-			// Must agree with mesh_renderer::render_meshes, whose gather hands out the matching arguments.
+			// Must agree with MeshRenderer::render_meshes, whose gather hands out the matching arguments.
 			const bool quanta = cluster_lod && Quanta::draw_enabled();
 			pso = gbuffer->get_pso(
 				PSOS::Meshes::GBufferDraw::HiZOcclusion.use(hiz_occlusion) |
@@ -299,7 +299,7 @@ bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HA
 		}
 		else
 		{
-			pso = voxelization->get_pso(PSOS::GI::Voxel::Voxelization::Dynamic.use(type == MESH_TYPE::DYNAMIC));
+			pso = voxelization->get_pso(PSOS::GI::Voxel::Voxelization::Dynamic.use(type == MeshType::Dynamic));
 		}
 
 	if (!pso || !pso->is_built())
@@ -316,7 +316,7 @@ bool materials::PipelinePasses::bind(RENDER_TYPE render_type, MESH_TYPE type, HA
 // PipelineManager
 // ---------------------------------------------------------------------------
 
-materials::Pipeline::ptr materials::PipelineManager::get_pipeline(Pipeline::ptr orig)
+Materials::Pipeline::ptr Materials::PipelineManager::get_pipeline(Pipeline::ptr orig)
 {
 	Pipeline::ptr result;
 	{
@@ -334,12 +334,12 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(Pipeline::ptr 
 	}
 
 	// Not warmed here: this is a pipeline as saved, and its shader text may have been generated from headers that
-	// changed since. universal_material::load_partitions() warms it once it knows the material is current; a stale
+	// changed since. UniversalMaterial::load_partitions() warms it once it knows the material is current; a stale
 	// one is replaced by the first update() and must not be compiled against today's includes.
 	return result;
 }
 
-materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode)
+Materials::Pipeline::ptr Materials::PipelineManager::get_pipeline(std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode)
 {
 	std::shared_ptr<PipelinePasses> created;
 	Pipeline::ptr result;
@@ -367,11 +367,11 @@ materials::Pipeline::ptr materials::PipelineManager::get_pipeline(std::string pi
 	return result;
 }
 
-materials::PipelineSimple::PipelineSimple(uint id, PixelShader::ptr pixel) : Pipeline(id)
+Materials::PipelineSimple::PipelineSimple(uint id, PixelShader::ptr pixel) : Pipeline(id)
 {
 }
 
-void materials::PipelineSimple::set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
+void Materials::PipelineSimple::set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
 {
 	//	pipeline.pixel = pixel;
 }

@@ -17,7 +17,7 @@ export namespace Test
 	// the render target, and compare the result against the golden image.
 	TEST(Core.HAL, SIGColor)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 64, HEIGHT = 64;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -56,7 +56,7 @@ export namespace Test
 	// that loads each texel by pixel position, and compare the copy output.
 	TEST(Core.HAL, SIGCopyTexture)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 64, HEIGHT = 64;
 
 		// Source texture: ShaderResource (default flags), filled with solid orange.

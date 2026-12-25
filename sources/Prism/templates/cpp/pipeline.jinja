@@ -27,7 +27,7 @@ public:
 {%- endfor %}
 
 	//@impl Pipelines::{{pipeline.qn}}
-	std::span<const wchar_t* const> GetUsedPassNamesList() const override
+	std::span<const wchar_t* const> get_used_pass_names_list() const override
 	{
 	static const wchar_t* const pass_names[] = {
 {%- for entry in pipeline.entries %}
@@ -47,7 +47,7 @@ public:
 	//@end
 
 	//@impl Pipelines::{{pipeline.qn}}
-	std::span<const wchar_t* const> GetUsedResourcesList() const override
+	std::span<const wchar_t* const> get_used_resources_list() const override
 	{
 	static const wchar_t* const resource_names[] = {
 {%- for name in all_resources %}
@@ -63,7 +63,7 @@ public:
 	// Each resource owns its pass-ref pool and its states; a state's passes are
 	// a span into that resource's own <id>_pass_refs[].
 	//@impl Pipelines::{{pipeline.qn}}
-	std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override
+	std::span<const FrameGraph::PrecompiledResourceInfo> get_resource_infos() const override
 	{
 {%- for r in states_data.resources %}
 	static const FrameGraph::PassRef {{r.id}}_c{{r.chain_index}}_pass_refs[] = {
@@ -94,7 +94,7 @@ public:
 	// Precomputed pass instances with queue type and prev-pass dependency edges
 	// (static resolve_dependencies). Each pass owns its <pass>_<idx>_prev[] refs.
 	//@impl Pipelines::{{pipeline.qn}}
-	std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override
+	std::span<const FrameGraph::PrecompiledPass> get_precompiled_passes() const override
 	{
 {%- for p in pipeline_passes %}
 {%- if p.prev | length > 0 %}

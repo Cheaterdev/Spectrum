@@ -170,7 +170,7 @@ namespace GUI
         LayerCache::get().reset();
     }
 
-    bool Renderer::begin_layer(base::Context& c, uint32_t slot_index, rect r, float pad_ui)
+    bool Renderer::begin_layer(Base::Context& c, uint32_t slot_index, rect r, float pad_ui)
     {
         if (!c.target.resource || c.window_size.x <= 0 || c.window_size.y <= 0)
             return false;
@@ -205,7 +205,7 @@ namespace GUI
         // What the group sits on has to be in the target before it is copied.
         nine_patch.flush(c);
 
-        auto& device = RenderSystem::get().device();
+        auto& device = RenderSystem::get().get_device();
         const LayerSlot slot = LayerCache::get().acquire(device, slot_index, width, height);
 
         c.command_list->get_copy().copy_texture(slot.tex->resource, ivec3(0, 0, 0),
@@ -223,7 +223,7 @@ namespace GUI
         return true;
     }
 
-    void Renderer::end_layer(base::Context& c, float opacity)
+    void Renderer::end_layer(Base::Context& c, float opacity)
     {
         if (layers.empty())
             return;
@@ -266,7 +266,7 @@ namespace GUI
         graphics.draw(4);
     }
 
-    void Renderer::draw_backdrop_blur(base::Context& c, uint32_t slot_index, rect r, const BackdropBlurParams& p)
+    void Renderer::draw_backdrop_blur(Base::Context& c, uint32_t slot_index, rect r, const BackdropBlurParams& p)
     {
         // The flat fallback keeps the element readable where there is nothing
         // to snapshot.
@@ -326,7 +326,7 @@ namespace GUI
         // Everything batched so far has to land in the target before it is read.
         nine_patch.flush(c);
 
-        auto& device = RenderSystem::get().device();
+        auto& device = RenderSystem::get().get_device();
         const BackdropSlot slot = BackdropCache::get().acquire(device, slot_index, region_w, region_h);
 
         auto& list = *c.command_list;
@@ -450,7 +450,7 @@ namespace GUI
     }
 
 
-    void Renderer::draw_shadow(base::Context& c, rect r, const ShadowStyle& s)
+    void Renderer::draw_shadow(Base::Context& c, rect r, const ShadowStyle& s)
     {
         if (s.color.w <= 0.0f || c.window_size.x <= 0 || c.window_size.y <= 0)
             return;
@@ -501,7 +501,7 @@ namespace GUI
         graphics.draw(4);
     }
 
-    void Renderer::draw_fx(base::Context& c, rect r, const FxParams& p)
+    void Renderer::draw_fx(Base::Context& c, rect r, const FxParams& p)
     {
         const bool shine = p.shine_phase >= 0.0f && p.shine_strength > 0.0f;
         const bool ripple = p.ripple_phase >= 0.0f && p.ripple_strength > 0.0f;
@@ -548,29 +548,29 @@ namespace GUI
         graphics.draw(4);
     }
 
-    void Renderer::draw_area(base::ptr obj, base::Context& c)
+    void Renderer::draw_area(Base::ptr obj, Base::Context& c)
     {
         draw(c, area_tex, obj->get_render_bounds());
     }
 
-    void Renderer::draw_container(base::ptr obj, base::Context& c)
+    void Renderer::draw_container(Base::ptr obj, Base::Context& c)
     {
         draw(c, container_tex, obj->get_render_bounds());
     }
 
 
-    void Renderer::draw_virtual(base::ptr obj, base::Context& c)
+    void Renderer::draw_virtual(Base::ptr obj, Base::Context& c)
     {
         draw(c, virtual_tex, obj->get_render_bounds());
     }
 
 
-    void Renderer::draw_color(base::Context& c, float4 color, rect r)
+    void Renderer::draw_color(Base::Context& c, float4 color, rect r)
     {
         nine_patch.draw_color(c, color, color, r);
     }
 
-    void Renderer::draw_color(base::Context& c, float4 left, float4 right, rect r)
+    void Renderer::draw_color(Base::Context& c, float4 left, float4 right, rect r)
     {
         nine_patch.draw_color(c, left, right, r);
     }
@@ -580,26 +580,26 @@ namespace GUI
         nine_patch.counter = 0;
     }
 
-    void Renderer::set(base::Context& c)
+    void Renderer::set(Base::Context& c)
     {
     }
-	void Renderer::flush(base::Context& c)
+	void Renderer::flush(Base::Context& c)
 	{
 		nine_patch.flush(c);
 	}
     Renderer::Renderer()
     {
-        area_tex = Skin::get().Edit;
-        virtual_tex = Skin::get().Virtual;
-        container_tex = Skin::get().Background;
+        area_tex = Skin::get().edit;
+        virtual_tex = Skin::get().virtual_texture;
+        container_tex = Skin::get().background;
     }
 
-    void Renderer::draw(base::Context& c, HAL::PipelineState::ptr state, rect r)
+    void Renderer::draw(Base::Context& c, HAL::PipelineState::ptr state, rect r)
     {
         nine_patch.draw(c, state, r);
     }
 
-    void Renderer::draw(base::Context& c, GUI::Texture& item, rect r)
+    void Renderer::draw(Base::Context& c, GUI::Texture& item, rect r)
     {
         nine_patch.draw(c, item, r);
     }

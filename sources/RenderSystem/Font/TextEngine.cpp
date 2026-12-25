@@ -14,7 +14,7 @@ namespace Text
         // changes dimensions, which in D3D12 means a new resource and a stale
         // descriptor in every layout built before the growth. Full textures are
         // handled by Skribidi adding another one instead.
-        constexpr int32_t ATLAS_SIZE = 2048;
+        constexpr int32_t atlas_size = 2048;
 
         skb_weight_t to_skb(Weight weight)
         {
@@ -414,7 +414,7 @@ namespace Text
                 self->textures.resize(texture_idx + 1);
 
             auto& t = self->textures[texture_idx];
-            t.texture.reset(new HAL::Texture(RenderSystem::get().device(), desc));
+            t.texture.reset(new HAL::Texture(RenderSystem::get().get_device(), desc));
             t.texture->resource->set_name("Text::Engine atlas " + std::to_string(texture_idx));
             t.uploaded = false;
         }
@@ -431,8 +431,8 @@ namespace Text
         impl->rasterizer = skb_rasterizer_create(&raster_config);
 
         skb_image_atlas_config_t atlas_config = skb_image_atlas_get_default_config();
-        atlas_config.init_width  = atlas_config.max_width  = ATLAS_SIZE;
-        atlas_config.init_height = atlas_config.max_height = ATLAS_SIZE;
+        atlas_config.init_width  = atlas_config.max_width  = atlas_size;
+        atlas_config.init_height = atlas_config.max_height = atlas_size;
         impl->atlas = skb_image_atlas_create(&atlas_config);
         skb_image_atlas_set_create_texture_callback(impl->atlas, &Impl::on_create_texture, impl.get());
 
@@ -734,7 +734,7 @@ namespace Text
             // The struct stride and Vulkan's minStorageBufferOffsetAlignment
             // must both hold.
             using GlyphQuad = Table::UI::Text::GlyphQuad;
-            const uint32_t align = std::lcm<uint32_t>(sizeof(GlyphQuad), RenderSystem::get().device().get_properties().min_storage_buffer_offset_alignment);
+            const uint32_t align = std::lcm<uint32_t>(sizeof(GlyphQuad), RenderSystem::get().get_device().get_properties().min_storage_buffer_offset_alignment);
             auto data = list->place_data(sizeof(GlyphQuad) * gpu_quads.size(), align);
             list->write<GlyphQuad>(data, gpu_quads);
 

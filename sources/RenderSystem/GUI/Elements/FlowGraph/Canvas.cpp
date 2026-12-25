@@ -12,25 +12,25 @@ import :Renderer;
 import :Skin;
 import Graphics;
 using namespace HAL;
-GUI::Elements::FlowGraph::link_item::link_item()
+GUI::Elements::FlowGraph::LinkItem::LinkItem()
 {
 	drag_listener = true;
 	set_package("link_item");
-	skin = Skin::get().DefaultOptionBox;
+	skin = Skin::get().default_option_box;
 }
 
-void GUI::Elements::FlowGraph::link_item::update()
+void GUI::Elements::FlowGraph::LinkItem::update()
 {
-	if (type == link_type::LINK_IN)
+	if (type == LinkType::LinkIn)
 		inserted = !p->input_connections.empty();
 
-	if (type == link_type::LINK_OUT)
+	if (type == LinkType::LinkOut)
 		inserted = !p->output_connections.empty();
 
 	set_checked(inserted);
 }
 
-void GUI::Elements::FlowGraph::link_spline::set_selected(bool value)
+void GUI::Elements::FlowGraph::LinkSpline::set_selected(bool value)
 {
 	if (selected != value)
 	{
@@ -62,20 +62,20 @@ namespace
 
 	float cb_dot(float2 a, float2 b) { return a.x*b.x + a.y*b.y; }
 
-	class toolbar_panel : public GUI::base
+	class ToolbarPanel : public GUI::Base
 	{
 	public:
-		toolbar_panel()
+		ToolbarPanel()
 		{
 			// The buttons cover all but the 4 px padding, so they go glass too.
 			add_effect<GUI::BackdropBlur>().glass_children = true;
 			add_effect<GUI::Shadow>();
 		}
 
-		void draw(GUI::base::Context& c) override
+		void draw(GUI::Base::Context& c) override
 		{
 			// Translucent over the blurred backdrop, so it reads as frosted glass.
-			GUI::Texture bg = Skin::get().FlowWindow.Inactive;
+			GUI::Texture bg = Skin::get().flow_window.inactive;
 			bg.mul_color = float4(22, 28, 38, backdrop_active(c) ? 150 : 255) / 255.0f;
 			c.renderer->draw(c, bg, get_render_bounds());
 		}
@@ -113,21 +113,21 @@ namespace
 	}
 }
 
-bool GUI::Elements::FlowGraph::link_spline::test(vec2 from, vec2 to)
+bool GUI::Elements::FlowGraph::LinkSpline::test(vec2 from, vec2 to)
 {
 	return cb_vs_rect(p1, p2, p3, p4, from.x, from.y, to.x, to.y, 0);
 }
 
-bool GUI::Elements::FlowGraph::link_spline::test(vec2 p)
+bool GUI::Elements::FlowGraph::LinkSpline::test(vec2 p)
 {
-	constexpr float THRESHOLD    = 10.0f;
-	constexpr float THRESHOLD_SQ = THRESHOLD * THRESHOLD;
+	constexpr float threshold    = 10.0f;
+	constexpr float threshold_sq = threshold * threshold;
 
 	// Quick reject using control-polygon AABB expanded by threshold
 	float2 mn = float2::min(float2::min(p1, p2), float2::min(p3, p4));
 	float2 mx = float2::max(float2::max(p1, p2), float2::max(p3, p4));
-	if (p.x < mn.x - THRESHOLD || p.x > mx.x + THRESHOLD ||
-	    p.y < mn.y - THRESHOLD || p.y > mx.y + THRESHOLD)
+	if (p.x < mn.x - threshold || p.x > mx.x + threshold ||
+	    p.y < mn.y - threshold || p.y > mx.y + threshold)
 		return false;
 
 	// Coarse scan: 10 uniform samples to find approximate closest t
@@ -160,10 +160,10 @@ bool GUI::Elements::FlowGraph::link_spline::test(vec2 p)
 
 	float2 closest = cb_eval(p1, p2, p3, p4, best_t);
 	float2 d = closest - float2(p);
-	return cb_dot(d, d) < THRESHOLD_SQ;
+	return cb_dot(d, d) < threshold_sq;
 }
 
-void GUI::Elements::FlowGraph::link_spline::update(float dt)
+void GUI::Elements::FlowGraph::LinkSpline::update(float dt)
 {
 	p1 = vec2(from->get_render_bounds().pos) + vec2(from->get_render_bounds().size) / 2;
 	p4 = vec2(to->get_render_bounds().pos) + vec2(to->get_render_bounds().size) / 2;
@@ -182,12 +182,12 @@ void GUI::Elements::FlowGraph::link_spline::update(float dt)
 		color = vec4(26, 96, 146, 255) / 255.0f;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove()
+void GUI::Elements::FlowGraph::Canvas::on_remove()
 {
-	scroll_container::on_remove();
+	ScrollContainer::on_remove();
 }
 
-void GUI::Elements::FlowGraph::canvas::draw(Context& c)
+void GUI::Elements::FlowGraph::Canvas::draw(Context& c)
 {
 	
 
@@ -204,7 +204,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 	graph_data.GetInv_pixel() = vec2(1, 1) / user_ui->size.get();
 	c.command_list->get_graphics().set(graph_data);
 
-	c.renderer->draw(c, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::CanvasBack>(), get_render_bounds());
+	c.renderer->draw(c, RenderSystem::get().get_device().get_engine_pso_holder().get_pso<PSOS::UI::CanvasBack>(), get_render_bounds());
 
 
 	if (linking.size())
@@ -251,7 +251,7 @@ void GUI::Elements::FlowGraph::canvas::draw(Context& c)
 	//  this->context.renderer->draw(this, c);
 }
 
-void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::Window* w)
+void GUI::Elements::FlowGraph::Canvas::on_register(::FlowGraph::Window* w)
 {
 	::FlowGraph::Node* node = dynamic_cast<::FlowGraph::Node*>(w);
 
@@ -259,8 +259,8 @@ void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::Window* w)
 	{
 		if (node == g)
 		{
-			graph_in = std::make_shared<GUI::Elements::FlowGraph::component_window>(this, node, window_type::GRAPH_IN);
-			graph_out = std::make_shared<GUI::Elements::FlowGraph::component_window>(this, node, window_type::GRAPH_OUT);
+			graph_in = std::make_shared<GUI::Elements::FlowGraph::ComponentWindow>(this, node, WindowType::GraphIn);
+			graph_out = std::make_shared<GUI::Elements::FlowGraph::ComponentWindow>(this, node, WindowType::GraphOut);
 			add_child(graph_in);
 			add_child(graph_out);
 			return;
@@ -272,7 +272,7 @@ void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::Window* w)
 		if (node->pos == vec2(10, 10))
 			g->place_node(node);
 
-		auto elem = std::make_shared<GUI::Elements::FlowGraph::component_window>(this, node, window_type::NODE);
+		auto elem = std::make_shared<GUI::Elements::FlowGraph::ComponentWindow>(this, node, WindowType::Node);
 		nodes[node] = (elem);
 		run_on_ui([this, elem]() {   add_child(elem); });
 	}
@@ -282,14 +282,14 @@ void GUI::Elements::FlowGraph::canvas::on_register(::FlowGraph::Window* w)
 		if (!(w->get_graph() == g))
 			return;
 
-		auto elem = std::make_shared<GUI::Elements::FlowGraph::comment>(this, w);
+		auto elem = std::make_shared<GUI::Elements::FlowGraph::Comment>(this, w);
 		windows[w] = elem;
 		run_on_ui([this, elem]() {     comments->add_child(elem); });
 		//    comments->add_child(elem);
 	}
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove(::FlowGraph::Window* w)
+void GUI::Elements::FlowGraph::Canvas::on_remove(::FlowGraph::Window* w)
 {
 	::FlowGraph::Node* node = dynamic_cast<::FlowGraph::Node*>(w);
 
@@ -329,7 +329,7 @@ void GUI::Elements::FlowGraph::canvas::on_remove(::FlowGraph::Window* w)
 	//nodes[node] = nullptr;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_add_input(::FlowGraph::Parameter* p)
+void GUI::Elements::FlowGraph::Canvas::on_add_input(::FlowGraph::Parameter* p)
 {
 
 	run_on_ui([this, p]()
@@ -354,7 +354,7 @@ void GUI::Elements::FlowGraph::canvas::on_add_input(::FlowGraph::Parameter* p)
 
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove_input(::FlowGraph::Parameter* p)
+void GUI::Elements::FlowGraph::Canvas::on_remove_input(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{
@@ -370,7 +370,7 @@ void GUI::Elements::FlowGraph::canvas::on_remove_input(::FlowGraph::Parameter* p
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_add_output(::FlowGraph::Parameter* p)
+void GUI::Elements::FlowGraph::Canvas::on_add_output(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{  auto node = p->owner;
@@ -392,7 +392,7 @@ void GUI::Elements::FlowGraph::canvas::on_add_output(::FlowGraph::Parameter* p)
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_remove_output(::FlowGraph::Parameter* p)
+void GUI::Elements::FlowGraph::Canvas::on_remove_output(::FlowGraph::Parameter* p)
 {
 	run_on_ui([this, p]()
 		{
@@ -409,11 +409,11 @@ void GUI::Elements::FlowGraph::canvas::on_remove_output(::FlowGraph::Parameter* 
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
+void GUI::Elements::FlowGraph::Canvas::on_link(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
 {
 	run_on_ui([this, p1, p2]()
 		{
-			link_item::ptr pp1, pp2;
+			LinkItem::ptr pp1, pp2;
 			pp1 = links[p1];
 			pp2 = links[p2];
 
@@ -421,7 +421,7 @@ void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::Parameter* p1, ::Flo
 				return;
 
 			//	pp1->inserted = true;
-			link_spline::ptr s(new link_spline());
+			LinkSpline::ptr s(new LinkSpline());
 			s->from = pp1;
 			s->to = pp2;
 			linking.push_back(s);
@@ -430,18 +430,18 @@ void GUI::Elements::FlowGraph::canvas::on_link(::FlowGraph::Parameter* p1, ::Flo
 		});
 }
 
-void GUI::Elements::FlowGraph::canvas::on_unlink(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
+void GUI::Elements::FlowGraph::Canvas::on_unlink(::FlowGraph::Parameter* p1, ::FlowGraph::Parameter* p2)
 {
 	run_on_ui([this, p1, p2]()
 		{
-			link_item::ptr pp1, pp2;
+			LinkItem::ptr pp1, pp2;
 			pp1 = links[p1];
 			pp2 = links[p2];
 
 			if (!pp1 || !pp2)
 				return;
 
-			auto it = std::find_if(linking.begin(), linking.end(), [pp1, pp2](const link_spline::ptr& s)
+			auto it = std::find_if(linking.begin(), linking.end(), [pp1, pp2](const LinkSpline::ptr& s)
 				{
 					return pp1 == s->from && pp2 == s->to;
 				});
@@ -454,9 +454,9 @@ void GUI::Elements::FlowGraph::canvas::on_unlink(::FlowGraph::Parameter* p1, ::F
 		});
 }
 
-bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool GUI::Elements::FlowGraph::Canvas::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-	if (action == mouse_action::DOWN && button == mouse_button::LEFT)
+	if (action == MouseAction::Down && button == MouseButton::Left)
 	{
 		select_pos = (pos - vec2(contents->get_render_bounds().pos)) / contents->scale;
 		selection->pos = select_pos;
@@ -465,7 +465,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 		set_movable(true);
 	}
 
-	if (selection->visible && (action == mouse_action::UP || action == mouse_action::CANCEL) && button == mouse_button::LEFT)
+	if (selection->visible && (action == MouseAction::Up || action == MouseAction::Cancel) && button == MouseButton::Left)
 	{
 		if (selection->size->x > 5 && selection->size->y > 5)
 			on_select();
@@ -522,17 +522,17 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 		set_movable(false);
 	}
 
-	if (action == mouse_action::UP && button == mouse_button::RIGHT)
+	if (action == MouseAction::Up && button == MouseButton::Right)
 	{
 		user_ui->close_menus();
-		menu_list::ptr menu(new menu_list());
+		MenuList::ptr menu(new MenuList());
 		auto& nodes = ::FlowGraph::FlowSystem::get().get_all();
 		vec2 t = (pos - vec2(contents->get_render_bounds().pos)) / contents->scale;
 
 		// A '/' in a registered name nests the entry in submenus
 		// ("MaterialX/math/add_float" -> MaterialX > math > add_float);
 		// names without one stay at the top level in registration order.
-		std::map<std::string, menu_list::ptr> submenus;
+		std::map<std::string, MenuList::ptr> submenus;
 
 		for (auto& n : nodes)
 		{
@@ -548,7 +548,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 			if (parts.empty())
 				continue;
 
-			menu_list::ptr parent = menu;
+			MenuList::ptr parent = menu;
 			std::string path;
 
 			for (size_t i = 0; i + 1 < parts.size(); i++)
@@ -562,7 +562,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 				parent = it->second;
 			}
 
-			parent->add_item(parts.back())->on_click = [nptr, t, this](menu_list_element::ptr e)
+			parent->add_item(parts.back())->on_click = [nptr, t, this](MenuListElement::ptr e)
 			{
 				::FlowGraph::Window::ptr node = nptr->create();
 
@@ -578,9 +578,9 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 		for (auto &n : main_manager->get_all())
 		{
 			auto nptr = n.second;
-			menu->add_item(n.first->name)->on_click = [nptr, t, this](menu_list_element::ptr e)
+			menu->add_item(n.first->name)->on_click = [nptr, t, this](MenuListElement::ptr e)
 			{
-				::FlowGraph::Window::ptr node = serializer::clone(*nptr->page->get_ptr<GUI::Elements::FlowGraph::canvas>()->g);// .get_ptr();
+				::FlowGraph::Window::ptr node = serializer::clone(*nptr->page->get_ptr<GUI::Elements::FlowGraph::Canvas>()->g);// .get_ptr();
 				node->pos = t;
 				g->register_node(node);
 			};
@@ -596,9 +596,9 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_action(mouse_action action, mous
 	return true;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_key_action(key_action action, KeyCode key, key_mods mods)
+void GUI::Elements::FlowGraph::Canvas::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
 {
-	if (action != key_action::DOWN) return;
+	if (action != KeyAction::Down) return;
 	if (key == KeyCode::Delete)
 	{
 		auto copy = linking;
@@ -629,7 +629,7 @@ void GUI::Elements::FlowGraph::canvas::on_key_action(key_action action, KeyCode 
 	}
 }
 
-bool GUI::Elements::FlowGraph::canvas::on_wheel(mouse_wheel type, float value, vec2 pos)
+bool GUI::Elements::FlowGraph::Canvas::on_wheel(MouseWheel type, float value, vec2 pos)
 {
 	scale_speed += value * 0.1f;
 	wheel_pos = pos;
@@ -638,7 +638,7 @@ bool GUI::Elements::FlowGraph::canvas::on_wheel(mouse_wheel type, float value, v
 	//	contents->scale = math::clamp(float(int(contents->scale * 100)) / 100.0f ,0.5f,2.0f);
 }
 
-void GUI::Elements::FlowGraph::canvas::think(float dt)
+void GUI::Elements::FlowGraph::Canvas::think(float dt)
 {
 
 	if (abs(scale_speed) > 0.03f)
@@ -654,58 +654,58 @@ void GUI::Elements::FlowGraph::canvas::think(float dt)
 		//	moving(100 * speed*dt);
 	}
 }
-void GUI::Elements::FlowGraph::canvas::on_add(base* parent)
+void GUI::Elements::FlowGraph::Canvas::on_add(Base* parent)
 {
-	scroll_container::on_add(parent);
+	ScrollContainer::on_add(parent);
 
 	// Not init(): at that point (see manager::add_graph) this canvas hasn't
-	// been wrapped in a tab_button or attached to a tab_control yet, so a
+	// been wrapped in a tab_button or attached to a TabControl yet, so a
 	// handler couldn't find where it actually landed. on_add() fires once
 	// it's really in the tree -- e.g. main.cpp's settings-panel hook looks
 	// up this graph's own tab_button (via main_manager) to find its real
-	// owning tab_control, rather than targeting some hardcoded dock.
+	// owning TabControl, rather than targeting some hardcoded dock.
 	if (on_open)
 		on_open(this);
 }
 
-GUI::Elements::FlowGraph::canvas::canvas(manager* main_manager)
+GUI::Elements::FlowGraph::Canvas::Canvas(Manager* main_manager)
 {
 	this->main_manager = main_manager;
 	allow_overflow = true;
-	docking = dock::FILL;
+	docking = Dock::Fill;
 	contents->size = { 120, 120 };
 	contents->clip_child = false;
 	contents->scale = 1;
 	//  contents->draw_helper = true;
 	contents->map_to_pixels = false;
-	//contents->width_size = size_type::MATCH_PARENT_CHILDREN;
-	contents->height_size = size_type::FIXED;
-	contents->width_size = size_type::FIXED;
-	contents->docking = dock::NONE;
-	selection.reset(new base());
+	//contents->width_size = SizeType::MatchParentChildren;
+	contents->height_size = SizeType::Fixed;
+	contents->width_size = SizeType::Fixed;
+	contents->docking = Dock::None;
+	selection.reset(new Base());
 	selection->draw_helper = true;
 	selection->visible = false;
 	selection->clickable = false;
 	contents->add_child(selection);
-	comments.reset(new base());
-	comments->clamp_to_parent = ParentClamp::NONE;
+	comments.reset(new Base());
+	comments->clamp_to_parent = ParentClamp::None;
 	comments->clickable = false;
 	comments->clip_child = false;
-	comments->docking = dock::FILL;
+	comments->docking = Dock::Fill;
 	contents->add_child(comments);
 
-	toolbar.reset(new toolbar_panel());
-	toolbar->docking = dock::NONE;
+	toolbar.reset(new ToolbarPanel());
+	toolbar->docking = Dock::None;
 	toolbar->pos = vec2(8, 8);
-	toolbar->height_size = size_type::MATCH_CHILDREN;
-	toolbar->width_size = size_type::MATCH_CHILDREN;
+	toolbar->height_size = SizeType::MatchChildren;
+	toolbar->width_size = SizeType::MatchChildren;
 	toolbar->padding = { 4, 4, 4, 4 };
 
-	auto rearrange_btn = std::make_shared<button>();
+	auto rearrange_btn = std::make_shared<Button>();
 	rearrange_btn->get_label()->text = "Rearrange";
-	rearrange_btn->docking = dock::TOP;
+	rearrange_btn->docking = Dock::Top;
 	rearrange_btn->size = { 100, 26 };
-	rearrange_btn->on_click = [this](button::ptr) {
+	rearrange_btn->on_click = [this](Button::ptr) {
 		g->auto_layout();
 		for (auto& [node, win] : nodes)
 			win->pos = node->pos;
@@ -713,10 +713,10 @@ GUI::Elements::FlowGraph::canvas::canvas(manager* main_manager)
 		graph_out->pos = g->pos_out;
 	};
 	toolbar->add_child(rearrange_btn);
-	base::add_child(toolbar);
+	Base::add_child(toolbar);
 }
 
-bool GUI::Elements::FlowGraph::canvas::on_mouse_move(vec2 pos)
+bool GUI::Elements::FlowGraph::Canvas::on_mouse_move(vec2 pos)
 {
 	if (selection->visible)
 	{
@@ -731,7 +731,7 @@ bool GUI::Elements::FlowGraph::canvas::on_mouse_move(vec2 pos)
 	return true;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_select(component_window* w)
+void GUI::Elements::FlowGraph::Canvas::on_select(ComponentWindow* w)
 {
 	for (auto n : nodes)
 		n.second->selected = n.second.get() == w;
@@ -743,7 +743,7 @@ void GUI::Elements::FlowGraph::canvas::on_select(component_window* w)
 	graph_out->selected = graph_out.get() == w;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_select()
+void GUI::Elements::FlowGraph::Canvas::on_select()
 {
 	for (auto n : nodes)
 		n.second->selected = n.second->test(selection->pos.get(), selection->pos.get() + selection->size.get());
@@ -755,15 +755,15 @@ void GUI::Elements::FlowGraph::canvas::on_select()
 	graph_out->selected = graph_out->test(selection->pos.get(), selection->pos.get() + selection->size.get());
 }
 
-bool GUI::Elements::FlowGraph::canvas::can_accept(drag_n_drop_package::ptr p)
+bool GUI::Elements::FlowGraph::Canvas::can_accept(DragNDropPackage::ptr p)
 {
-	auto item = p->element.lock()->get_ptr<GUI::Elements::asset_item>();
+	auto item = p->element.lock()->get_ptr<GUI::Elements::AssetItem>();
 	return !!item;
 }
 
-bool GUI::Elements::FlowGraph::canvas::on_drop(drag_n_drop_package::ptr p, vec2 pos)
+bool GUI::Elements::FlowGraph::Canvas::on_drop(DragNDropPackage::ptr p, vec2 pos)
 {
-	auto item = p->element.lock()->get_ptr<GUI::Elements::asset_item>();
+	auto item = p->element.lock()->get_ptr<GUI::Elements::AssetItem>();
 	my_variant v;
 	v = item;
 
@@ -780,10 +780,10 @@ bool GUI::Elements::FlowGraph::canvas::on_drop(drag_n_drop_package::ptr p, vec2 
 	return true;
 }
 
-void GUI::Elements::FlowGraph::canvas::on_move(comment* w, vec2 dt)
+void GUI::Elements::FlowGraph::Canvas::on_move(Comment* w, vec2 dt)
 {
 	vec2 old_pos = w->pos.get() - dt;
-	auto f = [w, old_pos, dt](base::ptr n)
+	auto f = [w, old_pos, dt](Base::ptr n)
 	{
 		//if (n->test(old_pos, old_pos + w->size.get()))
 		{
@@ -803,9 +803,9 @@ void GUI::Elements::FlowGraph::canvas::on_move(comment* w, vec2 dt)
 						*/
 }
 
-void GUI::Elements::FlowGraph::canvas::on_move(component_window* w, vec2 dt)
+void GUI::Elements::FlowGraph::Canvas::on_move(ComponentWindow* w, vec2 dt)
 {
-	auto f = [w, dt](component_window::ptr n)
+	auto f = [w, dt](ComponentWindow::ptr n)
 	{
 		if (n->selected && n.get() != w)
 			n->pos = n->pos.get() + dt;
@@ -818,15 +818,15 @@ void GUI::Elements::FlowGraph::canvas::on_move(component_window* w, vec2 dt)
 	f(graph_out);
 }
 
-void GUI::Elements::FlowGraph::canvas::on_start_drag(comment* w)
+void GUI::Elements::FlowGraph::Canvas::on_start_drag(Comment* w)
 {
-	std::vector<base::ptr> res;
-	auto f = [w, &res](component_window::ptr n)
+	std::vector<Base::ptr> res;
+	auto f = [w, &res](ComponentWindow::ptr n)
 	{
 		if (n->test_full(w->pos.get(), w->pos.get() + w->size.get()))
 			res.push_back(n);
 	};
-	auto f2 = [w, &res](comment::ptr n)
+	auto f2 = [w, &res](Comment::ptr n)
 	{
 		if (n.get() != w && n->test_full(w->pos.get(), w->pos.get() + w->size.get()))
 			res.push_back(n);
@@ -843,7 +843,7 @@ void GUI::Elements::FlowGraph::canvas::on_start_drag(comment* w)
 	w->inner_components = res;
 }
 
-void GUI::Elements::FlowGraph::canvas::init(::FlowGraph::Graph* g)
+void GUI::Elements::FlowGraph::Canvas::init(::FlowGraph::Graph* g)
 {
 	this->g = g;
 	g->add_listener(this, true);
@@ -856,14 +856,14 @@ void GUI::Elements::FlowGraph::canvas::init(::FlowGraph::Graph* g)
 	if (graph_out) graph_out->pos = g->pos_out;
 }
 
-GUI::Elements::FlowGraph::canvas::~canvas()
+GUI::Elements::FlowGraph::Canvas::~Canvas()
 {
 	if (g && on_close)
 		on_close(this);
 }
 
 /*
-GUI::Elements::FlowGraph::canvas::renderer::renderer(GUI::Renderer* renderer)
+GUI::Elements::FlowGraph::Canvas::renderer::renderer(GUI::Renderer* renderer)
 {
 	HAL::PipelineStateDesc state_desc;
 	state_desc.root_signature = context.renderer->root_signature;
@@ -892,7 +892,7 @@ GUI::Elements::FlowGraph::canvas::renderer::renderer(GUI::Renderer* renderer)
 
 }
 
-void GUI::Elements::FlowGraph::canvas::renderer::render(Object* obj, Data* data, Context& c)
+void GUI::Elements::FlowGraph::Canvas::renderer::render(Object* obj, Data* data, Context& c)
 {
 	auto cb_vertex = data->cb_vertex;
 	auto cb_pixel = data->cb_pixel;
@@ -943,34 +943,34 @@ void GUI::Elements::FlowGraph::canvas::renderer::render(Object* obj, Data* data,
 	}
 }*/
 /*
-void GUI::Elements::FlowGraph::link_item::draw(Context& c)
+void GUI::Elements::FlowGraph::LinkItem::draw(Context& c)
 {
 //   context.renderer->draw(this, c);
 }*/
 
-bool GUI::Elements::FlowGraph::link_item::need_drag_drop()
+bool GUI::Elements::FlowGraph::LinkItem::need_drag_drop()
 {
 	return dynamic_cast<::FlowGraph::Output*>(p) || dynamic_cast<::FlowGraph::GraphInput*>(p);
 }
 
-bool GUI::Elements::FlowGraph::link_item::can_accept(drag_n_drop_package::ptr e)
+bool GUI::Elements::FlowGraph::LinkItem::can_accept(DragNDropPackage::ptr e)
 {
 	if (e->name != "link_item")
 		return false;
 
-	auto l = e->element.lock()->get_ptr<link_item>();
+	auto l = e->element.lock()->get_ptr<LinkItem>();
 	return p->can_link(l->p);
 }
 
-bool GUI::Elements::FlowGraph::link_item::on_drop(drag_n_drop_package::ptr e, vec2)
+bool GUI::Elements::FlowGraph::LinkItem::on_drop(DragNDropPackage::ptr e, vec2)
 {
 	//throw std::runtime_error("The method or operation is not implemented.");
-	auto l = e->element.lock()->get_ptr<link_item>();
+	auto l = e->element.lock()->get_ptr<LinkItem>();
 	l->p->link(p->get_ptr());
 	return true;
 }
 
-void GUI::Elements::FlowGraph::link_item::on_dragdrop_start(drag_n_drop_package::ptr e)
+void GUI::Elements::FlowGraph::LinkItem::on_dragdrop_start(DragNDropPackage::ptr e)
 {
 	if (!beaming && can_accept(e))
 	{
@@ -979,19 +979,19 @@ void GUI::Elements::FlowGraph::link_item::on_dragdrop_start(drag_n_drop_package:
 	}
 }
 
-void GUI::Elements::FlowGraph::link_item::on_dragdrop_end()
+void GUI::Elements::FlowGraph::LinkItem::on_dragdrop_end()
 {
 	beaming = false;
 }
 
-bool GUI::Elements::FlowGraph::link_item::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool GUI::Elements::FlowGraph::LinkItem::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-	if (can_delete && button == mouse_button::RIGHT)
+	if (can_delete && button == MouseButton::Right)
 	{
-		if (action == mouse_action::UP)
+		if (action == MouseAction::Up)
 		{
-			menu_list::ptr menu(new menu_list());
-			menu->add_item("remove")->on_click = [this](menu_list_element::ptr e)
+			MenuList::ptr menu(new MenuList());
+			menu->add_item("remove")->on_click = [this](MenuListElement::ptr e)
 			{
 				p->remove();
 			};
@@ -1005,12 +1005,12 @@ bool GUI::Elements::FlowGraph::link_item::on_mouse_action(mouse_action action, m
 		return true;
 	}
 
-	if (button == mouse_button::LEFT || action == mouse_action::UP)
+	if (button == MouseButton::Left || action == MouseAction::Up)
 	{
 		auto l = line.lock();
 
 		if (l)      l->draw_helper = true;
-		FlowGraph::manager::get().on_edit(get_ptr<link_item>());
+		FlowGraph::Manager::get().on_edit(get_ptr<LinkItem>());
 	}
 
 	return true;

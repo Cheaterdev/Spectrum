@@ -2,16 +2,16 @@ module GUI:OptionBox;
 import :Renderer;
 import :CheckBoxText;
 
-GUI::Elements::check_box_text::ptr GUI::Elements::option_group::create_option(bool value)
+GUI::Elements::CheckBoxText::ptr GUI::Elements::OptionGroup::create_option(bool value)
 {
-    check_box_text::ptr result(new check_box_text());
-    result->docking = GUI::dock::TOP;
+    CheckBoxText::ptr result(new CheckBoxText());
+    result->docking = GUI::Dock::Top;
     result->get_check()->set_checked(value);
     add_option(result->get_check());
     return result;
 }
 
-GUI::Elements::toggle_switch::ptr GUI::Elements::option_group::add_option(toggle_switch::ptr obj)
+GUI::Elements::ToggleSwitch::ptr GUI::Elements::OptionGroup::add_option(ToggleSwitch::ptr obj)
 {
     all.push_back(obj);
     obj->allow_uncheck = false;
@@ -19,15 +19,15 @@ GUI::Elements::toggle_switch::ptr GUI::Elements::option_group::add_option(toggle
     return obj;
 }
 
-GUI::Elements::option_group::option_group()
+GUI::Elements::OptionGroup::OptionGroup()
 {
 }
 
-GUI::Elements::option_group::~option_group()
+GUI::Elements::OptionGroup::~OptionGroup()
 {
 }
 
-void GUI::Elements::option_group::on_check(toggle_switch::ptr obj)
+void GUI::Elements::OptionGroup::on_check(ToggleSwitch::ptr obj)
 {
     for (auto& c : all)
     {

@@ -5,7 +5,7 @@ import HAL;
 import :Texture;
 export {
 
-	struct visibility_update
+	struct VisibilityUpdate
 	{
 		std::list<uint3> tiles_to_load;
 		std::list<uint3> tiles_to_remove;
@@ -28,11 +28,11 @@ export {
 
 		VisibilityBuffer(uint3 sizes);
 
-		std::future<visibility_update> waiter;
+		std::future<VisibilityUpdate> waiter;
 
 		//void wait_for_results();
 
-		std::future<visibility_update> update(HAL::CommandList::ptr& list);
+		std::future<VisibilityUpdate> update(HAL::CommandList::ptr& list);
 
 
 	};

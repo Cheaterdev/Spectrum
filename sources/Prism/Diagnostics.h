@@ -41,7 +41,7 @@ public:
 		errors.push_back({ loc, std::move(message), std::move(fix) });
 	}
 
-	void error(const parsed_type& at, std::string message)
+	void error(const ParsedType& at, std::string message)
 	{
 		error(at.loc, std::move(message));
 	}

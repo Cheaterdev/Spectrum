@@ -7,7 +7,7 @@ namespace Post
 		# not just slGetFeatureRequirements, which under-reports the real required
 		# set): RR "completely overrides DLSS Super Resolution" for the whole frame
 		# -- it replaces UpscalingDLSS outright, exactly like SR/FSR/SMAA's existing
-		# mutual exclusion (see UpscalingDLSS.cpp / FSR.cpp's g_upscaling_enabled
+		# mutual exclusion (see UpscalingDLSS.cpp / FSR.cpp's upscaling_enabled
 		# checks) -- while ALSO wanting reflection-specific hint buffers most SR-only
 		# integrations wouldn't have: Albedo, NormalRoughness, SpecularHitDistance,
 		# SpecularAlbedo (this engine tags hit-distance instead of the doc's

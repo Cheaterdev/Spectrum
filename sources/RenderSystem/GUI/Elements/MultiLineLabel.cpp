@@ -12,9 +12,9 @@ namespace GUI
 			for (const auto word : std::views::split(str, delim))
 			{
 				auto word_view = std::string_view(word);
-				auto line = std::make_shared<label>();
+				auto line = std::make_shared<Label>();
 				line->text = std::string(word_view.substr(0, word_view.length() - 1));
-				line->docking = dock::TOP;
+				line->docking = Dock::Top;
 				add_child(line);
 			}
 		}

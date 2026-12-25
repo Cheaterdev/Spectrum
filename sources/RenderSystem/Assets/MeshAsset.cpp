@@ -127,9 +127,9 @@ CEREAL_FORCE_REGISTER(MeshAsset);
 CEREAL_FORCE_REGISTER_RELATION(Asset, MeshAsset);
 
 REGISTER_TYPE(MeshAssetInstance);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(scene_object, MeshAssetInstance);
+CEREAL_REGISTER_POLYMORPHIC_RELATION(SceneObject, MeshAssetInstance);
 CEREAL_FORCE_REGISTER(MeshAssetInstance);
-CEREAL_FORCE_REGISTER_RELATION(scene_object, MeshAssetInstance);
+CEREAL_FORCE_REGISTER_RELATION(SceneObject, MeshAssetInstance);
 bool MeshData::init_default_loaders()
 {
 	add_loader(load_assimp);
@@ -169,9 +169,9 @@ void MeshData::calculate_size()
 }
 
 //////////////////////////////////////////////////////////////////////////
-Asset_Type MeshAsset::get_type()
+AssetType MeshAsset::get_type()
 {
-	return Asset_Type::MESH;
+	return AssetType::Mesh;
 }
 
 
@@ -179,14 +179,14 @@ void MeshAsset::init_gpu()
 {
 	PROFILE(L"mesh_init_gpu");
 	FenceWaiter last;
-	if (RenderSystem::get().device().is_ray_query_supported())
+	if (RenderSystem::get().get_device().is_ray_query_supported())
 	{
 		// Tuning value: structures recorded into one command list before it is executed.
-		constexpr size_t BlasPerList = 64;
+		constexpr size_t blas_per_list = 64;
 
 		CommandList::ptr list;
 		size_t in_list = 0;
-		RaytracingAccelerationStructure::BlasStorage storage(RenderSystem::get().device());
+		RaytracingAccelerationStructure::BlasStorage storage(RenderSystem::get().get_device());
 
 		auto flush = [&]()
 		{
@@ -203,26 +203,26 @@ void MeshAsset::init_gpu()
 			PROFILE(L"mesh_init_gpu_blas_part");
 			if (!list)
 			{
-				list = (RenderSystem::get().device().get_queue(CommandListType::DIRECT)->get_free_list());
+				list = (RenderSystem::get().get_device().get_queue(CommandListType::DIRECT)->get_free_list());
 				list->begin(L"RTX");
 			}
 			auto mat = list->place_raw(to_transform3x4(nodes[mesh.node_index]->mesh_matrix));
-			GeometryDesc geometryDesc = {};
-			geometryDesc.type = HAL::GeometryType::TRIANGLES;
-			geometryDesc.index_buffer = mesh.index_buffer_view.get_resource_address();
-			geometryDesc.index_count = static_cast<uint>(mesh.index_buffer_view.desc.size/sizeof(uint));
-			geometryDesc.index_format = Format::R32_UINT;
-			geometryDesc.transform_3x4 = mat;
-			geometryDesc.vertex_format = Format::R32G32B32_FLOAT;
-			geometryDesc.vertex_buffer = mesh.vertex_buffer_view.get_resource_address();
-			geometryDesc.vertex_count = static_cast<uint>(mesh.vertex_buffer_view.desc.size / sizeof(Table::Meshes::mesh_vertex_input));
-			geometryDesc.vertex_stride_in_bytes = sizeof(Table::Meshes::mesh_vertex_input);
-			geometryDesc.flags = HAL::GeometryFlags::OPAQUE;
+			GeometryDesc geometry_desc = {};
+			geometry_desc.type = HAL::GeometryType::TRIANGLES;
+			geometry_desc.index_buffer = mesh.index_buffer_view.get_resource_address();
+			geometry_desc.index_count = static_cast<uint>(mesh.index_buffer_view.desc.size/sizeof(uint));
+			geometry_desc.index_format = Format::R32_UINT;
+			geometry_desc.transform_3x4 = mat;
+			geometry_desc.vertex_format = Format::R32G32B32_FLOAT;
+			geometry_desc.vertex_buffer = mesh.vertex_buffer_view.get_resource_address();
+			geometry_desc.vertex_count = static_cast<uint>(mesh.vertex_buffer_view.desc.size / sizeof(Table::Meshes::mesh_vertex_input));
+			geometry_desc.vertex_stride_in_bytes = sizeof(Table::Meshes::mesh_vertex_input);
+			geometry_desc.flags = HAL::GeometryFlags::OPAQUE;
 			std::vector<GeometryDesc > descs;
-			descs.push_back(geometryDesc);
-			mesh.ras = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().device(), descs, list, &storage);
+			descs.push_back(geometry_desc);
+			mesh.ras = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().get_device(), descs, list, &storage);
 
-			if (++in_list >= BlasPerList)
+			if (++in_list >= blas_per_list)
 				flush();
 		}
 		flush();
@@ -244,7 +244,7 @@ void MeshAsset::wait_for_blas()
 
 void MeshAsset::build_rt_proxies()
 {
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	if (!device.is_ray_query_supported() || !Quanta::rt_proxy_enabled())
 		return;
 
@@ -296,19 +296,19 @@ void MeshAsset::build_rt_proxies()
 		auto list = device.get_queue(CommandListType::DIRECT)->get_free_list();
 		list->begin(L"RTX");
 		auto mat = list->place_raw(to_transform3x4(nodes[mesh.node_index]->mesh_matrix));
-		GeometryDesc geometryDesc = {};
-		geometryDesc.type = HAL::GeometryType::TRIANGLES;
-		geometryDesc.index_buffer = mesh.rt_index_buffer_view.get_resource_address();
-		geometryDesc.index_count = static_cast<uint>(cut.indices.size());
-		geometryDesc.index_format = Format::R32_UINT;
-		geometryDesc.transform_3x4 = mat;
-		geometryDesc.vertex_format = Format::R32G32B32_FLOAT;
-		geometryDesc.vertex_buffer = mesh.rt_vertex_buffer_view.get_resource_address();
-		geometryDesc.vertex_count = static_cast<uint>(cut.vertices.size());
-		geometryDesc.vertex_stride_in_bytes = sizeof(Table::Meshes::mesh_vertex_input);
-		geometryDesc.flags = HAL::GeometryFlags::OPAQUE;
+		GeometryDesc geometry_desc = {};
+		geometry_desc.type = HAL::GeometryType::TRIANGLES;
+		geometry_desc.index_buffer = mesh.rt_index_buffer_view.get_resource_address();
+		geometry_desc.index_count = static_cast<uint>(cut.indices.size());
+		geometry_desc.index_format = Format::R32_UINT;
+		geometry_desc.transform_3x4 = mat;
+		geometry_desc.vertex_format = Format::R32G32B32_FLOAT;
+		geometry_desc.vertex_buffer = mesh.rt_vertex_buffer_view.get_resource_address();
+		geometry_desc.vertex_count = static_cast<uint>(cut.vertices.size());
+		geometry_desc.vertex_stride_in_bytes = sizeof(Table::Meshes::mesh_vertex_input);
+		geometry_desc.flags = HAL::GeometryFlags::OPAQUE;
 		std::vector<GeometryDesc> descs;
-		descs.push_back(geometryDesc);
+		descs.push_back(geometry_desc);
 		{
 			PROFILE(L"mesh_rt_proxy_blas");
 			// The full BLAS may still be building (the load does not wait), so it is kept until wait_for_blas().
@@ -386,21 +386,21 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		{
 
 			Table::Meshes::Meshlet::Compiled meshlet_row;
-			meshlet_row.primitiveCount = static_cast<uint>(meshet.PrimitiveIndices.size() / 3);
+			meshlet_row.primitiveCount = static_cast<uint>(meshet.primitive_indices.size() / 3);
 			meshlet_row.primitiveOffset = primitive_ids / 3;
 
-			meshlet_row.vertexCount = static_cast<uint>(meshet.UniqueVertexIndices.size());
+			meshlet_row.vertexCount = static_cast<uint>(meshet.unique_vertex_indices.size());
 			meshlet_row.vertexOffset = unique_ids;
 
 			meshlets.emplace_back(meshlet_row);
 
 			meshlet_cull.emplace_back(meshet.cull_data);
-			unique_ids_buffer.insert(unique_ids_buffer.end(), meshet.UniqueVertexIndices.begin(), meshet.UniqueVertexIndices.end());
-			priimitive_ids_buffer.insert(priimitive_ids_buffer.end(), meshet.PrimitiveIndices.begin(), meshet.PrimitiveIndices.end());
+			unique_ids_buffer.insert(unique_ids_buffer.end(), meshet.unique_vertex_indices.begin(), meshet.unique_vertex_indices.end());
+			priimitive_ids_buffer.insert(priimitive_ids_buffer.end(), meshet.primitive_indices.begin(), meshet.primitive_indices.end());
 
 
-			unique_ids += static_cast<uint>(meshet.UniqueVertexIndices.size());
-			primitive_ids += static_cast<uint>(meshet.PrimitiveIndices.size());
+			unique_ids += static_cast<uint>(meshet.unique_vertex_indices.size());
+			primitive_ids += static_cast<uint>(meshet.primitive_indices.size());
 
 		}
 
@@ -411,7 +411,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	linear_allocator allocator;
 
 	// Every block below starts a structured view.
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	auto block = [&]<class T>(size_t count) {
 		return allocator.allocate<T>(count, device.structured_buffer_alignment(sizeof(T)));
 	};
@@ -437,12 +437,12 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	auto meshlet_group_handle = block.operator()<Table::Meshes::MeshletGroup>(meshlet_group_rows.size());
 
 
-	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().device(), HAL::ResourceDesc::buffer(allocator.get_max_usage(), HAL::ResFlags::ShaderResource | HAL::ResFlags::Immutable), HAL::HeapType::DEFAULT);
+	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().get_device(), HAL::ResourceDesc::buffer(allocator.get_max_usage(), HAL::ResFlags::ShaderResource | HAL::ResFlags::Immutable), HAL::HeapType::DEFAULT);
 
 
 
 	vertex_buffer_view = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			vertex_handle.get_offset(),
 			vertex_handle.get_size(),
@@ -451,7 +451,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 
 
 	index_buffer_view = buffer->create_view<HAL::StructuredBufferView<uint>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			index_handle.get_offset(),
 			index_handle.get_size(),
@@ -459,21 +459,21 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		});
 
 	this->meshlets = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::Meshlet>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			meshlet_handle.get_offset(),
 			meshlet_handle.get_size(),
 			CounterType::None
 		});
 	meshlet_cull_datas = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::MeshletCullData>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			meshlet_cull_handle.get_offset(),
 			meshlet_cull_handle.get_size(),
 			CounterType::None
 		});
 	meshlet_groups = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::MeshletGroup>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			meshlet_group_handle.get_offset(),
 			meshlet_group_handle.get_size(),
@@ -481,7 +481,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		});
 
 	unique_indices = buffer->create_view<HAL::StructuredBufferView<uint>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			unique_index_handle.get_offset(),
 			unique_index_handle.get_size(),
@@ -489,7 +489,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		});
 
 	primitive_indices = buffer->create_view<HAL::StructuredBufferView<uint>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			primitive_index_handle.get_offset(),
 			primitive_index_handle.get_size(),
@@ -497,7 +497,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 		});
 
 
-	auto list = (RenderSystem::get().device().get_upload_list());
+	auto list = (RenderSystem::get().get_device().get_upload_list());
 	list->get_copy().update<Table::Meshes::mesh_vertex_input>(vertex_buffer_view, 0, data->vertex_buffer);
 	list->get_copy().update<uint>(index_buffer_view, 0, gpu_indices);
 	list->get_copy().update<Table::Meshes::Meshlet>(this->meshlets, 0, meshlets);
@@ -525,7 +525,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 	group_rows_offset += static_cast<uint>(mesh.lod_groups.size() + mesh.lod_nodes.size());
 
 			compiled.vertex_buffer_view = buffer->create_view<HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>>(
-				RenderSystem::get().device().get_static_gpu_data(),
+				RenderSystem::get().get_device().get_static_gpu_data(),
 				StructuredBufferViewDesc{
 					vertex_buffer_view.desc.offset + mesh.vertex_offset * sizeof(Table::Meshes::mesh_vertex_input),
 					mesh.vertex_count * sizeof(Table::Meshes::mesh_vertex_input),
@@ -534,7 +534,7 @@ MeshAsset::MeshAsset(std::wstring file_name, AssetLoadingContext::ptr c)
 
 
 			compiled.index_buffer_view = buffer->create_view<HAL::StructuredBufferView<uint>>(
-				RenderSystem::get().device().get_static_gpu_data(),
+				RenderSystem::get().get_device().get_static_gpu_data(),
 				StructuredBufferViewDesc{
 					index_buffer_view.desc.offset  + gpu_index_offsets[meshes.size() - 1] * sizeof(uint),
 					mesh.index_count * sizeof(uint),
@@ -701,7 +701,7 @@ void MeshAsset::update_preview(HAL::Texture::ptr preview)
 	if (!AssetRenderer::is_good()) return;
 
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
 	if (!preview_mesh)
 		preview_mesh.reset(new MeshAssetInstance(get_ptr<MeshAsset>()));
@@ -726,7 +726,7 @@ template<class Archive>
 void MeshAssetInstance::serialize(Archive& ar)
 {
 	SAVE_PARENT(AssetHolder);
-	SAVE_PARENT(scene_object);
+	SAVE_PARENT(SceneObject);
 
 	ar& NVP(overrided_material);
 	ar& NVP(mesh_asset);
@@ -768,9 +768,9 @@ void MeshAssetInstance::override_material(size_t i, MaterialAsset::ptr mat)
 	rendering[i].material = overrided_material[info.material_id]->get_ptr<MaterialAsset>().get();
 
 	// Scene caches the material/pipeline sets derived from rendering[].
-	++materials::universal_material::pipeline_epoch;
+	++Materials::UniversalMaterial::pipeline_epoch;
 
-	meshpart[0].material_id = static_cast<materials::universal_material*>(rendering[i].material)->get_material_id();
+	meshpart[0].material_id = static_cast<Materials::UniversalMaterial*>(rendering[i].material)->get_material_id();
 	meshpart[0].mesh_cb = info.compiled_mesh_info.compiled();
 	meshpart[0].meshinstance_cb = mesh_instance_info.compiled();
 
@@ -799,7 +799,7 @@ void MeshAssetInstance::override_material(size_t i, MaterialAsset::ptr mat)
 void MeshAssetInstance::on_asset_change(Asset::ptr asset)
 {
 	PROFILE(L"instance_on_asset_change");
-	if (asset->get_type() == Asset_Type::MATERIAL)
+	if (asset->get_type() == AssetType::Material)
 	{
 		// A transparency-mode change alters this instance's TLAS mask/flags.
 		if (scene)
@@ -815,13 +815,13 @@ void MeshAssetInstance::on_asset_change(Asset::ptr asset)
 MeshAssetInstance::~MeshAssetInstance()
 {
 }
-void MeshAssetInstance::on_add(scene_object* parent)
+void MeshAssetInstance::on_add(SceneObject* parent)
 {
 	PROFILE(L"instance_on_add");
 
 	auto old_scene = scene;
 
-	// Compute real world bounds/transform before scene_object::on_add()
+	// Compute real world bounds/transform before SceneObject::on_add()
 	// below fires on_element_add -- otherwise listeners (VSM's invalidation
 	// tracker) observe this object's still-default (0,0,0) bounds instead of
 	// its real placement, since update_transforms() normally only runs on
@@ -831,7 +831,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 	// it needs (parent->global_transform, and MeshAssetInstance's own
 	// override calls update_rtx_instance() which needs a valid scene) --
 	// harmlessly redundant with parent_type::on_add() doing the same
-	// assignment again inside scene_object::on_add() right below.
+	// assignment again inside SceneObject::on_add() right below.
 	if (!old_scene && parent && parent->scene)
 	{
 		this->parent = parent;
@@ -843,7 +843,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 	{
 		// Fires Scene::on_element_add: the scene caches, the VSM tracker, VoxelGI and any other listener.
 		PROFILE(L"instance_on_add_scene_events");
-		scene_object::on_add(parent);
+		SceneObject::on_add(parent);
 	}
 
 	if (!old_scene && scene)
@@ -863,7 +863,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 			meshpart[i].mesh_cb = info.compiled_mesh_info.compiled();
 			meshpart[i].meshinstance_cb = mesh_instance_info.compiled();
 
-			meshpart[i].material_id = static_cast<materials::universal_material*>(info.material)->get_material_id();
+			meshpart[i].material_id = static_cast<Materials::UniversalMaterial*>(info.material)->get_material_id();
 			meshpart[i].draw_commands = info.dispatch_mesh_arguments;
 			meshpart[i].lod_draw_commands = info.lod_dispatch_mesh_arguments;
 			meshpart[i].quanta_draw_commands = info.quanta_dispatch_mesh_arguments;
@@ -872,7 +872,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 
 
 			render_scene->command_ids[static_cast<int>(type)].insert(static_cast<uint>(meshpart_handle.get_offset()) + i);
-			render_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].insert(static_cast<uint>(meshpart_handle.get_offset()) + i);
+			render_scene->command_ids[static_cast<int>(MeshType::All)].insert(static_cast<uint>(meshpart_handle.get_offset()) + i);
 
 
 			i++;
@@ -888,7 +888,7 @@ void MeshAssetInstance::on_add(scene_object* parent)
 void MeshAssetInstance::on_remove()
 {
 	auto old_scene = scene;
-	scene_object::on_remove();
+	SceneObject::on_remove();
 
 	if (old_scene && !scene)
 	{
@@ -896,7 +896,7 @@ void MeshAssetInstance::on_remove()
 		for (auto& info : rendering)
 		{
 			old_scene->command_ids[static_cast<int>(type)].erase(static_cast<uint>(meshpart_handle.get_offset()) + i);
-			old_scene->command_ids[static_cast<int>(MESH_TYPE::ALL)].erase(static_cast<uint>(meshpart_handle.get_offset()) + i);
+			old_scene->command_ids[static_cast<int>(MeshType::All)].erase(static_cast<uint>(meshpart_handle.get_offset()) + i);
 			i++;
 		}
 		meshpart_handle.free();
@@ -906,7 +906,7 @@ void MeshAssetInstance::on_remove()
 
 void MeshAssetInstance::update_rtx_instance()
 {
-	if (!RenderSystem::get().device().is_ray_query_supported()) return;
+	if (!RenderSystem::get().get_device().is_ray_query_supported()) return;
 
 	PROFILE(L"instance_update_rtx");
 	mesh_asset->wait_for_blas();
@@ -921,18 +921,18 @@ void MeshAssetInstance::update_rtx_instance()
 		{
 
 
-			HAL::InstanceDesc instanceDesc = {};
+			HAL::InstanceDesc instance_desc = {};
 
-			instanceDesc.transform = to_transform3x4(global_transform);
+			instance_desc.transform = to_transform3x4(global_transform);
 
-			auto material = static_cast<materials::universal_material*>(info.material);
+			auto material = static_cast<Materials::UniversalMaterial*>(info.material);
 			auto mode = material->get_transparency_mode();
 
-			instanceDesc.mask = (uint)(mode == Meshes::TransparencyMode::Translucent ? Meshes::RTInstanceMask::Translucent : Meshes::RTInstanceMask::Opaque);
-			instanceDesc.acceleration_structure = info.ras->get_gpu_address().get_ptr();
-			instanceDesc.instance_id = info.node_id;
+			instance_desc.mask = (uint)(mode == Meshes::TransparencyMode::Translucent ? Meshes::RTInstanceMask::Translucent : Meshes::RTInstanceMask::Opaque);
+			instance_desc.acceleration_structure = info.ras->get_gpu_address().get_ptr();
+			instance_desc.instance_id = info.node_id;
 			// Hit groups exist only with ray tracing pipelines; inline RayQuery ignores the index.
-			instanceDesc.hit_group_index = RenderSystem::get().device().is_rtx_supported() ? RTX::get().rtx.get_index(material) : 0;
+			instance_desc.hit_group_index = RenderSystem::get().get_device().is_rtx_supported() ? RTX::get().rtx.get_index(material) : 0;
 
 			// Phase 5.19: the BLAS geometry itself is always built OPAQUE
 			// (see init_gpu() above -- one BLAS per raw mesh part, shared
@@ -945,12 +945,12 @@ void MeshAssetInstance::update_rtx_instance()
 			// materials as anything other than solid. Translucent is forced
 			// opaque instead: glass must never reach the Masked any-hit
 			// (which would IgnoreHit() it wherever opacity < 0.5).
-			instanceDesc.flags = mode == Meshes::TransparencyMode::Masked ? (uint)HAL::RaytracingInstanceFlags::FORCE_NON_OPAQUE
+			instance_desc.flags = mode == Meshes::TransparencyMode::Masked ? (uint)HAL::RaytracingInstanceFlags::FORCE_NON_OPAQUE
 				: mode == Meshes::TransparencyMode::Translucent ? (uint)HAL::RaytracingInstanceFlags::FORCE_OPAQUE
 				: (uint)HAL::RaytracingInstanceFlags::NONE;
 
 
-			ras[i] = instanceDesc;
+			ras[i] = instance_desc;
 
 			i++;
 
@@ -962,7 +962,7 @@ void MeshAssetInstance::update_rtx_instance()
 
 bool MeshAssetInstance::update_transforms()
 {
-	bool res = scene_object::update_transforms();
+	bool res = SceneObject::update_transforms();
 
 	if (res || need_update_mats)
 	{
@@ -1014,7 +1014,7 @@ bool MeshAssetInstance::update_transforms()
 
 bool MeshAssetInstance::init_ras(HAL::CommandList::ptr list)
 {
-	if (!RenderSystem::get().device().is_ray_query_supported()) return false;
+	if (!RenderSystem::get().get_device().is_ray_query_supported()) return false;
 
 
 
@@ -1033,9 +1033,9 @@ void MeshAssetInstance::update_nodes()
 	// group (a group holds at most 16 clusters), so a Quanta draw records its cut the same way.
 	auto mask_words_for = [&](int mesh_id)
 	{
-		uint words = universal_meshlet_mask_manager::words_for(static_cast<uint>(mesh_asset->meshes[mesh_id].meshet_view.desc.size / sizeof(Table::Meshes::Meshlet)));
+		uint words = UniversalMeshletMaskManager::words_for(static_cast<uint>(mesh_asset->meshes[mesh_id].meshet_view.desc.size / sizeof(Table::Meshes::Meshlet)));
 		if (size_t(mesh_id) < mesh_asset->quanta.size() && mesh_asset->quanta[mesh_id])
-			words += universal_meshlet_mask_manager::words_for(static_cast<uint>(mesh_asset->quanta[mesh_id]->groups.size()) * 16);
+			words += UniversalMeshletMaskManager::words_for(static_cast<uint>(mesh_asset->quanta[mesh_id]->groups.size()) * 16);
 		return words;
 	};
 
@@ -1057,14 +1057,14 @@ void MeshAssetInstance::update_nodes()
 	uint first_object_id = next_object_id.fetch_add(static_cast<uint>(rendering_count));
 
 
-	universal_nodes_manager::get().allocate(nodes_handle, nodes_count);
-	universal_rtx_manager::get().allocate(instance_handle, rendering_count);
-	universal_meshlet_mask_manager::get().allocate(meshlet_mask_handle, std::max(mask_words, 1u));
+	UniversalNodesManager::get().allocate(nodes_handle, nodes_count);
+	UniversalRTXManager::get().allocate(instance_handle, rendering_count);
+	UniversalMeshletMaskManager::get().allocate(meshlet_mask_handle, std::max(mask_words, 1u));
 	uint mask_offset = static_cast<uint>(meshlet_mask_handle.get_offset());
 
 
-	nodes_buffer_view = universal_nodes_manager::get().buffer.resource->create_view<HAL::StructuredBufferView<Table::Meshes::node_data>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+	nodes_buffer_view = UniversalNodesManager::get().buffer.resource->create_view<HAL::StructuredBufferView<Table::Meshes::node_data>>(
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		StructuredBufferViewDesc{
 			(uint)nodes_handle.get_offset_in_bytes(),
 			(uint)nodes_handle.get_size_in_bytes(),
@@ -1107,7 +1107,7 @@ void MeshAssetInstance::update_nodes()
 			quanta_residents[part_of[i]] = std::move(acquired[i]);
 	}
 
-	mesh_instance_info = instance_info.compile(RenderSystem::get().device().get_static_gpu_data());
+	mesh_instance_info = instance_info.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	auto gpu_nodes = nodes_handle.map();
 	auto gpu_instances = instance_handle.map();
 
@@ -1116,7 +1116,7 @@ void MeshAssetInstance::update_nodes()
 	rendering.clear();
 
 	// rendering[] is rebuilt below, so any Scene cache derived from it is stale.
-	++materials::universal_material::pipeline_epoch;
+	++Materials::UniversalMaterial::pipeline_epoch;
 
 	std::function<bool(MeshNode*)> f = [&](MeshNode* node)->bool
 	{
@@ -1129,7 +1129,7 @@ void MeshAssetInstance::update_nodes()
 
 
 
-			render_info info;
+			RenderInfo info;
 
 			info.vertex_buffer_view = mesh_asset->meshes[m].vertex_buffer_view;
 			info.index_buffer_view = mesh_asset->meshes[m].index_buffer_view;
@@ -1197,7 +1197,7 @@ void MeshAssetInstance::update_nodes()
 
 			info.material_id = static_cast<uint>(mesh_asset->meshes[m].material);
 			info.material = overrided_material[info.material_id]->get_ptr<MaterialAsset>().get();
-			info.compiled_mesh_info = info.mesh_info.compile(RenderSystem::get().device().get_static_gpu_data());
+			info.compiled_mesh_info = info.mesh_info.compile(RenderSystem::get().get_device().get_static_gpu_data());
 			info.mesh_instance_info = mesh_instance_info;
 			info.ras = mesh_asset->meshes[m].ras;
 
@@ -1209,7 +1209,7 @@ void MeshAssetInstance::update_nodes()
 			const auto& compiled_part = mesh_asset->meshes[m];
 			my_instance.vertexes = (compiled_part.rt_buffer ? compiled_part.rt_vertex_buffer_view : info.vertex_buffer_view).structured_buffer.get_offset();
 			my_instance.indices = (compiled_part.rt_buffer ? compiled_part.rt_index_buffer_view : info.index_buffer_view).structured_buffer.get_offset();
-			my_instance.material_id = static_cast<materials::universal_material*>(info.material)->get_material_id();
+			my_instance.material_id = static_cast<Materials::UniversalMaterial*>(info.material)->get_material_id();
 			my_instance.node_offset = static_cast<uint>(info.mesh_info.GetNode_offset());
 
 			rendering.push_back(info);
@@ -1266,28 +1266,28 @@ void MeshAsset::reload_resource()
 {
 }
 
-MeshAssetInstance::mesh_asset_node::mesh_asset_node(MeshNode* node)
+MeshAssetInstance::MeshAssetNode::MeshAssetNode(MeshNode* node)
 {
 	asset_node = node;
 }
 
-universal_rtx_manager::universal_rtx_manager() : HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>(RenderSystem::get().device(), MAX_NODES_SIZE)
+UniversalRTXManager::UniversalRTXManager() : HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>(RenderSystem::get().get_device(), max_nodes_size)
 {
 }
 
-universal_mesh_instance_manager::universal_mesh_instance_manager() : HAL::VirtualGPUBuffer<Table::Meshes::MeshInstanceInfo>(RenderSystem::get().device(), MAX_NODES_SIZE)
+UniversalMeshInstanceManager::UniversalMeshInstanceManager() : HAL::VirtualGPUBuffer<Table::Meshes::MeshInstanceInfo>(RenderSystem::get().get_device(), max_nodes_size)
 {
 }
 
-universal_nodes_manager::universal_nodes_manager() : HAL::VirtualGPUBuffer<Table::Meshes::node_data>(RenderSystem::get().device(), MAX_NODES_SIZE)
+UniversalNodesManager::UniversalNodesManager() : HAL::VirtualGPUBuffer<Table::Meshes::node_data>(RenderSystem::get().get_device(), max_nodes_size)
 {
 }
 
-universal_material_info_part_manager::universal_material_info_part_manager() : HAL::VirtualGPUBuffer<Table::Meshes::MaterialCommandData>(RenderSystem::get().device(), MAX_COMMANDS_SIZE)
+UniversalMaterialInfoPartManager::UniversalMaterialInfoPartManager() : HAL::VirtualGPUBuffer<Table::Meshes::MaterialCommandData>(RenderSystem::get().get_device(), max_commands_size)
 {
 }
 
-universal_meshlet_mask_manager::universal_meshlet_mask_manager() : HAL::VirtualGPUBuffer<uint>(RenderSystem::get().device(), MAX_WORDS, CounterType::None,
+UniversalMeshletMaskManager::UniversalMeshletMaskManager() : HAL::VirtualGPUBuffer<uint>(RenderSystem::get().get_device(), max_words, CounterType::None,
 	HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
 {
 	buffer.resource->set_name("universal_meshlet_mask_manager");
@@ -1297,9 +1297,9 @@ void SceneFrameManager::prepare(HAL::CommandList::ptr& command_list, Scene& scen
 {
 	auto timer = command_list->start(L"Upload data");
 
-	universal_nodes_manager::get().prepare(command_list);
+	UniversalNodesManager::get().prepare(command_list);
 
-	universal_mesh_instance_manager::get().prepare(command_list);
+	UniversalMeshInstanceManager::get().prepare(command_list);
 	// Quanta's pages, groups and nodes for the instances above (and the Quanta draw reading them).
 	Quanta::Residency::get().prepare(command_list);
 	if (TextureStreaming::Manager::supported())
@@ -1307,10 +1307,10 @@ void SceneFrameManager::prepare(HAL::CommandList::ptr& command_list, Scene& scen
 		TextureStreaming::Manager::get().prepare(command_list);
 	}
 	//	universal_mesh_info_part_manager::get().prepare(command_list);
-	universal_material_info_part_manager::get().prepare(command_list);
-	universal_rtx_manager::get().prepare(command_list);
+	UniversalMaterialInfoPartManager::get().prepare(command_list);
+	UniversalRTXManager::get().prepare(command_list);
 	// Maps tiles for newly allocated ranges; never uploads (the GPU writes it).
-	universal_meshlet_mask_manager::get().prepare(command_list);
+	UniversalMeshletMaskManager::get().prepare(command_list);
 
 	scene.mesh_infos->prepare(command_list);
 	scene.raytrace->prepare(command_list);

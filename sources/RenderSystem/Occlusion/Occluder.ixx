@@ -2,7 +2,7 @@ export module Graphics:Occluder;
 
 import Core;
 
-export class occluder
+export class Occluder
 {
 	vec3 min;
 	vec3 max;

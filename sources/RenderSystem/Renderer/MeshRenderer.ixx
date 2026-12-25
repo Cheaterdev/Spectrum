@@ -26,68 +26,68 @@ inline void exec_draw_mesh_indirect(HAL::GraphicsContext& graphics, HAL::Structu
 	graphics.exec_indirect(commands, max_commands);
 }
 
-class renderer
+class SceneRenderer
 {
 
     public:
-        virtual ~renderer();
+        virtual ~SceneRenderer();
 
-        using ptr = s_ptr<renderer>;
+        using ptr = s_ptr<SceneRenderer>;
 
-        virtual  bool add_object(Graphics::renderable* obj) = 0;
+        virtual  bool add_object(Graphics::Renderable* obj) = 0;
         virtual void render(MeshRenderContext::ptr c, Scene::ptr obj) = 0;;
 
-		virtual void iterate(MESH_TYPE mesh_type, std::function<void(scene_object::ptr&)> f)=0;
+		virtual void iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f)=0;
 };
-struct mat_info
+struct MatInfo
 {
 	int index;
 	int draw_count;
 };
 
 
-class main_renderer
+class MainRenderer
 {
-        std::set<renderer::ptr> renderers;
+        std::set<SceneRenderer::ptr> renderers;
 
     public:
-        using ptr = s_ptr<main_renderer>;
+        using ptr = s_ptr<MainRenderer>;
 
 
-        void register_renderer(renderer::ptr r);
+        void register_renderer(SceneRenderer::ptr r);
 
         template<class T>
         void register_renderer(T r)
         {
-            renderers.insert(std::static_pointer_cast<renderer>(r));
+            renderers.insert(std::static_pointer_cast<SceneRenderer>(r));
         }
         void render(MeshRenderContext::ptr c, Scene::ptr obj);
 
-		void iterate(MESH_TYPE mesh_type, std::function<void(scene_object::ptr&)> f);
+		void iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f);
 };
 
-class mesh_renderer : public renderer, public events::prop_handler, VariableContext
+class MeshRenderer : public SceneRenderer, public events::prop_handler, VariableContext
 {
 		TextureAsset::ptr best_fit_normals;
 
         //    MeshRenderContext::ptr mesh_render_context;
-        virtual bool add_object(Graphics::renderable* obj) override;
+        virtual bool add_object(Graphics::Renderable* obj) override;
 
         virtual void render(MeshRenderContext::ptr mesh_render_context, Scene::ptr obj) override;
 
-		void iterate(MESH_TYPE mesh_type,  std::function<void(scene_object::ptr&)> f) override;
+		void iterate(MeshType mesh_type,  std::function<void(SceneObject::ptr&)> f) override;
 		// gatherData supplies the shader-side bound check; dispatch_args (when
 		// non-null) drives an indirect dispatch, otherwise direct_count is used
 		// for a CPU-sized direct dispatch (count known on CPU — no indirect).
 		// capture_stage: when non-null, the gather stamps every mesh it draws into
 		// `capture` with this stage.
-		void  render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage = std::nullopt, bool walk_lod = false);
+		void  render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, Materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gather_data, bool need_culling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage = std::nullopt, bool walk_lod = false);
 		// The GBuffer draw on a GPU without mesh shaders: every mesh part of the scene drawn directly (indexed,
 		// one draw each, no GPU culling) through its material's vertex-stage pipeline.
 		void  render_vertex_front_end(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene);
 		void  draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene);
-		void  generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count);
-		void  gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisibleToo);
+		void  generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gather_data, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count);
+		void  gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisible_too);
 		// Culls the scene's mesh parts of the context's type against its camera's frustum through Scene::Bvh. False when
 		// there is no BVH to use or no camera: the caller scans the whole list. On true, bvh_culler holds the list.
 		bool  bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene);
@@ -155,8 +155,8 @@ class mesh_renderer : public renderer, public events::prop_handler, VariableCont
         // its GBuffer draws walk the cluster LOD hierarchy (ClusterLod permutations).
         bool cluster_lod = false;
 
-        using ptr = s_ptr<mesh_renderer>;
-        mesh_renderer();
+        using ptr = s_ptr<MeshRenderer>;
+        MeshRenderer();
 
 };
 }

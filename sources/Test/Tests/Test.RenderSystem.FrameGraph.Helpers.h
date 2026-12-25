@@ -23,7 +23,7 @@ namespace
 	std::shared_ptr<HAL::TextureResource> make_sink(int w = W, int h = H, uint array = 1, uint mips = 1,
 	                                                HAL::Format format = HAL::Format::R8G8B8A8_UNORM)
 	{
-		return std::make_shared<HAL::TextureResource>(RenderSystem::get().device(),
+		return std::make_shared<HAL::TextureResource>(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(format, { (uint)w, (uint)h }, array, mips),
 			HAL::HeapType::DEFAULT);
 	}
@@ -61,7 +61,7 @@ namespace
 			for (int i = 0; i < frames; ++i)
 			{
 				run(pipeline, sink, size);
-				if (RenderSystem::get().device().is_lost())
+				if (RenderSystem::get().get_device().is_lost())
 					throw Test::TestFailure("device lost after frame " + std::to_string(i)
 						+ " (passes: " + last_passes + ")");
 			}
@@ -182,7 +182,7 @@ namespace
 	// Every subresource of a sink, read back in ONE list (see read_sink).
 	std::vector<HAL::TextureData::ptr> read_sink_subresources(HAL::TextureResource* tex)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		auto& desc   = tex->get_desc().as_texture();
 		const uint count = desc.array_size * desc.mip_levels;
 
@@ -328,7 +328,7 @@ namespace
 	{
 		graph.add_slot_generator([](Graph& g) {
 			Slots::Frame::FrameInfo fi;
-			fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sunDir;
+			fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sun_dir;
 			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
 			fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			g.register_slot_setter(fi.compile(*g.builder.current_frame));

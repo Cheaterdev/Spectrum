@@ -13,7 +13,7 @@ namespace GUI
         // leaks through the intra-module import chain, so we can't use
         // HAL::Texture::ptr here. Use a type-erased shared_ptr for lifetime
         // management and HAL::Texture2DView for the GPU handles instead.
-        struct stat_graph_gpu
+        struct StatGraphGPU
         {
             std::shared_ptr<void> output_owner; // keeps HAL::Texture alive
             HAL::Texture2DView    output_view;  // SRV + UAV handles
@@ -25,23 +25,23 @@ namespace GUI
 
         // ── Construction / destruction ─────────────────────────────────────────
 
-        stat_graph::stat_graph()
+        StatGraph::StatGraph()
         {
-            docking     = dock::TOP;
-            height_size = size_type::FIXED;
-            width_size  = size_type::MATCH_PARENT;
+            docking     = Dock::Top;
+            height_size = SizeType::Fixed;
+            width_size  = SizeType::MatchParent;
             size        = {0, 60};
 
             // Labels size themselves to their text (label::on_text_changed); layout_labels()
             // then widens them to their slot and positions them, so nothing is left to the
             // dock/size machinery that used to flip between text width and graph width.
-            auto make_label = [this](float font, float4 color) -> label::ptr {
-                auto l = label::ptr(new label());
-                l->docking     = dock::NONE;
-                l->x_type      = pos_x_type::LEFT;
-                l->y_type      = pos_y_type::TOP;
-                l->width_size  = size_type::FIXED;
-                l->height_size = size_type::FIXED;
+            auto make_label = [this](float font, float4 color) -> Label::ptr {
+                auto l = Label::ptr(new Label());
+                l->docking     = Dock::None;
+                l->x_type      = PosXType::Left;
+                l->y_type      = PosYType::Top;
+                l->width_size  = SizeType::Fixed;
+                l->height_size = SizeType::Fixed;
                 l->magnet_text = FW1_LEFT | FW1_TOP | FW1_NOWORDWRAP;
                 l->font_size   = font;
                 l->color       = color;
@@ -51,26 +51,26 @@ namespace GUI
             };
 
             // Colours follow line_color and are applied in layout_labels.
-            header_label = make_label(FontSizes::Big, line_color);
-            _cur.lbl     = make_label(FontSizes::Big, line_color);
-            _avg.lbl     = make_label(FontSizes::Default, line_color);
-            _max.lbl     = make_label(FontSizes::Default, line_color);
-            _min.lbl     = make_label(FontSizes::Default, line_color);
+            header_label = make_label(FontSizes::big, line_color);
+            _cur.lbl     = make_label(FontSizes::big, line_color);
+            _avg.lbl     = make_label(FontSizes::regular, line_color);
+            _max.lbl     = make_label(FontSizes::regular, line_color);
+            _min.lbl     = make_label(FontSizes::regular, line_color);
 
             draw_tex.mul_color = {1, 1, 1, 1};
             draw_tex.add_color = {0, 0, 0, 0};
         }
 
-        stat_graph::~stat_graph() = default; // needs to be in .cpp for unique_ptr<stat_graph_gpu>
+        StatGraph::~StatGraph() = default; // needs to be in .cpp for unique_ptr<StatGraphGPU>
 
         // ── Ring-buffer helpers ────────────────────────────────────────────────
 
-        float stat_graph::get_sample(size_t i) const
+        float StatGraph::get_sample(size_t i) const
         {
             return buffer[(head + capacity - count + i) % capacity];
         }
 
-        void stat_graph::compute_auto_range(float& vmin, float& vmax) const
+        void StatGraph::compute_auto_range(float& vmin, float& vmax) const
         {
             vmin = vmax = get_sample(0);
             for (size_t i = 1; i < count; ++i)
@@ -89,7 +89,7 @@ namespace GUI
             vmax = mid + half + pad;
         }
 
-        void stat_graph::get_range(float& vmin, float& vmax) const
+        void StatGraph::get_range(float& vmin, float& vmax) const
         {
             if (auto_scale)
             {
@@ -105,7 +105,7 @@ namespace GUI
 
         // ── Public API ─────────────────────────────────────────────────────────
 
-        void stat_graph::push_timed(float v, float dt)
+        void StatGraph::push_timed(float v, float dt)
         {
             _sample_pending = v;
             if (sample_interval <= 0.0f) { push(v, dt); return; }
@@ -117,7 +117,7 @@ namespace GUI
             }
         }
 
-        void stat_graph::push(float v, float dt)
+        void StatGraph::push(float v, float dt)
         {
             auto bounds = get_render_bounds();
             if (bounds.w >= 4.0f)
@@ -172,13 +172,13 @@ namespace GUI
             update_label(dt);
         }
 
-        float stat_graph::current_value() const
+        float StatGraph::current_value() const
         {
             if (count == 0) return 0.0f;
             return buffer[(head + capacity - 1) % capacity];
         }
 
-        float stat_graph::average_value() const
+        float StatGraph::average_value() const
         {
             if (count == 0) return 0.0f;
             float sum = 0.0f;
@@ -186,7 +186,7 @@ namespace GUI
             return sum / (float)count;
         }
 
-        float stat_graph::min_stored() const
+        float StatGraph::min_stored() const
         {
             if (count == 0) return 0.0f;
             float m = get_sample(0);
@@ -194,7 +194,7 @@ namespace GUI
             return m;
         }
 
-        float stat_graph::max_stored() const
+        float StatGraph::max_stored() const
         {
             if (count == 0) return 0.0f;
             float m = get_sample(0);
@@ -202,9 +202,9 @@ namespace GUI
             return m;
         }
 
-        void stat_graph::update_label(float dt)
+        void StatGraph::update_label(float dt)
         {
-            for (label::ptr l : {header_label, _cur.lbl, _avg.lbl, _max.lbl, _min.lbl})
+            for (Label::ptr l : {header_label, _cur.lbl, _avg.lbl, _max.lbl, _min.lbl})
                 l->visible = show_stats;
             if (!show_stats) return;
 
@@ -223,7 +223,7 @@ namespace GUI
             };
 
             // Setting the text makes the label size itself to it; the slot only grows.
-            auto set = [](readout& r, const std::string& s) {
+            auto set = [](Readout& r, const std::string& s) {
                 r.lbl->text = s;
                 r.slot_w = std::max(r.slot_w, vec2(r.lbl->size).x);
             };
@@ -236,16 +236,16 @@ namespace GUI
             set(_max, fmt("max ", max_stored()));
         }
 
-        void stat_graph::layout_labels(float w, float h)
+        void StatGraph::layout_labels(float w, float h)
         {
             if (!show_stats) return;
 
             constexpr float pad = 4.0f, gap = 10.0f;
-            auto height = [](const label::ptr& l) { return vec2(l->size).y; };
+            auto height = [](const Label::ptr& l) { return vec2(l->size).y; };
 
             // Slot widths come from the ratchet, never from the current text, so the
             // positions below are stable between refreshes.
-            auto place = [&](const label::ptr& l, float slot_w, float x, float row_y, float row_h) {
+            auto place = [&](const Label::ptr& l, float slot_w, float x, float row_y, float row_h) {
                 const float lh = height(l);
                 l->size = {std::max(slot_w, vec2(l->size).x), lh};
                 l->pos  = {x, row_y + (row_h - lh) * 0.5f};
@@ -256,7 +256,7 @@ namespace GUI
             const float3 rgb = {line_color.x, line_color.y, line_color.z};
             header_label->color = {rgb.x, rgb.y, rgb.z, 0.85f};
             _cur.lbl->color     = {rgb.x, rgb.y, rgb.z, 1.0f};
-            for (readout* r : {&_avg, &_min, &_max})
+            for (Readout* r : {&_avg, &_min, &_max})
                 r->lbl->color = {rgb.x, rgb.y, rgb.z, 0.85f};
 
             const float title_w = vec2(header_label->size).x;
@@ -273,7 +273,7 @@ namespace GUI
             const float left_limit = cur_x + _cur.slot_w + gap;
             float x = w - pad;
             bool  fits = true;
-            for (readout* r : {&_max, &_min, &_avg})
+            for (Readout* r : {&_max, &_min, &_avg})
             {
                 x -= r->slot_w;
                 fits = fits && x >= left_limit;
@@ -286,7 +286,7 @@ namespace GUI
 
         // ── GPU rendering hooks ────────────────────────────────────────────────
 
-        void stat_graph::on_pre_render(Context& c)
+        void StatGraph::on_pre_render(Context& c)
         {
             auto bounds = get_render_bounds();
             // Label positions are in layout units; the bounds are pixels.
@@ -298,16 +298,16 @@ namespace GUI
             user_ui->pre_draw_infos.emplace_back(this);
         }
 
-        void stat_graph::pre_draw(HAL::CommandList::ptr list)
+        void StatGraph::pre_draw(HAL::CommandList::ptr list)
         {
             ivec2 tex_size = ivec2(get_render_bounds().size);
             if (tex_size.x < 4 || tex_size.y < 4) return;
 
-            auto& device = RenderSystem::get().device();
+            auto& device = RenderSystem::get().get_device();
 
             // ── Lazy-init / resize GPU resources ──────────────────────────────
             if (!gpu)
-                gpu = std::make_unique<stat_graph_gpu>();
+                gpu = std::make_unique<StatGraphGPU>();
 
             bool clear_changed = gpu->clear_color.x != background_color.x
                               || gpu->clear_color.y != background_color.y
@@ -353,7 +353,7 @@ namespace GUI
                 std::min(background_color.z * 1.4f, 1.0f),
                 background_color.w);
 
-            if (mode == draw_mode::lines)
+            if (mode == DrawMode::Lines)
             {
                 // ── Graphics LINE_STRIP ────────────────────────────────────────
                 auto& graphics = list->get_graphics();
@@ -413,7 +413,7 @@ namespace GUI
 
         // ── Draw ───────────────────────────────────────────────────────────────
 
-        void stat_graph::draw(Context& c)
+        void StatGraph::draw(Context& c)
         {
             rect b = get_render_bounds();
 

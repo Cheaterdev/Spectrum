@@ -6,10 +6,10 @@ namespace GUI
 	// In the thumb's logical units, like its pos and size. render_bounds is in
 	// window pixels (logical * result_scale): mixing the two made the thumb
 	// lag the mouse by the UI scale (1.5-2x on a high-DPI display).
-	float Elements::scroll_bar::track_length()
+	float Elements::ScrollBar::track_length()
 	{
 		const float scale = drag->result_scale > 0 ? drag->result_scale : 1.0f;
-		return type == scroll_type::HORIZONTAL ? render_bounds->w / scale - padding->left - padding->right
+		return type == ScrollType::Horizontal ? render_bounds->w / scale - padding->left - padding->right
 		                                       : render_bounds->h / scale - padding->top - padding->bottom;
 	}
 
@@ -17,9 +17,9 @@ namespace GUI
 	// document the proportional thumb is below its minimal size, and placing
 	// it at track * scroll / content (as if it were proportional) put it out
 	// of step with the drag mapping and pushed it off the end near the bottom.
-	void Elements::scroll_bar::set_sizes(float filled_size, float container_size, float container_pos)
+	void Elements::ScrollBar::set_sizes(float filled_size, float container_size, float container_pos)
 	{
-		const bool  horizontal = type == scroll_type::HORIZONTAL;
+		const bool  horizontal = type == ScrollType::Horizontal;
 		const float track      = std::max(0.0f, track_length());
 		const float minimal    = horizontal ? drag->minimal_size.x : drag->minimal_size.y;
 
@@ -36,7 +36,7 @@ namespace GUI
 
 		// While the thumb is held, the drag owns its position. The dragger moves
 		// it incrementally (pos += mouse delta), and an owner that reports back
-		// a frame later (edit_text syncs through run_on_ui) would set it to
+		// a frame later (EditText syncs through run_on_ui) would set it to
 		// where it was a move ago, dropping part of every delta: the thumb
 		// fell behind the mouse.
 		const bool held = drag->is_dragging();
@@ -55,25 +55,25 @@ namespace GUI
 		visible = fraction < 1;
 	}
 
-	void Elements::scroll_bar::draw(Context& c)
+	void Elements::ScrollBar::draw(Context& c)
 	{
 		// The thumb is a dragger and draws itself (idle/active colors set below).
 		c.renderer->draw_color(c, float4(0, 0, 0, 0.5), get_render_bounds());
 	}
 
-	Elements::scroll_bar::scroll_bar(scroll_type _type)
+	Elements::ScrollBar::ScrollBar(ScrollType _type)
 	{
-		class self_dragger : public dragger
+		class SelfDragger : public Dragger
 		{
-			scroll_bar* owner;
+			ScrollBar* owner;
 		public:
-			explicit self_dragger(scroll_bar* owner)
+			explicit SelfDragger(ScrollBar* owner)
 			{
 				this->owner = owner;
 			}
 			virtual void on_pos_changed(const vec2& r) override
 			{
-				base::on_pos_changed(r);
+				Base::on_pos_changed(r);
 				//  on_move(r);
 			}
 
@@ -81,7 +81,7 @@ namespace GUI
 		padding = { 1, 1, 1, 1 };
 		type = _type;
 		size = { 10, 10 };
-		drag.reset(new self_dragger(this));
+		drag.reset(new SelfDragger(this));
 		drag->size = { 8, 8 };
 		drag->minimal_size = { 8, 8 };
 		drag->idle_color = float4(1, 1, 1, 0.5f);   // must stand out on the dark track
@@ -90,7 +90,7 @@ namespace GUI
 		{
 			if (on_move)
 			{
-				const bool  horizontal = type == scroll_type::HORIZONTAL;
+				const bool  horizontal = type == ScrollType::Horizontal;
 				const float travel     = track_length() - (horizontal ? drag->size->x : drag->size->y);
 				const float p          = horizontal ? _pos.x : _pos.y;
 
@@ -99,24 +99,24 @@ namespace GUI
 		};
 		add_child(drag);
 
-		if (type == scroll_type::HORIZONTAL)
+		if (type == ScrollType::Horizontal)
 		{
 			drag->size = { 50, 8 };
-			height_size = size_type::FIXED;
-			drag->height_size = size_type::FIXED;
+			height_size = SizeType::Fixed;
+			drag->height_size = SizeType::Fixed;
 			drag->allow_y = false;
 		}
 
 		else
 		{
 			drag->size = { 8, 50 };
-			width_size = size_type::FIXED;
-			drag->width_size = size_type::FIXED;
+			width_size = SizeType::Fixed;
+			drag->width_size = SizeType::Fixed;
 			drag->allow_x = false;
 		}
 
-		drag->clamp_to_parent = ParentClamp::ALL;
-		drag_skin = Skin::get().DefaultButton;
+		drag->clamp_to_parent = ParentClamp::All;
+		drag_skin = Skin::get().default_button;
 	}
 
 }

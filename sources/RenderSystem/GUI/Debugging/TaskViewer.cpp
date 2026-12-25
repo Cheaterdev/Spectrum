@@ -15,31 +15,31 @@ namespace GUI
                 draw_helper = true;
                 task_info_manager::get().on_start_task.register_handler(this, [this](task_info * task)
                 {
-					GUI::base::ptr row(new GUI::base);
+					GUI::Base::ptr row(new GUI::Base);
 
-					row->docking = dock::TOP;
+					row->docking = Dock::Top;
 
-					row->width_size = size_type::MATCH_CHILDREN;
-					row->height_size = size_type::MATCH_CHILDREN;
+					row->width_size = SizeType::MatchChildren;
+					row->height_size = SizeType::MatchChildren;
 
 
 
-                    GUI::Elements::label::ptr task_name(new GUI::Elements::label);
+                    GUI::Elements::Label::ptr task_name(new GUI::Elements::Label);
                     task_name->text = convert(task->name);
-                    task_name->docking = GUI::dock::LEFT;
+                    task_name->docking = GUI::Dock::Left;
                    
 
-					GUI::Elements::label::ptr task_percent(new GUI::Elements::label);
-					task_percent->docking = GUI::dock::LEFT;
+					GUI::Elements::Label::ptr task_percent(new GUI::Elements::Label);
+					task_percent->docking = GUI::Dock::Left;
 
 					task_percent->margin = {0,0,20,0};
 				
 					
 
-					GUI::Elements::button::ptr butt_stop(new GUI::Elements::button);
-					butt_stop->docking = GUI::dock::LEFT;
+					GUI::Elements::Button::ptr butt_stop(new GUI::Elements::Button);
+					butt_stop->docking = GUI::Dock::Left;
 
-					butt_stop->on_click = [task](button::ptr) {
+					butt_stop->on_click = [task](Button::ptr) {
 						task->active = false;
 					};
 

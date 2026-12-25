@@ -17,7 +17,7 @@ export namespace Test
 	// Draw(4) with TRIANGLE_STRIP forms two triangles that cover the quad.
 	TEST(Core.HAL, UIRect_Solid)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		// SimpleRect PSO requires UI_RT_FORMAT
@@ -61,7 +61,7 @@ export namespace Test
 	// Expected result: left half = pure blue, right half = (0.6, 0, 0.4, 1.0).
 	TEST(Core.HAL, UIRect_AlphaBlend)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -117,7 +117,7 @@ export namespace Test
 	// that clip-space coordinates map to the correct screen regions.
 	TEST(Core.HAL, UIRect_Layout)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,

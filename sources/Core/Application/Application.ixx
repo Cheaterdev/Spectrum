@@ -21,7 +21,7 @@ export
 
 		static inline bool test_mode = false;
 
-		virtual std::vector<std::string> file_open(const std::string& Name, const std::string& StartPath, const std::string& Extension)
+		virtual std::vector<std::string> file_open(const std::string& name, const std::string& start_path, const std::string& extension)
 		{
 			return std::vector<std::string>();
 		}

@@ -10,19 +10,19 @@ import :AssetExplorer;
 /*
 int get_size(FlowGraph::data_types v)
 {
-	if (v == ShaderParams::get().FLOAT1)
+	if (v == types::float1)
 		return 1;
 
-	if (v == ShaderParams::get().FLOAT2)
+	if (v == types::float2)
 		return 2;
 
-	if (v == ShaderParams::get().FLOAT3)
+	if (v == types::float3)
 		return 3;
 
-	if (v == ShaderParams::get().FLOAT4)
+	if (v == types::float4)
 		return 4;
 
-	if (v == ShaderParams::get().VECTOR)
+	if (v == types::vector)
 		return 4;
 
 	return 0;
@@ -30,25 +30,25 @@ int get_size(FlowGraph::data_types v)
 
 */
 
-std::string shader_parameter::to_string()
+std::string ShaderParameter::to_string()
 {
 	return type.name;
 }
-shader_parameter::shader_parameter(std::string str, ShaderParamType type)
+ShaderParameter::ShaderParameter(std::string str, ShaderParamType type)
 {
 	this->type = type;
 	name = str;
 	/*
-				if (type == ShaderParams::get().FLOAT1)
+				if (type == types::float1)
 					name = other.name + ".x";
 
-				if (type == ShaderParams::get().FLOAT2)
+				if (type == types::float2)
 					name = other.name + ".xy";
 
-				if (type == ShaderParams::get().FLOAT3)
+				if (type == types::float3)
 					name = other.name + ".xyz";
 
-				if (type == ShaderParams::get().FLOAT4)
+				if (type == types::float4)
 					name = other.name + ".xyzw";
 					*/
 }
@@ -65,7 +65,7 @@ void MaterialContext::clear_parameters()
 	uniforms.clear();
 }
 
-shader_parameter MaterialContext::create_value(Uniform::ptr f)
+ShaderParameter MaterialContext::create_value(Uniform::ptr f)
 {
 	std::string shader_name;
 
@@ -134,7 +134,7 @@ std::string MaterialContext::get_texture(TextureSRVParams::ptr& p)
 	return res;
 }
 
-shader_parameter MaterialContext::get_texture(TextureSRVParams::ptr& p, shader_parameter tc)
+ShaderParameter MaterialContext::get_texture(TextureSRVParams::ptr& p, ShaderParameter tc)
 {
 	textures.push_back(p);
 	std::string str = "tile_sample(";
@@ -144,7 +144,7 @@ shader_parameter MaterialContext::get_texture(TextureSRVParams::ptr& p, shader_p
 	str += std::string("get_texture(") + std::to_string(texture_counter++) + std::string("),");
 	str += std::string("visibility[") + std::to_string(unordered_counter++) + std::string("]");
 	str += ")";
-	auto val = graph->add_value(ShaderParams::get().FLOAT4, str);
+	auto val = graph->add_value(types::float4, str);
 	return val;
 	//textures.push_back(asset);
 	//return std::string("textures[") + std::to_string(textures.size() - 1) + std::string("]");
@@ -342,9 +342,9 @@ namespace
 	// UniversalMaterialPreview.hlsl) -- 1 in flat 2D mode (no-op, same value
 	// as before this existed), or a lit N.L term when PREVIEW_3D evaluates
 	// this over an analytic sphere instead of a flat quad.
-	std::string coerce_preview_value(const shader_parameter& val)
+	std::string coerce_preview_value(const ShaderParameter& val)
 	{
-		switch (val.type.N)
+		switch (val.type.n)
 		{
 		case 1:  return "float4((" + val.name + ").xxx * preview_shade, 1)";
 		case 2:  return "float4(" + val.name + " * preview_shade, 0, 1)";
@@ -354,7 +354,7 @@ namespace
 	}
 }
 
-void MaterialContext::capture_value(MaterialFunction* owner_func, const shader_parameter& val)
+void MaterialContext::capture_value(MaterialFunction* owner_func, const ShaderParameter& val)
 {
 	if (!capture_preview || !capturing_node || !owner_func)
 		return;
@@ -421,13 +421,13 @@ MaterialContext::~MaterialContext()
 
 std::list<FlowGraph::Node::ptr>  MaterialFunction::on_drop(my_variant value)
 {
-	auto item = value.get<GUI::Elements::asset_item::ptr>();
+	auto item = value.get<GUI::Elements::AssetItem::ptr>();
 
 	std::list<FlowGraph::Node::ptr> result;
 	if (!item)
 		return result;
 
-	if (item->asset->get_type() == Asset_Type::TEXTURE)
+	if (item->asset->get_type() == AssetType::Texture)
 	{
 		// Just the asset reference -- the user wires up a SamplingNode (with
 		// a tc input) separately to actually sample it.
@@ -436,7 +436,7 @@ std::list<FlowGraph::Node::ptr>  MaterialFunction::on_drop(my_variant value)
 		result.push_back(node);
 	}
 
-	if (item->asset->get_type() == Asset_Type::TILED_TEXTURE)
+	if (item->asset->get_type() == AssetType::TiledTexture)
 	{
 		//	TiledTextureNode::ptr node(new TiledTextureNode(item->asset->get_asset()->get_ptr<TiledTexture>()));
 		//	register_node(node);
@@ -462,7 +462,7 @@ void MaterialFunction::on_finish()
 		// (links between numeric types are allowed, see ShaderParamType::
 		// can_cast) -- convert to the port's own type, which is what the
 		// `out` parameter was declared with in generate_output().
-		auto value = output_parametres[i]->get<shader_parameter>();
+		auto value = output_parametres[i]->get<ShaderParameter>();
 
 		if (auto* dst = dynamic_cast<ShaderParamType*>(output_parametres[i]->type.get()))
 			value.name = coerce(value, *dst);
@@ -484,10 +484,10 @@ void MaterialFunction::on_finish()
 		mat_graph->add_function(func_call);
 		/*
 				o_vec4->put(val);
-				o_r->put(shader_parameter(val.name + ".r", ShaderParams::get().FLOAT1));
-				o_g->put(shader_parameter(val.name + ".g", ShaderParams::get().FLOAT1));
-				o_b->put(shader_parameter(val.name + ".b", ShaderParams::get().FLOAT1));
-				o_a->put(shader_parameter(val.name + ".a", ShaderParams::get().FLOAT1));
+				o_r->put(ShaderParameter(val.name + ".r", types::float1));
+				o_g->put(ShaderParameter(val.name + ".g", types::float1));
+				o_b->put(ShaderParameter(val.name + ".b", types::float1));
+				o_a->put(ShaderParameter(val.name + ".a", types::float1));
 				*/
 	}
 
@@ -505,7 +505,7 @@ std::string MaterialFunction::generate_struct(std::vector<FlowGraph::Output::ptr
 	for (unsigned int i = 0; i < parameters.size(); i++)
 	{
 		std::string param_name = mat_context->get_new_param();
-		res += parameters[i]->get<shader_parameter>().type.name + " " + param_name + ";\n";
+		res += parameters[i]->get<ShaderParameter>().type.name + " " + param_name + ";\n";
 	}
 
 	res += "\n};";
@@ -521,10 +521,10 @@ std::string MaterialFunction::generate_input(std::vector<FlowGraph::Input::ptr>&
 	for (unsigned int i = 0; i < parameters.size(); i++)
 	{
 		std::string param_name = mat_context->get_new_param();
-		res += "in " + parameters[i]->get<shader_parameter>().type.name + " " + param_name;
+		res += "in " + parameters[i]->get<ShaderParameter>().type.name + " " + param_name;
 
 		if (owner)
-			func_call += parameters[i]->get<shader_parameter>().name;
+			func_call += parameters[i]->get<ShaderParameter>().name;
 
 		if (i < parameters.size() - 1)
 		{
@@ -534,7 +534,7 @@ std::string MaterialFunction::generate_input(std::vector<FlowGraph::Input::ptr>&
 				func_call += ", ";
 		}
 
-		parameters[i]->reset(shader_parameter(param_name, parameters[i]->get<shader_parameter>().type));
+		parameters[i]->reset(ShaderParameter(param_name, parameters[i]->get<ShaderParameter>().type));
 	}
 
 	return res;
@@ -560,13 +560,13 @@ std::string MaterialFunction::generate_output(std::vector<FlowGraph::Output::ptr
 		}
 
 		std::string param_name = mat_context->get_new_param();
-		res += "out " + parameters[i]->get<shader_parameter>().type.name + " " + param_name;
+		res += "out " + parameters[i]->get<ShaderParameter>().type.name + " " + param_name;
 		f_output_names.push_back(param_name);
 
 		if (owner)
 		{
 			auto mat_graph = static_cast<MaterialFunction*>(owner);
-			outputs.push_back(mat_graph->add_value(parameters[i]->get<shader_parameter>().type));
+			outputs.push_back(mat_graph->add_value(parameters[i]->get<ShaderParameter>().type));
 			func_call += outputs.back().name;
 		}
 
@@ -599,23 +599,23 @@ MaterialFunction::~MaterialFunction()
 {
 }
 
-shader_parameter MaterialFunction::add_value(const ShaderParamType& type)
+ShaderParameter MaterialFunction::add_value(const ShaderParamType& type)
 {
 	auto mat_context = static_cast<MaterialContext*>(context);
 	auto param_name = mat_context->get_new_param();
 	text += std::string("\t") + type.name + " " + param_name + ";\n";
-	shader_parameter result;
+	ShaderParameter result;
 	result.name = param_name;
 	result.type = type;
 	return result;
 }
 
-shader_parameter MaterialFunction::add_value(const ShaderParamType& type, std::string s)
+ShaderParameter MaterialFunction::add_value(const ShaderParamType& type, std::string s)
 {
 	auto mat_context = static_cast<MaterialContext*>(context);
 	auto param_name = mat_context->get_new_param();
 	text += std::string("\t") + type.name + " " + param_name + " = " + s + ";\n";
-	shader_parameter result;
+	ShaderParameter result;
 	result.name = param_name;
 	result.type = type;
 	mat_context->capture_value(this, result);
@@ -640,8 +640,8 @@ REGISTER_MATERIAL_NODE(ReconstructNormalZNode);
 SERIALIZE_IMPL(ShaderParamType)
 {
 	SAVE_PARENT(::FlowGraph::ParameterType);
-	ar& NVP(M);
-	ar& NVP(N);
+	ar& NVP(m);
+	ar& NVP(n);
 	ar& NVP(name);
 }
 
@@ -650,7 +650,7 @@ SERIALIZE_IMPL(VectorType)
 	SAVE_PARENT(::FlowGraph::ParameterType);
 }
 
-SERIALIZE_IMPL(shader_parameter)
+SERIALIZE_IMPL(ShaderParameter)
 {
 	ar& NVP(name);
 	ar& NVP(type);
@@ -782,15 +782,15 @@ SERIALIZE_IMPL(MaterialGraph)
 	ar& NVP(i_thickness);
 	ar& NVP(i_transmission);
 	ar& NVP(i_absorption_distance);
-	i_base_color->default_value = shader_parameter("float4(0,0,0,1)", ShaderParams::get().FLOAT4);
-	i_metallic->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_roughness->default_value = shader_parameter("0.5", ShaderParams::get().FLOAT1);
-	i_normal->default_value = shader_parameter("float4(0.5,0.5,1,0)", ShaderParams::get().FLOAT4);
-	i_glow->default_value = shader_parameter("float4(0.0,0.0,0,0)", ShaderParams::get().FLOAT4);
-	i_tess_displacement->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
+	i_base_color->default_value = ShaderParameter("float4(0,0,0,1)", types::float4);
+	i_metallic->default_value = ShaderParameter("0.0", types::float1);
+	i_roughness->default_value = ShaderParameter("0.5", types::float1);
+	i_normal->default_value = ShaderParameter("float4(0.5,0.5,1,0)", types::float4);
+	i_glow->default_value = ShaderParameter("float4(0.0,0.0,0,0)", types::float4);
+	i_tess_displacement->default_value = ShaderParameter("0.0", types::float1);
 	// 1.0 opacity = fully opaque; 1.0 IOR = no refraction (air).
-	i_opacity->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
-	i_refraction->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
+	i_opacity->default_value = ShaderParameter("1.0", types::float1);
+	i_refraction->default_value = ShaderParameter("1.0", types::float1);
 	set_translucent_defaults();
 	IF_LOAD() restore_coat_outputs();
 }
@@ -859,71 +859,71 @@ CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Graph, MaterialGraph);
 
 MaterialGraph::MaterialGraph()
 {
-	position = register_input("position", ShaderParams::get().FLOAT3);
-	texcoord = register_input(/*ShaderParams::get().FLOAT2,*/ "texcoord", ShaderParams::get().FLOAT2);
-	i_base_color = register_output(/*ShaderParams::get().FLOAT4,*/ "base color", ShaderParams::get().FLOAT4);
-	i_metallic = register_output(/*ShaderParams::get().FLOAT1,*/ "metallic", ShaderParams::get().FLOAT1);
-	i_roughness = register_output(/*ShaderParams::get().FLOAT1, */"roughness", ShaderParams::get().FLOAT1);
-	i_normal = register_output(/*ShaderParams::get().FLOAT4, */"normal", ShaderParams::get().FLOAT4);
-	i_tess_displacement = register_output(/*ShaderParams::get().FLOAT1,*/ "displacement", ShaderParams::get().FLOAT1);
-	i_glow = register_output(/*ShaderParams::get().FLOAT4, */"glow", ShaderParams::get().FLOAT4);
+	position = register_input("position", types::float3);
+	texcoord = register_input(/*types::float2,*/ "texcoord", types::float2);
+	i_base_color = register_output(/*types::float4,*/ "base color", types::float4);
+	i_metallic = register_output(/*types::float1,*/ "metallic", types::float1);
+	i_roughness = register_output(/*types::float1, */"roughness", types::float1);
+	i_normal = register_output(/*types::float4, */"normal", types::float4);
+	i_tess_displacement = register_output(/*types::float1,*/ "displacement", types::float1);
+	i_glow = register_output(/*types::float4, */"glow", types::float4);
 	// Registered after glow so they append to the end of the COMPILED_FUNC output list.
-	i_opacity = register_output("opacity", ShaderParams::get().FLOAT1);
-	i_refraction = register_output("ior", ShaderParams::get().FLOAT1);
+	i_opacity = register_output("opacity", types::float1);
+	i_refraction = register_output("ior", types::float1);
 	// Translucent-only (refraction wired): see TranslucentRTX, raytracing.prism.
-	i_thickness = register_output("thickness", ShaderParams::get().FLOAT1);
-	i_transmission = register_output("transmission weight", ShaderParams::get().FLOAT1);
-	i_absorption_distance = register_output("transmission depth", ShaderParams::get().FLOAT1);
-	i_coat = register_output("coat weight", ShaderParams::get().FLOAT1);
-	i_coat_roughness = register_output("coat roughness", ShaderParams::get().FLOAT1);
-	i_coat->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_coat_roughness->default_value = shader_parameter("0.1", ShaderParams::get().FLOAT1);
-	i_sheen = register_output("sheen weight", ShaderParams::get().FLOAT1);
-	i_sheen_roughness = register_output("sheen roughness", ShaderParams::get().FLOAT1);
-	i_sheen->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sheen_roughness->default_value = shader_parameter("0.3", ShaderParams::get().FLOAT1);
-	i_anisotropy = register_output("anisotropy", ShaderParams::get().FLOAT1);
-	i_anisotropy_rotation = register_output("anisotropy rotation", ShaderParams::get().FLOAT1);
-	i_anisotropy->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_anisotropy_rotation->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sss_weight = register_output("subsurface weight", ShaderParams::get().FLOAT1);
-	i_sss_radius = register_output("subsurface radius", ShaderParams::get().FLOAT3);
-	i_sss_scale = register_output("subsurface scale", ShaderParams::get().FLOAT1);
-	i_sss_weight->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sss_radius->default_value = shader_parameter("float3(1,1,1)", ShaderParams::get().FLOAT3);
-	i_sss_scale->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
-	i_sheen_tint = register_output("sheen tint", ShaderParams::get().FLOAT1);
-	i_sheen_tint->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_transmission_color = register_output("transmission color", ShaderParams::get().FLOAT3);
-	i_transmission_color->default_value = shader_parameter("float3(-1,-1,-1)", ShaderParams::get().FLOAT3);
-	i_opacity_threshold = register_output("opacity threshold", ShaderParams::get().FLOAT1);
-	i_opacity_threshold->default_value = shader_parameter("0.5", ShaderParams::get().FLOAT1);
-	i_thin_film_thickness = register_output("thin film thickness", ShaderParams::get().FLOAT1);
-	i_thin_film_ior = register_output("thin film ior", ShaderParams::get().FLOAT1);
-	i_thin_film_thickness->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_thin_film_ior->default_value = shader_parameter("1.5", ShaderParams::get().FLOAT1);
+	i_thickness = register_output("thickness", types::float1);
+	i_transmission = register_output("transmission weight", types::float1);
+	i_absorption_distance = register_output("transmission depth", types::float1);
+	i_coat = register_output("coat weight", types::float1);
+	i_coat_roughness = register_output("coat roughness", types::float1);
+	i_coat->default_value = ShaderParameter("0.0", types::float1);
+	i_coat_roughness->default_value = ShaderParameter("0.1", types::float1);
+	i_sheen = register_output("sheen weight", types::float1);
+	i_sheen_roughness = register_output("sheen roughness", types::float1);
+	i_sheen->default_value = ShaderParameter("0.0", types::float1);
+	i_sheen_roughness->default_value = ShaderParameter("0.3", types::float1);
+	i_anisotropy = register_output("anisotropy", types::float1);
+	i_anisotropy_rotation = register_output("anisotropy rotation", types::float1);
+	i_anisotropy->default_value = ShaderParameter("0.0", types::float1);
+	i_anisotropy_rotation->default_value = ShaderParameter("0.0", types::float1);
+	i_sss_weight = register_output("subsurface weight", types::float1);
+	i_sss_radius = register_output("subsurface radius", types::float3);
+	i_sss_scale = register_output("subsurface scale", types::float1);
+	i_sss_weight->default_value = ShaderParameter("0.0", types::float1);
+	i_sss_radius->default_value = ShaderParameter("float3(1,1,1)", types::float3);
+	i_sss_scale->default_value = ShaderParameter("1.0", types::float1);
+	i_sheen_tint = register_output("sheen tint", types::float1);
+	i_sheen_tint->default_value = ShaderParameter("0.0", types::float1);
+	i_transmission_color = register_output("transmission color", types::float3);
+	i_transmission_color->default_value = ShaderParameter("float3(-1,-1,-1)", types::float3);
+	i_opacity_threshold = register_output("opacity threshold", types::float1);
+	i_opacity_threshold->default_value = ShaderParameter("0.5", types::float1);
+	i_thin_film_thickness = register_output("thin film thickness", types::float1);
+	i_thin_film_ior = register_output("thin film ior", types::float1);
+	i_thin_film_thickness->default_value = ShaderParameter("0.0", types::float1);
+	i_thin_film_ior->default_value = ShaderParameter("1.5", types::float1);
 
-	i_base_color->default_value = shader_parameter("float4(0,0,0,1)", ShaderParams::get().FLOAT4);
-	i_metallic->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_roughness->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
+	i_base_color->default_value = ShaderParameter("float4(0,0,0,1)", types::float4);
+	i_metallic->default_value = ShaderParameter("0.0", types::float1);
+	i_roughness->default_value = ShaderParameter("0.0", types::float1);
 
-	i_normal->default_value = shader_parameter("float4(0.5,0.5,1,0)", ShaderParams::get().FLOAT4);
-	i_tess_displacement->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
+	i_normal->default_value = ShaderParameter("float4(0.5,0.5,1,0)", types::float4);
+	i_tess_displacement->default_value = ShaderParameter("0.0", types::float1);
 
-	i_glow->default_value = shader_parameter("float4(0.0,0.0,0,0)", ShaderParams::get().FLOAT4);
+	i_glow->default_value = ShaderParameter("float4(0.0,0.0,0,0)", types::float4);
 
 	// 1.0 opacity = fully opaque; 1.0 IOR = no refraction (air).
-	i_opacity->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
-	i_refraction->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
+	i_opacity->default_value = ShaderParameter("1.0", types::float1);
+	i_refraction->default_value = ShaderParameter("1.0", types::float1);
 	set_translucent_defaults();
 }
 
 void MaterialGraph::set_translucent_defaults()
 {
 	// Thin-walled, fully transmissive, absorbing to albedo over 1 unit.
-	i_thickness->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_transmission->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
-	i_absorption_distance->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
+	i_thickness->default_value = ShaderParameter("0.0", types::float1);
+	i_transmission->default_value = ShaderParameter("1.0", types::float1);
+	i_absorption_distance->default_value = ShaderParameter("1.0", types::float1);
 }
 
 MaterialGraph::~MaterialGraph()
@@ -1146,61 +1146,61 @@ void MaterialGraph::restore_coat_outputs()
 	}
 
 	if (!i_coat)
-		i_coat = register_output("coat weight", ShaderParams::get().FLOAT1);
+		i_coat = register_output("coat weight", types::float1);
 
 	if (!i_coat_roughness)
-		i_coat_roughness = register_output("coat roughness", ShaderParams::get().FLOAT1);
+		i_coat_roughness = register_output("coat roughness", types::float1);
 
 	if (!i_sheen)
-		i_sheen = register_output("sheen weight", ShaderParams::get().FLOAT1);
+		i_sheen = register_output("sheen weight", types::float1);
 
 	if (!i_sheen_roughness)
-		i_sheen_roughness = register_output("sheen roughness", ShaderParams::get().FLOAT1);
+		i_sheen_roughness = register_output("sheen roughness", types::float1);
 
 	if (!i_anisotropy)
-		i_anisotropy = register_output("anisotropy", ShaderParams::get().FLOAT1);
+		i_anisotropy = register_output("anisotropy", types::float1);
 
 	if (!i_anisotropy_rotation)
-		i_anisotropy_rotation = register_output("anisotropy rotation", ShaderParams::get().FLOAT1);
+		i_anisotropy_rotation = register_output("anisotropy rotation", types::float1);
 
 	if (!i_sss_weight)
-		i_sss_weight = register_output("subsurface weight", ShaderParams::get().FLOAT1);
+		i_sss_weight = register_output("subsurface weight", types::float1);
 
 	if (!i_sss_radius)
-		i_sss_radius = register_output("subsurface radius", ShaderParams::get().FLOAT3);
+		i_sss_radius = register_output("subsurface radius", types::float3);
 
 	if (!i_sss_scale)
-		i_sss_scale = register_output("subsurface scale", ShaderParams::get().FLOAT1);
+		i_sss_scale = register_output("subsurface scale", types::float1);
 
 	if (!i_sheen_tint)
-		i_sheen_tint = register_output("sheen tint", ShaderParams::get().FLOAT1);
+		i_sheen_tint = register_output("sheen tint", types::float1);
 
 	if (!i_transmission_color)
-		i_transmission_color = register_output("transmission color", ShaderParams::get().FLOAT3);
+		i_transmission_color = register_output("transmission color", types::float3);
 
 	if (!i_opacity_threshold)
-		i_opacity_threshold = register_output("opacity threshold", ShaderParams::get().FLOAT1);
+		i_opacity_threshold = register_output("opacity threshold", types::float1);
 
 	if (!i_thin_film_thickness)
-		i_thin_film_thickness = register_output("thin film thickness", ShaderParams::get().FLOAT1);
+		i_thin_film_thickness = register_output("thin film thickness", types::float1);
 
 	if (!i_thin_film_ior)
-		i_thin_film_ior = register_output("thin film ior", ShaderParams::get().FLOAT1);
+		i_thin_film_ior = register_output("thin film ior", types::float1);
 
-	i_coat->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_coat_roughness->default_value = shader_parameter("0.1", ShaderParams::get().FLOAT1);
-	i_sheen->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sheen_roughness->default_value = shader_parameter("0.3", ShaderParams::get().FLOAT1);
-	i_anisotropy->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_anisotropy_rotation->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sss_weight->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_sss_radius->default_value = shader_parameter("float3(1,1,1)", ShaderParams::get().FLOAT3);
-	i_sss_scale->default_value = shader_parameter("1.0", ShaderParams::get().FLOAT1);
-	i_sheen_tint->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_transmission_color->default_value = shader_parameter("float3(-1,-1,-1)", ShaderParams::get().FLOAT3);
-	i_opacity_threshold->default_value = shader_parameter("0.5", ShaderParams::get().FLOAT1);
-	i_thin_film_thickness->default_value = shader_parameter("0.0", ShaderParams::get().FLOAT1);
-	i_thin_film_ior->default_value = shader_parameter("1.5", ShaderParams::get().FLOAT1);
+	i_coat->default_value = ShaderParameter("0.0", types::float1);
+	i_coat_roughness->default_value = ShaderParameter("0.1", types::float1);
+	i_sheen->default_value = ShaderParameter("0.0", types::float1);
+	i_sheen_roughness->default_value = ShaderParameter("0.3", types::float1);
+	i_anisotropy->default_value = ShaderParameter("0.0", types::float1);
+	i_anisotropy_rotation->default_value = ShaderParameter("0.0", types::float1);
+	i_sss_weight->default_value = ShaderParameter("0.0", types::float1);
+	i_sss_radius->default_value = ShaderParameter("float3(1,1,1)", types::float3);
+	i_sss_scale->default_value = ShaderParameter("1.0", types::float1);
+	i_sheen_tint->default_value = ShaderParameter("0.0", types::float1);
+	i_transmission_color->default_value = ShaderParameter("float3(-1,-1,-1)", types::float3);
+	i_opacity_threshold->default_value = ShaderParameter("0.5", types::float1);
+	i_thin_film_thickness->default_value = ShaderParameter("0.0", types::float1);
+	i_thin_film_ior->default_value = ShaderParameter("1.5", types::float1);
 }
 
 // Toggled together with the coat outputs: both are "extra" outputs that every
@@ -1222,8 +1222,8 @@ void MaterialGraph::start(MaterialContext* context)
 {
 	this->context = context;
 	reset_for();
-	position->put(shader_parameter("pos", ShaderParams::get().FLOAT3));
-	texcoord->put(shader_parameter("tc", ShaderParams::get().FLOAT2));
+	position->put(ShaderParameter("pos", types::float3));
+	texcoord->put(ShaderParameter("tc", types::float2));
 
 	for (auto n : nodes)
 	{
@@ -1240,16 +1240,16 @@ void MaterialGraph::start(MaterialContext* context)
 }
 
 
-TextureAssetNode::TextureAssetNode(TextureAsset::ptr _Asset, bool to_linear)
+TextureAssetNode::TextureAssetNode(TextureAsset::ptr _asset, bool to_linear)
 {
 	// Nodes created via the palette (FlowSystem::create) get their title
 	// from the registered name automatically; nodes built directly in code
 	// (mesh import, asset-explorer material building -- see
 	// make_sampling_node) never go through that path, so set it here too.
 	name = "TextureAssetNode";
-	texture_info = std::make_shared<TextureSRVParams>(std::move(register_asset<Asset>(_Asset)),to_linear);
+	texture_info = std::make_shared<TextureSRVParams>(std::move(register_asset<Asset>(_asset)),to_linear);
 
-	o_texture = register_output("texture", ShaderParams::get().TEXTURE);
+	o_texture = register_output("texture", types::texture);
 }
 
 TextureAssetNode::TextureAssetNode()
@@ -1269,19 +1269,19 @@ void TextureAssetNode::operator()(MaterialContext* context)
 	// computed shader value, so it never goes through
 	// MaterialContext::capture_value (no live per-node preview to build from
 	// this -- create_editor_window() always shows the raw asset instead).
-	o_texture->put(shader_parameter(context->get_texture(texture_info), ShaderParams::get().TEXTURE));
+	o_texture->put(ShaderParameter(context->get_texture(texture_info), types::texture));
 }
 
 SamplingNode::SamplingNode()
 {
 	name = "SamplingNode";
-	i_tc = register_input("tc", ShaderParams::get().FLOAT2);
-	i_texture = register_input("texture", ShaderParams::get().TEXTURE);
-	o_vec4 = register_output("", ShaderParams::get().FLOAT4);
-	o_r = register_output("", ShaderParams::get().FLOAT1);
-	o_g = register_output("", ShaderParams::get().FLOAT1);
-	o_b = register_output("", ShaderParams::get().FLOAT1);
-	o_a = register_output("", ShaderParams::get().FLOAT1);
+	i_tc = register_input("tc", types::float2);
+	i_texture = register_input("texture", types::texture);
+	o_vec4 = register_output("", types::float4);
+	o_r = register_output("", types::float1);
+	o_g = register_output("", types::float1);
+	o_b = register_output("", types::float1);
+	o_a = register_output("", types::float1);
 }
 
 SamplingNode::~SamplingNode()
@@ -1296,13 +1296,13 @@ void SamplingNode::operator()(MaterialContext* context)
 	if (!i_texture->has_input() && !i_texture->has_value())
 		return;
 
-	auto tex = i_texture->get<shader_parameter>();
-	auto val = mat_graph->add_value(ShaderParams::get().FLOAT4, std::string("sample(") + tex.name + ",Sampler, " + i_tc->get<shader_parameter>().name + ".xy, lod)");
-	o_vec4->put(shader_parameter("float4(" + val.name + ".xyz,1)", ShaderParams::get().FLOAT4));
-	o_r->put(shader_parameter(val.name + ".r", ShaderParams::get().FLOAT1));
-	o_g->put(shader_parameter(val.name + ".g", ShaderParams::get().FLOAT1));
-	o_b->put(shader_parameter(val.name + ".b", ShaderParams::get().FLOAT1));
-	o_a->put(shader_parameter(val.name + ".a", ShaderParams::get().FLOAT1));
+	auto tex = i_texture->get<ShaderParameter>();
+	auto val = mat_graph->add_value(types::float4, std::string("sample(") + tex.name + ",Sampler, " + i_tc->get<ShaderParameter>().name + ".xy, lod)");
+	o_vec4->put(ShaderParameter("float4(" + val.name + ".xyz,1)", types::float4));
+	o_r->put(ShaderParameter(val.name + ".r", types::float1));
+	o_g->put(ShaderParameter(val.name + ".g", types::float1));
+	o_b->put(ShaderParameter(val.name + ".b", types::float1));
+	o_a->put(ShaderParameter(val.name + ".a", types::float1));
 }
 
 SamplingNode::ptr make_sampling_node(MaterialGraph* graph, TextureAsset::ptr asset, bool to_linear)
@@ -1321,16 +1321,16 @@ SamplingNode::ptr make_sampling_node(MaterialGraph* graph, TextureAsset::ptr ass
 
 PowerNode::PowerNode()
 {
-	i_vec = register_input(/*ShaderParams::get().VECTOR, */"value", ShaderParams::get().VECTOR);
-	i_power = register_input(/*ShaderParams::get().VECTOR,*/ "power", ShaderParams::get().VECTOR);
-	o_value = register_output(/*ShaderParams::get().VECTOR,*/ "result", ShaderParams::get().VECTOR);
+	i_vec = register_input(/*types::vector, */"value", types::vector);
+	i_power = register_input(/*types::vector,*/ "power", types::vector);
+	o_value = register_output(/*types::vector,*/ "result", types::vector);
 }
 
 void PowerNode::operator()(MaterialContext*)
 {
 	auto mat_graph = static_cast<MaterialFunction*>(owner);
-	auto val = i_vec->get<shader_parameter>();
-	auto pow = i_power->get<shader_parameter>();
+	auto val = i_vec->get<ShaderParameter>();
+	auto pow = i_power->get<ShaderParameter>();
 	auto res = mat_graph->add_value(val.type, "pow(" + val.name + "," + pow.name + ")");
 	o_value->put(res);
 	//	mat_graph
@@ -1346,8 +1346,8 @@ VectorNode::VectorNode(vec4 value)
 	uniform.reset(new Uniform);
 	uniform->value.f4_value = value;
 	uniform->name = "some_val";
-	uniform->type = ShaderParams::get().FLOAT4;
-	o_value = register_output(/*ShaderParams::get().VECTOR,*/ "", ShaderParams::get().VECTOR);
+	uniform->type = types::float4;
+	o_value = register_output(/*types::vector,*/ "", types::vector);
 }
 
 VectorNode::VectorNode()
@@ -1361,7 +1361,7 @@ void VectorNode::operator()(MaterialContext* c)
 	o_value->put(res);
 }
 
-GUI::base::ptr MaterialGraph::create_editor_window()
+GUI::Base::ptr MaterialGraph::create_editor_window()
 {
 	// Live material preview on the graph-output node (widget built by the app).
 	if (create_preview_hook && preview_material)
@@ -1369,9 +1369,9 @@ GUI::base::ptr MaterialGraph::create_editor_window()
 	return nullptr;
 }
 
-GUI::base::ptr VectorNode::create_editor_window()
+GUI::Base::ptr VectorNode::create_editor_window()
 {
-	auto picker = std::make_shared<GUI::Elements::color_picker>();
+	auto picker = std::make_shared<GUI::Elements::ColorPicker>();
 	picker->on_change.register_handler(nullptr, [this](float4 color) {
 		// color.x/y/z/w are R/G/B/A in [0,1]
 		uniform->value.f4_value = color;
@@ -1389,8 +1389,8 @@ ScalarNode::ScalarNode(float value)
 	uniform.reset(new Uniform);
 	uniform->value.f_value = value;
 	uniform->name = "some_val";
-	uniform->type = ShaderParams::get().FLOAT1;
-	o_value = register_output(/*ShaderParams::get().FLOAT1,*/ "", ShaderParams::get().FLOAT1);
+	uniform->type = types::float1;
+	o_value = register_output(/*types::float1,*/ "", types::float1);
 }
 
 void ScalarNode::operator()(MaterialContext* c)
@@ -1400,10 +1400,10 @@ void ScalarNode::operator()(MaterialContext* c)
 	//	mat_graph
 }
 
-GUI::base::ptr ScalarNode::create_editor_window()
+GUI::Base::ptr ScalarNode::create_editor_window()
 {
-	GUI::Elements::value_box::ptr box(new GUI::Elements::value_box);
-	box->docking = GUI::dock::TOP;
+	GUI::Elements::ValueBox::ptr box(new GUI::Elements::ValueBox);
+	box->docking = GUI::Dock::Top;
 
 	// Values are stored as current_value/100, so max_value=100 capped scalars at
 	// 1.0. Widen the range so values > 1 (e.g. a refraction index) are editable,
@@ -1411,7 +1411,7 @@ GUI::base::ptr ScalarNode::create_editor_window()
 	box->max_value     = 1000; // 0.00 .. 10.00 in 0.01 steps
 	box->current_value = int(uniform->value.f_value * 100 + 0.5f);
 
-	box->on_change = [this](int value, GUI::Elements::value_box* b)
+	box->on_change = [this](int value, GUI::Elements::ValueBox* b)
 	{
 		uniform->value.f_value = float(value) / 100;
 		b->info->text = std::to_string(uniform->value.f_value).substr(0, 4);
@@ -1424,16 +1424,16 @@ box->info->text = std::to_string(uniform->value.f_value).substr(0, 4);
 
 SumNode::SumNode()
 {
-	i_vec = register_input(/*ShaderParams::get().VECTOR,*/ "a", ShaderParams::get().VECTOR);
-	i_power = register_input(/*ShaderParams::get().VECTOR,*/ "b", ShaderParams::get().VECTOR);
-	o_value = register_output(/*ShaderParams::get().VECTOR,*/ "result", ShaderParams::get().VECTOR);
+	i_vec = register_input(/*types::vector,*/ "a", types::vector);
+	i_power = register_input(/*types::vector,*/ "b", types::vector);
+	o_value = register_output(/*types::vector,*/ "result", types::vector);
 }
 
 void SumNode::operator()(MaterialContext*)
 {
 	auto mat_graph = static_cast<MaterialFunction*>(owner);
-	auto val = i_vec->get<shader_parameter>();
-	auto pow = i_power->get<shader_parameter>();
+	auto val = i_vec->get<ShaderParameter>();
+	auto pow = i_power->get<ShaderParameter>();
 	auto res = mat_graph->add_value(val.type, "(" + val.name + "+" + pow.name + ")");
 	o_value->put(res);
 }
@@ -1441,21 +1441,21 @@ void SumNode::operator()(MaterialContext*)
 MulNode::MulNode()
 {
 	name = "MulNode";
-	i_vec = register_input(/*ShaderParams::get().VECTOR,*/ "a", ShaderParams::get().VECTOR);
-	i_power = register_input(/*ShaderParams::get().VECTOR,*/ "b", ShaderParams::get().VECTOR);
-	o_value = register_output(/*ShaderParams::get().VECTOR, */"result", ShaderParams::get().VECTOR);
+	i_vec = register_input(/*types::vector,*/ "a", types::vector);
+	i_power = register_input(/*types::vector,*/ "b", types::vector);
+	o_value = register_output(/*types::vector, */"result", types::vector);
 }
 
 void MulNode::operator()(MaterialContext* c)
 {
 	auto mat_graph = static_cast<MaterialFunction*>(owner);
-	auto val = i_vec->get<shader_parameter>();
-	auto pow = i_power->get<shader_parameter>();
+	auto val = i_vec->get<ShaderParameter>();
+	auto pow = i_power->get<ShaderParameter>();
 	auto res = mat_graph->add_value(val.type, "(" + val.name + "*" + pow.name + ")");
 	/* Uniform v;
 	 v.name = "some_val";
 	 v.def_value = 5.0f;
-	 v.type = ShaderParams::get().FLOAT1;
+	 v.type = types::float1;
 	 auto res = c->create_value(v);*/
 	o_value->put(res);
 }
@@ -1463,22 +1463,22 @@ void MulNode::operator()(MaterialContext* c)
 ReconstructNormalZNode::ReconstructNormalZNode()
 {
 	name = "ReconstructNormalZNode";
-	i_r = register_input("r", ShaderParams::get().FLOAT1);
-	i_g = register_input("g", ShaderParams::get().FLOAT1);
-	o_normal = register_output("normal", ShaderParams::get().FLOAT4);
+	i_r = register_input("r", types::float1);
+	i_g = register_input("g", types::float1);
+	o_normal = register_output("normal", types::float4);
 }
 
 void ReconstructNormalZNode::operator()(MaterialContext* c)
 {
 	auto mat_graph = static_cast<MaterialFunction*>(owner);
-	auto r = i_r->get<shader_parameter>();
-	auto g = i_g->get<shader_parameter>();
+	auto r = i_r->get<ShaderParameter>();
+	auto g = i_g->get<ShaderParameter>();
 
-	auto x = mat_graph->add_value(ShaderParams::get().FLOAT1, r.name + " * 2 - 1");
-	auto y = mat_graph->add_value(ShaderParams::get().FLOAT1, g.name + " * 2 - 1");
-	auto z = mat_graph->add_value(ShaderParams::get().FLOAT1,
+	auto x = mat_graph->add_value(types::float1, r.name + " * 2 - 1");
+	auto y = mat_graph->add_value(types::float1, g.name + " * 2 - 1");
+	auto z = mat_graph->add_value(types::float1,
 		"sqrt(saturate(1 - " + x.name + "*" + x.name + " - " + y.name + "*" + y.name + "))");
-	auto packed = mat_graph->add_value(ShaderParams::get().FLOAT4,
+	auto packed = mat_graph->add_value(types::float4,
 		"float4(float3(" + x.name + "," + y.name + "," + z.name + ") * 0.5 + 0.5, 1)");
 
 	o_normal->put(packed);
@@ -1487,12 +1487,12 @@ void ReconstructNormalZNode::operator()(MaterialContext* c)
 TiledTextureNode::TiledTextureNode(TiledTexture::ptr _Asset) : asset(this)
 {
 	asset = register_asset(_Asset);
-	i_tc = register_input("tc", ShaderParams::get().FLOAT2);
-	o_vec4 = register_output("vec4", ShaderParams::get().FLOAT4);
-	o_r = register_output( "r", ShaderParams::get().FLOAT1);
-	o_g = register_output("g", ShaderParams::get().FLOAT1);
-	o_b = register_output( "b"), ShaderParams::get().FLOAT1;
-	o_a = register_output("a", ShaderParams::get().FLOAT1);
+	i_tc = register_input("tc", types::float2);
+	o_vec4 = register_output("vec4", types::float4);
+	o_r = register_output( "r", types::float1);
+	o_g = register_output("g", types::float1);
+	o_b = register_output( "b"), types::float1;
+	o_a = register_output("a", types::float1);
 	++::FlowGraph::counter;
 }
 */
@@ -1507,16 +1507,16 @@ TiledTextureNode::~TiledTextureNode()
 
 void TiledTextureNode::operator()(MaterialContext* context)
 {
-	//  auto val = mat_graph->add_value(ShaderParams::get().FLOAT4, "float4(1,0,0,1)");
+	//  auto val = mat_graph->add_value(types::float4, "float4(1,0,0,1)");
 
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-/*	auto val = context->get_texture(*asset, i_tc->get<shader_parameter>());
+/*	auto val = context->get_texture(*asset, i_tc->get<ShaderParameter>());
 	o_vec4->put(val);
-	o_r->put(shader_parameter(val.name + ".r", ShaderParams::get().FLOAT1));
-	o_g->put(shader_parameter(val.name + ".g", ShaderParams::get().FLOAT1));
-	o_b->put(shader_parameter(val.name + ".b", ShaderParams::get().FLOAT1));
-	o_a->put(shader_parameter(val.name + ".a", ShaderParams::get().FLOAT1));*/
+	o_r->put(ShaderParameter(val.name + ".r", types::float1));
+	o_g->put(ShaderParameter(val.name + ".g", types::float1));
+	o_b->put(ShaderParameter(val.name + ".b", types::float1));
+	o_a->put(ShaderParameter(val.name + ".a", types::float1));*/
 	//	mat_graph
 }
 
@@ -1526,30 +1526,30 @@ using namespace GUI;
 using namespace Elements;
 
 
-GUI::base::ptr TextureAssetNode::create_editor_window()
+GUI::Base::ptr TextureAssetNode::create_editor_window()
 {
-	GUI::Elements::image::ptr img(new GUI::Elements::image);
-	img->texture = Skin::get().Shadow;
+	GUI::Elements::Image::ptr img(new GUI::Elements::Image);
+	img->texture = Skin::get().shadow;
 
 	img->padding = img->texture.padding;
-	img->width_size = GUI::size_type::MATCH_CHILDREN;
-	img->height_size = GUI::size_type::MATCH_CHILDREN;
-	img->docking = dock::TOP;
+	img->width_size = GUI::SizeType::MatchChildren;
+	img->height_size = GUI::SizeType::MatchChildren;
+	img->docking = Dock::Top;
 
 	auto asset = (texture_info->asset)->get_ptr<TextureAsset>();
 
 	// The raw asset texture -- this node has no computed shader "value" of
 	// its own (no live per-node preview to show instead, see operator()).
-	GUI::Elements::image::ptr img_inner(new GUI::Elements::image);
+	GUI::Elements::Image::ptr img_inner(new GUI::Elements::Image);
 	img_inner->texture = asset->get_texture()->texture_2d();
 	img_inner->size = { 64, 64 };
 	img->add_child(img_inner);
 
 
 
-	auto back = std::make_shared<base>();
-	back->width_size = size_type::MATCH_CHILDREN;
-	back->height_size = size_type::MATCH_CHILDREN;
+	auto back = std::make_shared<Base>();
+	back->width_size = SizeType::MatchChildren;
+	back->height_size = SizeType::MatchChildren;
 
 
 	back->add_child(img);
@@ -1558,9 +1558,9 @@ GUI::base::ptr TextureAssetNode::create_editor_window()
 
 
 
-	auto chk_srgb = std::make_shared<check_box_text>();
+	auto chk_srgb = std::make_shared<CheckBoxText>();
 
-	chk_srgb->docking = dock::TOP;
+	chk_srgb->docking = Dock::Top;
 
 	chk_srgb->get_label()->text = "linear";
 
@@ -1568,7 +1568,7 @@ GUI::base::ptr TextureAssetNode::create_editor_window()
 	chk_srgb->on_check = [this, asset](bool v) {
 
 		texture_info->to_linear = v;
-		//	asset->get_texture()->texture_2d().srv(texture_info->to_linear ? PixelSpace::MAKE_LINERAR : PixelSpace::MAKE_SRGB)(img_inner->texture.srv[0]);
+		//	asset->get_texture()->texture_2d().srv(texture_info->to_linear ? PixelSpace::MakeLinear : PixelSpace::MakeSRGB)(img_inner->texture.srv[0]);
 			//	owner->co
 	};
 	back->add_child(chk_srgb);
@@ -1576,11 +1576,11 @@ GUI::base::ptr TextureAssetNode::create_editor_window()
 	return back;
 }
 
-// M=1 is a float scalar/vector, M=3/4 are INT/BOOL; M=2 (TEXTURE) is not
+// m=1 is a float scalar/vector, m=3/4 are int1/bool1; m=2 (texture) is not
 // numeric and never converts.
 static bool is_numeric_type(const ShaderParamType& t)
 {
-	return t.M == 1 || t.M == 3 || t.M == 4;
+	return t.m == 1 || t.m == 3 || t.m == 4;
 }
 
 bool ShaderParamType::can_cast(ParameterType* other)
@@ -1592,10 +1592,10 @@ bool ShaderParamType::can_cast(ParameterType* other)
 
 	if (!type) return false;
 
-	if (N == -1 || type->N == -1)
-		return M == type->M;
+	if (n == -1 || type->n == -1)
+		return m == type->m;
 
-	if (M == type->M && N == type->N)
+	if (m == type->m && n == type->n)
 		return true;
 
 	// Any numeric type links to any other; the width/kind mismatch is
@@ -1604,39 +1604,39 @@ bool ShaderParamType::can_cast(ParameterType* other)
 	return is_numeric_type(*this) && is_numeric_type(*type);
 }
 
-std::string coerce(const shader_parameter& src, const ShaderParamType& dst)
+std::string coerce(const ShaderParameter& src, const ShaderParamType& dst)
 {
 	const auto& s = src.type;
 
-	if (s.M == dst.M && s.N == dst.N)
+	if (s.m == dst.m && s.n == dst.n)
 		return src.name;
 
 	if (!is_numeric_type(s) || !is_numeric_type(dst))
 		return src.name;
 
 	const std::string& n = src.name;
-	const bool src_scalar = s.M != 1 || s.N == 1;
+	const bool src_scalar = s.m != 1 || s.n == 1;
 
 	// Scalar destinations (float, int, bool): take .x of a vector, then cast.
-	if (dst.M != 1 || dst.N == 1)
+	if (dst.m != 1 || dst.n == 1)
 	{
-		std::string x = (s.M == 1 && s.N > 1) ? "(" + n + ").x" : n;
+		std::string x = (s.m == 1 && s.n > 1) ? "(" + n + ").x" : n;
 		return "((" + dst.name + ")(" + x + "))";
 	}
 
 	// Float vector destinations.
 	if (src_scalar)
-		return "((" + dst.name + ")(" + (s.M == 1 ? n : "(float)(" + n + ")") + "))";
+		return "((" + dst.name + ")(" + (s.m == 1 ? n : "(float)(" + n + ")") + "))";
 
-	if (s.N > dst.N)
+	if (s.n > dst.n)
 	{
 		static const char* swizzle[] = { "", ".x", ".xy", ".xyz", ".xyzw" };
-		return "(" + n + ")" + swizzle[dst.N];
+		return "(" + n + ")" + swizzle[dst.n];
 	}
 
-	// s.N < dst.N, both vectors (2->3, 2->4, 3->4): pad with 0, w gets 1.
+	// s.n < dst.n, both vectors (2->3, 2->4, 3->4): pad with 0, w gets 1.
 	std::string pad;
-	for (int i = s.N; i < dst.N; i++)
+	for (int i = s.n; i < dst.n; i++)
 		pad += (i == 3 ? ", 1" : ", 0");
 
 	return dst.name + "(" + n + pad + ")";
@@ -1645,12 +1645,12 @@ REGISTER_TYPE(MaterialContext);
 
 bool ShaderParamType::operator==(const ShaderParamType& t) const
 {
-    return M == t.M && N == t.N;
+    return m == t.m && n == t.n;
 }
 
 int ShaderParamType::get_size()
 {
-    return M * N * sizeof(float);
+    return m * n * sizeof(float);
 }
 
 bool VectorType::can_cast(ParameterType* other)
@@ -1661,12 +1661,12 @@ bool VectorType::can_cast(ParameterType* other)
 
     ShaderParamType* type = dynamic_cast<ShaderParamType*>(other);
 
-    if (type) return type->M == 1;
+    if (type) return type->m == 1;
 
     return false;
 }
 
-Uniform::_value::_value()
+Uniform::Value::Value()
 {
     raw_data[0] = 0;
     raw_data[1] = 0;
@@ -1699,22 +1699,22 @@ SpecToMetNode::SpecToMetNode()
     // recognizes VectorType/ShaderParamType sources, so an untyped
     // StrictParameter output there silently fails can_link() (link()
     // returns false, no exception, no connection made).
-    inputs.albedo   = register_input("albedo", ShaderParams::get().VECTOR);
-    inputs.specular = register_input("specular", ShaderParams::get().VECTOR);
+    inputs.albedo   = register_input("albedo", types::vector);
+    inputs.specular = register_input("specular", types::vector);
 
-    outputs.albedo   = register_output("albedo", ShaderParams::get().FLOAT4);
-    outputs.metallic = register_output("metallic", ShaderParams::get().FLOAT1);
+    outputs.albedo   = register_output("albedo", types::float4);
+    outputs.metallic = register_output("metallic", types::float1);
 }
 
 void SpecToMetNode::operator()(MaterialContext* c)
 {
     auto mat_graph = static_cast<MaterialFunction*>(owner);
 
-    auto res1 = mat_graph->add_value(ShaderParams::get().FLOAT4);
-    auto res2 = mat_graph->add_value(ShaderParams::get().FLOAT1);
+    auto res1 = mat_graph->add_value(types::float4);
+    auto res2 = mat_graph->add_value(types::float1);
 
-    auto val1 = inputs.albedo->get<shader_parameter>();
-    auto val2 = inputs.specular->get<shader_parameter>();
+    auto val1 = inputs.albedo->get<ShaderParameter>();
+    auto val2 = inputs.specular->get<ShaderParameter>();
 
     mat_graph->add_function(std::string("spec_to_metallic(") + val1.name + "," + val2.name + "," + res1.name + "," + res2.name + ")");
 

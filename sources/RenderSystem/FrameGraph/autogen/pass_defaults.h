@@ -412,6 +412,15 @@ struct PassDefault<Passes::Subsurface::SSS_Classify>
 	// separate translation unit, not inlined here).
 	static FrameGraph::SetupResult setup(Passes::Subsurface::SSS_Classify::Context& data, FrameGraph::TaskBuilder& builder);
 	static void render(Passes::Subsurface::SSS_Classify::Context& data, FrameGraph::FrameContext& context);
+
+	// [PreSetup]: a real side effect (not a pure enable/render decision, so
+	// [SetupCondition]/[RenderCondition] can't express it) that must run
+	// once per frame regardless of whether THIS pass ends up enabled --
+	// called by the OWNING PIPELINE's generated run_pre_setups(), after its
+	// add_passes() and before graph.setup() starts walking passes. Takes
+	// Graph&, not TaskBuilder&/Context&: there is no task, and no per-pass
+	// Context, at that point in the frame.
+	static void pre_setup(FrameGraph::Graph& graph);
 };
 
 
@@ -678,8 +687,8 @@ struct PassDefault<Passes::GI::RTXCombine>
 //
 // [Static] means two things at once: the setup is generated AND render is a
 // free function. Those are independent, and most passes can only have the
-// first: SkyRender, PSSM, SMAA, BlueNoise, VoxelGI, VSM and stencil_renderer
-// are plain members, and SkyRender/PSSM exist TWICE (triangle_drawer and
+// first: SkyRender, PSSM, SMAA, BlueNoise, VoxelGI, VSM and StencilRenderer
+// are plain members, and SkyRender/PSSM exist TWICE (SceneViewport and
 // SceneRenderWorkflow) with different per-instance state, so there is no
 // single object a free render() could reach. Such a pass still declares its
 // whole enable decision in the .prism; the generated setup lands here and the

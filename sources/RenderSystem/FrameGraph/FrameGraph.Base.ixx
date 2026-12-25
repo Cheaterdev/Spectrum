@@ -84,12 +84,12 @@ class PipelineBase
 {
 public:
 	virtual ~PipelineBase() = default;
-	virtual std::span<const wchar_t* const> GetUsedPassNamesList() const = 0;
-	virtual std::span<const wchar_t* const> GetUsedResourcesList() const = 0;
+	virtual std::span<const wchar_t* const> get_used_pass_names_list() const = 0;
+	virtual std::span<const wchar_t* const> get_used_resources_list() const = 0;
 
 	// Precomputed per-resource RW-state timelines and per-pass dependency data.
-	virtual std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const = 0;
-	virtual std::span<const FrameGraph::PrecompiledPass>         GetPrecompiledPasses() const = 0;
+	virtual std::span<const FrameGraph::PrecompiledResourceInfo> get_resource_infos() const = 0;
+	virtual std::span<const FrameGraph::PrecompiledPass>         get_precompiled_passes() const = 0;
 };
 
 }
@@ -104,7 +104,7 @@ public:
 
 
 	enum class ResourceType :int {
-		UNSPECIFIED,
+		Unspecified,
 		Buffer,
 		Texture,
 		Heap
@@ -115,7 +115,7 @@ public:
 		// Was PixelRead/ComputeRead/DSRead/CopySource -- four names for the
 		// same thing. Nothing in the barrier/RW-state timeline (ResourceAllocInfo::add_pass)
 		// or anywhere else ever branched on which one was used, only on
-		// whether a flag was in WRITEABLE_FLAGS or was ExclusiveRead; the
+		// whether a flag was in writeable_flags or was ExclusiveRead; the
 		// four-way split was purely documentation that cost every read call
 		// site a choice with no behavioral difference. CopySource in
 		// particular had zero real call sites anywhere in RenderSystem.
@@ -153,7 +153,7 @@ public:
 	};
 	void enum_flags(ResourceFlags);
 
-	 constexpr ResourceFlags WRITEABLE_FLAGS =ResourceFlags::CopyDest |  ResourceFlags::UnorderedAccess | ResourceFlags::RenderTarget | ResourceFlags::DepthStencil;// | ResourceFlags::GenCPU;
+	 constexpr ResourceFlags writeable_flags =ResourceFlags::CopyDest |  ResourceFlags::UnorderedAccess | ResourceFlags::RenderTarget | ResourceFlags::DepthStencil;// | ResourceFlags::GenCPU;
 
 	// Which image the UI composites onto the swapchain. Anything other than
 	// Final makes UI_Render sample the DebugResult texture instead of the final
@@ -225,7 +225,7 @@ public:
 
 		virtual void init_view(ResourceAllocInfo& info, GPUEntityStorageInterface& frame) = 0;
 
-		// Raw access to the handler's Desc, so LoadGraph can copy one link's desc
+		// Raw access to the handler's Desc, so load_graph can copy one link's desc
 		// to the next without knowing the concrete Desc type. Safe because a
 		// resource's handler type is fixed by its .prism declaration and never
 		// changes for a given ResourceID.
@@ -377,7 +377,7 @@ public:
 		//
 		// Same move as ResourceVersion for resources: an ID is stable, orders
 		// deterministically, and serializes directly into a stored plan -- which
-		// removes the Pass*<->PassRef translation DumpGraph/LoadGraph used to do
+		// removes the Pass*<->PassRef translation dump_graph/load_graph used to do
 		// on every recorded state. Resolve with TaskBuilder::get_pass().
 		//
 		// Thread-safe append (populated concurrently in add_pass); all reads
@@ -1525,7 +1525,7 @@ public:
 
 		uint32_t pass_index = 0;
 
-		uint32_t GetPassIndex() const;
+		uint32_t get_pass_index() const;
 		UsedResources used;
 		FrameContext context;
 
@@ -1901,7 +1901,7 @@ public:
 	// for each passed resource, enabling thumbnail capture in the timeline debugger.
 	struct ExternalPass : public Pass
 	{
-		inline static const LiteralWStr s_name = L"[External]";
+		inline static const LiteralWStr pass_name = L"[External]";
 
 		ExternalPass();
 
@@ -1916,7 +1916,7 @@ public:
 	//	ivec2 frame_size;
 	//	ivec2 upscale_size;
 	//	camera* cam;
-	//	main_renderer* renderer;
+	//	MainRenderer* renderer;
 	//	Scene* scene;
 
 	//	float time;
@@ -2001,7 +2001,7 @@ public:
 		bool has_resource_overrides() const { return !builder.resource_overrides.empty(); }
 
 		// Identifies the graph this frame will build, for looking up a stored
-		// plan (DumpGraph/LoadGraph). Valid only AFTER run_pre_setups(), which is
+		// plan (dump_graph/load_graph). Valid only AFTER run_pre_setups(), which is
 		// the last thing that may write a context -- every setup_func is
 		// generated and does nothing but read Table:: contexts and return a
 		// SetupResult, so from that point the inputs are frozen.
@@ -2020,8 +2020,8 @@ public:
 		// Records the graph just built by setup() into a plan keyed by
 		// compute_graph_key(), and replays one instead of running setup().
 		// Recording happens on the dynamic path only, so it costs nothing on a hit.
-		void DumpGraph(uint64_t key);
-		bool LoadGraph(uint64_t key);
+		void dump_graph(uint64_t key);
+		bool load_graph(uint64_t key);
 
 		// Recorded plans, keyed by compute_graph_key(). Linear lookup over a
 		// handful of entries: distinct keys only appear when something
@@ -2042,7 +2042,7 @@ public:
 		// for the same key, instead of trusting that a key collision implies an
 		// identical graph. Off by default: it defeats the point of the cache
 		// (recording on every frame) and exists to prove the key is sound before
-		// LoadGraph is allowed to skip work on it.
+		// load_graph is allowed to skip work on it.
 		Variable<bool> validate_graph_plan = { false, "validate_graph_plan", this };
 
 		// Replay a stored plan instead of running setup(). Off by default: this
@@ -2155,7 +2155,7 @@ public:
 		void setup();
 
 		// The derived tail of graph construction, shared by setup() and
-		// LoadGraph(). Nothing here is recorded in a plan -- it all follows from
+		// load_graph(). Nothing here is recorded in a plan -- it all follows from
 		// the enabled set -- so both paths must run it.
 		void finalize_graph();
 		void compile(int frame);

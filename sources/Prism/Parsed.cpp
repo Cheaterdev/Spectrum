@@ -20,7 +20,7 @@ static std::wstring normalized(const std::filesystem::path& p)
 	return s;
 }
 
-my_stream::my_stream(std::string dir, const std::string& filename)
+GeneratedFile::GeneratedFile(std::string dir, const std::string& filename)
 	: path(dir + "/" + filename)
 {
 	std::filesystem::create_directories(dir);
@@ -209,7 +209,7 @@ static std::string layout_namespaces(const std::string& with_cr)
 	return out;
 }
 
-my_stream::~my_stream()
+GeneratedFile::~GeneratedFile()
 {
 	auto result = to_crlf(layout_namespaces(stream.str()));
 	bool same = false;
@@ -264,7 +264,7 @@ std::string get_cpp_for(const Value& v)
 	std::string arg = v.get_type();
 	switch (v.value_type)
 	{
-	case ValueType::STRUCT:
+	case ValueType::Struct:
 	case ValueType::CB:
 		{
 			arg = v.get_type();
@@ -304,15 +304,15 @@ std::string get_cpp_for(const Value& v)
 	return arg;
 }
 
-void Value::detect_type(have_options* options)
+void Value::detect_type(HaveOptions* options)
 {
-	have_type::detect_type(options);
+	HaveType::detect_type(options);
 	cpp_type = get_cpp_for(*this);
 }
 
-void have_type::detect_type(have_options* options)
+void HaveType::detect_type(HaveOptions* options)
 {
-	value_type = ValueType::STRUCT;
+	value_type = ValueType::Struct;
 	if (class_no_template.starts_with("DepthStencil"))value_type = ValueType::SRV;
 	if (class_no_template.starts_with("RenderTarget"))value_type = ValueType::SRV;
 	if (class_no_template.starts_with("Texture"))value_type = ValueType::SRV;
@@ -352,14 +352,14 @@ Slot::Slot()
 	max_counts[ValueType::UAV] = 0;
 	max_counts[ValueType::SRV] = 0;
 	max_counts[ValueType::CB] = 2;
-	max_counts[ValueType::STRUCT] = 0;
+	max_counts[ValueType::Struct] = 0;
 
 
 	ids[ValueType::SMP] = -1;
 	ids[ValueType::UAV] = -1;
 	ids[ValueType::SRV] = -1;
 	ids[ValueType::CB] = -1;
-	ids[ValueType::STRUCT] = -1;
+	ids[ValueType::Struct] = -1;
 }
 
 Slot* Layout::find_slot(std::string_view name)
@@ -386,11 +386,11 @@ void Layout::setup()
 		types_counts = parent_ptr->types_counts;
 	for (auto& s : slots)
 	{
-		for (int type = 0; type < ValueType::COUNT; type++)
+		for (int type = 0; type < ValueType::Count; type++)
 		{
 			auto count = s.max_counts[type];
 
-			if (type == ValueType::STRUCT) continue;
+			if (type == ValueType::Struct) continue;
 			if (s.max_counts[type])
 			{
 				s.ids[type] = types_counts++;
@@ -436,18 +436,18 @@ void Table::setup(Parsed* all)
 	});
 
 	// A field type that isn't a recognized scalar prefix defaults to
-	// ValueType::STRUCT at parse time (have_type::detect_type), since enums
+	// ValueType::Struct at parse time (HaveType::detect_type), since enums
 	// may be declared in a .prism file parsed after this one. Resolve enum
 	// field types before they're mistaken for nested tables below -- an
 	// enum-typed field is plain constant-buffer data, same as an int/uint
 	// field. Called again at the bottom of this function, after the final
 	// detect_type() re-derivation pass there, which would otherwise stomp
-	// this back to STRUCT.
+	// this back to Struct.
 	auto reclassify_enum_fields = [&]
 	{
 		for (auto& v : values)
 		{
-			if (v.value_type == ValueType::STRUCT && all->find_enum(v.get_type()))
+			if (v.value_type == ValueType::Struct && all->find_enum(v.get_type()))
 				v.value_type = ValueType::CB;
 		}
 	};
@@ -458,7 +458,7 @@ void Table::setup(Parsed* all)
 		if (v.find_option("dynamic")) can_compile = false;
 
 
-		if (v.value_type == ValueType::STRUCT || v.pointer)
+		if (v.value_type == ValueType::Struct || v.pointer)
 		{
 			used_tables.insert(v.get_type());
 		}
@@ -479,14 +479,14 @@ void Table::setup(Parsed* all)
 
 	for (auto& v : values)
 	{
-		if (v.value_type == ValueType::STRUCT)
+		if (v.value_type == ValueType::Struct)
 		{
 			auto t = all->find_table(v.get_type());
 			if (!t)
 				throw std::runtime_error("unknown field type '" + v.get_type() + "' for '" + v.name + "' in '" + name + "' (not a table or enum)");
 			t->setup(all);
 			can_compile &= t->can_compile;
-			for (int i = 0; i < ValueType::COUNT; i++)
+			for (int i = 0; i < ValueType::Count; i++)
 			{
 				auto type = (ValueType)i;
 				auto count = t->counts[type];
@@ -503,9 +503,9 @@ void Table::setup(Parsed* all)
 
 		if (slot)
 		{
-			if (v.value_type == ValueType::STRUCT)
+			if (v.value_type == ValueType::Struct)
 			{
-				for (int i = 0; i < ValueType::STRUCT; i++)
+				for (int i = 0; i < ValueType::Struct; i++)
 				{
 					slot->max_counts[i] = std::max(slot->max_counts[i], counts[i]);
 				}
@@ -540,16 +540,16 @@ void Table::setup(Parsed* all)
 
 	for (auto& v : values)
 	{
-		if (v.value_type != ValueType::CB && v.value_type != ValueType::STRUCT)
+		if (v.value_type != ValueType::CB && v.value_type != ValueType::Struct)
 			need_compiled = true;
 		v.detect_type(&v);
 	}
 
 	// v.detect_type() above recomputes value_type from class_no_template
 	// prefix rules, which knows nothing about enums and defaults back to
-	// STRUCT -- reclassify once more so the CB codegen path (used by the
+	// Struct -- reclassify once more so the CB codegen path (used by the
 	// templates' compile()/Compiled struct) sees the final answer. cpp_type
-	// doesn't need recomputing: get_cpp_for()'s STRUCT and CB branches both
+	// doesn't need recomputing: get_cpp_for()'s Struct and CB branches both
 	// just resolve to the bare type name either way.
 	reclassify_enum_fields();
 }

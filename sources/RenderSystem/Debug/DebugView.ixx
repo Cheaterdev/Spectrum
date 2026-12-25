@@ -10,7 +10,7 @@ import HAL;
 import GUI;
 
 // A separate window showing the scene from a free-flying debug camera, with
-// DebugDraw's shapes on top. Rendered by the DebugView pass (debug_view.prism)
+// DebugDraw's shapes on top. Rendered by the DebugView pass (DebugView.prism)
 // into this widget's own textures, flat-shaded and at native resolution: no
 // lighting, upscaling or post-processing.
 //
@@ -19,10 +19,10 @@ import GUI;
 //
 // Controls while focused: RMB-drag look, WASD/QE move, Shift fast, wheel
 // changes speed, F moves behind the main camera.
-export class debug_view : public GUI::Elements::image, public VariableContext
+export class DebugView : public GUI::Elements::Image, public VariableContext
 {
 public:
-	using ptr = s_ptr<debug_view>;
+	using ptr = s_ptr<DebugView>;
 
 	// The debug camera takes the main camera's position and direction every frame (your own input is ignored
 	// meanwhile); untick it to fly away from where the main camera was.
@@ -47,23 +47,23 @@ public:
 	Variable<float> xray_alpha        = { 0.25f, "X-ray alpha", this, 0.0f, 1.0f };
 
 	Scene::ptr scene;
-	first_person_camera* main_cam = nullptr;
+	FirstPersonCamera* main_cam = nullptr;
 
-	// Hand to the main view's mesh_renderer, whose GBuffer draws fill it.
+	// Hand to the main view's MeshRenderer, whose GBuffer draws fill it.
 	CullCapture::ptr capture;
 
 	// The main view's FrameInfo::lodThreshold, set before update_frame().
 	float lod_threshold = 0;
 
-	// Setup is generated (debug_view.prism) -- render only.
-	Passes::Dev::DebugView::render_func_type m_render;
+	// Setup is generated (DebugView.prism) -- render only.
+	Passes::Dev::DebugView::render_func_type render;
 
-	debug_view();
+	DebugView();
 
 	template<typename TPipeline>
-	explicit debug_view(TPipeline& pipeline) : debug_view()
+	explicit DebugView(TPipeline& pipeline) : DebugView()
 	{
-		pipeline.debugView.render_func = m_render;
+		pipeline.debugView.render_func = render;
 	}
 
 	// Once per frame, after the main camera's update and before graph.setup():
@@ -72,17 +72,17 @@ public:
 	// DebugDraw shapes.
 	void update_frame(FrameGraph::Graph& graph);
 
-	void draw(GUI::base::Context& c) override;
+	void draw(GUI::Base::Context& c) override;
 
 protected:
 	void think(float dt) override;
-	bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+	bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 	bool on_mouse_move(vec2 pos) override;
-	void on_key_action(key_action action, KeyCode key, key_mods mods) override;
-	bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
+	void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override;
+	bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
 private:
-	first_person_camera cam;
+	FirstPersonCamera cam;
 	bool cam_placed = false;
 	void place_behind_main_camera();
 	void submit_main_camera();
@@ -110,7 +110,7 @@ private:
 	std::shared_ptr<HAL::Texture> color_target;
 	std::shared_ptr<HAL::Texture> depth_target;
 
-	// One indirect list per DebugViewGather bucket (debug_view.prism); the second set is the meshes drawn from Quanta.
+	// One indirect list per DebugViewGather bucket (DebugView.prism); the second set is the meshes drawn from Quanta.
 	static constexpr int bucket_count = 4;
 	HAL::VirtualGPUBuffer<DrawMeshCommand>::ptr commands[bucket_count * 2];
 	HAL::VirtualGPUBuffer<Table::Dev::DebugLineSegment>::ptr lines;

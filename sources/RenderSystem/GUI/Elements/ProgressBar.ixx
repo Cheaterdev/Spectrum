@@ -5,13 +5,13 @@ export namespace GUI
 {
     namespace Elements
     {
-        class progress_bar : public base
+        class ProgressBar : public Base
         {
         public:
-            using ptr  = s_ptr<progress_bar>;
-            using wptr = w_ptr<progress_bar>;
+            using ptr  = s_ptr<ProgressBar>;
+            using wptr = w_ptr<ProgressBar>;
 
-            property<float> value;                      // 0..1
+            Property<float> value;                      // 0..1
             float4 track_color = {0.15f, 0.15f, 0.15f, 1.0f};
             float4 fill_color  = {0.25f, 0.55f, 1.0f,  1.0f};
 
@@ -23,7 +23,7 @@ export namespace GUI
             // The eased fill actually drawn, 0..1.
             float displayed() const { return shown; }
 
-            progress_bar();
+            ProgressBar();
 
             virtual void on_pre_render(Context& c) override;
             virtual void draw(Context& c) override;

@@ -11,9 +11,9 @@ CEREAL_REGISTER_DYNAMIC_INIT(FontAsset);
 CEREAL_FORCE_REGISTER(FontAsset);
 CEREAL_FORCE_REGISTER_RELATION(Asset, FontAsset);
 
-Asset_Type FontAsset::get_type()
+AssetType FontAsset::get_type()
 {
-	return Asset_Type::FONT;
+	return AssetType::Font;
 }
 
 FontAsset::FontAsset()
@@ -132,9 +132,9 @@ const std::vector<FontAsset::Sample>& FontAsset::samples()
 void FontAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
-	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"FontAsset", HAL::CommandListType::DIRECT, true));
+	auto list = (RenderSystem::get().get_device().get_frame_manager().begin_frame()->start_list(L"FontAsset", HAL::CommandListType::DIRECT, true));
 
 	// Every line is laid out first: the glyphs of all of them are uploaded in one go, ahead of the draws.
 	const Text::FontId font_id = get_font();

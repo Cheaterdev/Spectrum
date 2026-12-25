@@ -99,8 +99,8 @@ namespace Streaming
 	}
 
 	// Free slots kept for the next loads, so a steady trickle of them does not make and free memory every frame.
-	static constexpr size_t SlotChunk = 16;
-	static constexpr size_t SlotSlack = 4 * SlotChunk;
+	static constexpr size_t slot_chunk = 16;
+	static constexpr size_t slot_slack = 4 * slot_chunk;
 
 	void Streamer::trim_pool()
 	{
@@ -108,7 +108,7 @@ namespace Streaming
 			return;
 
 		// What the budget can still take, up to the slack, is kept free; the rest of the free slots only hold memory.
-		const size_t room = std::min<size_t>(evictable_in_use() < budget ? budget - evictable_in_use() : 0, SlotSlack);
+		const size_t room = std::min<size_t>(evictable_in_use() < budget ? budget - evictable_in_use() : 0, slot_slack);
 		if (free_slots.size() <= room)
 			return;
 
@@ -163,7 +163,7 @@ namespace Streaming
 		for (uint32_t p = 0; p < resource.states.size(); p++)
 		{
 			PageState& state = resource.states[p];
-			if (state.slot != InvalidSlot)
+			if (state.slot != invalid_slot)
 			{
 				if (state.status != PageState::Status::Loading)
 					retiring.push_back(state.slot);
@@ -214,9 +214,9 @@ namespace Streaming
 		const PageState& state = resource.states[page];
 		uint32_t flags = 0;
 		if (state.status == PageState::Status::Loading)
-			flags |= FlagLoading;
+			flags |= flag_loading;
 		if (state.status == PageState::Status::Resident && !resource.is_root(page) && state.resident_children == 0)
-			flags |= FlagEvictable;
+			flags |= flag_evictable;
 		backend.set_flags(resource, page, flags, state.last_touched);
 	}
 
@@ -405,8 +405,8 @@ namespace Streaming
 			const size_t need = std::min(order.size(), room);
 			if (free_slots.size() < need)
 			{
-				const size_t chunks = (need - free_slots.size() + SlotChunk - 1) / SlotChunk;
-				grow(static_cast<uint32_t>(std::min(chunks * SlotChunk, room - free_slots.size())));
+				const size_t chunks = (need - free_slots.size() + slot_chunk - 1) / slot_chunk;
+				grow(static_cast<uint32_t>(std::min(chunks * slot_chunk, room - free_slots.size())));
 			}
 		}
 
@@ -600,7 +600,7 @@ namespace Streaming
 
 			retiring.push_back(state.slot);
 			streamed_in_use--;
-			state.slot = InvalidSlot;
+			state.slot = invalid_slot;
 			state.status = PageState::Status::Missing;
 			sync_flags(resource, page);
 			for (uint32_t parent : state.parents)
@@ -619,21 +619,21 @@ namespace Streaming
 	namespace
 	{
 		// The layout of the buffer the GPU compacts the feedback into; must match shaders/streaming/stream_compact.hlsl.
-		constexpr uint32_t RequestBuckets = 16;
-		constexpr uint32_t BucketCapacity = 32;
-		constexpr uint32_t EvictCapacity = 128;
-		constexpr uint32_t OutRequestOverflow = 16;
-		constexpr uint32_t OutEvictCount = 17;
-		constexpr uint32_t OutRequests = 32;
-		constexpr uint32_t OutEvicts = OutRequests + RequestBuckets * BucketCapacity * 2;
-		constexpr uint32_t OutDwords = OutEvicts + EvictCapacity * 2;
+		constexpr uint32_t request_buckets = 16;
+		constexpr uint32_t bucket_capacity = 32;
+		constexpr uint32_t evict_capacity = 128;
+		constexpr uint32_t out_request_overflow = 16;
+		constexpr uint32_t out_evict_count = 17;
+		constexpr uint32_t out_requests = 32;
+		constexpr uint32_t out_evicts = out_requests + request_buckets * bucket_capacity * 2;
+		constexpr uint32_t out_dwords = out_evicts + evict_capacity * 2;
 	}
 
 	GpuFeedback::GpuFeedback(HAL::Device& device, uint32_t max_page_ids, std::weak_ptr<Streamer> streamer)
 		: streamer(std::move(streamer))
 		, wanted(device, size_t(max_page_ids) * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
 		, page_flags(device, size_t(max_page_ids) * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
-		, stream_out(device, OutDwords, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
+		, stream_out(device, out_dwords, HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)
 	{
 	}
 
@@ -701,27 +701,27 @@ namespace Streaming
 		compute.set_pipeline<PSOS::StreamGpu::StreamCompact>();
 		compute.dispatch((int)math::divide_by_multiple(page_count, 64u), 1, 1);
 
-		list->get_copy().read_buffer(stream_out.resource.get(), 0, uint64_t(OutDwords) * sizeof(uint32_t),
+		list->get_copy().read_buffer(stream_out.resource.get(), 0, uint64_t(out_dwords) * sizeof(uint32_t),
 			[weak = streamer, epoch, sink = std::move(sink)](std::span<std::byte> bytes)
 			{
 				auto owner = weak.lock();
-				if (!owner || bytes.size() < OutDwords * sizeof(uint32_t))
+				if (!owner || bytes.size() < out_dwords * sizeof(uint32_t))
 					return;
 
 				const uint32_t* data = reinterpret_cast<const uint32_t*>(bytes.data());
 
 				Requests requests;
 				requests.epoch = epoch;
-				requests.dropped = data[OutRequestOverflow];
-				for (uint32_t bucket = 0; bucket < RequestBuckets; bucket++)
-					for (uint32_t i = 0, n = std::min(data[bucket], BucketCapacity); i < n; i++)
+				requests.dropped = data[out_request_overflow];
+				for (uint32_t bucket = 0; bucket < request_buckets; bucket++)
+					for (uint32_t i = 0, n = std::min(data[bucket], bucket_capacity); i < n; i++)
 					{
-						const uint32_t entry = OutRequests + (bucket * BucketCapacity + i) * 2;
+						const uint32_t entry = out_requests + (bucket * bucket_capacity + i) * 2;
 						requests.wanted.push_back({ data[entry], data[entry + 1] });
 					}
-				for (uint32_t i = 0, n = std::min(data[OutEvictCount], EvictCapacity); i < n; i++)
+				for (uint32_t i = 0, n = std::min(data[out_evict_count], evict_capacity); i < n; i++)
 				{
-					const uint32_t entry = OutEvicts + i * 2;
+					const uint32_t entry = out_evicts + i * 2;
 					requests.victims.push_back({ data[entry], data[entry + 1] });
 				}
 				if (sink)

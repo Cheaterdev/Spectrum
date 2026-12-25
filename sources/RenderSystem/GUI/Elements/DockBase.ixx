@@ -7,49 +7,49 @@ export namespace GUI
 {
     namespace Elements
     {
-        class dock_base : public base
+        class DockBase : public Base
         {
-                base::ptr virt;
-                base::ptr virt_base;
+                Base::ptr virt;
+                Base::ptr virt_base;
                 //	image::ptr fill,center,right,top,bottom;
-                tab_control::ptr tabs;
-                resizer::ptr sizer;
+                TabControl::ptr tabs;
+                Resizer::ptr sizer;
                 bool original = true;
             public:
-                using ptr = s_ptr<dock_base>;
-                using wptr = w_ptr<dock_base>;
+                using ptr = s_ptr<DockBase>;
+                using wptr = w_ptr<DockBase>;
 
-                dock_base::ptr left, top, bottom, right;
-                dock_base();
+                DockBase::ptr left, top, bottom, right;
+                DockBase();
 
                 events::event<bool> on_empty;
 
-                virtual	bool can_accept(drag_n_drop_package::ptr package) override;
+                virtual	bool can_accept(DragNDropPackage::ptr package) override;
 
 
-                virtual void on_drop_enter(drag_n_drop_package::ptr) override;
+                virtual void on_drop_enter(DragNDropPackage::ptr) override;
 
-                virtual void on_drop_move(drag_n_drop_package::ptr e, vec2 p) override;
+                virtual void on_drop_move(DragNDropPackage::ptr e, vec2 p) override;
 
-                virtual void on_drop_leave(drag_n_drop_package::ptr) override;
+                virtual void on_drop_leave(DragNDropPackage::ptr) override;
 
-                virtual bool on_drop(drag_n_drop_package::ptr, vec2) override;
+                virtual bool on_drop(DragNDropPackage::ptr, vec2) override;
 
                 virtual void draw_after(Context& c) override;
 
 
-                dock get_docking(vec2 p);
+                Dock get_docking(vec2 p);
 
-                tab_control::ptr get_tabs();
+                TabControl::ptr get_tabs();
 
-                dock_base::ptr get_dock(dock d);
+                DockBase::ptr get_dock(Dock d);
 
-                virtual void remove_child(base::ptr obj) override;
+                virtual void remove_child(Base::ptr obj) override;
 
 
                 void update_resizer();
 
-                virtual void on_dock_changed(const dock& r) override;
+                virtual void on_dock_changed(const Dock& r) override;
 
         };
     }

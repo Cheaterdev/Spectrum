@@ -5,17 +5,17 @@ namespace GUI
 {
     namespace Elements
     {
-        toggle_switch::toggle_switch()
+        ToggleSwitch::ToggleSwitch()
             : checked([this](const bool& v){ on_toggle(v); })
         {
             clickable    = true;
-            width_size   = size_type::FIXED;
-            height_size  = size_type::FIXED;
+            width_size   = SizeType::Fixed;
+            height_size  = SizeType::Fixed;
             size         = {44, 24};
             thinkable    = true;
         }
 
-        void toggle_switch::think(float dt)
+        void ToggleSwitch::think(float dt)
         {
             float target = checked.get() ? 1.0f : 0.0f;
             float delta  = target - thumb_t;
@@ -30,7 +30,7 @@ namespace GUI
             }
         }
 
-        void toggle_switch::draw(Context& c)
+        void ToggleSwitch::draw(Context& c)
         {
             if (!initialized)
             {
@@ -42,7 +42,7 @@ namespace GUI
             float s = c.scale;
 
             // track: option_normal stretched, tinted off→on color
-            GUI::Texture track_tex = Skin::get().DefaultOptionBox.Normal;
+            GUI::Texture track_tex = Skin::get().default_option_box.normal;
             track_tex.mul_color = {
                 color_off.x + (color_on.x - color_off.x) * thumb_t,
                 color_off.y + (color_on.y - color_off.y) * thumb_t,
@@ -62,12 +62,12 @@ namespace GUI
             thumb.pos.y  = b.pos.y + pad;
             thumb.size.x = thumb_sz;
             thumb.size.y = thumb_sz;
-            c.renderer->draw(c, Skin::get().DefaultOptionBox.Checked, thumb);
+            c.renderer->draw(c, Skin::get().default_option_box.checked, thumb);
         }
 
-        bool toggle_switch::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool ToggleSwitch::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            if (button == mouse_button::LEFT && action == mouse_action::UP)
+            if (button == MouseButton::Left && action == MouseAction::Up)
             {
                 if (allow_uncheck || !checked.get())
                     checked = !checked.get();

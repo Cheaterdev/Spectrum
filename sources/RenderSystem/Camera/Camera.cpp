@@ -2,7 +2,7 @@ module Graphics:Camera;
 import Core;
 import windows;
 
-box camera::frustrum_points::get_bounds_in(mat4x4 view_proj) const
+box Camera::FrustumPoints::get_bounds_in(mat4x4 view_proj) const
 {
     box res;
 
@@ -24,7 +24,7 @@ box camera::frustrum_points::get_bounds_in(mat4x4 view_proj) const
     return res;
 }
 
-vec3 camera::to_direction(vec2 local) const
+vec3 Camera::to_direction(vec2 local) const
 {
     vec4 dir(local * 2 - vec2(1, 1), 1, 1);
     dir.y = -dir.y;
@@ -35,7 +35,7 @@ vec3 camera::to_direction(vec2 local) const
     return res;
 }
 
-vec3 camera::to_direction(vec3 world) const
+vec3 Camera::to_direction(vec3 world) const
 {
     /*   vec4 dir =	vec4(world, 1) * view_mat;
        vec3 res(dir / dir.w);
@@ -46,7 +46,7 @@ vec3 camera::to_direction(vec3 world) const
     return res;
 }
 
-vec2 camera::to_local(vec3 world) const
+vec2 Camera::to_local(vec3 world) const
 {
     vec4 dir =	vec4(world, 1) * get_view_proj();
     vec2 res(dir.xy/ dir.w);
@@ -54,7 +54,7 @@ vec2 camera::to_local(vec3 world) const
     return res;
 }
 
-void camera::operator=(const camera& c)
+void Camera::operator=(const Camera& c)
 {
     position = c.position;
     target = c.target;
@@ -67,35 +67,35 @@ void camera::operator=(const camera& c)
     vangle = c.vangle;
 }
 
-const mat4x4& camera::get_proj() const
+const mat4x4& Camera::get_proj() const
 {
     return proj_mat;
 }
 
-const mat4x4& camera::get_view_proj() const
+const mat4x4& Camera::get_view_proj() const
 {
     return view_proj_mat;
 }
 
-const mat4x4& camera::get_view() const
+const mat4x4& Camera::get_view() const
 {
     return view_mat;
 }
 
-const mat4x4& camera::get_inv_view_proj() const
+const mat4x4& Camera::get_inv_view_proj() const
 {
     return inv_view_proj_mat;
 }
 
-void camera::set_projection_params(float z_near, float z_far)
+void Camera::set_projection_params(float z_near, float z_far)
 {
     this->z_near = z_near;
     this->z_far = z_far;
     proj_mat.perspective(angle, ratio, z_near, z_far);
-    fov_type = NORMAL;
+    fov_type = Normal;
 }
 
-void camera::set_projection_params(float angle, float ratio, float z_near, float z_far)
+void Camera::set_projection_params(float angle, float ratio, float z_near, float z_far)
 {
     this->angle = angle;
     this->ratio = ratio;
@@ -104,23 +104,23 @@ void camera::set_projection_params(float angle, float ratio, float z_near, float
     this->vangle = angle / ratio;
 
     proj_mat.perspective(angle, ratio, z_near, z_far);
-    fov_type = NORMAL;
+    fov_type = Normal;
 }
 
-void camera::set_projection_params(float l, float r, float t, float b, float z_near, float z_far)
+void Camera::set_projection_params(float l, float r, float t, float b, float z_near, float z_far)
 {
     proj_mat.orthographic(l, r, t, b, z_near, z_far);
-    fov_type = NORMAL;
+    fov_type = Normal;
 }
 
-camera::frustrum_points camera::get_points(float znear, float zfar)
+Camera::FrustumPoints Camera::get_points(float znear, float zfar)
 {
     mat4x4 proj, v;
-    if(fov_type==FOV_TYPE::NORMAL)
+    if(fov_type==FovType::Normal)
         proj.perspective(angle, ratio, znear, zfar);
 
 #ifdef OCULUS_SUPPORT
-    if (fov_type == FOV_TYPE::OCULUS)
+    if (fov_type == FovType::Oculus)
     {
         ovrMatrix4f p = ovrMatrix4f_Projection(vr_fov, znear, zfar, ovrProjection_LeftHanded);
 
@@ -144,7 +144,7 @@ camera::frustrum_points camera::get_points(float znear, float zfar)
         { -1, 1, 1 },	//6
         { 1, 1, 1 }		//7
     };
-    frustrum_points res;
+    FrustumPoints res;
 
     for (unsigned int i = 0; i < 8; i++)
     {
@@ -155,9 +155,9 @@ camera::frustrum_points camera::get_points(float znear, float zfar)
     return res;
 }
 
-camera::frustrum_points camera::get_points(vec3 min, vec3 max)
+Camera::FrustumPoints Camera::get_points(vec3 min, vec3 max)
 {
-    frustrum_points res;
+    FrustumPoints res;
     res.p[0] = {min.x,min.y,min.z};
     res.p[1] = { min.x,min.y,max.z };
     res.p[2] = { min.x,max.y,min.z };
@@ -169,12 +169,12 @@ camera::frustrum_points camera::get_points(vec3 min, vec3 max)
     return res;
 }
 
-camera::camera()
+Camera::Camera()
 {
     //  const_buffer.reset(new HAL::Buffer<shader_params>());
 }
 
-void first_person_camera::add_look(vec2 delta)
+void FirstPersonCamera::add_look(vec2 delta)
 {
     // screen +x -> look right (yaw+), screen +y (down) -> look down (pitch-)
     angles.x += delta.x * look_sensitivity;
@@ -182,7 +182,7 @@ void first_person_camera::add_look(vec2 delta)
     angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
-void first_person_camera::look_at(vec3 point)
+void FirstPersonCamera::look_at(vec3 point)
 {
     vec3 dir = point - position;
     if (dir.length() < math::eps2)
@@ -193,7 +193,7 @@ void first_person_camera::look_at(vec3 point)
     angles.y = std::asin(math::clamp(dir.y, -1.0f, 1.0f));
 }
 
-void first_person_camera::frame_move(float dt)
+void FirstPersonCamera::frame_move(float dt)
 {
     angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
     vec3 direction;
@@ -212,18 +212,18 @@ void first_person_camera::frame_move(float dt)
     //     update();
 }
 
-void third_person_camera::input(float2 delta)
+void ThirdPersonCamera::input(float2 delta)
 {
     angles += 2.0f * delta;
     angles.y = math::clamp(angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
-void third_person_camera::input(float value)
+void ThirdPersonCamera::input(float value)
 {
     zoom = math::clamp(zoom*(1-value), 0.1f, 10.0f);
 }
 
-void third_person_camera::frame_move(float dt)
+void ThirdPersonCamera::frame_move(float dt)
 {
     vec3 direction;
     direction.x = math::sin(angles.x) * math::cos(angles.y);
@@ -237,7 +237,7 @@ void third_person_camera::frame_move(float dt)
     //     update();
 }
 
-void camera::update(float2 offset)
+void Camera::update(float2 offset)
 {
 	// `offset` is NDC-space jitter. Added into row 3 (a31/a32) rather than
 	// post-multiplying a translation matrix — that's the row proportional to

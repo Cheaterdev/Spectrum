@@ -2,11 +2,11 @@ module GUI:ScrollContainer;
 import :Renderer;
 
 
-class c_contents : public GUI::base
+class ScrollContents : public GUI::Base
 {
-        GUI::Elements::scroll_container* owner;
+        GUI::Elements::ScrollContainer* owner;
     public:
-        explicit c_contents(GUI::Elements::scroll_container* owner)
+        explicit ScrollContents(GUI::Elements::ScrollContainer* owner)
         {
             this->owner = owner;
             clickable = false;
@@ -14,7 +14,7 @@ class c_contents : public GUI::base
 
         virtual void on_size_changed(const vec2& r) override
         {
-            base::on_size_changed(r);
+            Base::on_size_changed(r);
             owner->resized();
         }
         /*
@@ -22,7 +22,7 @@ class c_contents : public GUI::base
         {
         	return 	owner->on_mouse_action(action, button, pos);
         }
-        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override
+        virtual void on_key_action(key_action action, KeyCode key, KeyMods mods) override
         {
         	owner->on_key_action(action, key, mods);
         }
@@ -33,9 +33,9 @@ class c_contents : public GUI::base
 };
 
 
-class mover : public GUI::base
+class Mover : public GUI::Base
 {
-        GUI::Elements::scroll_container* owner;
+        GUI::Elements::ScrollContainer* owner;
         bool dragging = false;
         bool pressed = false;
         vec2 start_pos;
@@ -43,7 +43,7 @@ class mover : public GUI::base
         vec2 speed;
 //	float inertion;
     public:
-        explicit mover(GUI::Elements::scroll_container* owner)
+        explicit Mover(GUI::Elements::ScrollContainer* owner)
         {
             this->owner = owner;
           //  thinkable = true;
@@ -67,9 +67,9 @@ class mover : public GUI::base
 
             return dragging;
         }
-        virtual bool on_wheel(mouse_wheel type, float value, vec2 pos) override
+        virtual bool on_wheel(MouseWheel type, float value, vec2 pos) override
         {
-            if (type == mouse_wheel::VERTICAL)
+            if (type == MouseWheel::Vertical)
                 owner->on_wheel(type, value, pos);
 
             return true;
@@ -85,9 +85,9 @@ class mover : public GUI::base
         vec2 velocity;
         std::chrono::steady_clock::time_point last_move;
 
-        virtual bool on_touch_action(mouse_action action, GUI::touch& t) override
+        virtual bool on_touch_action(MouseAction action, GUI::Touch& t) override
         {
-            if (action == mouse_action::DOWN)
+            if (action == MouseAction::Down)
             {
                 poses[t.id] = t.pos;
                 owner->speed = { 0, 0 };
@@ -114,7 +114,7 @@ class mover : public GUI::base
             return false;
         }
 
-        virtual void on_touch_move(std::vector<GUI::touch*>& e) override
+        virtual void on_touch_move(std::vector<GUI::Touch*>& e) override
         {
             const float scale = result_scale;
             auto now = std::chrono::steady_clock::now();
@@ -170,11 +170,11 @@ class mover : public GUI::base
             if (dt > 1e-4f)
                 velocity = velocity * 0.6f + (delta / dt) * 0.4f;
         }
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::RIGHT)
+            if (button == MouseButton::Right)
             {
-                pressed = action == mouse_action::DOWN;
+                pressed = action == MouseAction::Down;
                 start_pos = pos;
 
                 if (!pressed)
@@ -188,7 +188,7 @@ class mover : public GUI::base
         }
 
 
-        virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override
+        virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override
         {
         }
 
@@ -197,13 +197,13 @@ class mover : public GUI::base
 
 
 
-sizer GUI::Elements::scroll_container::update_layout(sizer r, float scale)
+sizer GUI::Elements::ScrollContainer::update_layout(sizer r, float scale)
 {
     resized();
-    return base::update_layout(r, scale);
+    return Base::update_layout(r, scale);
 }
 
-void GUI::Elements::scroll_container::resized()
+void GUI::Elements::ScrollContainer::resized()
 {
     hor->set_sizes(filled->get_render_bounds().w, contents->scaled_size->x, contents->pos->x);
     vert->set_sizes(filled->get_render_bounds().h, contents->scaled_size->y, contents->pos->y);
@@ -214,43 +214,43 @@ void GUI::Elements::scroll_container::resized()
     // contents is the only unclamped measure of the real content size, so it -- not
     // filled (which clamp_to_parent shrinks to fit us) -- is what we size ourselves
     // from. The read is stale on the frame the container is first laid out, but
-    // c_contents::on_size_changed re-enters resized() as soon as contents computes
+    // ScrollContents::on_size_changed re-enters resized() as soon as contents computes
     // its size, which repairs it within the same frame.
     if (auto_size)
         size = float2{ size->x, contents->scaled_size->y + contents->margin->top + contents->margin->bottom + padding->top + padding->bottom };
 }
 
-void GUI::Elements::scroll_container::remove_child(base::ptr obj)
+void GUI::Elements::ScrollContainer::remove_child(Base::ptr obj)
 {
     contents->remove_child(obj);
 }
 
-void GUI::Elements::scroll_container::add_child(base::ptr obj)
+void GUI::Elements::ScrollContainer::add_child(Base::ptr obj)
 {
     contents->add_child(obj);
 }
 
-GUI::Elements::scroll_container::scroll_container()
+GUI::Elements::ScrollContainer::ScrollContainer()
 {
     thinkable = true;
-    docking = GUI::dock::FILL;
-    vert.reset(new GUI::Elements::scroll_bar(GUI::Elements::scroll_bar::scroll_type::VERTICAL));
-    vert->docking = GUI::dock::RIGHT;
-    base::add_child(vert);
-    hor.reset(new GUI::Elements::scroll_bar(GUI::Elements::scroll_bar::scroll_type::HORIZONTAL));
-    hor->docking = GUI::dock::BOTTOM;
-    base::add_child(hor);
-    filled.reset(new c_contents(this));
-    filled->docking = GUI::dock::FILL;
-    base::add_child(filled);
-    over_filled.reset(new mover(this));
-    over_filled->docking = GUI::dock::FILL;
-    contents.reset(new c_contents(this));
-    contents->docking = GUI::dock::NONE;
+    docking = GUI::Dock::Fill;
+    vert.reset(new GUI::Elements::ScrollBar(GUI::Elements::ScrollBar::ScrollType::Vertical));
+    vert->docking = GUI::Dock::Right;
+    Base::add_child(vert);
+    hor.reset(new GUI::Elements::ScrollBar(GUI::Elements::ScrollBar::ScrollType::Horizontal));
+    hor->docking = GUI::Dock::Bottom;
+    Base::add_child(hor);
+    filled.reset(new ScrollContents(this));
+    filled->docking = GUI::Dock::Fill;
+    Base::add_child(filled);
+    over_filled.reset(new Mover(this));
+    over_filled->docking = GUI::Dock::Fill;
+    contents.reset(new ScrollContents(this));
+    contents->docking = GUI::Dock::None;
     contents->size = { 00, 00 };
-    contents->clamp_to_parent = ParentClamp::NONE;
-    contents->width_size = size_type::MATCH_CHILDREN;
-    contents->height_size = size_type::MATCH_CHILDREN;
+    contents->clamp_to_parent = ParentClamp::None;
+    contents->width_size = SizeType::MatchChildren;
+    contents->height_size = SizeType::MatchChildren;
     filled->add_child(contents);
     filled->add_child(over_filled);
     vert->on_move = [this](float y)
@@ -263,7 +263,7 @@ GUI::Elements::scroll_container::scroll_container()
     };
 }
 
-void GUI::Elements::scroll_container::moving(vec2 pos)
+void GUI::Elements::ScrollContainer::moving(vec2 pos)
 {
     vec2 p = contents->pos.get() + pos;
 
@@ -274,15 +274,15 @@ void GUI::Elements::scroll_container::moving(vec2 pos)
 }
 
 
-bool GUI::Elements::scroll_container::on_wheel(mouse_wheel type, float value, vec2 pos)
+bool GUI::Elements::ScrollContainer::on_wheel(MouseWheel type, float value, vec2 pos)
 {
     speed.y += value * 20;
     return true;
 }
 
-void GUI::Elements::scroll_container::think(float dt)
+void GUI::Elements::ScrollContainer::think(float dt)
 {
-    base::think(dt);
+    Base::think(dt);
     if (fling_velocity.length() > 8.0f)
     {
         moving(fling_velocity * dt);

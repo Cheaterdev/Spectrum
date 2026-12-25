@@ -22,8 +22,8 @@ namespace
 	// Indirect-dispatch arguments for the tile list: {tile count, 1, 1}. The
 	// classify pass copies the list's own GPU counter into the first word; the
 	// blur passes (later passes, so Graph's single shared per-queue args buffer
-	// would be overwritten in between) only read it. Created on first use,
-	// owned by the graph, the same way VSM owns its tile-list args.
+	// would be overwritten in between) only read it. Owned by the graph, created
+	// in SSS_Classify's pre_setup.
 	struct SSSTileArgs
 	{
 		HAL::StructuredBufferView<DispatchArguments> args;
@@ -32,18 +32,7 @@ namespace
 	HAL::StructuredBufferView<DispatchArguments>& tile_args(FrameContext& context)
 	{
 		auto& holder = context.graph->get_context<SSSTileArgs>();
-
-		if (!holder.args.resource)
-		{
-			auto& device = RenderSystem::get().device();
-			holder.args = HAL::StructuredBufferView<DispatchArguments>(device, 1);
-
-			DispatchArguments init{ 0, 1, 1 };
-			auto upload = device.get_upload_list();
-			upload->get_copy().update(holder.args, 0, std::span{ &init, 1 });
-			upload->execute_and_wait();
-		}
-
+		ASSERT(holder.args.resource);
 		return holder.args;
 	}
 
@@ -64,7 +53,7 @@ namespace
 
 		{
 			Slots::Subsurface::SSSBlurParams params;
-			gbuffer.SetTable(params.GetGbuffer());
+			gbuffer.set_table(params.GetGbuffer());
 			params.GetSource() = source.texture_2d;
 			params.GetTarget() = target.rw_texture_2d;
 
@@ -87,6 +76,24 @@ namespace
 	}
 }
 
+// Not on first use in render(): the classify and blur passes record in parallel,
+// so two of them would create the context and the buffer at the same time and
+// one would record with a buffer the other had just replaced.
+void PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(FrameGraph::Graph& graph)
+{
+	auto& holder = graph.get_context<SSSTileArgs>();
+	if (holder.args.resource)
+		return;
+
+	auto& device = RenderSystem::get().get_device();
+	holder.args = HAL::StructuredBufferView<DispatchArguments>(device, 1);
+
+	DispatchArguments init{ 0, 1, 1 };
+	auto upload = device.get_upload_list();
+	upload->get_copy().update(holder.args, 0, std::span{ &init, 1 });
+	upload->execute_and_wait();
+}
+
 void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::SSS_Classify::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_classify");
@@ -98,7 +105,7 @@ void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::S
 
 	{
 		Slots::Subsurface::SSSClassifyParams params;
-		gbuffer.SetTable(params.GetGbuffer());
+		gbuffer.set_table(params.GetGbuffer());
 		compute.set(params);
 	}
 

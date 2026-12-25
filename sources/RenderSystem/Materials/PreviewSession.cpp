@@ -11,23 +11,23 @@ import Core;
 
 using namespace HAL;
 
-struct materials::MaterialPreviewSession::scene_3d
+struct Materials::MaterialPreviewSession::Scene3D
 {
 	Scene::ptr             scene;
 	MeshAssetInstance::ptr mesh;
-	camera                 cam;
+	Camera                 cam;
 };
 
-materials::MaterialPreviewSession::MaterialPreviewSession(universal_material* material) : material(material)
+Materials::MaterialPreviewSession::MaterialPreviewSession(UniversalMaterial* material) : material(material)
 {
 }
 
-void materials::MaterialPreviewSession::set_3d(bool value)
+void Materials::MaterialPreviewSession::set_3d(bool value)
 {
-	want_3d = value && RenderSystem::get().device().is_mesh_shader_supported();
+	want_3d = value && RenderSystem::get().get_device().is_mesh_shader_supported();
 }
 
-void materials::MaterialPreviewSession::rebuild_pso()
+void Materials::MaterialPreviewSession::rebuild_pso()
 {
 	auto src = material->get_preview_shader_source();
 
@@ -58,7 +58,7 @@ void materials::MaterialPreviewSession::rebuild_pso()
 		mpso.amplification = { "shaders/gbuffer/mesh_shader.hlsl", "AS", HAL::ShaderOptions::None,
 			{ HAL::ShaderMacro("DISABLE_MESHLET_CULL") }, false };
 
-		pso3d->psos[key] = mpso.create(RenderSystem::get().device());
+		pso3d->psos[key] = mpso.create(RenderSystem::get().get_device());
 		pso = nullptr;
 	}
 	else
@@ -70,7 +70,7 @@ void materials::MaterialPreviewSession::rebuild_pso()
 		PSOS::Editor::MaterialPreview::Keys key;
 		auto mpso = pso->init_pso(key, nullptr);
 		mpso.compute = { preview_source, "CS", HAL::ShaderOptions::None, src.macros, true };
-		pso->psos[key] = mpso.create(RenderSystem::get().device());
+		pso->psos[key] = mpso.create(RenderSystem::get().get_device());
 		pso3d = nullptr;
 	}
 
@@ -84,12 +84,12 @@ void materials::MaterialPreviewSession::rebuild_pso()
 	dispatched_generation = ~0u;
 }
 
-void materials::MaterialPreviewSession::ensure_3d_scene()
+void Materials::MaterialPreviewSession::ensure_3d_scene()
 {
 	if (preview_3d)
 		return;
 
-	auto created = std::make_shared<scene_3d>();
+	auto created = std::make_shared<Scene3D>();
 
 	// Lives for the session's lifetime -- never enters any FrameGraph, never
 	// gets a real material assigned (we bypass the indirect mesh-shader
@@ -102,7 +102,7 @@ void materials::MaterialPreviewSession::ensure_3d_scene()
 	preview_3d = created;
 }
 
-void materials::MaterialPreviewSession::dispatch()
+void Materials::MaterialPreviewSession::dispatch()
 {
 	int count = material->get_preview_slot_count();
 
@@ -120,12 +120,12 @@ void materials::MaterialPreviewSession::dispatch()
 
 	if (need_views)
 	{
-		results.reset(new HAL::Texture(RenderSystem::get().device(),
+		results.reset(new HAL::Texture(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(HAL::Format::R32G32B32A32_FLOAT, { preview_resolution, preview_resolution }, count, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)));
 	}
 
-	auto frame = RenderSystem::get().device().get_frame_manager().begin_frame();
+	auto frame = RenderSystem::get().get_device().get_frame_manager().begin_frame();
 	auto list  = frame->start_list(L"MaterialPreview", HAL::CommandListType::DIRECT, true);
 
 	if (want_3d)
@@ -147,7 +147,7 @@ void materials::MaterialPreviewSession::dispatch()
 		if (base_dist < 0.001f) base_dist = 1.0f;
 
 		// Shared with whatever full preview of this material the user last
-		// orbited/zoomed (asset_preview_content, via universal_material::
+		// orbited/zoomed (asset_preview_content, via UniversalMaterial::
 		// preview_orbit/preview_zoom) -- so every node's thumbnail matches
 		// that view instead of a fixed 3/4 angle.
 		float yaw = material->preview_orbit.x, pitch = material->preview_orbit.y;
@@ -178,7 +178,7 @@ void materials::MaterialPreviewSession::dispatch()
 
 		if (!preview_depth)
 		{
-			preview_depth.reset(new HAL::Texture(RenderSystem::get().device(),
+			preview_depth.reset(new HAL::Texture(RenderSystem::get().get_device(),
 				HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, { preview_resolution, preview_resolution }, 1, 1,
 					HAL::ResFlags::DepthStencil)));
 		}
@@ -201,13 +201,13 @@ void materials::MaterialPreviewSession::dispatch()
 		// Binds the PSO + MaterialPreviewInfo (results/textures/uniforms).
 		material->render_preview_3d(graphics, pso3d, results->texture_2d().rw_texture_2d_array);
 
-		graphics.set(preview_scene->compiledScene);
+		graphics.set(preview_scene->compiled_scene);
 		{
-			Slots::Frame::FrameInfo frameInfo;
-			frameInfo.GetCamera() = preview_cam.camera_cb.current;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-			graphics.set(frameInfo);
+			Slots::Frame::FrameInfo frame_info;
+			frame_info.GetCamera() = preview_cam.camera_cb.current;
+			frame_info.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+			graphics.set(frame_info);
 		}
 
 		// Direct (non-indirect) dispatch_mesh, same pattern StencilRenderer
@@ -234,7 +234,7 @@ void materials::MaterialPreviewSession::dispatch()
 	{
 		// Persistent allocator, not *list (a throwaway per-call list) --
 		// these views need to survive across many future GUI draw calls.
-		auto& static_data = RenderSystem::get().device().get_static_gpu_data();
+		auto& static_data = RenderSystem::get().get_device().get_static_gpu_data();
 
 		slice_views.clear();
 		slice_views.reserve(count);
@@ -247,7 +247,7 @@ void materials::MaterialPreviewSession::dispatch()
 	dispatched_generation = material->preview_generation;
 }
 
-HAL::Texture2DView materials::MaterialPreviewSession::get_slice_view(int slot)
+HAL::Texture2DView Materials::MaterialPreviewSession::get_slice_view(int slot)
 {
 	// pso vs. pso3d depending on mode -- rebuild_pso() nulls out whichever
 	// one isn't current, so checking the wrong one is always "missing" and
@@ -274,46 +274,46 @@ HAL::Texture2DView materials::MaterialPreviewSession::get_slice_view(int slot)
 
 namespace
 {
-	std::map<::FlowGraph::Graph*, std::unique_ptr<materials::MaterialPreviewSession>> g_preview_sessions;
+	std::map<::FlowGraph::Graph*, std::unique_ptr<Materials::MaterialPreviewSession>> preview_sessions;
 }
 
-void materials::MaterialPreviewSession::open(::FlowGraph::Graph* g)
+void Materials::MaterialPreviewSession::open(::FlowGraph::Graph* g)
 {
 	auto* mg = dynamic_cast<MaterialGraph*>(g);
 	if (!mg)
 		return;
 
-	auto* mat = dynamic_cast<universal_material*>(mg->preview_material);
+	auto* mat = dynamic_cast<UniversalMaterial*>(mg->preview_material);
 	if (!mat)
 		return;
 
 	// on_add() can fire more than once for the same canvas -- don't discard
 	// an already-built PSO/dispatch just because we got asked again.
-	if (g_preview_sessions.find(g) != g_preview_sessions.end())
+	if (preview_sessions.find(g) != preview_sessions.end())
 		return;
 
-	g_preview_sessions[g] = std::make_unique<MaterialPreviewSession>(mat);
+	preview_sessions[g] = std::make_unique<MaterialPreviewSession>(mat);
 }
 
-void materials::MaterialPreviewSession::close(::FlowGraph::Graph* g)
+void Materials::MaterialPreviewSession::close(::FlowGraph::Graph* g)
 {
-	g_preview_sessions.erase(g);
+	preview_sessions.erase(g);
 }
 
-materials::MaterialPreviewSession* materials::MaterialPreviewSession::find(::FlowGraph::Graph* g)
+Materials::MaterialPreviewSession* Materials::MaterialPreviewSession::find(::FlowGraph::Graph* g)
 {
-	auto it = g_preview_sessions.find(g);
-	return it != g_preview_sessions.end() ? it->second.get() : nullptr;
+	auto it = preview_sessions.find(g);
+	return it != preview_sessions.end() ? it->second.get() : nullptr;
 }
 
-GUI::base::ptr materials::open_material_editor(::FlowGraph::Graph::ptr g)
+GUI::Base::ptr Materials::open_material_editor(::FlowGraph::Graph::ptr g)
 {
-	auto canva = GUI::Elements::FlowGraph::manager::get().create_canvas(g);
+	auto canva = GUI::Elements::FlowGraph::Manager::get().create_canvas(g);
 	if (!canva)
 		return nullptr;
 
 	auto* mg  = dynamic_cast<MaterialGraph*>(g.get());
-	auto* mat = mg ? dynamic_cast<universal_material*>(mg->preview_material) : nullptr;
+	auto* mat = mg ? dynamic_cast<UniversalMaterial*>(mg->preview_material) : nullptr;
 
 	// Not an actual material graph (e.g. a nested MaterialFunction opened
 	// via "edit in new tab", or the frame-flow-graph debug view) -- just the
@@ -321,11 +321,11 @@ GUI::base::ptr materials::open_material_editor(::FlowGraph::Graph::ptr g)
 	if (!mat || !create_settings_panel_hook)
 		return canva;
 
-	auto editor_dock = std::make_shared<GUI::Elements::dock_base>();
-	editor_dock->docking = GUI::dock::FILL;
+	auto editor_dock = std::make_shared<GUI::Elements::DockBase>();
+	editor_dock->docking = GUI::Dock::Fill;
 	editor_dock->add_child(canva);
 
-	auto right_dock = editor_dock->get_dock(GUI::dock::RIGHT);
+	auto right_dock = editor_dock->get_dock(GUI::Dock::Right);
 	right_dock->size = { 300.0f, 0.0f };
 
 	auto panel = create_settings_panel_hook(mat, g.get());

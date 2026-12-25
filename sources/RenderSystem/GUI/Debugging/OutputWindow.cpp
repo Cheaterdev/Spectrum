@@ -116,16 +116,16 @@ namespace GUI
                     auto item = add.front();
                     add.pop_front();
 
-                    if (!current_block || current_block->get_childs().size() >= LINES_PER_BLOCK)
+                    if (!current_block || current_block->get_childs().size() >= lines_per_block)
                     {
-                        current_block.reset(new base());
-                        current_block->docking = dock::TOP;
-                        current_block->x_type = pos_x_type::LEFT;
-                        current_block->width_size = size_type::MATCH_CHILDREN;
-                        current_block->height_size = size_type::MATCH_CHILDREN;
+                        current_block.reset(new Base());
+                        current_block->docking = Dock::Top;
+                        current_block->x_type = PosXType::Left;
+                        current_block->width_size = SizeType::MatchChildren;
+                        current_block->height_size = SizeType::MatchChildren;
                         add_child(current_block);
                         blocks.push_back(current_block);
-                        if (blocks.size() > MAX_BLOCKS)
+                        if (blocks.size() > max_blocks)
                         {
                             remove_child(blocks.front());
                             blocks.pop_front();
@@ -135,7 +135,7 @@ namespace GUI
                     current_block->add_child(item);
                 }
 
-                scroll_container::think(dt);
+                ScrollContainer::think(dt);
                 //});
             }
             void OutputWindow::draw(Context& c)
@@ -150,16 +150,16 @@ namespace GUI
 
             OutputWindow::OutputWindow()
             {
-                contents->width_size = size_type::MATCH_PARENT_CHILDREN;
-                contents->height_size = size_type::MATCH_CHILDREN;
+                contents->width_size = SizeType::MatchParentChildren;
+                contents->height_size = SizeType::MatchChildren;
                 padding = { 5, 5, 5, 5 };
                 thinkable = true;
                 Log::get().on_log.register_handler(this, [this](const LogBlock * block)
                 {
-                    label::ptr item(new label);
-                    item->docking = dock::TOP;
+                    Label::ptr item(new Label);
+                    item->docking = Dock::Top;
                     item->text = block->get_string();
-                    item->x_type = pos_x_type::LEFT;
+                    item->x_type = PosXType::Left;
                     item->magnet_text = FW1_TEXT_FLAG::FW1_LEFT | FW1_TEXT_FLAG::FW1_VCENTER;
 
                     if (block->get_level_internal() == LogLevelInternal::Error)
@@ -194,7 +194,7 @@ namespace GUI
                     add.emplace_back(item);
                     // think() drains this only while the window ticks; closed or
                     // hidden, it would otherwise queue every line ever logged.
-                    while (add.size() > MAX_BLOCKS * LINES_PER_BLOCK)
+                    while (add.size() > max_blocks * lines_per_block)
                         add.pop_front();
                 });
             }                                                                                           

@@ -5,20 +5,20 @@ export namespace GUI
 {
     namespace Elements
     {
-        namespace layouts
+        namespace BoxLayouts
         {
-            class vertical : public base
+            class Vertical : public Base
             {
             public:
-                using ptr  = s_ptr<vertical>;
-                using wptr = w_ptr<vertical>;
+                using ptr  = s_ptr<Vertical>;
+                using wptr = w_ptr<Vertical>;
 
-                vertical();
+                Vertical();
 
                 void on_bounds_changed(const rect& r) override;
                 virtual sizer update_layout(sizer r, float scale) override;
 
-                virtual void add_child(base::ptr obj) override;
+                virtual void add_child(Base::ptr obj) override;
             };
         }
     }

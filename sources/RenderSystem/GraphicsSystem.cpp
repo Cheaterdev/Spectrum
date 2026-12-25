@@ -20,7 +20,7 @@ std::shared_ptr<GraphicsSystem> GraphicsSystem::create_singleton()
 {
     if (!RenderSystem::create()) return nullptr;
 
-    if (RenderSystem::get().device().is_rtx_supported())
+    if (RenderSystem::get().get_device().is_rtx_supported())
         RTX::create();
     AssetManager::create();
 
@@ -50,7 +50,8 @@ std::shared_ptr<GraphicsSystem> GraphicsSystem::create_singleton()
 
 GraphicsSystem::~GraphicsSystem()
 {
-    RenderSystem::get().device().wait_idle();
+    AssetManager::get().wait_for_saves();
+    RenderSystem::get().get_device().wait_idle();
     Nvidia::NRD::reset();
     Nvidia::Streamline::reset();
     GUI::NinePatch::reset();
@@ -64,22 +65,22 @@ GraphicsSystem::~GraphicsSystem()
     HAL::HullShader::reset_manager();
     HAL::GeometryShader::reset_manager();
     HAL::ComputeShader::reset_manager();
-    GUI::Elements::FlowGraph::manager::reset();
+    GUI::Elements::FlowGraph::Manager::reset();
     Profiler::reset();
     Text::Engine::reset();
     RTX::reset();
     TextureAssetRenderer::reset();
     AssetManager::reset();
-    materials::PipelineManager::reset();
-    universal_nodes_manager::reset();
-    universal_mesh_instance_manager::reset();
-    universal_material_info_part_manager::reset();
-    universal_rtx_manager::reset();
-    universal_meshlet_mask_manager::reset();
+    Materials::PipelineManager::reset();
+    UniversalNodesManager::reset();
+    UniversalMeshInstanceManager::reset();
+    UniversalMaterialInfoPartManager::reset();
+    UniversalRTXManager::reset();
+    UniversalMeshletMaskManager::reset();
     Quanta::Residency::reset();
     TextureStreaming::Manager::reset();
-    RenderSystem::get().device().stop_all();
+    RenderSystem::get().get_device().stop_all();
     RenderSystem::reset();
 }
 
-HAL::Device& GraphicsSystem::device() { return RenderSystem::get().device(); }
+HAL::Device& GraphicsSystem::get_device() { return RenderSystem::get().get_device(); }

@@ -80,6 +80,8 @@ namespace Subsurface
 
 	[Static]
 	[Compute]
+	# Creates the tile list's dispatch arguments (SSS.cpp): the passes sharing them record in parallel.
+	[PreSetup]
 	[RunAlways]
 	PassNode SSS_Classify
 	{

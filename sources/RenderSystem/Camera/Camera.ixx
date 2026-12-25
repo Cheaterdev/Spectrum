@@ -4,21 +4,21 @@ import HAL;
 import Core;
 
 import windows;
-export class camera : public frustum
+export class Camera : public frustum
 {
     public:
 
-        using shader_params = Table::Frame::Camera;
+        using ShaderParams = Table::Frame::Camera;
 
 #pragma pack(push, 4)
-        struct camera_const
+        struct CameraConst
         {
-            shader_params current;
-            shader_params prev;
+            ShaderParams current;
+            ShaderParams prev;
         };
 #pragma pack(pop)
 
-        struct frustrum_points
+        struct FrustumPoints
         {
             vec3 p[8];
 
@@ -35,11 +35,11 @@ export class camera : public frustum
         mat4x4 prev_view_proj_unjittered;
         //Frustum frustum;
     
-        shader_params params;
+        ShaderParams params;
 
 
     public:
-		camera_const camera_cb;
+		CameraConst camera_cb;
 
         vec3 to_direction(vec2 local) const;
 
@@ -48,7 +48,7 @@ export class camera : public frustum
 
         vec2 to_local(vec3 world) const;
 
-        void operator=(const camera& c);
+        void operator=(const Camera& c);
 
 		quat eye_rot;
         vec3 position;
@@ -61,11 +61,11 @@ export class camera : public frustum
 #ifdef OCULUS_SUPPORT
 		ovrFovPort vr_fov;
 #endif
-		enum FOV_TYPE
+		enum FovType
 		{
-			NORMAL,
-			OCULUS
-		}fov_type= NORMAL;
+			Normal,
+			Oculus
+		}fov_type= Normal;
         /*	operator frustum()
         	{
         		return frustum;
@@ -97,7 +97,7 @@ export class camera : public frustum
 #ifdef OCULUS_SUPPORT
 		void set_projection_params(ovrFovPort vr_fov, float z_near, float z_far)
 		{
-			fov_type = OCULUS;
+			fov_type = Oculus;
 			this->vr_fov = vr_fov;
 			ovrMatrix4f p = ovrMatrix4f_Projection(vr_fov, z_near, z_far, ovrProjection_LeftHanded);
 
@@ -110,17 +110,17 @@ export class camera : public frustum
 		}
 #endif
     
-        virtual frustrum_points get_points(float znear, float zfar);
+        virtual FrustumPoints get_points(float znear, float zfar);
 
-		frustrum_points get_points(vec3 min, vec3 max);
+		FrustumPoints get_points(vec3 min, vec3 max);
 
-        camera();
+        Camera();
 
     private:
 
 };
 //TODO: move to game framework
-export class first_person_camera : public camera
+export class FirstPersonCamera : public Camera
 {
         vec2 angles;
     public:
@@ -136,7 +136,7 @@ export class first_person_camera : public camera
 };
 
 
-export class third_person_camera : public camera
+export class ThirdPersonCamera : public Camera
 {
     vec2 angles ={0,0};
     float zoom = 5;

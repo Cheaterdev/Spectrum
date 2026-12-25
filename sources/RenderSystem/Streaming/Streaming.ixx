@@ -17,7 +17,7 @@ import HAL;
 
 export namespace Streaming
 {
-	constexpr uint32_t InvalidSlot = 0xFFFFFFFFu;
+	constexpr uint32_t invalid_slot = 0xFFFFFFFFu;
 
 	// One page of a streamed resource.
 	struct PageState
@@ -25,7 +25,7 @@ export namespace Streaming
 		enum class Status : uint8_t { Missing, Loading, Resident };
 
 		Status   status = Status::Missing;
-		uint32_t slot = InvalidSlot;             // pool slot while Loading / Resident
+		uint32_t slot = invalid_slot;             // pool slot while Loading / Resident
 		uint32_t last_touched = 0;               // the last epoch the draw reached this page
 		uint32_t resident_children = 0;          // shown pages that list this one as a parent
 		std::vector<uint32_t> parents;           // pages that must be shown before this one (resource-local)
@@ -75,8 +75,8 @@ export namespace Streaming
 	};
 
 	// What the GPU is told about a page (Backend::set_flags), so that it can compact the feedback itself.
-	constexpr uint32_t FlagLoading   = 1;   // on its way: no need to ask for it again
-	constexpr uint32_t FlagEvictable = 2;   // resident, not a root, and no shown page depends on it
+	constexpr uint32_t flag_loading   = 1;   // on its way: no need to ask for it again
+	constexpr uint32_t flag_evictable = 2;   // resident, not a root, and no shown page depends on it
 
 	struct Stats
 	{

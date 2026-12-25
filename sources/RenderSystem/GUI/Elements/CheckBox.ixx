@@ -6,33 +6,33 @@ export namespace GUI
 {
     namespace Elements
     {
-        class option_group;
+        class OptionGroup;
 
-        class check_box : public base
+        class CheckBox : public Base
         {
-                property<bool> checked;
+                Property<bool> checked;
 
                 virtual void draw(Context& c) override;
 
             protected:
                 virtual void on_check_changed(const bool& r);
                 std::function<void(bool)> on_check_internal;
-                friend class option_group;
+                friend class OptionGroup;
             public:
                 Skin::CheckBox skin;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
                 virtual void on_bounds_changed(const rect& r) override;
                 bool allow_uncheck = true;
 
                 bool is_checked();
 
                 void set_checked(bool value);
-                using ptr = s_ptr<check_box>;
-                using wptr = w_ptr<check_box>;
+                using ptr = s_ptr<CheckBox>;
+                using wptr = w_ptr<CheckBox>;
                 std::function<void(bool)> on_check;
-                check_box();
+                CheckBox();
 
-				check_box(Variable<bool> &);
+				CheckBox(Variable<bool> &);
         };
     }
 

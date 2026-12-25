@@ -12,7 +12,7 @@ export namespace GUI
     namespace Elements
     {
         // Sizes of the ribbon's parts in UI px. The touch set is finger-sized.
-        struct ribbon_metrics
+        struct RibbonMetrics
         {
             float tab_height     = 28.0f;
             float strip_height   = 96.0f;    // groups, their captions and margins
@@ -21,21 +21,21 @@ export namespace GUI
             float small_button   = 24.0f;
             float icon_large     = 26.0f;
             float icon_small     = 15.0f;
-            float text_size      = FontSizes::Default;
-            float caption_size   = FontSizes::Small;
+            float text_size      = FontSizes::regular;
+            float caption_size   = FontSizes::small;
             float pad            = 8.0f;
 
-            static ribbon_metrics for_touch()
+            static RibbonMetrics for_touch()
             {
-                ribbon_metrics m;
+                RibbonMetrics m;
                 m.tab_height   = 40.0f;
                 m.strip_height = 136.0f;
                 m.large_button = 108.0f;
                 m.small_button = 36.0f;
                 m.icon_large   = 36.0f;
                 m.icon_small   = 20.0f;
-                m.text_size    = FontSizes::Big;
-                m.caption_size = FontSizes::Default;
+                m.text_size    = FontSizes::big;
+                m.caption_size = FontSizes::regular;
                 m.pad          = 12.0f;
                 return m;
             }
@@ -43,18 +43,18 @@ export namespace GUI
 
         // The small badge with a letter that the ribbon shows over a tab or a button while
         // the keyboard is in charge (Alt). Positioned by the element that owns it.
-        class ribbon_key_tip : public base
+        class RibbonKeyTip : public Base
         {
             public:
-                using ptr = s_ptr<ribbon_key_tip>;
+                using ptr = s_ptr<RibbonKeyTip>;
 
-                ribbon_key_tip();
+                RibbonKeyTip();
                 void set_text(const std::string& text);
 
                 virtual void draw(Context& c) override;
 
             private:
-                label::ptr text_label;
+                Label::ptr text_label;
         };
 
         // A command in a group: an icon (a glyph or an emoji, drawn as text) and a
@@ -64,26 +64,26 @@ export namespace GUI
         // makes it a menu button; the menu opens under it. A split button has both: the
         // main part (the icon, or the left of a small one) calls on_click, the arrow part
         // (under the icon, or the right edge) opens the menu.
-        class ribbon_button : public base
+        class RibbonButton : public Base
         {
             public:
-                using ptr  = s_ptr<ribbon_button>;
-                using wptr = w_ptr<ribbon_button>;
+                using ptr  = s_ptr<RibbonButton>;
+                using wptr = w_ptr<RibbonButton>;
 
-                enum class size_style { large, small, icon_only };
+                enum class SizeStyle { Large, Small, IconOnly };
 
                 std::function<void()> on_click;
                 std::function<bool()> is_checked;
                 std::function<bool()> is_enabled;
                 // Set with set_dropdown (it changes the button's width).
-                menu_list::ptr        dropdown;
+                MenuList::ptr        dropdown;
 
-                ribbon_button(std::string icon, std::string text, size_style style = size_style::large);
+                RibbonButton(std::string icon, std::string text, SizeStyle style = SizeStyle::Large);
 
-                void set_metrics(const ribbon_metrics& metrics);
-                void set_style(size_style new_style);
-                size_style get_style() const { return style; }
-                void set_dropdown(menu_list::ptr menu);
+                void set_metrics(const RibbonMetrics& metrics);
+                void set_style(SizeStyle new_style);
+                SizeStyle get_style() const { return style; }
+                void set_dropdown(MenuList::ptr menu);
                 // The drop-down is as wide as the button by default; a popup that holds
                 // something of its own width (a collapsed group) turns that off.
                 void set_dropdown_matches_width(bool value) { dropdown_matches_width = value; }
@@ -114,13 +114,13 @@ export namespace GUI
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw(Context& c) override;
                 virtual bool on_mouse_move(vec2 pos) override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
-                virtual bool on_long_pressed(const touch& t) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
+                virtual bool on_long_pressed(const Touch& t) override;
 
             private:
-                label::ptr     icon_label, text_label;
-                ribbon_metrics metrics;
-                size_style     style;
+                Label::ptr     icon_label, text_label;
+                RibbonMetrics metrics;
+                SizeStyle     style;
                 std::string    text;
                 float          width = 0.0f;
                 bool           enabled_now = true;
@@ -131,7 +131,7 @@ export namespace GUI
                 bool           arrow_pressed = false;   // the press began on the arrow part
                 bool           key_focused = false;
                 bool           dropdown_matches_width = true;
-                ribbon_key_tip::ptr tip;
+                RibbonKeyTip::ptr tip;
                 std::string    tip_text;
 
                 void relayout();
@@ -147,37 +147,37 @@ export namespace GUI
         //   1  every button small, stacked three high
         //   2  icons only
         //   3  one button with the group's title that opens the group as a popup
-        class ribbon_group : public base
+        class RibbonGroup : public Base
         {
             public:
-                using ptr  = s_ptr<ribbon_group>;
-                using wptr = w_ptr<ribbon_group>;
+                using ptr  = s_ptr<RibbonGroup>;
+                using wptr = w_ptr<RibbonGroup>;
 
-                ribbon_group(std::string title, const ribbon_metrics& metrics);
+                RibbonGroup(std::string title, const RibbonMetrics& metrics);
 
                 // With a drop-down the button opens that menu instead of calling on_click,
                 // unless `split`: then on_click is the main action and the menu the arrow part.
-                ribbon_button::ptr add_large(std::string icon, std::string text, std::function<void()> on_click = {}, menu_list::ptr dropdown = {}, bool split = false);
+                RibbonButton::ptr add_large(std::string icon, std::string text, std::function<void()> on_click = {}, MenuList::ptr dropdown = {}, bool split = false);
                 // Fills the open stack; a fourth one starts the next column.
-                ribbon_button::ptr add_small(std::string icon, std::string text, std::function<void()> on_click = {}, menu_list::ptr dropdown = {}, bool split = false);
-                ribbon_button::ptr add_icon(std::string icon, std::function<void()> on_click = {}, menu_list::ptr dropdown = {});
+                RibbonButton::ptr add_small(std::string icon, std::string text, std::function<void()> on_click = {}, MenuList::ptr dropdown = {}, bool split = false);
+                RibbonButton::ptr add_icon(std::string icon, std::function<void()> on_click = {}, MenuList::ptr dropdown = {});
                 // A button for a command: its icon, title (the short title on a small button),
                 // tooltip (with the shortcut), enabled state and toggle state all come from the
                 // command, and a click runs it. With a drop-down it opens that menu instead,
                 // unless `split`. Null when the command is null.
-                ribbon_button::ptr add_command(command::ptr cmd, bool large = true, menu_list::ptr dropdown = {}, bool split = false);
+                RibbonButton::ptr add_command(Command::ptr cmd, bool large = true, MenuList::ptr dropdown = {}, bool split = false);
                 // The same for the command with that id in the registry (null when there is none).
-                ribbon_button::ptr add_command(const command_registry& registry, std::string_view id, bool large = true);
+                RibbonButton::ptr add_command(const CommandRegistry& registry, std::string_view id, bool large = true);
                 // A button for an existing menu item: it calls the item's on_click, or, when
                 // the item has a submenu, opens that as its drop-down. Lets the old menus
                 // keep defining what the commands do while the ribbon shows them.
-                ribbon_button::ptr add_menu_item(menu_list_element::ptr item, std::string icon, bool large = true);
+                RibbonButton::ptr add_menu_item(MenuListElement::ptr item, std::string icon, bool large = true);
                 // Closes the open stack: the next small button starts a new column.
                 void end_stack();
                 // Any element as a column of its own (a combo box, a slider...); give it a fixed size.
-                void add_widget(base::ptr widget);
+                void add_widget(Base::ptr widget);
 
-                void set_metrics(const ribbon_metrics& new_metrics);
+                void set_metrics(const RibbonMetrics& new_metrics);
 
                 static constexpr int max_level = 3;
                 void set_level(int new_level);
@@ -190,7 +190,7 @@ export namespace GUI
 
                 // What a key tip can point at: the group's buttons, or the one popup button
                 // while the group is collapsed.
-                std::vector<ribbon_button::ptr> key_targets() const;
+                std::vector<RibbonButton::ptr> key_targets() const;
 
                 // Width the group takes at its current level, in UI px, margins included.
                 float measure_width();
@@ -202,78 +202,78 @@ export namespace GUI
                 void set_icon(std::string icon);
 
                 // The popup of the collapsed form, null until the group has been collapsed.
-                menu_list::ptr get_popup() const { return popup; }
+                MenuList::ptr get_popup() const { return popup; }
 
             private:
-                struct entry
+                struct Entry
                 {
-                    ribbon_button::ptr           button;
-                    base::ptr                    widget;
-                    ribbon_button::size_style    authored = ribbon_button::size_style::large;
+                    RibbonButton::ptr           button;
+                    Base::ptr                    widget;
+                    RibbonButton::SizeStyle    authored = RibbonButton::SizeStyle::Large;
                     bool                         break_before = false;   // end_stack() came before it
                 };
 
-                ribbon_metrics metrics;
+                RibbonMetrics metrics;
                 std::string    title;
                 std::string    icon;                 // set_icon; empty = the first button's
-                label::ptr     caption;
-                base::ptr      body;
-                std::vector<entry> entries;
+                Label::ptr     caption;
+                Base::ptr      body;
+                std::vector<Entry> entries;
                 bool           break_next = false;
                 int            level = 0;
                 int            priority = 0;
                 float          columns_width = 0.0f;
 
                 // The collapsed form: a button that opens `popup`, which then holds `body`.
-                ribbon_button::ptr collapsed_button;
-                menu_list::ptr     popup;
+                RibbonButton::ptr collapsed_button;
+                MenuList::ptr     popup;
 
                 // Replaced columns and stacks stay alive a couple of frames: the previous
                 // frame may still be recording draws that point at them.
-                std::vector<base::ptr> graveyard[2];
+                std::vector<Base::ptr> graveyard[2];
 
                 void rebuild();
-                void fit_stack(base::ptr column);
+                void fit_stack(Base::ptr column);
                 void host_body_in_popup(bool in_popup);
-                void add_entry(entry e);
+                void add_entry(Entry e);
         };
 
-        class ribbon_page;
+        class RibbonPage;
 
         // A transparent layer on top of a strip that lets a finger drag it sideways when it
         // overflows. A finger that stays within a few pixels is still a tap for the buttons
         // below: mouse input and touch downs pass through, only a drag claims the finger.
-        class ribbon_touch_scroll : public base
+        class RibbonTouchScroll : public Base
         {
             public:
-                ribbon_touch_scroll(ribbon_page* owner);
+                RibbonTouchScroll(RibbonPage* owner);
 
-                virtual bool on_mouse_action(mouse_action, mouse_button, vec2) override { return false; }
+                virtual bool on_mouse_action(MouseAction, MouseButton, vec2) override { return false; }
                 virtual bool on_mouse_move(vec2) override { return false; }
-                virtual bool on_wheel(mouse_wheel, float, vec2) override { return false; }
-                virtual bool on_touch_action(mouse_action action, touch& t) override;
-                virtual void on_touch_move(std::vector<touch*>& fingers) override;
+                virtual bool on_wheel(MouseWheel, float, vec2) override { return false; }
+                virtual bool on_touch_action(MouseAction action, Touch& t) override;
+                virtual void on_touch_move(std::vector<Touch*>& fingers) override;
 
             private:
-                ribbon_page*        owner;
+                RibbonPage*        owner;
                 std::map<int, vec2> poses;       // where each finger was last seen, render px
                 bool                dragging = false;
         };
 
         // The strip under one tab: groups left to right, thin separators between.
-        class ribbon_page : public base
+        class RibbonPage : public Base
         {
             public:
-                using ptr  = s_ptr<ribbon_page>;
-                using wptr = w_ptr<ribbon_page>;
+                using ptr  = s_ptr<RibbonPage>;
+                using wptr = w_ptr<RibbonPage>;
 
-                ribbon_page(const ribbon_metrics& metrics);
+                RibbonPage(const RibbonMetrics& metrics);
 
-                ribbon_group::ptr add_group(std::string title);
-                void set_metrics(const ribbon_metrics& new_metrics);
+                RibbonGroup::ptr add_group(std::string title);
+                void set_metrics(const RibbonMetrics& new_metrics);
 
                 int group_count() const { return int(groups.size()); }
-                ribbon_group::ptr group(int index) const { return index >= 0 && index < int(groups.size()) ? groups[index] : nullptr; }
+                RibbonGroup::ptr group(int index) const { return index >= 0 && index < int(groups.size()) ? groups[index] : nullptr; }
 
                 // Chooses the compact level of every group so the page fits `available`
                 // UI px: groups shrink one level at a time, lowest priority first (right to
@@ -291,26 +291,26 @@ export namespace GUI
                 void  scroll_to(float value);
 
                 // Every button a key tip can point at on this page.
-                std::vector<ribbon_button::ptr> key_targets() const;
+                std::vector<RibbonButton::ptr> key_targets() const;
 
-                virtual bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_wheel(MouseWheel type, float value, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
                 virtual void draw_after(Context& c) override;
 
             private:
-                ribbon_metrics metrics;
-                std::vector<ribbon_group::ptr> groups;
-                std::vector<base::ptr>         separators;
-                s_ptr<ribbon_touch_scroll>     touch_layer;   // kept on top of the groups
+                RibbonMetrics metrics;
+                std::vector<RibbonGroup::ptr> groups;
+                std::vector<Base::ptr>         separators;
+                s_ptr<RibbonTouchScroll>     touch_layer;   // kept on top of the groups
                 float scroll = 0.0f;
                 float max_scroll = 0.0f;
         };
 
         // A tab title in the ribbon's bar.
-        class ribbon_tab_header : public base
+        class RibbonTabHeader : public Base
         {
             public:
-                using ptr = s_ptr<ribbon_tab_header>;
+                using ptr = s_ptr<RibbonTabHeader>;
 
                 std::function<void()> on_select;
                 // Two clicks within 0.35 s (frame time) replace the second select.
@@ -318,8 +318,8 @@ export namespace GUI
                 bool   selected = false;
                 float4 accent   = float4(0, 0, 0, 0);   // contextual tabs carry a colour line on top
 
-                ribbon_tab_header(const std::string& title, const ribbon_metrics& metrics);
-                void set_metrics(const ribbon_metrics& new_metrics);
+                RibbonTabHeader(const std::string& title, const RibbonMetrics& metrics);
+                void set_metrics(const RibbonMetrics& new_metrics);
 
                 // The Alt key tip over the title; empty hides it.
                 void show_key_tip(const std::string& text);
@@ -327,55 +327,55 @@ export namespace GUI
 
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw(Context& c) override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
             private:
-                label::ptr text_label;
+                Label::ptr text_label;
                 float      clock = 0.0f;           // accumulated frame time
                 float      last_click = -10.0f;    // clock at the last click
-                ribbon_key_tip::ptr tip;
+                RibbonKeyTip::ptr tip;
                 std::string tip_text;
         };
 
         // One of the title bar's window buttons (minimise, maximise / restore, close): a
         // vector icon on a hover colour. It tags itself for the window frame's hit test
         // (window_region), and a click runs the UI's window_command_handler.
-        class ribbon_caption_button : public base
+        class RibbonCaptionButton : public Base
         {
             public:
-                using ptr = s_ptr<ribbon_caption_button>;
+                using ptr = s_ptr<RibbonCaptionButton>;
 
-                ribbon_caption_button(window_command command, float width, float height);
+                RibbonCaptionButton(WindowCommand command, float width, float height);
                 void set_button_size(float width, float height);
 
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw(Context& c) override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
             private:
-                window_command   command;
-                vector_icon::ptr icon;
+                WindowCommand   command;
+                VectorIcon::ptr icon;
                 std::string      shown_icon;
         };
 
         // Tab bar plus the strip of the selected tab. Switching tabs fades and slides
         // the new strip in; the strip can be minimised to just the bar.
-        class ribbon : public base
+        class Ribbon : public Base
         {
             public:
-                using ptr  = s_ptr<ribbon>;
-                using wptr = w_ptr<ribbon>;
+                using ptr  = s_ptr<Ribbon>;
+                using wptr = w_ptr<Ribbon>;
 
-                ribbon();
+                Ribbon();
 
                 // A contextual tab has an accent colour and is meant to be shown only
                 // while it applies (set_tab_visible).
-                ribbon_page::ptr add_tab(std::string title, bool contextual = false, float4 accent = float4(0.95f, 0.65f, 0.15f, 1.0f));
+                RibbonPage::ptr add_tab(std::string title, bool contextual = false, float4 accent = float4(0.95f, 0.65f, 0.15f, 1.0f));
 
                 void select(int index);
                 int  selected() const { return current; }
                 int  tab_count() const { return int(tabs.size()); }
-                ribbon_page::ptr page(int index) const;
+                RibbonPage::ptr page(int index) const;
                 // Whether that tab's title is drawn as the selected one (not while minimised
                 // with the strip closed).
                 bool tab_looks_selected(int index) const { return index >= 0 && index < int(tabs.size()) && tabs[index].header->selected; }
@@ -389,7 +389,7 @@ export namespace GUI
                 void set_minimized(bool value);
                 bool is_minimized() const { return minimized; }
                 // The popup holding the strip while minimised, null before the first time.
-                menu_list::ptr get_strip_popup() const { return strip_popup; }
+                MenuList::ptr get_strip_popup() const { return strip_popup; }
 
                 void set_touch_mode(bool value);
                 bool is_touch_mode() const { return touch_mode; }
@@ -412,14 +412,14 @@ export namespace GUI
                 // 0 = off, 1 = tab letters, 2 = button letters.
                 int  get_key_level() const { return key_level; }
                 // The reaction to a key (the UI's key hook); true = consumed.
-                bool on_key(key_action action, KeyCode key, key_mods mods);
+                bool on_key(KeyAction action, KeyCode key, KeyMods mods);
 
                 virtual void think(float dt) override;
                 virtual void on_pre_render(Context& c) override;
                 virtual void draw_after(Context& c) override;
 
             protected:
-                virtual void on_add(base* parent) override;
+                virtual void on_add(Base* parent) override;
 
             private:
                 int  key_level = 0;
@@ -433,19 +433,19 @@ export namespace GUI
                 void show_button_tips();
                 void hide_all_tips();
 
-                struct tab_info
+                struct TabInfo
                 {
-                    ribbon_tab_header::ptr header;
-                    ribbon_page::ptr       page;
+                    RibbonTabHeader::ptr header;
+                    RibbonPage::ptr       page;
                     std::string            title;
                     bool                   visible = true;
                 };
 
-                ribbon_metrics     metrics;
+                RibbonMetrics     metrics;
                 bool               touch_mode = false;
-                base::ptr          bar, body;
-                button::ptr        collapse_button;
-                std::vector<tab_info> tabs;
+                Base::ptr          bar, body;
+                Button::ptr        collapse_button;
+                std::vector<TabInfo> tabs;
                 int                current = -1;
                 bool               minimized = false;
 
@@ -464,16 +464,16 @@ export namespace GUI
                 int                fitted_signature = -1;
 
                 bool                                   window_controls = false;
-                std::vector<ribbon_caption_button::ptr> caption_buttons;   // close, maximise, minimise
-                label::ptr                             title_label;
-                base::ptr                              title_holder;   // the full height of the bar, so the text can centre in it
+                std::vector<RibbonCaptionButton::ptr> caption_buttons;   // close, maximise, minimise
+                Label::ptr                             title_label;
+                Base::ptr                              title_holder;   // the full height of the bar, so the text can centre in it
                 void fit_title();
-                vector_icon::ptr                       window_icon;
+                VectorIcon::ptr                       window_icon;
                 void rebuild_bar_right();
                 void rebuild_bar_left();
 
                 // While minimised the strip lives in this popup instead of the ribbon.
-                menu_list::ptr     strip_popup;
+                MenuList::ptr     strip_popup;
                 bool               body_in_popup = false;
 
                 void apply_metrics();

@@ -10,7 +10,7 @@ export namespace GUI
     {
         // Which components the picker edits. A disabled channel keeps whatever
         // value set_color() gave it and just isn't shown or editable.
-        enum class color_channels : uint
+        enum class ColorChannels : uint
         {
             None = 0,
             R    = 1 << 0,
@@ -20,10 +20,10 @@ export namespace GUI
             RGB  = 7,
             RGBA = 15
         };
-        void enum_flags(color_channels);
+        void enum_flags(ColorChannels);
 
         // Which read-outs are shown besides the sliders.
-        enum class color_display : uint
+        enum class ColorDisplay : uint
         {
             None    = 0,
             Preview = 1 << 0,   // swatch
@@ -31,23 +31,23 @@ export namespace GUI
             Rgb     = 1 << 2,   // rgb(r g b) of the enabled channels, 0-255
             All     = 7
         };
-        void enum_flags(color_display);
+        void enum_flags(ColorDisplay);
 
-        class color_picker : public base
+        class ColorPicker : public Base
         {
-            colored_rect::ptr  preview;
-            float_slider::ptr  slider_r;
-            float_slider::ptr  slider_g;
-            float_slider::ptr  slider_b;
-            float_slider::ptr  slider_a;
-            label::ptr         hex_label;
-            label::ptr         rgb_label;
+            ColoredRect::ptr  preview;
+            FloatSlider::ptr  slider_r;
+            FloatSlider::ptr  slider_g;
+            FloatSlider::ptr  slider_b;
+            FloatSlider::ptr  slider_a;
+            Label::ptr         hex_label;
+            Label::ptr         rgb_label;
 
             float4 current_color  = {0, 0, 0, 1};
             bool   setting_color  = false;
 
-            color_channels channels = color_channels::RGBA;
-            color_display  display  = color_display::All;
+            ColorChannels channels = ColorChannels::RGBA;
+            ColorDisplay  display  = ColorDisplay::All;
 
             void on_slider_changed();
             void update_slider_gradients();
@@ -55,18 +55,18 @@ export namespace GUI
             void relayout();
 
         public:
-            using ptr  = s_ptr<color_picker>;
-            using wptr = w_ptr<color_picker>;
+            using ptr  = s_ptr<ColorPicker>;
+            using wptr = w_ptr<ColorPicker>;
 
             events::event<float4> on_change;
 
-            color_picker();
+            ColorPicker();
 
             float4 get_color() const;
             void   set_color(float4 color);
 
-            void set_channels(color_channels value);
-            void set_display(color_display value);
+            void set_channels(ColorChannels value);
+            void set_display(ColorDisplay value);
         };
     }
 }

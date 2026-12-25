@@ -27,7 +27,7 @@ export namespace Test
 	// counter is copied out the way VSM_BlockerClassify copies it into its indirect dispatch arguments.
 	TEST(Core.Compute, AppendCounter)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint N = 3000;
 
 		HAL::StructuredBufferView<uint2> out(device, N, HAL::CounterType::Self,

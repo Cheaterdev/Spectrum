@@ -40,7 +40,7 @@ int main(int argc, char** argv)
 	Test::TestRegistry::Instance().SetErrorProbe(
 		[] { return (uint64_t)HAL::Debug::ValidationLog::error_count(); },
 		[] { return HAL::Debug::ValidationLog::last_error(); },
-		[] { if (RenderSystem::is_good()) RenderSystem::get().device().wait_idle(); });
+		[] { if (RenderSystem::is_good()) RenderSystem::get().get_device().wait_idle(); });
 
 	auto results = Test::TestRegistry::Instance().RunAll(filter);
 	Test::TestRegistry::Instance().PrintResults(results);

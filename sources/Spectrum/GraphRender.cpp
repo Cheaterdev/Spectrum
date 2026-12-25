@@ -29,7 +29,7 @@ std::shared_ptr<HAL::TextureResource> GraphRender::frame_target()
 	if (!ui_target || ui_target->get_desc().as_texture().dimensions.x != desc.dimensions.x
 	               || ui_target->get_desc().as_texture().dimensions.y != desc.dimensions.y)
 	{
-		ui_target = std::make_shared<HAL::TextureResource>(RenderSystem::get().device(),
+		ui_target = std::make_shared<HAL::TextureResource>(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { (uint)desc.dimensions.x, (uint)desc.dimensions.y }, 1, 1,
 				HAL::ResFlags::RenderTarget | HAL::ResFlags::ShaderResource),
 			HAL::HeapType::DEFAULT);
@@ -42,7 +42,7 @@ void GraphRender::copy_ui_target_to_swapchain()
 	if (!ui_target)
 		return;
 
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	auto target = swap_chain->get_current_frame();
 
 	auto list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
@@ -94,9 +94,9 @@ void GraphRender::render()
 
 //			if (GetAsyncKeyState('R'))
 //			{
-//				RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->signal_and_wait();
-//				//	RenderSystem::get().device().get_queue(HAL::CommandListType::COMPUTE)->signal_and_wait();
-//				//	RenderSystem::get().device().get_queue(HAL::CommandListType::COPY)->signal_and_wait();
+//				RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->signal_and_wait();
+//				//	RenderSystem::get().get_device().get_queue(HAL::CommandListType::COMPUTE)->signal_and_wait();
+//				//	RenderSystem::get().get_device().get_queue(HAL::CommandListType::COPY)->signal_and_wait();
 //
 //				//   AssetManager::get().reload_resources();
 //				HAL::PixelShader::reload_all();
@@ -115,13 +115,13 @@ void GraphRender::render()
 		auto f_gc = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
 		{
 			PROFILE(L"GarbageCollect");
-			RenderSystem::get().device().get_heap_factory().garbage_collect();
+			RenderSystem::get().get_device().get_heap_factory().garbage_collect();
 		});
 
 		Profiler::get().on_frame(frame_counter++);
 		
 
-		GUI::user_interface::size = frame_size;
+		GUI::UserInterface::size = frame_size;
 		if (fps.tick())
 		{
 			size_t total = 0;
@@ -137,7 +137,7 @@ void GraphRender::render()
 			size_t total_gpu = 0;
 
 
-			label_fps->text = std::to_string(fps.get()) + " " + std::to_string(RenderSystem::get().device().get_vram()) + " "
+			label_fps->text = std::to_string(fps.get()) + " " + std::to_string(RenderSystem::get().get_device().get_vram()) + " "
 				+ std::to_string(total) + " " + std::to_string(total_gpu) + " " + std::to_string(graph_usage);
 		}
 
@@ -154,7 +154,7 @@ void GraphRender::render()
 		{
 			PROFILE(L"RTX update");
 			// RTX::get() lazily constructs the singleton, which builds the DXR state object.
-			if (RenderSystem::get().device().is_rtx_supported())
+			if (RenderSystem::get().get_device().is_rtx_supported())
 				RTX::get().update();
 		});
 
@@ -244,27 +244,27 @@ void GraphRender::render()
 		const uint64_t graph_key = graph.compute_graph_key();
 
 		// Replay a stored plan when one matches, otherwise derive the graph
-		// and record it. LoadGraph is what removes the serial per-pass
+		// and record it. load_graph is what removes the serial per-pass
 		// declare loop; it is gated until validation says the key is sound.
-		const bool replayed = graph.use_graph_plan && graph.LoadGraph(graph_key);
+		const bool replayed = graph.use_graph_plan && graph.load_graph(graph_key);
 		label_graph_cache->text = replayed ? "Graph: cached" : "Graph: live";
 		if (!replayed)
 		{
 			graph.setup();
-			graph.DumpGraph(graph_key);
+			graph.dump_graph(graph_key);
 		}
 		else if (graph.validate_graph_plan)
 		{
-			// Round-trip check: re-dumping the state LoadGraph just restored
-			// must reproduce the very plan it came from. DumpGraph compares
+			// Round-trip check: re-dumping the state load_graph just restored
+			// must reproduce the very plan it came from. dump_graph compares
 			// against the stored entry and counts any difference, so a replay
 			// that restored something wrong shows up as a mismatch instead of
 			// as a corrupted barrier several hundred frames later.
-			graph.DumpGraph(graph_key);
+			graph.dump_graph(graph_key);
 		}
 
 		graph.compile(swap_chain->frame_index);
-			  if (!replayed)	   	graph.DumpGraph(graph_key);
+			  if (!replayed)	   	graph.dump_graph(graph_key);
 		graph.render();
 
 		auto fence = graph.commit_command_lists();
@@ -336,14 +336,14 @@ void GraphRender::setup_graph()
 
 
 
-			//docker->get_tabs()->add_button(GUI::Elements::FlowGraph::manager::get().add_graph(frameFlowGraph));
+			//docker->get_tabs()->add_button(GUI::Elements::FlowGraph::Manager::get().add_graph(frame_flow_graph));
 		}
 
 
 		gen = true;
-		frameFlowGraph->clear();
+		frame_flow_graph->clear();
 
-		frameFlowGraph->fill(graph);
+		frame_flow_graph->fill(graph);
 	}
 }
 
@@ -397,14 +397,14 @@ if (was_alive)
 {
 
 	start();
-	RenderSystem::get().device().get_queue(CommandListType::DIRECT)->signal_and_wait();
-	RenderSystem::get().device().get_queue(CommandListType::COMPUTE)->signal_and_wait();
-	RenderSystem::get().device().get_queue(CommandListType::COPY)->signal_and_wait();
+	RenderSystem::get().get_device().get_queue(CommandListType::DIRECT)->signal_and_wait();
+	RenderSystem::get().get_device().get_queue(CommandListType::COMPUTE)->signal_and_wait();
+	RenderSystem::get().get_device().get_queue(CommandListType::COPY)->signal_and_wait();
 }*/
 
 }
 
 void GraphRender::on_size_changed(const vec2& r)
 {
-	user_interface::on_size_changed(r);
+	UserInterface::on_size_changed(r);
 }

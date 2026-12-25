@@ -14,21 +14,21 @@ import Core;
 
 export namespace Quanta
 {
-	constexpr uint32_t PageBytes           = 256 * 1024;
-	constexpr uint32_t MaxClusterVertices  = 64;
-	constexpr uint32_t MaxClusterTriangles = 124;
-	constexpr uint32_t GroupMaxClusters    = 16;
-	constexpr uint32_t NodeMaxGroups       = 32;
-	constexpr uint32_t BlobAlignment       = 16;
-	constexpr uint32_t InvalidIndex        = 0xFFFFFFFFu;
+	constexpr uint32_t bytes_per_page           = 256 * 1024;
+	constexpr uint32_t max_cluster_vertices  = 64;
+	constexpr uint32_t max_cluster_triangles = 124;
+	constexpr uint32_t group_max_clusters    = 16;
+	constexpr uint32_t node_max_groups       = 32;
+	constexpr uint32_t blob_alignment       = 16;
+	constexpr uint32_t invalid_index        = 0xFFFFFFFFu;
 
 	// A "family" is the chunks one clusterlod group was split into: consecutive groups that share their LOD
 	// data and are refined, drawn and paged in all-or-nothing, so the cut stays crack-free while pages stream.
 	// Packed as first group | (count - 1) << 24 into one dword.
-	constexpr uint32_t FamilyCountShift    = 24;
-	constexpr uint32_t pack_family(uint32_t first, uint32_t count) { return first | ((count - 1) << FamilyCountShift); }
-	constexpr uint32_t family_first(uint32_t family) { return family & ((1u << FamilyCountShift) - 1); }
-	constexpr uint32_t family_count(uint32_t family) { return (family >> FamilyCountShift) + 1; }
+	constexpr uint32_t family_count_shift    = 24;
+	constexpr uint32_t pack_family(uint32_t first, uint32_t count) { return first | ((count - 1) << family_count_shift); }
+	constexpr uint32_t family_first(uint32_t family) { return family & ((1u << family_count_shift) - 1); }
+	constexpr uint32_t family_count(uint32_t family) { return (family >> family_count_shift) + 1; }
 
 	// What the vertex shaders read today (mesh_vertex_input): pos, normal, uv, tangent.
 	struct Vertex
@@ -158,7 +158,7 @@ export namespace Quanta
 	// Serializes every group into its blob, builds the hierarchy nodes over consecutive groups, and packs
 	// the blobs into pages coarsest level first, so the pages holding root groups come first and are the
 	// only ones pinned.
-	Mesh Pack(std::vector<GroupInput>&& inputs, const Vertex* vertices, uint32_t original_triangles);
+	Mesh pack(std::vector<GroupInput>&& inputs, const Vertex* vertices, uint32_t original_triangles);
 
 	// Empty string when the mesh is consistent, otherwise the first problem found.
 	std::string validate(const Mesh& mesh);
@@ -214,7 +214,7 @@ export namespace Quanta
 	bool deserialize(const uint8_t* data, size_t size, Mesh& out, uint64_t base_file_offset = 0, bool keep_pages = true, uint64_t blob_size = 0);
 
 	// The first FileHeaderBytes bytes of a blob say how many bytes of metadata (everything before the pages) it has.
-	constexpr size_t FileHeaderBytes = 48;
+	constexpr size_t file_header_bytes = 48;
 	bool metadata_size(const uint8_t* header, uint64_t& bytes, bool& needs_pages);
 
 	// Fills Page::parents from the groups' family links. Needs the page bytes.

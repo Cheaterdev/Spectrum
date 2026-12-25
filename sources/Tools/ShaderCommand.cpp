@@ -177,7 +177,7 @@ int command_shaders(const CommandArgs& args)
 	}
 
 	// Creating the device built every PSO; the observer has seen them all.
-	RenderSystem::get().device().wait_idle();
+	RenderSystem::get().get_device().wait_idle();
 	RenderSystem::reset();
 
 	PSOBuildObserver::compute() = nullptr;

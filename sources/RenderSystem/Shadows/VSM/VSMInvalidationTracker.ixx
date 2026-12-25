@@ -15,7 +15,7 @@ export
 	// at all).
 	//
 	// Inherits events::prop_handler purely because register_handler
-	// requires it (matching mesh_renderer/VoxelGI, which do the same).
+	// requires it (matching MeshRenderer/VoxelGI, which do the same).
 	class VSMInvalidationTracker : public events::prop_handler
 	{
 		std::mutex m;
@@ -23,8 +23,8 @@ export
 		// can become active depending on the current [active_min, active_max]
 		// window, not just a fixed "regular" range). Shared with VSM.ixx's
 		// own MaxLevels via vsm.prism's const_definition, so the two can't drift.
-		static constexpr int MaxLevels = Constants::Shadows::VSM::MaxLevels;
-		std::array<uint32_t, MaxLevels> dirty_masks{};
+		static constexpr int max_levels = Constants::Shadows::VSM::MaxLevels;
+		std::array<uint32_t, max_levels> dirty_masks{};
 
 	public:
 		VSMInvalidationTracker()
@@ -41,7 +41,7 @@ export
 		// necessarily run for it -- see the comment at VSM::attach_scene()'s
 		// on_add handler), so it can't be trusted to compute a precise
 		// (level, page) mask the way a move/change/remove can.
-		void attach(std::shared_ptr<Scene> scene, std::function<void(scene_object*)> on_add, std::function<void(scene_object*)> on_change)
+		void attach(std::shared_ptr<Scene> scene, std::function<void(SceneObject*)> on_add, std::function<void(SceneObject*)> on_change)
 		{
 			scene->on_element_add.register_handler(this, on_add);
 			scene->on_element_remove.register_handler(this, on_change);

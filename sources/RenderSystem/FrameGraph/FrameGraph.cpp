@@ -34,7 +34,7 @@ namespace FrameGraph
 		PROFILE(L"add_pass");
 
 		ASSERT(pass);
-		bool is_writer = check(flags & WRITEABLE_FLAGS);
+		bool is_writer = check(flags & writeable_flags);
 		bool is_exclusive = check(flags & ResourceFlags::ExclusiveRead);
 		bool needs_new_state = is_writer || is_exclusive
 			|| states.empty() || states.back().write || states.back().exclusive;
@@ -169,7 +169,7 @@ namespace FrameGraph
 		states.remove_if([](ResourceRWState& s) { return s.passes.empty(); });
 
 	}
-	TaskBuilder::TaskBuilder() : frames(RenderSystem::get().device()), allocator(RenderSystem::get().device().get_heap_factory(), false), global_frame(RenderSystem::get().device())
+	TaskBuilder::TaskBuilder() : frames(RenderSystem::get().get_device()), allocator(RenderSystem::get().get_device().get_heap_factory(), false), global_frame(RenderSystem::get().get_device())
 	{
 
 	}
@@ -349,30 +349,30 @@ namespace FrameGraph
 		// Full ALL->ALL memory barrier before every draw/dispatch. If an artifact
 		// survives this, it is not a missing/misplaced barrier (or a batching
 		// split) -- look at aliasing lifetimes or layouts instead.
-		Variable<bool> g_heaviest_barriers = { false, "Heaviest barriers (every command)", &sync_debug_context() };
+		Variable<bool> heaviest_barriers = { false, "Heaviest barriers (every command)", &sync_debug_context() };
 		// Bisect aid: only at pass starts. Clean with this => the hazard is
 		// between passes; clean only with the per-command one => inside a pass.
-		Variable<bool> g_heaviest_pass_barriers = { false, "Heaviest barriers (every pass)", &sync_debug_context() };
+		Variable<bool> heaviest_pass_barriers = { false, "Heaviest barriers (every pass)", &sync_debug_context() };
 		// Every command its own operation, no global barrier. Clean with this
 		// => batching merged two uses that needed a barrier between them.
-		Variable<bool> g_split_every_command = { false, "Split every command (no global barrier)", &sync_debug_context() };
+		Variable<bool> split_every_command = { false, "Split every command (no global barrier)", &sync_debug_context() };
 		// Vulkan only: computed barriers widened to ALL/ALL. Clean with this =>
 		// some barrier's stage/access translation is too narrow; not clean =>
 		// the hazard is on something no computed barrier covers.
-		Variable<bool> g_widen_barriers = { false, "Widen every barrier to ALL/ALL", &sync_debug_context() };
+		Variable<bool> widen_barriers = { false, "Widen every barrier to ALL/ALL", &sync_debug_context() };
 	}
 
 	void FrameContext::begin(Graph* graph, Pass* pass, HAL::FrameResources::ptr& frame) {
 
-		HAL::CommandList::debug_heaviest_barriers.store(g_heaviest_barriers, std::memory_order_relaxed);
-		HAL::CommandList::debug_split_every_command.store(g_split_every_command, std::memory_order_relaxed);
-		HAL::DebugSync::widen_barriers.store(g_widen_barriers, std::memory_order_relaxed);
+		HAL::CommandList::debug_heaviest_barriers.store(heaviest_barriers, std::memory_order_relaxed);
+		HAL::CommandList::debug_split_every_command.store(split_every_command, std::memory_order_relaxed);
+		HAL::DebugSync::widen_barriers.store(widen_barriers, std::memory_order_relaxed);
 
 		this->pass = pass;
 		this->frame = frame;
 		this->graph = graph;
 
-		if (g_heaviest_pass_barriers)
+		if (heaviest_pass_barriers)
 			get_list()->add_heaviest_barrier();
 
 		bool need_list = !pass->used.resource_deletions_before.empty() || !pass->used.resource_creations.empty();
@@ -492,7 +492,7 @@ namespace FrameGraph
 				// Debug preview fires on the producing (write) pass. A history `prev`
 				// is never written by a pass — fire it on a reading pass instead so
 				// its thumbnail can be captured from the adopted resource.
-				if (!check(flags & WRITEABLE_FLAGS) && !info->is_history_prev) continue;
+				if (!check(flags & writeable_flags) && !info->is_history_prev) continue;
 				info->process_debug_resource(pass, this);
 
 				// The ExternalPass exists only so the debugger can capture; it does
@@ -585,12 +585,12 @@ namespace FrameGraph
 	}
 
 	// Flattens the graph setup() just produced into POD keyed by
-	// PassID/ResourceVersion. Records only -- LoadGraph (replay) is the next
+	// PassID/ResourceVersion. Records only -- load_graph (replay) is the next
 	// step; this half is landed first so the recording can be proven stable
 	// before anything is allowed to skip work on it.
-	void Graph::DumpGraph(uint64_t key)
+	void Graph::dump_graph(uint64_t key)
 	{
-		PROFILE(L"DumpGraph");
+		PROFILE(L"dump_graph");
 
 		if (!key)
 			return;   // overrides active: not a cacheable frame, see compute_graph_key
@@ -702,9 +702,9 @@ namespace FrameGraph
 	// Restores the graph a stored plan describes, instead of deriving it: no
 	// setup_func, create_always or need_always runs. Each pass's Context is
 	// filled from its generated Cache, which only reads the chains restored here.
-	bool Graph::LoadGraph(uint64_t key)
+	bool Graph::load_graph(uint64_t key)
 	{
-		PROFILE(L"LoadGraph");
+		PROFILE(L"load_graph");
 
 		GraphPlan* plan = find_graph_plan(key);
 		if (!plan)
@@ -919,7 +919,7 @@ namespace FrameGraph
 			// before passes record (so seeds see the read state) and before this
 			// frame's lists are submitted, so uploaded assets rest in a read state
 			// rather than COMMON and never rely on implicit promotion (#1334).
-			RenderSystem::get().device().flush_uploads();
+			RenderSystem::get().get_device().flush_uploads();
 
 			builder.current_frame = builder.frames.begin_frame();
 			for (auto& chain : builder.alloc_resources) chain.reset_frame();
@@ -1034,7 +1034,7 @@ namespace FrameGraph
 	// The tail of graph construction: everything derived from the enabled set
 	// rather than from running setup functions.
 	//
-	// Shared with LoadGraph on purpose. It was originally inline at the end of
+	// Shared with load_graph on purpose. It was originally inline at the end of
 	// setup(), which meant a replayed frame never built enabled_passes at all --
 	// render() then iterated an empty list and the image froze. Anything here is
 	// derived, not recorded, so both paths must run it.
@@ -1333,7 +1333,7 @@ namespace FrameGraph
 			{
 				if (wait_type == signal_type) continue;
 				if (!prev_frame_end_fence[signal_type]) continue;
-				RenderSystem::get().device().get_queue(wait_type)->gpu_wait(prev_frame_end_fence[signal_type]);
+				RenderSystem::get().get_device().get_queue(wait_type)->gpu_wait(prev_frame_end_fence[signal_type]);
 			}
 
 		enum_array<CommandListType, HAL::FenceWaiter> frame_end_fence;
@@ -1371,9 +1371,9 @@ namespace FrameGraph
 		{
 			HAL::CommandListType list_type = pass->get_type();
 
-			auto commandList = pass->context.list;
+			auto command_list = pass->context.list;
 
-			if (commandList)
+			if (command_list)
 			{
 				std::vector<const Pass*> waits;
 				for (auto sync_pass : pass->sync_state.values)
@@ -1382,7 +1382,7 @@ namespace FrameGraph
 				if (!waits.empty())
 					close_batch(list_type, nullptr, std::move(waits));
 
-				queued_lists[list_type].add(commandList);
+				queued_lists[list_type].add(command_list);
 
 				// Diagnostic: full queue serialization — every pass gets a
 				// fence and every OTHER queue waits on it, so no two passes
@@ -1449,7 +1449,7 @@ namespace FrameGraph
 
 			for (auto& submit : submits)
 			{
-				auto queue = RenderSystem::get().device().get_queue(submit.type);
+				auto queue = RenderSystem::get().get_device().get_queue(submit.type);
 
 				for (const auto* sync_pass : submit.waits)
 					queue->gpu_wait(sync_pass->fence_end);
@@ -1467,7 +1467,7 @@ namespace FrameGraph
 					for (auto other : magic_enum::enum_values<CommandListType>())
 					{
 						if (other == submit.type) continue;
-						RenderSystem::get().device().get_queue(other)->gpu_wait(result);
+						RenderSystem::get().get_device().get_queue(other)->gpu_wait(result);
 					}
 			}
 		}
@@ -1542,7 +1542,7 @@ namespace FrameGraph
 
 		if (found != 1) return;
 
-		bool actual_write = check(flags & WRITEABLE_FLAGS);
+		bool actual_write = check(flags & writeable_flags);
 		if (declared_write != actual_write)
 		{
 			Log::get() << "[FrameGraph] [Write] mismatch: pass '" << pass->name.ptr
@@ -1628,9 +1628,9 @@ namespace FrameGraph
 		for (auto& pass : enabled_passes)
 		{
 			HAL::CommandListType list_type = pass->get_type();
-			auto commandList = pass->context.list;
+			auto command_list = pass->context.list;
 
-			if (commandList)
+			if (command_list)
 			{
 				for (auto& sync_pass : pass->sync_state.values)
 				{
@@ -1996,7 +1996,7 @@ namespace FrameGraph
 			if (info->passed) continue;
 
 
-			info->min_storage_buffer_offset_alignment = RenderSystem::get().device().get_properties().min_storage_buffer_offset_alignment;
+			info->min_storage_buffer_offset_alignment = RenderSystem::get().get_device().get_properties().min_storage_buffer_offset_alignment;
 			info->handler->init(*info);
 			info->heap_type = HAL::HeapType::DEFAULT;
 
@@ -2153,12 +2153,12 @@ namespace FrameGraph
 			// which is maximally restrictive — exactly the semantics is_in_sync()
 			// applies. (SyncState::min(SyncState) is not usable here: it dereferences
 			// null watermarks.)
-			constexpr size_t QueueCount = magic_enum::enum_count<CommandListType>();
+			constexpr size_t queue_count = magic_enum::enum_count<CommandListType>();
 
 			auto sync_of = [](const SyncState& s)
 			{
-				std::array<uint, QueueCount> v{};
-				for (size_t q = 0; q < QueueCount; q++)
+				std::array<uint, queue_count> v{};
+				for (size_t q = 0; q < queue_count; q++)
 				{
 					auto* p = s.values[(CommandListType)q];
 					v[q] = p ? (uint)p->call_id : 0u;
@@ -2178,7 +2178,7 @@ namespace FrameGraph
 
 				alloc_sync_tag tag;
 				tag.epoch = alias_epoch;
-				for (size_t q = 0; q < QueueCount && q < alloc_sync_tag::max_lanes; q++)
+				for (size_t q = 0; q < queue_count && q < alloc_sync_tag::max_lanes; q++)
 					tag.lane[q] = v[q];
 
 				return tag;
@@ -2278,7 +2278,7 @@ namespace FrameGraph
 				for (auto info : e.create)
 				{
 
-					auto creation_info = RenderSystem::get().device().get_alloc_info(info->d3ddesc);
+					auto creation_info = RenderSystem::get().get_device().get_alloc_info(info->d3ddesc);
 					HeapIndex index = { HAL::MemoryType::Committed , info->heap_type };
 
 					Pass* creator = nullptr;
@@ -2397,7 +2397,7 @@ namespace FrameGraph
 					}
 					else
 					{
-						info->resource   = HAL::create_resource(RenderSystem::get().device(), info->d3ddesc, info->heap_type, info->clear_value);
+						info->resource   = HAL::create_resource(RenderSystem::get().get_device(), info->d3ddesc, info->heap_type, info->clear_value);
 						info->resource->frame_graph_managed = true;
 						info->resource->set_name(info->name());
 						info->alloc_ptr  = HAL::ResourceHandle{};
@@ -2417,7 +2417,7 @@ namespace FrameGraph
 					if (!res || res.resource->get_desc() != info->d3ddesc)
 					{
 						PROFILE(L"placed");
-						res.resource = HAL::create_resource(RenderSystem::get().device(), info->d3ddesc, info->alloc_ptr, info->clear_value);
+						res.resource = HAL::create_resource(RenderSystem::get().get_device(), info->d3ddesc, info->alloc_ptr, info->clear_value);
 						//						 	res.resource->debug = info->name=="ResultTexture"; // TODO: move everywhere
 
 
@@ -2470,7 +2470,7 @@ namespace FrameGraph
 					if (!info->resource || info->resource->get_desc() != info->d3ddesc)
 					{
 						PROFILE(L"DEFAULT");
-						info->resource = HAL::create_resource(RenderSystem::get().device(), info->d3ddesc, info->heap_type, info->clear_value);
+						info->resource = HAL::create_resource(RenderSystem::get().get_device(), info->d3ddesc, info->heap_type, info->clear_value);
 						info->is_new = true;
 
 					}
@@ -2747,7 +2747,7 @@ namespace FrameGraph
 		return { 0, resolved_mips(), 0, array_count * 6 };
 	}
 
-	uint32_t Pass::GetPassIndex() const { return pass_index; }
+	uint32_t Pass::get_pass_index() const { return pass_index; }
 
 	HAL::CommandListType Pass::get_type() const
 	{
@@ -2823,7 +2823,7 @@ namespace FrameGraph
 
 	ExternalPass::ExternalPass()
 	{
-		name = s_name;
+		name = pass_name;
 		id = std::numeric_limits<uint>::max();
 		enabled = true;
 		renderable = true;
@@ -2858,7 +2858,7 @@ namespace FrameGraph
 	{
 		builder.graph = this;
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		for (auto& buf : indirect_dispatch_args)
 			buf = HAL::StructuredBufferView<DispatchArguments>(device, 1);
 

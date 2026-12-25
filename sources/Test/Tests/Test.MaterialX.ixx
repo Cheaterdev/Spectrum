@@ -85,7 +85,7 @@ export namespace Test
 		// `prelude` is extra HLSL placed after the MaterialX stdlib.
 		inline std::vector<float4> evaluate(const std::vector<Case>& cases, const std::string& prelude = "")
 		{
-			auto& device = RenderSystem::get().device();
+			auto& device = RenderSystem::get().get_device();
 			const uint width = (uint)cases.size();
 
 			std::string source = stdlib_source() + "\n" + prelude + "\n";
@@ -215,7 +215,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		// Image nodes sample through a texture port, not a filename.
 		auto* image = lib.find("ND_image_color3");
 		ASSERT_TRUE(image != nullptr);
-		ASSERT_TRUE(image->inputs[0].type == ShaderParams::get().TEXTURE);
+		ASSERT_TRUE(image->inputs[0].type == types::texture);
 
 		for (auto& def : lib.get_all())
 		{
@@ -529,7 +529,7 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 	// other pixels must not be touched at all.
 	TEST(MaterialX.GPU, SubsurfaceBlur)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = 128, H = 128;
 		const auto rw = HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess;
 
@@ -592,7 +592,7 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 			upload->execute_and_wait();
 		}
 
-		camera cam;
+		Camera cam;
 		cam.set_projection_params(math::pi / 4, float(W) / H, 0.1f, 100.0f);
 		cam.update();
 

@@ -322,7 +322,7 @@ export namespace Test
 		ASSERT_TRUE(result != nullptr);
 
 		std::vector<uint> actual(count);
-		auto list = RenderSystem::get().device().get_upload_list();
+		auto list = RenderSystem::get().get_device().get_upload_list();
 		auto done = list->get_copy().read_buffer(result.get(), 0, count * sizeof(uint), [&](std::span<std::byte> bytes) {
 			std::memcpy(actual.data(), bytes.data(), std::min(bytes.size(), actual.size() * sizeof(uint)));
 		});
@@ -436,7 +436,7 @@ export namespace Test
 			};
 
 			GraphRunner r;
-			r.graph.get_context<SkyInfo>().sunDir = float3(0.3f, 0.6f, 0.4f).normalize();
+			r.graph.get_context<SkyInfo>().sun_dir = float3(0.3f, 0.6f, 0.4f).normalize();
 			r.on_frame = add_frame_info;
 			r.run(p, sink, ivec2(size, size));
 

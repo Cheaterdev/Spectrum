@@ -31,10 +31,10 @@ namespace GUI
 				*data++ = i*4+j;   *data++ = i*4+j+1; *data++ = i*4+j+4;
 				*data++ = i*4+j+4; *data++ = i*4+j+1; *data++ = i*4+j+5;
 			}
-		index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().device(), index_data);
+		index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().get_device(), index_data);
 	}
 
-	void NinePatch::draw(base::Context& c, GUI::Texture& item, rect r, HAL::PipelineState::ptr pipeline_state, bool solid)
+	void NinePatch::draw(Base::Context& c, GUI::Texture& item, rect r, HAL::PipelineState::ptr pipeline_state, bool solid)
 	{
 		if (current_state && current_state != pipeline_state)
 		{
@@ -48,7 +48,7 @@ namespace GUI
 			added = true;
 			textures_handles.emplace_back(item.texture.texture_2d);
 		}
-		if (!added && !solid && current_state == RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>())
+		if (!added && !solid && current_state == RenderSystem::get().get_device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>())
 		{
 			return;
 		}
@@ -283,7 +283,7 @@ namespace GUI
 		}
 	}
 
-	void NinePatch::flush(base::Context& c)
+	void NinePatch::flush(Base::Context& c)
 	{
 		if (vertexes.empty()) return;
 
@@ -315,7 +315,7 @@ namespace GUI
 		textures_handles.clear();
 	}
 
-	void NinePatch::draw_color(base::Context& c, float4 left, float4 right, rect r)
+	void NinePatch::draw_color(Base::Context& c, float4 left, float4 right, rect r)
 	{
 		// The clipping in draw() trims only edges that cross the clip rect; a
 		// patch entirely outside it would be drawn in full.
@@ -331,7 +331,7 @@ namespace GUI
 		GUI::Texture item;
 		item.mul_color = float4(0, 0, 0, 0);
 		item.add_color = left;
-		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>(), true);
+		draw(c, item, r, RenderSystem::get().get_device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>(), true);
 
 		// Gradient: color by each vertex's (clipped) x across the unclipped rect.
 		auto* patch = vertexes.data() + vertexes.size() - 16;
@@ -343,12 +343,12 @@ namespace GUI
 		}
 	}
 
-	void NinePatch::draw(base::Context& c, GUI::Texture& item, rect r)
+	void NinePatch::draw(Base::Context& c, GUI::Texture& item, rect r)
 	{
-		draw(c, item, r, RenderSystem::get().device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>());
+		draw(c, item, r, RenderSystem::get().get_device().get_engine_pso_holder().get_pso<PSOS::UI::NinePatch>());
 	}
 
-	void NinePatch::draw(base::Context& c, HAL::PipelineState::ptr pipeline_state, rect r)
+	void NinePatch::draw(Base::Context& c, HAL::PipelineState::ptr pipeline_state, rect r)
 	{
 		GUI::Texture item;
 		draw(c, item, r, pipeline_state);

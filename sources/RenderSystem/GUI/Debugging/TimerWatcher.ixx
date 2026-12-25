@@ -23,13 +23,13 @@ export namespace GUI
 				TimedLabel* set(TimedBlock* timer);
 			};
 
-			class TimeCreator : public tree_creator<TimedBlock>
+			class TimeCreator : public TreeCreator<TimedBlock>
 			{
 			public:
-				virtual void init_element(tree_element<TimedBlock>* tree, TimedBlock* elem) override;
+				virtual void init_element(TreeElement<TimedBlock>* tree, TimedBlock* elem) override;
 			};
 
-			class TimerWatcher : public  GUI::Elements::tree<TimedBlock>
+			class TimerWatcher : public  GUI::Elements::TreeView<TimedBlock>
 			{
 			public:
 				using ptr = s_ptr<TimerWatcher>;

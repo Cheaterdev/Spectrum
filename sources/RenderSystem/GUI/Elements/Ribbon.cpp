@@ -6,14 +6,14 @@ namespace
 {
     // A label sized from its text (FIXED, like the toast's): font size first, then the
     // text, so the measure happens once at the right size.
-    GUI::Elements::label::ptr make_label(const std::string& text, float font_size, int magnet)
+    GUI::Elements::Label::ptr make_label(const std::string& text, float font_size, int magnet)
     {
-        auto l = std::make_shared<GUI::Elements::label>();
+        auto l = std::make_shared<GUI::Elements::Label>();
         l->font_size = font_size;
         l->text = text;
         l->magnet_text = magnet;
-        l->width_size = GUI::size_type::FIXED;
-        l->height_size = GUI::size_type::FIXED;
+        l->width_size = GUI::SizeType::Fixed;
+        l->height_size = GUI::SizeType::Fixed;
         return l;
     }
 
@@ -60,20 +60,20 @@ namespace GUI
 {
     namespace Elements
     {
-        // ---- ribbon_key_tip ----
+        // ---- RibbonKeyTip ----
 
-        ribbon_key_tip::ribbon_key_tip()
+        RibbonKeyTip::RibbonKeyTip()
         {
             clickable = false;
-            docking   = dock::NONE;
-            width_size  = size_type::FIXED;
-            height_size = size_type::FIXED;
+            docking   = Dock::None;
+            width_size  = SizeType::Fixed;
+            height_size = SizeType::Fixed;
 
-            text_label = make_label("", FontSizes::Default, label_flags);
+            text_label = make_label("", FontSizes::regular, label_flags);
             text_label->color        = float4(0.08f, 0.08f, 0.08f, 1.0f);
-            text_label->width_size   = size_type::NONE;
-            text_label->height_size  = size_type::NONE;
-            text_label->docking      = dock::FILL;
+            text_label->width_size   = SizeType::None;
+            text_label->height_size  = SizeType::None;
+            text_label->docking      = Dock::Fill;
             text_label->magnet_text  = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
             add_child(text_label);
 
@@ -81,20 +81,20 @@ namespace GUI
             visible = false;
         }
 
-        void ribbon_key_tip::set_text(const std::string& text)
+        void RibbonKeyTip::set_text(const std::string& text)
         {
             text_label->text = text;
             size = vec2(std::max(18.0f, text_label->size.get().x + 8.0f), 16.0f);
         }
 
-        void ribbon_key_tip::draw(Context& c)
+        void RibbonKeyTip::draw(Context& c)
         {
             c.renderer->draw_color(c, float4(0.98f, 0.80f, 0.22f, 1.0f), get_render_bounds());
         }
 
-        // ---- ribbon_button ----
+        // ---- RibbonButton ----
 
-        ribbon_button::ribbon_button(std::string icon_text, std::string label_text, size_style start_style)
+        RibbonButton::RibbonButton(std::string icon_text, std::string label_text, SizeStyle start_style)
             : style(start_style), text(std::move(label_text))
         {
             clickable = true;
@@ -113,47 +113,47 @@ namespace GUI
             relayout();
         }
 
-        void ribbon_button::set_metrics(const ribbon_metrics& new_metrics)
+        void RibbonButton::set_metrics(const RibbonMetrics& new_metrics)
         {
             metrics = new_metrics;
             relayout();
         }
 
-        void ribbon_button::set_style(size_style new_style)
+        void RibbonButton::set_style(SizeStyle new_style)
         {
             style = new_style;
             relayout();
         }
 
-        void ribbon_button::set_dropdown(menu_list::ptr menu)
+        void RibbonButton::set_dropdown(MenuList::ptr menu)
         {
             dropdown = std::move(menu);
             relayout();
         }
 
-        void ribbon_button::set_icon_text(std::string new_icon)
+        void RibbonButton::set_icon_text(std::string new_icon)
         {
             icon_label->text = new_icon;
             relayout();
         }
 
-        void ribbon_button::set_text(std::string new_text)
+        void RibbonButton::set_text(std::string new_text)
         {
             text = std::move(new_text);
             text_label->text = text;
             relayout();
         }
 
-        void ribbon_button::set_width(float w)
+        void RibbonButton::set_width(float w)
         {
             width = w;
             size = vec2(width, size->y);
         }
 
-        void ribbon_button::relayout()
+        void RibbonButton::relayout()
         {
-            const bool large     = style == size_style::large;
-            const bool icon_only = style == size_style::icon_only;
+            const bool large     = style == SizeStyle::Large;
+            const bool icon_only = style == SizeStyle::IconOnly;
             const bool has_icon  = !icon_label->text.get().empty();
             const bool has_text  = !icon_only && !text.empty();
 
@@ -178,14 +178,14 @@ namespace GUI
                 const float text_band = has_text ? text_size.y + bottom : bottom;
                 const float top = std::max(2.0f, (metrics.large_button - text_band - icon_size.y) * 0.5f);
 
-                icon_label->docking = dock::TOP;
-                icon_label->x_type  = pos_x_type::CENTER;
-                icon_label->y_type  = pos_y_type::TOP;
+                icon_label->docking = Dock::Top;
+                icon_label->x_type  = PosXType::Center;
+                icon_label->y_type  = PosYType::Top;
                 icon_label->margin  = { 0, top, 0, 0 };
 
-                text_label->docking = dock::BOTTOM;
-                text_label->x_type  = pos_x_type::CENTER;
-                text_label->y_type  = pos_y_type::TOP;
+                text_label->docking = Dock::Bottom;
+                text_label->x_type  = PosXType::Center;
+                text_label->y_type  = PosYType::Top;
                 text_label->margin  = { 0, 0, 0, bottom };
 
                 width  = std::max(metrics.large_button * 0.78f, std::max(has_icon ? icon_size.x : 0.0f, has_text ? text_size.x : 0.0f) + 2.0f * metrics.pad);
@@ -195,39 +195,39 @@ namespace GUI
             {
                 width = std::max(metrics.small_button, icon_size.x + 12.0f + arrow);
 
-                icon_label->docking = dock::LEFT;
-                icon_label->x_type  = pos_x_type::LEFT;
-                icon_label->y_type  = pos_y_type::CENTER;
+                icon_label->docking = Dock::Left;
+                icon_label->x_type  = PosXType::Left;
+                icon_label->y_type  = PosYType::Center;
                 icon_label->margin  = { (width - icon_size.x - arrow) * 0.5f, 0, 0, 0 };
             }
             else
             {
-                icon_label->docking = dock::LEFT;
-                icon_label->x_type  = pos_x_type::LEFT;
-                icon_label->y_type  = pos_y_type::CENTER;
+                icon_label->docking = Dock::Left;
+                icon_label->x_type  = PosXType::Left;
+                icon_label->y_type  = PosYType::Center;
                 icon_label->margin  = { 6, 0, has_text ? 4.0f : 6.0f, 0 };
 
-                text_label->docking = dock::LEFT;
-                text_label->x_type  = pos_x_type::LEFT;
-                text_label->y_type  = pos_y_type::CENTER;
+                text_label->docking = Dock::Left;
+                text_label->x_type  = PosXType::Left;
+                text_label->y_type  = PosYType::Center;
                 text_label->margin  = { 0, 0, 6, 0 };
 
                 width = 6.0f + (has_icon ? icon_size.x : 0.0f) + (has_icon && has_text ? 4.0f : 0.0f)
                       + (has_text ? text_size.x + 6.0f : 6.0f) + arrow;
             }
 
-            width_size  = size_type::FIXED;
-            height_size = size_type::FIXED;
+            width_size  = SizeType::Fixed;
+            height_size = SizeType::Fixed;
             size        = vec2(width, height);
         }
 
-        void ribbon_button::set_split(bool value)
+        void RibbonButton::set_split(bool value)
         {
             split = value;
             relayout();
         }
 
-        void ribbon_button::show_key_tip(const std::string& new_tip)
+        void RibbonButton::show_key_tip(const std::string& new_tip)
         {
             tip_text = new_tip;
 
@@ -236,7 +236,7 @@ namespace GUI
 
             if (!tip)
             {
-                tip = std::make_shared<ribbon_key_tip>();
+                tip = std::make_shared<RibbonKeyTip>();
                 add_child(tip);
             }
 
@@ -250,12 +250,12 @@ namespace GUI
 
         // The two parts of a split button: a large one has the icon area on top and the
         // text-and-arrow area below it; a small one the label on the left and a strip on the right.
-        rect ribbon_button::arrow_zone()
+        rect RibbonButton::arrow_zone()
         {
             const rect b = get_render_bounds();
             const float s = result_scale;
 
-            if (style == size_style::large)
+            if (style == SizeStyle::Large)
             {
                 const rect icon_bounds = icon_label->get_render_bounds();
                 const float line = std::min(std::max(icon_bounds.y + icon_bounds.h + 2.0f * s, b.y + b.h * 0.4f), b.y + b.h * 0.8f);
@@ -265,18 +265,18 @@ namespace GUI
             return rect(b.x + b.w - 16.0f * s, b.y, 16.0f * s, b.h);
         }
 
-        rect ribbon_button::main_zone()
+        rect RibbonButton::main_zone()
         {
             const rect b = get_render_bounds();
             const rect a = arrow_zone();
 
-            if (style == size_style::large)
+            if (style == SizeStyle::Large)
                 return rect(b.x, b.y, b.w, a.y - b.y);
 
             return rect(b.x, b.y, a.x - b.x, b.h);
         }
 
-        void ribbon_button::toggle_dropdown()
+        void RibbonButton::toggle_dropdown()
         {
             if (!dropdown)
                 return;
@@ -296,8 +296,8 @@ namespace GUI
             if (dropdown_matches_width)
             {
                 dropdown->make_fixed_width();
-                dropdown->docking    = dock::NONE;
-                dropdown->width_size = size_type::FIXED;
+                dropdown->docking    = Dock::None;
+                dropdown->width_size = SizeType::Fixed;
                 dropdown->size       = vec2(b.w / std::max(result_scale, 0.001f), dropdown->size->y);
             }
 
@@ -305,7 +305,7 @@ namespace GUI
             dropdown->self_open(user_ui);
         }
 
-        void ribbon_button::activate()
+        void RibbonButton::activate()
         {
             // A menu-only button: the click is the menu. A split button's click is the main action.
             if (dropdown && !split)
@@ -324,9 +324,9 @@ namespace GUI
             }
         }
 
-        void ribbon_button::on_pre_render(Context& c)
+        void RibbonButton::on_pre_render(Context& c)
         {
-            base::on_pre_render(c);
+            Base::on_pre_render(c);
 
             // Asked here, on the thread that builds the draw list, so the callbacks
             // read the application's state from the UI thread like any other handler.
@@ -339,7 +339,7 @@ namespace GUI
             text_label->color = tint;
         }
 
-        void ribbon_button::draw(Context& c)
+        void RibbonButton::draw(Context& c)
         {
             const rect b = get_render_bounds();
 
@@ -367,7 +367,7 @@ namespace GUI
                     c.renderer->draw_color(c, float4(1, 1, 1, is_pressed() ? 0.14f : 0.07f), part);
 
                     const rect a = arrow_zone();
-                    if (style == size_style::large)
+                    if (style == SizeStyle::Large)
                         c.renderer->draw_color(c, float4(1, 1, 1, 0.18f), rect(a.x + 4.0f * c.scale, a.y, a.w - 8.0f * c.scale, c.scale));
                     else
                         c.renderer->draw_color(c, float4(1, 1, 1, 0.18f), rect(a.x, a.y + 4.0f * c.scale, c.scale, a.h - 8.0f * c.scale));
@@ -383,8 +383,8 @@ namespace GUI
                 // A small triangle: rows that narrow to a point. Under the text on a
                 // large button, at the right edge on the others.
                 const float s = c.scale;
-                const float cx = style == size_style::large ? b.x + b.w * 0.5f : b.x + b.w - 9.0f * s;
-                const float cy = style == size_style::large ? b.y + b.h - 8.0f * s : b.y + b.h * 0.5f - 3.0f * s;
+                const float cx = style == SizeStyle::Large ? b.x + b.w * 0.5f : b.x + b.w - 9.0f * s;
+                const float cy = style == SizeStyle::Large ? b.y + b.h - 8.0f * s : b.y + b.h * 0.5f - 3.0f * s;
                 const float4 color = float4(1, 1, 1, enabled_now ? 0.8f : 0.3f);
 
                 for (int i = 0; i < 4; i++)
@@ -395,7 +395,7 @@ namespace GUI
             }
         }
 
-        bool ribbon_button::on_mouse_move(vec2 pos)
+        bool RibbonButton::on_mouse_move(vec2 pos)
         {
             if (split)
             {
@@ -403,23 +403,23 @@ namespace GUI
                 arrow_hovered = pos.x >= a.x && pos.x < a.x + a.w && pos.y >= a.y && pos.y < a.y + a.h;
             }
 
-            return base::on_mouse_move(pos);
+            return Base::on_mouse_move(pos);
         }
 
-        bool ribbon_button::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool RibbonButton::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button, pos);
+            Base::on_mouse_action(action, button, pos);
 
-            if (button != mouse_button::LEFT)
+            if (button != MouseButton::Left)
                 return true;
 
-            if (split && action == mouse_action::DOWN)
+            if (split && action == MouseAction::Down)
             {
                 const rect a = arrow_zone();
                 arrow_pressed = pos.x >= a.x && pos.x < a.x + a.w && pos.y >= a.y && pos.y < a.y + a.h;
             }
 
-            if (action == mouse_action::UP && enabled_now)
+            if (action == MouseAction::Up && enabled_now)
             {
                 // A split button: the arrow part opens the menu, the rest is the main action.
                 if (split && arrow_pressed)
@@ -431,42 +431,42 @@ namespace GUI
             return true;
         }
 
-        bool ribbon_button::on_long_pressed(const touch&)
+        bool RibbonButton::on_long_pressed(const Touch&)
         {
             // No hover on a phone: a long press says what the button does.
             const std::string to_show = !tooltip.empty() ? tooltip : text;
             if (!to_show.empty())
-                toast_manager::show(to_show, toast_kind::info, 2.0f);
+                ToastManager::show(to_show, ToastKind::Info, 2.0f);
             return true;
         }
 
-        // ---- ribbon_group ----
+        // ---- RibbonGroup ----
 
-        ribbon_group::ribbon_group(std::string group_title, const ribbon_metrics& start_metrics)
+        RibbonGroup::RibbonGroup(std::string group_title, const RibbonMetrics& start_metrics)
             : metrics(start_metrics), title(std::move(group_title))
         {
             clickable = false;
-            docking   = dock::LEFT;
-            width_size = size_type::MATCH_CHILDREN;
+            docking   = Dock::Left;
+            width_size = SizeType::MatchChildren;
             margin    = { 2, 3, 2, 3 };
 
             caption = make_label(title, metrics.caption_size, label_flags);
             caption->color   = float4(1, 1, 1, 0.55f);
-            caption->docking = dock::BOTTOM;
-            caption->x_type  = pos_x_type::CENTER;
+            caption->docking = Dock::Bottom;
+            caption->x_type  = PosXType::Center;
             caption->margin  = { 0, 0, 0, 2 };
             add_child(caption);
 
-            body = std::make_shared<base>();
+            body = std::make_shared<Base>();
             body->clickable   = false;
-            body->docking     = dock::TOP;
-            body->width_size  = size_type::MATCH_CHILDREN;
-            body->height_size = size_type::FIXED;
+            body->docking     = Dock::Top;
+            body->width_size  = SizeType::MatchChildren;
+            body->height_size = SizeType::Fixed;
             body->size        = vec2(0, metrics.large_button);
             add_child(body);
         }
 
-        void ribbon_group::add_entry(entry e)
+        void RibbonGroup::add_entry(Entry e)
         {
             if (break_next)
             {
@@ -478,9 +478,9 @@ namespace GUI
             rebuild();
         }
 
-        ribbon_button::ptr ribbon_group::add_large(std::string icon, std::string text, std::function<void()> on_click, menu_list::ptr dropdown, bool split)
+        RibbonButton::ptr RibbonGroup::add_large(std::string icon, std::string text, std::function<void()> on_click, MenuList::ptr dropdown, bool split)
         {
-            auto b = std::make_shared<ribbon_button>(std::move(icon), std::move(text), ribbon_button::size_style::large);
+            auto b = std::make_shared<RibbonButton>(std::move(icon), std::move(text), RibbonButton::SizeStyle::Large);
             b->set_metrics(metrics);
             if (dropdown)
                 b->set_dropdown(std::move(dropdown));
@@ -488,16 +488,16 @@ namespace GUI
             if (split)
                 b->set_split(true);
 
-            entry e;
+            Entry e;
             e.button   = b;
-            e.authored = ribbon_button::size_style::large;
+            e.authored = RibbonButton::SizeStyle::Large;
             add_entry(std::move(e));
             return b;
         }
 
-        ribbon_button::ptr ribbon_group::add_small(std::string icon, std::string text, std::function<void()> on_click, menu_list::ptr dropdown, bool split)
+        RibbonButton::ptr RibbonGroup::add_small(std::string icon, std::string text, std::function<void()> on_click, MenuList::ptr dropdown, bool split)
         {
-            auto b = std::make_shared<ribbon_button>(std::move(icon), std::move(text), ribbon_button::size_style::small);
+            auto b = std::make_shared<RibbonButton>(std::move(icon), std::move(text), RibbonButton::SizeStyle::Small);
             b->set_metrics(metrics);
             if (dropdown)
                 b->set_dropdown(std::move(dropdown));
@@ -505,29 +505,29 @@ namespace GUI
             if (split)
                 b->set_split(true);
 
-            entry e;
+            Entry e;
             e.button   = b;
-            e.authored = ribbon_button::size_style::small;
+            e.authored = RibbonButton::SizeStyle::Small;
             add_entry(std::move(e));
             return b;
         }
 
-        ribbon_button::ptr ribbon_group::add_icon(std::string icon, std::function<void()> on_click, menu_list::ptr dropdown)
+        RibbonButton::ptr RibbonGroup::add_icon(std::string icon, std::function<void()> on_click, MenuList::ptr dropdown)
         {
-            auto b = std::make_shared<ribbon_button>(std::move(icon), std::string(), ribbon_button::size_style::icon_only);
+            auto b = std::make_shared<RibbonButton>(std::move(icon), std::string(), RibbonButton::SizeStyle::IconOnly);
             b->set_metrics(metrics);
             if (dropdown)
                 b->set_dropdown(std::move(dropdown));
             b->on_click = std::move(on_click);
 
-            entry e;
+            Entry e;
             e.button   = b;
-            e.authored = ribbon_button::size_style::icon_only;
+            e.authored = RibbonButton::SizeStyle::IconOnly;
             add_entry(std::move(e));
             return b;
         }
 
-        ribbon_button::ptr ribbon_group::add_command(command::ptr cmd, bool large, menu_list::ptr dropdown, bool split)
+        RibbonButton::ptr RibbonGroup::add_command(Command::ptr cmd, bool large, MenuList::ptr dropdown, bool split)
         {
             if (!cmd)
                 return nullptr;
@@ -546,18 +546,18 @@ namespace GUI
             return b;
         }
 
-        ribbon_button::ptr ribbon_group::add_command(const command_registry& registry, std::string_view id, bool large)
+        RibbonButton::ptr RibbonGroup::add_command(const CommandRegistry& registry, std::string_view id, bool large)
         {
             return add_command(registry.find(id), large);
         }
 
-        ribbon_button::ptr ribbon_group::add_menu_item(menu_list_element::ptr item, std::string icon, bool large)
+        RibbonButton::ptr RibbonGroup::add_menu_item(MenuListElement::ptr item, std::string icon, bool large)
         {
             if (!item)
                 return nullptr;
 
             std::function<void()> click;
-            menu_list::ptr submenu;
+            MenuList::ptr submenu;
 
             if (item->has_menu())
                 submenu = item->get_menu();
@@ -568,34 +568,34 @@ namespace GUI
                          : add_small(std::move(icon), item->text, std::move(click), std::move(submenu));
         }
 
-        void ribbon_group::end_stack()
+        void RibbonGroup::end_stack()
         {
             break_next = true;
         }
 
-        void ribbon_group::add_widget(base::ptr widget)
+        void RibbonGroup::add_widget(Base::ptr widget)
         {
-            entry e;
+            Entry e;
             e.widget = std::move(widget);
             add_entry(std::move(e));
         }
 
         // The buttons of one stack share the widest one's width, so the column reads as a block.
-        void ribbon_group::fit_stack(base::ptr column)
+        void RibbonGroup::fit_stack(Base::ptr column)
         {
             float w = 0.0f;
             for (int i = 0; i < column->get_child_count(); i++)
-                w = std::max(w, static_cast<ribbon_button*>(column->get_child(i))->natural_width());
+                w = std::max(w, static_cast<RibbonButton*>(column->get_child(i))->natural_width());
 
             for (int i = 0; i < column->get_child_count(); i++)
-                static_cast<ribbon_button*>(column->get_child(i))->set_width(w);
+                static_cast<RibbonButton*>(column->get_child(i))->set_width(w);
 
             column->size = vec2(w, metrics.large_button);
         }
 
         // Lays the entries out as columns for the current level: large buttons alone
         // (only at level 0), small and icon-only ones stacked three high, widgets alone.
-        void ribbon_group::rebuild()
+        void RibbonGroup::rebuild()
         {
             // What was in the body stays alive for a couple of frames: the previous frame
             // may still be recording draws that point at it.
@@ -609,18 +609,18 @@ namespace GUI
             // The collapsed form shows the full layout, inside its popup.
             const int shown = level >= max_level ? 0 : level;
 
-            base::ptr column;
+            Base::ptr column;
             int count = 0;
             columns_width = 0.0f;
-            std::vector<base::ptr> stacks;
+            std::vector<Base::ptr> stacks;
 
             auto open_column = [&]
             {
-                column = std::make_shared<base>();
+                column = std::make_shared<Base>();
                 column->clickable   = false;
-                column->docking     = dock::LEFT;
-                column->width_size  = size_type::FIXED;
-                column->height_size = size_type::FIXED;
+                column->docking     = Dock::Left;
+                column->width_size  = SizeType::Fixed;
+                column->height_size = SizeType::Fixed;
                 column->size        = vec2(10, metrics.large_button);
                 body->add_child(column);
                 stacks.push_back(column);
@@ -632,24 +632,24 @@ namespace GUI
                 if (e.widget)
                 {
                     column.reset();
-                    e.widget->docking = dock::LEFT;
+                    e.widget->docking = Dock::Left;
                     body->add_child(e.widget);
                     columns_width += e.widget->size->x;
                     continue;
                 }
 
-                ribbon_button::size_style style = e.authored;
-                if (shown == 1 && style == ribbon_button::size_style::large)
-                    style = ribbon_button::size_style::small;
+                RibbonButton::SizeStyle style = e.authored;
+                if (shown == 1 && style == RibbonButton::SizeStyle::Large)
+                    style = RibbonButton::SizeStyle::Small;
                 if (shown == 2)
-                    style = ribbon_button::size_style::icon_only;
+                    style = RibbonButton::SizeStyle::IconOnly;
 
                 e.button->set_style(style);
 
-                if (style == ribbon_button::size_style::large)
+                if (style == RibbonButton::SizeStyle::Large)
                 {
                     column.reset();
-                    e.button->docking = dock::LEFT;
+                    e.button->docking = Dock::Left;
                     body->add_child(e.button);
                     columns_width += e.button->natural_width();
                     continue;
@@ -658,7 +658,7 @@ namespace GUI
                 if (!column || count >= 3 || (shown == 0 && e.break_before))
                     open_column();
 
-                e.button->docking = dock::TOP;
+                e.button->docking = Dock::Top;
                 column->add_child(e.button);
                 count++;
             }
@@ -670,9 +670,9 @@ namespace GUI
             }
         }
 
-        std::vector<ribbon_button::ptr> ribbon_group::key_targets() const
+        std::vector<RibbonButton::ptr> RibbonGroup::key_targets() const
         {
-            std::vector<ribbon_button::ptr> result;
+            std::vector<RibbonButton::ptr> result;
 
             if (level >= max_level && collapsed_button)
             {
@@ -687,7 +687,7 @@ namespace GUI
             return result;
         }
 
-        float ribbon_group::measure_width()
+        float RibbonGroup::measure_width()
         {
             if (level >= max_level && collapsed_button)
                 return collapsed_button->natural_width() + 4.0f;
@@ -695,7 +695,7 @@ namespace GUI
             return std::max(columns_width, caption->size.get().x) + 4.0f;
         }
 
-        void ribbon_group::set_level(int new_level)
+        void RibbonGroup::set_level(int new_level)
         {
             new_level = std::clamp(new_level, 0, max_level);
             if (new_level == level)
@@ -713,13 +713,13 @@ namespace GUI
 
         // The collapsed form: the body moves into the popup of a single button that
         // carries the group's title, and back again when there is room.
-        void ribbon_group::host_body_in_popup(bool in_popup)
+        void RibbonGroup::host_body_in_popup(bool in_popup)
         {
             if (in_popup)
             {
                 if (!popup)
                 {
-                    popup = std::make_shared<menu_list>();
+                    popup = std::make_shared<MenuList>();
 
                     std::string glyph = icon;
                     if (glyph.empty())
@@ -730,11 +730,11 @@ namespace GUI
                                 break;
                             }
 
-                    collapsed_button = std::make_shared<ribbon_button>(glyph, title, ribbon_button::size_style::large);
+                    collapsed_button = std::make_shared<RibbonButton>(glyph, title, RibbonButton::SizeStyle::Large);
                     collapsed_button->set_metrics(metrics);
                     collapsed_button->set_dropdown(popup);
                     collapsed_button->set_dropdown_matches_width(false);   // it holds the group at its own width
-                    collapsed_button->docking = dock::LEFT;
+                    collapsed_button->docking = Dock::Left;
                     add_child(collapsed_button);
                 }
 
@@ -755,7 +755,7 @@ namespace GUI
             }
         }
 
-        void ribbon_group::set_icon(std::string glyph)
+        void RibbonGroup::set_icon(std::string glyph)
         {
             icon = std::move(glyph);
 
@@ -763,7 +763,7 @@ namespace GUI
                 collapsed_button->set_icon_text(icon);
         }
 
-        void ribbon_group::set_metrics(const ribbon_metrics& new_metrics)
+        void RibbonGroup::set_metrics(const RibbonMetrics& new_metrics)
         {
             metrics = new_metrics;
             caption->font_size = metrics.caption_size;
@@ -779,45 +779,45 @@ namespace GUI
             rebuild();
         }
 
-        // ---- ribbon_page ----
+        // ---- RibbonPage ----
 
-        ribbon_page::ribbon_page(const ribbon_metrics& start_metrics)
+        RibbonPage::RibbonPage(const RibbonMetrics& start_metrics)
             : metrics(start_metrics)
         {
             // Clickable so the strip gets the mouse wheel (it scrolls when it overflows) and a
             // press on an empty part of it counts as a click (which closes open menus).
             clickable = true;
-            docking   = dock::FILL;
+            docking   = Dock::Fill;
             padding   = { 4, 0, 4, 0 };
         }
 
-        ribbon_group::ptr ribbon_page::add_group(std::string title)
+        RibbonGroup::ptr RibbonPage::add_group(std::string title)
         {
             if (!groups.empty())
             {
-                auto separator = std::make_shared<colored_rect>();
+                auto separator = std::make_shared<ColoredRect>();
                 separator->color       = float4(1, 1, 1, 0.12f);
-                separator->docking     = dock::LEFT;
-                separator->width_size  = size_type::FIXED;
-                separator->height_size = size_type::FIXED;
+                separator->docking     = Dock::Left;
+                separator->width_size  = SizeType::Fixed;
+                separator->height_size = SizeType::Fixed;
                 separator->size        = vec2(1, metrics.large_button);
-                separator->y_type      = pos_y_type::CENTER;
+                separator->y_type      = PosYType::Center;
                 separator->margin      = { 3, 0, 3, 0 };
                 add_child(separator);
                 separators.push_back(separator);
             }
 
-            auto group = std::make_shared<ribbon_group>(std::move(title), metrics);
+            auto group = std::make_shared<RibbonGroup>(std::move(title), metrics);
             add_child(group);
             groups.push_back(group);
 
             // The touch layer stays the last child, so it is the first to see a finger.
             if (!touch_layer)
             {
-                touch_layer = std::make_shared<ribbon_touch_scroll>(this);
-                touch_layer->docking     = dock::PARENT;
-                touch_layer->width_size  = size_type::MATCH_PARENT;
-                touch_layer->height_size = size_type::MATCH_PARENT;
+                touch_layer = std::make_shared<RibbonTouchScroll>(this);
+                touch_layer->docking     = Dock::Parent;
+                touch_layer->width_size  = SizeType::MatchParent;
+                touch_layer->height_size = SizeType::MatchParent;
             }
             else
                 remove_child(touch_layer);
@@ -826,33 +826,33 @@ namespace GUI
             return group;
         }
 
-        // ---- ribbon_touch_scroll ----
+        // ---- RibbonTouchScroll ----
 
-        ribbon_touch_scroll::ribbon_touch_scroll(ribbon_page* page)
+        RibbonTouchScroll::RibbonTouchScroll(RibbonPage* page)
             : owner(page)
         {
             clickable = true;
         }
 
-        bool ribbon_touch_scroll::on_touch_action(mouse_action action, touch& t)
+        bool RibbonTouchScroll::on_touch_action(MouseAction action, Touch& t)
         {
-            if (action == mouse_action::DOWN)
+            if (action == MouseAction::Down)
                 poses[t.id] = t.pos;
             else
                 poses.erase(t.id);
 
-            if (action != mouse_action::DOWN)
+            if (action != MouseAction::Down)
                 dragging = false;
 
             return false;   // the buttons below still get their tap
         }
 
-        void ribbon_touch_scroll::on_touch_move(std::vector<touch*>& fingers)
+        void RibbonTouchScroll::on_touch_move(std::vector<Touch*>& fingers)
         {
             if (fingers.empty() || owner->get_max_scroll() <= 0.0f)
                 return;
 
-            touch* finger = fingers[0];
+            Touch* finger = fingers[0];
             const float scale = std::max(result_scale, 0.001f);
 
             if (!dragging)
@@ -875,7 +875,7 @@ namespace GUI
             owner->scroll_to(owner->get_scroll() - delta.x);
         }
 
-        void ribbon_page::set_metrics(const ribbon_metrics& new_metrics)
+        void RibbonPage::set_metrics(const RibbonMetrics& new_metrics)
         {
             metrics = new_metrics;
 
@@ -887,7 +887,7 @@ namespace GUI
         }
 
         // The groups' widths plus the separators between them (1 px and 3 px either side).
-        float ribbon_page::measure_total()
+        float RibbonPage::measure_total()
         {
             float total = 0.0f;
             for (auto& g : groups)
@@ -899,7 +899,7 @@ namespace GUI
             return total;
         }
 
-        void ribbon_page::fit(float available, bool reset)
+        void RibbonPage::fit(float available, bool reset)
         {
             if (reset)
                 for (auto& g : groups)
@@ -919,7 +919,7 @@ namespace GUI
 
             // Round by round: first every group that has to goes one level down, in that
             // order, stopping as soon as it fits; then another level, and so on.
-            for (int target = 1; target <= ribbon_group::max_level && measure_total() > available; target++)
+            for (int target = 1; target <= RibbonGroup::max_level && measure_total() > available; target++)
                 for (int i : order)
                 {
                     if (measure_total() <= available)
@@ -934,7 +934,7 @@ namespace GUI
             scroll_to(scroll);
         }
 
-        void ribbon_page::scroll_to(float value)
+        void RibbonPage::scroll_to(float value)
         {
             scroll = std::clamp(value, 0.0f, max_scroll);
 
@@ -944,7 +944,7 @@ namespace GUI
                 groups[0]->margin = { 2.0f - scroll, 3, 2, 3 };
         }
 
-        bool ribbon_page::on_wheel(mouse_wheel type, float value, vec2 pos)
+        bool RibbonPage::on_wheel(MouseWheel type, float value, vec2 pos)
         {
             if (max_scroll <= 0.0f)
                 return false;
@@ -953,12 +953,12 @@ namespace GUI
             return true;
         }
 
-        bool ribbon_page::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool RibbonPage::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button, pos);
+            Base::on_mouse_action(action, button, pos);
 
             // A click on the faded edge scrolls a step that way.
-            if (button == mouse_button::LEFT && action == mouse_action::UP && max_scroll > 0.0f)
+            if (button == MouseButton::Left && action == MouseAction::Up && max_scroll > 0.0f)
             {
                 const rect b = get_render_bounds();
                 const float edge = 28.0f * result_scale;
@@ -972,7 +972,7 @@ namespace GUI
             return true;
         }
 
-        void ribbon_page::draw_after(Context& c)
+        void RibbonPage::draw_after(Context& c)
         {
             if (max_scroll <= 0.0f)
                 return;
@@ -990,9 +990,9 @@ namespace GUI
                 c.renderer->draw_color(c, clear, solid, rect(b.x + b.w - edge, b.y, edge, b.h));
         }
 
-        std::vector<ribbon_button::ptr> ribbon_page::key_targets() const
+        std::vector<RibbonButton::ptr> RibbonPage::key_targets() const
         {
-            std::vector<ribbon_button::ptr> result;
+            std::vector<RibbonButton::ptr> result;
 
             for (auto& g : groups)
                 for (auto& b : g->key_targets())
@@ -1001,7 +1001,7 @@ namespace GUI
             return result;
         }
 
-        int ribbon_page::content_signature() const
+        int RibbonPage::content_signature() const
         {
             int signature = int(groups.size());
             for (auto& g : groups)
@@ -1009,12 +1009,12 @@ namespace GUI
             return signature;
         }
 
-        // ---- ribbon_tab_header ----
+        // ---- RibbonTabHeader ----
 
-        ribbon_tab_header::ribbon_tab_header(const std::string& title, const ribbon_metrics& metrics)
+        RibbonTabHeader::RibbonTabHeader(const std::string& title, const RibbonMetrics& metrics)
         {
             clickable = true;
-            docking   = dock::LEFT;
+            docking   = Dock::Left;
 
             text_label = make_label(title, metrics.text_size, label_flags);
             add_child(text_label);
@@ -1022,29 +1022,29 @@ namespace GUI
             set_metrics(metrics);
         }
 
-        void ribbon_tab_header::set_metrics(const ribbon_metrics& metrics)
+        void RibbonTabHeader::set_metrics(const RibbonMetrics& metrics)
         {
             text_label->font_size = metrics.text_size;
             const vec2 text_size = text_label->size.get();
 
-            text_label->docking = dock::LEFT;
-            text_label->x_type  = pos_x_type::LEFT;
-            text_label->y_type  = pos_y_type::CENTER;
+            text_label->docking = Dock::Left;
+            text_label->x_type  = PosXType::Left;
+            text_label->y_type  = PosYType::Center;
             text_label->margin  = { metrics.pad + 4.0f, 0, 0, 0 };
 
-            width_size  = size_type::FIXED;
-            height_size = size_type::FIXED;
+            width_size  = SizeType::Fixed;
+            height_size = SizeType::Fixed;
             size        = vec2(text_size.x + 2.0f * metrics.pad + 8.0f, metrics.tab_height);
         }
 
-        void ribbon_tab_header::on_pre_render(Context& c)
+        void RibbonTabHeader::on_pre_render(Context& c)
         {
-            base::on_pre_render(c);
+            Base::on_pre_render(c);
             clock += c.delta_time;
             text_label->color = selected ? float4(1, 1, 1, 1) : float4(1, 1, 1, 0.72f);
         }
 
-        void ribbon_tab_header::show_key_tip(const std::string& new_tip)
+        void RibbonTabHeader::show_key_tip(const std::string& new_tip)
         {
             tip_text = new_tip;
 
@@ -1053,7 +1053,7 @@ namespace GUI
 
             if (!tip)
             {
-                tip = std::make_shared<ribbon_key_tip>();
+                tip = std::make_shared<RibbonKeyTip>();
                 add_child(tip);
             }
 
@@ -1065,7 +1065,7 @@ namespace GUI
             tip->pos = vec2((size->x - tip_size.x) * 0.5f, size->y - tip_size.y - 1.0f);
         }
 
-        void ribbon_tab_header::draw(Context& c)
+        void RibbonTabHeader::draw(Context& c)
         {
             const rect b = get_render_bounds();
 
@@ -1076,11 +1076,11 @@ namespace GUI
                 c.renderer->draw_color(c, accent, rect(b.x, b.y, b.w, 2.0f * c.scale));
         }
 
-        bool ribbon_tab_header::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool RibbonTabHeader::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button, pos);
+            Base::on_mouse_action(action, button, pos);
 
-            if (button == mouse_button::LEFT && action == mouse_action::UP)
+            if (button == MouseButton::Left && action == MouseAction::Up)
             {
                 // Frame time, not the wall clock: the same on a slow frame, and testable.
                 if (clock - last_click < 0.35f && on_double_click)
@@ -1099,50 +1099,50 @@ namespace GUI
             return true;
         }
 
-        // ---- ribbon_caption_button ----
+        // ---- RibbonCaptionButton ----
 
-        ribbon_caption_button::ribbon_caption_button(window_command window_action, float width, float height)
+        RibbonCaptionButton::RibbonCaptionButton(WindowCommand window_action, float width, float height)
             : command(window_action)
         {
             clickable = true;
 
             switch (command)
             {
-                case window_command::minimize:         window_region = window_hit::minimize; break;
-                case window_command::maximize_restore: window_region = window_hit::maximize; break;
-                case window_command::close:            window_region = window_hit::close;    break;
+                case WindowCommand::Minimize:         window_region = WindowHit::Minimize; break;
+                case WindowCommand::MaximizeRestore: window_region = WindowHit::Maximize; break;
+                case WindowCommand::Close:            window_region = WindowHit::Close;    break;
             }
 
-            const char* start_icon = command == window_command::minimize ? "minimize"
-                                   : command == window_command::close    ? "close" : "maximize";
+            const char* start_icon = command == WindowCommand::Minimize ? "minimize"
+                                   : command == WindowCommand::Close    ? "close" : "maximize";
             shown_icon = start_icon;
 
-            icon = std::make_shared<vector_icon>(start_icon);
-            icon->docking     = dock::FILL;
-            icon->width_size  = size_type::FIXED;
-            icon->height_size = size_type::FIXED;
+            icon = std::make_shared<VectorIcon>(start_icon);
+            icon->docking     = Dock::Fill;
+            icon->width_size  = SizeType::Fixed;
+            icon->height_size = SizeType::Fixed;
             icon->size        = vec2(16, 16);
-            icon->x_type      = pos_x_type::CENTER;
-            icon->y_type      = pos_y_type::CENTER;
+            icon->x_type      = PosXType::Center;
+            icon->y_type      = PosYType::Center;
             add_child(icon);
 
-            docking = dock::RIGHT;
+            docking = Dock::Right;
             set_button_size(width, height);
         }
 
-        void ribbon_caption_button::set_button_size(float width, float height)
+        void RibbonCaptionButton::set_button_size(float width, float height)
         {
-            width_size  = size_type::FIXED;
-            height_size = size_type::FIXED;
+            width_size  = SizeType::Fixed;
+            height_size = SizeType::Fixed;
             size        = vec2(width, height);
         }
 
-        void ribbon_caption_button::on_pre_render(Context& c)
+        void RibbonCaptionButton::on_pre_render(Context& c)
         {
-            base::on_pre_render(c);
+            Base::on_pre_render(c);
 
             // The maximise button turns into "restore" while the window is maximised.
-            if (command == window_command::maximize_restore)
+            if (command == WindowCommand::MaximizeRestore)
             {
                 const bool maximized = user_ui && user_ui->window_maximized && user_ui->window_maximized();
                 const char* wanted = maximized ? "restore" : "maximize";
@@ -1155,11 +1155,11 @@ namespace GUI
             }
         }
 
-        void ribbon_caption_button::draw(Context& c)
+        void RibbonCaptionButton::draw(Context& c)
         {
             const rect b = get_render_bounds();
 
-            if (command == window_command::close)
+            if (command == WindowCommand::Close)
             {
                 if (is_pressed())
                     c.renderer->draw_color(c, float4(0.78f, 0.06f, 0.12f, 1.0f), b);
@@ -1172,11 +1172,11 @@ namespace GUI
                 c.renderer->draw_color(c, float4(1, 1, 1, 0.10f), b);
         }
 
-        bool ribbon_caption_button::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool RibbonCaptionButton::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button, pos);
+            Base::on_mouse_action(action, button, pos);
 
-            if (button == mouse_button::LEFT && action == mouse_action::UP && user_ui && user_ui->window_command_handler)
+            if (button == MouseButton::Left && action == MouseAction::Up && user_ui && user_ui->window_command_handler)
                 user_ui->window_command_handler(command);
 
             return true;
@@ -1184,59 +1184,59 @@ namespace GUI
 
         // ---- ribbon ----
 
-        ribbon::ribbon()
+        Ribbon::Ribbon()
         {
             // Clickable so a press on an empty part of the ribbon counts as a click on
             // something: that is what closes open menus and popups.
             clickable   = true;
             thinkable   = true;
-            docking     = dock::TOP;
-            height_size = size_type::MATCH_CHILDREN;
-            x_type      = pos_x_type::LEFT;
+            docking     = Dock::Top;
+            height_size = SizeType::MatchChildren;
+            x_type      = PosXType::Left;
 
-            // Follows the ribbon's size (MATCH_PARENT), which also keeps it out of the
+            // Follows the ribbon's size (MatchParent), which also keeps it out of the
             // fit-to-children height, as the toast's background does.
-            auto background = std::make_shared<colored_rect>();
+            auto background = std::make_shared<ColoredRect>();
             background->color       = float4(0.10f, 0.11f, 0.15f, 1.0f);
-            background->docking     = dock::PARENT;
-            background->width_size  = size_type::MATCH_PARENT;
-            background->height_size = size_type::MATCH_PARENT;
+            background->docking     = Dock::Parent;
+            background->width_size  = SizeType::MatchParent;
+            background->height_size = SizeType::MatchParent;
             add_child(background);
 
-            bar = std::make_shared<base>();
+            bar = std::make_shared<Base>();
             bar->clickable   = false;
-            bar->docking     = dock::TOP;
-            bar->height_size = size_type::FIXED;
+            bar->docking     = Dock::Top;
+            bar->height_size = SizeType::Fixed;
             bar->size        = vec2(0, metrics.tab_height);
             add_child(bar);
 
-            body = std::make_shared<base>();
+            body = std::make_shared<Base>();
             body->clickable   = false;
-            body->docking     = dock::TOP;
-            body->height_size = size_type::FIXED;
+            body->docking     = Dock::Top;
+            body->height_size = SizeType::Fixed;
             body->size        = vec2(0, metrics.strip_height);
             body->clip_child  = true;
             add_child(body);
             body_height = metrics.strip_height;
 
-            collapse_button = std::make_shared<button>();
-            collapse_button->background_style = button::view_style::FLAT;
-            collapse_button->docking     = dock::RIGHT;
-            collapse_button->width_size  = size_type::FIXED;
-            collapse_button->height_size = size_type::FIXED;
+            collapse_button = std::make_shared<Button>();
+            collapse_button->background_style = Button::ViewStyle::Flat;
+            collapse_button->docking     = Dock::Right;
+            collapse_button->width_size  = SizeType::Fixed;
+            collapse_button->height_size = SizeType::Fixed;
             collapse_button->size        = vec2(metrics.tab_height, metrics.tab_height);
             collapse_button->padding     = { 8, 8, 8, 8 };
             collapse_button->tooltip     = "Collapse the ribbon";
-            collapse_button->on_click    = [this](button::ptr) { set_minimized(!minimized); };
+            collapse_button->on_click    = [this](Button::ptr) { set_minimized(!minimized); };
             bar->add_child(collapse_button);
             sync_collapse_icon();
         }
 
-        ribbon_page::ptr ribbon::add_tab(std::string title, bool contextual, float4 accent)
+        RibbonPage::ptr Ribbon::add_tab(std::string title, bool contextual, float4 accent)
         {
-            tab_info t;
+            TabInfo t;
             t.title = title;
-            t.header = std::make_shared<ribbon_tab_header>(title, metrics);
+            t.header = std::make_shared<RibbonTabHeader>(title, metrics);
             if (contextual)
                 t.header->accent = accent;
 
@@ -1254,7 +1254,7 @@ namespace GUI
             t.header->on_double_click = [this]() { set_minimized(!minimized); };
             bar->add_child(t.header);
 
-            t.page = std::make_shared<ribbon_page>(metrics);
+            t.page = std::make_shared<RibbonPage>(metrics);
             t.page->visible = false;
             body->add_child(t.page);
 
@@ -1267,12 +1267,12 @@ namespace GUI
             return result;
         }
 
-        ribbon_page::ptr ribbon::page(int index) const
+        RibbonPage::ptr Ribbon::page(int index) const
         {
             return index >= 0 && index < int(tabs.size()) ? tabs[index].page : nullptr;
         }
 
-        void ribbon::select(int index)
+        void Ribbon::select(int index)
         {
             if (index < 0 || index >= int(tabs.size()) || !tabs[index].visible || index == current)
                 return;
@@ -1304,7 +1304,7 @@ namespace GUI
             }
         }
 
-        void ribbon::set_tab_visible(int index, bool value)
+        void Ribbon::set_tab_visible(int index, bool value)
         {
             if (index < 0 || index >= int(tabs.size()) || tabs[index].visible == value)
                 return;
@@ -1327,12 +1327,12 @@ namespace GUI
             }
         }
 
-        bool ribbon::is_tab_visible(int index) const
+        bool Ribbon::is_tab_visible(int index) const
         {
             return index >= 0 && index < int(tabs.size()) && tabs[index].visible;
         }
 
-        void ribbon::set_minimized(bool value)
+        void Ribbon::set_minimized(bool value)
         {
             minimized = value;
             sync_collapse_icon();
@@ -1346,7 +1346,7 @@ namespace GUI
         // While minimised the strip sits in a popup (a menu: it closes on a click
         // anywhere else) under the tab bar, so it can overlap what is below instead of
         // pushing it down, and dismissing it needs no code of its own.
-        void ribbon::host_strip_in_popup(bool in_popup)
+        void Ribbon::host_strip_in_popup(bool in_popup)
         {
             if (in_popup == body_in_popup)
                 return;
@@ -1356,10 +1356,10 @@ namespace GUI
             if (in_popup)
             {
                 if (!strip_popup)
-                    strip_popup = std::make_shared<menu_list>();
+                    strip_popup = std::make_shared<MenuList>();
 
                 remove_child(body);
-                body->width_size = size_type::FIXED;
+                body->width_size = SizeType::Fixed;
                 body->size = vec2(get_render_bounds().w / std::max(result_scale, 0.001f), metrics.strip_height);
                 strip_popup->contents->add_child(body);
             }
@@ -1369,13 +1369,13 @@ namespace GUI
                     strip_popup->self_close();
 
                 strip_popup->contents->remove_child(body);
-                body->width_size = size_type::NONE;
+                body->width_size = SizeType::None;
                 body->size = vec2(0, body_height);
                 add_child(body);
             }
         }
 
-        void ribbon::open_strip()
+        void Ribbon::open_strip()
         {
             if (!minimized || !body_in_popup || !strip_popup)
                 return;
@@ -1386,19 +1386,19 @@ namespace GUI
             strip_popup->self_open(user_ui);
         }
 
-        void ribbon::sync_collapse_icon()
+        void Ribbon::sync_collapse_icon()
         {
             collapse_button->set_icon(minimized ? "chevron_down" : "chevron_up");
             collapse_button->tooltip = minimized ? "Expand the ribbon" : "Collapse the ribbon";
         }
 
-        void ribbon::set_window_controls(bool enable)
+        void Ribbon::set_window_controls(bool enable)
         {
             window_controls = enable;
             rebuild_bar_right();
         }
 
-        void ribbon::set_window_title(std::string title)
+        void Ribbon::set_window_title(std::string title)
         {
             if (!title_label)
             {
@@ -1407,16 +1407,16 @@ namespace GUI
 
                 // Fills a holder as tall as the bar and centres its text vertically, like
                 // the button labels do, instead of positioning a text-sized box.
-                title_label->width_size  = size_type::NONE;
-                title_label->height_size = size_type::NONE;
-                title_label->docking     = dock::FILL;
+                title_label->width_size  = SizeType::None;
+                title_label->height_size = SizeType::None;
+                title_label->docking     = Dock::Fill;
                 title_label->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
 
-                title_holder = std::make_shared<base>();
+                title_holder = std::make_shared<Base>();
                 title_holder->clickable   = false;
-                title_holder->docking     = dock::RIGHT;
-                title_holder->width_size  = size_type::FIXED;
-                title_holder->height_size = size_type::FIXED;
+                title_holder->docking     = Dock::Right;
+                title_holder->width_size  = SizeType::Fixed;
+                title_holder->height_size = SizeType::Fixed;
                 title_holder->add_child(title_label);
             }
             else
@@ -1427,7 +1427,7 @@ namespace GUI
         }
 
         // The holder is as wide as the text plus a margin and as tall as the tab bar.
-        void ribbon::fit_title()
+        void Ribbon::fit_title()
         {
             if (!title_holder)
                 return;
@@ -1436,16 +1436,16 @@ namespace GUI
             title_holder->size = vec2(title_label->size.get().x + 14.0f, metrics.tab_height);
         }
 
-        void ribbon::set_window_icon(std::string icon_name)
+        void Ribbon::set_window_icon(std::string icon_name)
         {
             if (!window_icon)
             {
-                window_icon = std::make_shared<vector_icon>(icon_name);
-                window_icon->docking     = dock::LEFT;
-                window_icon->width_size  = size_type::FIXED;
-                window_icon->height_size = size_type::FIXED;
+                window_icon = std::make_shared<VectorIcon>(icon_name);
+                window_icon->docking     = Dock::Left;
+                window_icon->width_size  = SizeType::Fixed;
+                window_icon->height_size = SizeType::Fixed;
                 window_icon->size        = vec2(16, 16);
-                window_icon->y_type      = pos_y_type::CENTER;
+                window_icon->y_type      = PosYType::Center;
                 window_icon->margin      = { 10, 0, 10, 0 };   // room after the icon, before the first tab
                 window_icon->color       = float4(1, 1, 1, 0.85f);
             }
@@ -1458,7 +1458,7 @@ namespace GUI
         // The bar's left end, left to right: the icon, then the tab titles. LEFT-docked
         // children stack rightwards in the order they were added, so the titles are added
         // again after the icon.
-        void ribbon::rebuild_bar_left()
+        void Ribbon::rebuild_bar_left()
         {
             for (auto& t : tabs)
                 if (t.header->get_raw_parent())
@@ -1477,7 +1477,7 @@ namespace GUI
         // The bar's right end, right to left: the window buttons (close first, so it is
         // outermost), the collapse button, the title. RIGHT-docked children stack leftwards
         // in the order they were added, so the whole set is added again in that order.
-        void ribbon::rebuild_bar_right()
+        void Ribbon::rebuild_bar_right()
         {
             if (collapse_button->get_raw_parent())
                 bar->remove_child(collapse_button);
@@ -1494,8 +1494,8 @@ namespace GUI
                 if (caption_buttons.empty())
                 {
                     const float w = 46.0f * metrics.tab_height / 28.0f;
-                    for (auto command : { window_command::close, window_command::maximize_restore, window_command::minimize })
-                        caption_buttons.push_back(std::make_shared<ribbon_caption_button>(command, w, metrics.tab_height));
+                    for (auto command : { WindowCommand::Close, WindowCommand::MaximizeRestore, WindowCommand::Minimize })
+                        caption_buttons.push_back(std::make_shared<RibbonCaptionButton>(command, w, metrics.tab_height));
                 }
 
                 for (auto& b : caption_buttons)
@@ -1507,17 +1507,17 @@ namespace GUI
             if (title_holder)
                 bar->add_child(title_holder);
 
-            bar->window_region = window_controls ? window_hit::caption : window_hit::client;
+            bar->window_region = window_controls ? WindowHit::Caption : WindowHit::Client;
         }
 
-        void ribbon::set_touch_mode(bool value)
+        void Ribbon::set_touch_mode(bool value)
         {
             touch_mode = value;
-            metrics = value ? ribbon_metrics::for_touch() : ribbon_metrics();
+            metrics = value ? RibbonMetrics::for_touch() : RibbonMetrics();
             apply_metrics();
         }
 
-        void ribbon::apply_metrics()
+        void Ribbon::apply_metrics()
         {
             bar->size = vec2(bar->size->x, metrics.tab_height);
             collapse_button->size = vec2(metrics.tab_height, metrics.tab_height);
@@ -1541,7 +1541,7 @@ namespace GUI
         // Refits the groups when the ribbon's width or what is in it has changed. A
         // growing ribbon starts again from the roomiest forms; a shrinking one only
         // takes groups further down.
-        void ribbon::fit_pages()
+        void Ribbon::fit_pages()
         {
             const float available = get_render_bounds().w / std::max(result_scale, 0.001f) - 8.0f;   // the page's side padding
 
@@ -1565,17 +1565,17 @@ namespace GUI
                 t.page->fit(available, reset);
         }
 
-        void ribbon::on_add(base* parent)
+        void Ribbon::on_add(Base* parent)
         {
-            base::on_add(parent);
+            Base::on_add(parent);
 
             // The keyboard reaches the ribbon through the UI's key hooks, focus or not.
             if (parent && user_ui)
-                user_ui->add_key_hook(get_ptr(), [this](key_action action, KeyCode key, key_mods mods) { return on_key(action, key, mods); });
+                user_ui->add_key_hook(get_ptr(), [this](KeyAction action, KeyCode key, KeyMods mods) { return on_key(action, key, mods); });
         }
 
         // Windows virtual-key codes: letters and digits are their ASCII codes.
-        bool ribbon::on_key(key_action action, KeyCode key, key_mods mods)
+        bool Ribbon::on_key(KeyAction action, KeyCode key, KeyMods mods)
         {
             // A mouse press: the keyboard is not in charge any more.
             if (key == KeyCode::MousePress)
@@ -1587,7 +1587,7 @@ namespace GUI
 
             if (key == KeyCode::Alt)
             {
-                if (action == key_action::DOWN)
+                if (action == KeyAction::Down)
                 {
                     if (!alt_down)
                     {
@@ -1611,13 +1611,13 @@ namespace GUI
                 return true;
             }
 
-            if (action == key_action::DOWN && alt_down)
+            if (action == KeyAction::Down && alt_down)
                 alt_used = true;
 
             if (key_level == 0)
                 return false;
 
-            if (action != key_action::DOWN)
+            if (action != KeyAction::Down)
                 return true;
 
             if (key == KeyCode::Escape)
@@ -1725,7 +1725,7 @@ namespace GUI
             return true;
         }
 
-        void ribbon::enter_key_mode()
+        void Ribbon::enter_key_mode()
         {
             key_level = 1;
 
@@ -1735,7 +1735,7 @@ namespace GUI
             show_tab_tips();
         }
 
-        void ribbon::leave_key_mode()
+        void Ribbon::leave_key_mode()
         {
             key_level = 0;
             key_focus = -1;
@@ -1746,7 +1746,7 @@ namespace GUI
             hide_all_tips();
         }
 
-        void ribbon::show_tab_tips()
+        void Ribbon::show_tab_tips()
         {
             hide_all_tips();
 
@@ -1764,7 +1764,7 @@ namespace GUI
                 tabs[indices[k]].header->show_key_tip(tips[k]);
         }
 
-        void ribbon::show_button_tips()
+        void Ribbon::show_button_tips()
         {
             hide_all_tips();
 
@@ -1784,7 +1784,7 @@ namespace GUI
             }
         }
 
-        void ribbon::hide_all_tips()
+        void Ribbon::hide_all_tips()
         {
             for (auto& t : tabs)
             {
@@ -1797,7 +1797,7 @@ namespace GUI
             }
         }
 
-        void ribbon::think(float dt)
+        void Ribbon::think(float dt)
         {
             fit_pages();
 
@@ -1829,9 +1829,9 @@ namespace GUI
             }
         }
 
-        void ribbon::on_pre_render(Context& c)
+        void Ribbon::on_pre_render(Context& c)
         {
-            base::on_pre_render(c);
+            Base::on_pre_render(c);
 
             // Minimised with the strip closed, no tab is current as far as the eye goes: its
             // title must not look selected, so that it highlights on hover like the others.
@@ -1859,7 +1859,7 @@ namespace GUI
             underline_w += (hb.w - underline_w) * k;
         }
 
-        void ribbon::draw_after(Context& c)
+        void Ribbon::draw_after(Context& c)
         {
             const rect b = bar->get_render_bounds();
 

@@ -18,10 +18,10 @@ using namespace HAL;
 
 // PSSM_Depths / global_depth are [Size = 1024] in pssm.prism: a texel is 1/1024 of the cascade's height, which is
 // what the shadows' Quanta cut measures its error in.
-constexpr float ShadowMapSize = 1024.0f;
+constexpr float shadow_map_size = 1024.0f;
 // exp(renders_size) buckets the view depth range geometrically across the
 // cascades; znear/zfar per cascade are cam->z_near + exp(i) * this.
-float PSSM::cascade_scaler(const camera* cam) const
+float PSSM::cascade_scaler(const Camera* cam) const
 {
 	return cam->z_far / (exp((float)renders_size));
 }
@@ -49,7 +49,7 @@ PSSM::PSSM()
 
 	// setup() is fully generated (pssm.prism's own [RunAlways]).
 
-	m_global_render = [this](Passes::Shadows::PSSM::PSSM_Global::Context& data, FrameGraph::FrameContext& context)
+	global_render = [this](Passes::Shadows::PSSM::PSSM_Global::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& command_list = context.get_list();
 		auto& graphics     = command_list->get_graphics();
@@ -64,7 +64,7 @@ PSSM::PSSM()
 		auto max        = scene->get_max();
 		auto points_all = cam->get_points(min, max);
 
-		camera light_cam;
+		Camera light_cam;
 		light_cam.set_projection_params(0, 1, 0, 1, 1, 1000);
 		light_cam.position = get_position();
 		light_cam.up = (float3(0.01, 1, 0.023)).normalize();
@@ -76,7 +76,7 @@ PSSM::PSSM()
 		mesh_ctx->priority    = task_priority::High;
 		mesh_ctx->list        = command_list;
 		mesh_ctx->cam         = &light_cam;
-		mesh_ctx->render_type = RENDER_TYPE::DEPTH;
+		mesh_ctx->render_type = RenderType::Depth;
 
 		auto renderer = sceneinfo.renderer;
 
@@ -95,16 +95,16 @@ PSSM::PSSM()
 			command_list->get_graphics().set_rtv(rt, RTOptions::Default | RTOptions::ClearDepth);
 		}
 
-		mesh_ctx->lod_threshold = Quanta::shadow_lod_pixels() / ShadowMapSize;
+		mesh_ctx->lod_threshold = Quanta::shadow_lod_pixels() / shadow_map_size;
 
 		{
-			Slots::Frame::FrameInfo frameInfo;
-			frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-			frameInfo.GetCamera() = light_cam.camera_cb.current;
-			frameInfo.GetLodThreshold() = mesh_ctx->lod_threshold;
-			graphics.set(frameInfo);
-			compute.set(frameInfo);
+			Slots::Frame::FrameInfo frame_info;
+			frame_info.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+			frame_info.GetCamera() = light_cam.camera_cb.current;
+			frame_info.GetLodThreshold() = mesh_ctx->lod_threshold;
+			graphics.set(frame_info);
+			compute.set(frame_info);
 		}
 
 		renderer->render(mesh_ctx, scene->get_ptr<Scene>());
@@ -118,7 +118,7 @@ PSSM::PSSM()
 		// PSSM_Cameras are auto-created/needed from their own [Always]+[Size]+
 		// [Format]+[Optional], keyed off data.pass_index.
 
-		m_cascade_render[i] = [this, i](Passes::Shadows::PSSM::PSSM_Cascade::Context& data, FrameGraph::FrameContext& context)
+		cascade_render[i] = [this, i](Passes::Shadows::PSSM::PSSM_Cascade::Context& data, FrameGraph::FrameContext& context)
 		{
 			auto& command_list = context.get_list();
 			auto& graphics     = command_list->get_graphics();
@@ -131,7 +131,7 @@ PSSM::PSSM()
 			graphics.set_signature(Layouts::DefaultLayout);
 			compute.set_signature(Layouts::DefaultLayout);
 
-			camera light_cam;
+			Camera light_cam;
 			light_cam.set_projection_params(0, 1, 0, 1, 1, 1000);
 			light_cam.position = get_position();
 			light_cam.up = (float3(0.01, 1, 0.023)).normalize();
@@ -182,19 +182,19 @@ PSSM::PSSM()
 				command_list->get_graphics().set_rtv(rt, RTOptions::Default | RTOptions::ClearDepth);
 			}
 
-			mesh_ctx->lod_threshold = Quanta::shadow_lod_pixels() / ShadowMapSize;
+			mesh_ctx->lod_threshold = Quanta::shadow_lod_pixels() / shadow_map_size;
 
 			{
-				Slots::Frame::FrameInfo frameInfo;
-				frameInfo.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-				frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-				frameInfo.GetCamera() = light_cam.camera_cb.current;
-				frameInfo.GetLodThreshold() = mesh_ctx->lod_threshold;
-				graphics.set(frameInfo);
-				compute.set(frameInfo);
+				Slots::Frame::FrameInfo frame_info;
+				frame_info.GetBrdf()   = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+				frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+				frame_info.GetCamera() = light_cam.camera_cb.current;
+				frame_info.GetLodThreshold() = mesh_ctx->lod_threshold;
+				graphics.set(frame_info);
+				compute.set(frame_info);
 			}
 
-			mesh_ctx->render_type = RENDER_TYPE::DEPTH;
+			mesh_ctx->render_type = RenderType::Depth;
 			renderer->render(mesh_ctx, scene->get_ptr<Scene>());
 		};
 	}
@@ -203,7 +203,7 @@ PSSM::PSSM()
 
 	// setup() is fully generated (pssm.prism's own [RunAlways]).
 
-	m_mask_render = [this](Passes::Shadows::PSSM::PSSM_GenerateMask::Context& data, FrameGraph::FrameContext& context)
+	mask_render = [this](Passes::Shadows::PSSM::PSSM_GenerateMask::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -216,7 +216,7 @@ PSSM::PSSM()
 
 		{
 			Slots::Shadows::PSSM::PSSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			graphics.set(lighting);
 		}
 
@@ -255,7 +255,7 @@ PSSM::PSSM()
 
 	// setup() is fully generated (pssm.prism's own [RunAlways]).
 
-	m_combine_render = [this](Passes::Shadows::PSSM::PSSM_Combine::Context& data, FrameGraph::FrameContext& context)
+	combine_render = [this](Passes::Shadows::PSSM::PSSM_Combine::Context& data, FrameGraph::FrameContext& context)
 	{
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -266,7 +266,7 @@ PSSM::PSSM()
 
 		{
 			Slots::Shadows::PSSM::PSSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			if (data.ShadowMask)
 				lighting.GetLight_mask() = data.ShadowMask->texture_2d;
 			else

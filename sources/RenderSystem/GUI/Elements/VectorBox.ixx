@@ -10,21 +10,21 @@ export namespace GUI
     {
         // 2-4 float_boxes in a row, each behind an X/Y/Z/W label tinted like
         // the axis gizmo. Components past `components` read and write as 0.
-        class vector_box : public layouts::horizontal
+        class VectorBox : public BoxLayouts::Horizontal
         {
-                std::vector<float_box::ptr> boxes;
+                std::vector<FloatBox::ptr> boxes;
 
             public:
-                using ptr  = s_ptr<vector_box>;
-                using wptr = w_ptr<vector_box>;
+                using ptr  = s_ptr<VectorBox>;
+                using wptr = w_ptr<VectorBox>;
 
                 // Fires with the whole vector when any component commits. UI thread.
                 events::event<float4> on_value_change;
 
-                explicit vector_box(int components = 3);
+                explicit VectorBox(int components = 3);
 
                 int            size_count() const { return (int)boxes.size(); }
-                float_box::ptr component(int i) const { return boxes[i]; }
+                FloatBox::ptr component(int i) const { return boxes[i]; }
 
                 float4 get_value() const;
                 // Doesn't fire on_value_change.

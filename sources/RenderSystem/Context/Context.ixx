@@ -12,10 +12,10 @@ import :Camera;
 export class GBuffer;   // defined below as exported; every declaration must agree (Clang)
 
 using namespace FrameGraph;
-export namespace materials
+export namespace Materials
 {
 	//class material;
-//class universal_material;
+//class UniversalMaterial;
 	class Pipeline;
 }
 export{
@@ -29,8 +29,8 @@ export{
 			quat dir;
 			vec3 offset;
 			float fov = -1;
-			camera* cam;
-			GBuffer* g_buffer;
+			Camera* cam;
+			GBuffer* gbuffer;
 		};
 
 		struct  OVRContext
@@ -40,11 +40,11 @@ export{
 		};
 
 
-		class renderable
+		class Renderable
 		{
 		public:
-			renderable() = default;
-			virtual  ~renderable() = default;
+			Renderable() = default;
+			virtual  ~Renderable() = default;
 
 			//    virtual void draw(context&) = 0;
 		};
@@ -55,25 +55,25 @@ export{
 	using namespace HAL;
 	struct MeshRenderContext;
 
-	enum class RENDER_TYPE
+	enum class RenderType
 	{
-		PIXEL, VOXEL, DEPTH
+		Pixel, Voxel, Depth
 	};
 
 
 
-	enum class MESH_TYPE :int {
-		STATIC = 1,
-		DYNAMIC = 2,
-		FREEZED = 4,
-		ALL = 7
+	enum class MeshType :int {
+		Static = 1,
+		Dynamic = 2,
+		Frozen = 4,
+		All = 7
 
 	};
-	ENUM_MAX(MESH_TYPE, 7)
-	void enum_flags(MESH_TYPE);
+	ENUM_MAX(MeshType, 7)
+	void enum_flags(MeshType);
 
 
-	inline bool operator &(MESH_TYPE a, MESH_TYPE b)
+	inline bool operator &(MeshType a, MeshType b)
 	{
 		return static_cast<int>(a) & static_cast<int>(b);
 	}
@@ -81,7 +81,7 @@ export{
 	struct MeshRenderContext
 	{
 	private:
-		//  std::vector<std::shared_ptr<materials::material>> materials;
+		//  std::vector<std::shared_ptr<Materials::Material>> materials;
 		HAL::PipelineState::ptr current_state;
 		//  HAL::PipelineStateDesc current_state_desc;
 	public:
@@ -92,9 +92,9 @@ export{
 
 		HAL::CommandList::ptr list;
 
-		camera* cam = nullptr;
-		RENDER_TYPE render_type = RENDER_TYPE::PIXEL;
-		MESH_TYPE render_mesh = MESH_TYPE::ALL;
+		Camera* cam = nullptr;
+		RenderType render_type = RenderType::Pixel;
+		MeshType render_mesh = MeshType::All;
 		task_priority priority = task_priority::Normal;
 		// A depth pass (the shadow cascades) draws Quanta's cluster cut when this is above 0: the error, as a fraction
 		// of the view's height, the cut stops refining at. It is also what the pass writes to FrameInfo::lodThreshold.
@@ -103,7 +103,7 @@ export{
 		size_t current_time = 0;
 		// HAL::Handle set_4_table;
 		vec2 screen_subsample = { 0,0 };
-		GBuffer* g_buffer = nullptr;
+		GBuffer* gbuffer = nullptr;
 		//RT::Meshes::GBuffer::Compiled gbuffer_compiled;
 
 		HAL::Texture::ptr target_tex;
@@ -141,51 +141,51 @@ export{
 
 
 		struct {
-			HAL::Texture2DView hiZ_depth, hiZ_depth_uav;
+			HAL::Texture2DView hiz_depth, hiz_depth_uav;
 			//RenderTargetTable hiZ_table;
 				RT::Frame::DepthOnly::Compiled compiled;
 
-		}HalfBuffer;
+		}half_buffer;
 
 
-		void SetTable(Table::Meshes::GBuffer& table);
+		void set_table(Table::Meshes::GBuffer& table);
 
 
 	};
 
 	template <class T>
-	 concept Has_GBuffer_Depth=	  requires(T& context)
+	 concept HasGBufferDepth=	  requires(T& context)
 	 {
 		 context.GBuffer_Depth;
 	 };
 
 	template <class T>
-	 concept Has_GBuffer_DepthPrev=	  requires(T& context)
+	 concept HasGBufferDepthPrev=	  requires(T& context)
 	 {
 		 context.GBuffer_DepthPrev;
 	 };
 
 
 	 template <class T>
-	 concept Has_GBuffer_DepthMips =	  requires(T& context)
+	 concept HasGBufferDepthMips =	  requires(T& context)
 	 {
 		 context.GBuffer_DepthMips;
 	 };
 
 	 	 template <class T>
-	 concept Has_GBuffer_Quality =	  requires(T& context)
+	 concept HasGBufferQuality =	  requires(T& context)
 	 {
 		 context.GBuffer_Quality;
 	 };
 
 	 template <class T>
-	 concept Has_GBuffer_Material =	  requires(T& context)
+	 concept HasGBufferMaterial =	  requires(T& context)
 	 {
 		 context.GBuffer_Material;
 	 };
 
 	 template <class T>
-	 concept Has_GBuffer_ObjectID =	  requires(T& context)
+	 concept HasGBufferObjectID =	  requires(T& context)
 	 {
 		 context.GBuffer_ObjectID;
 	 };
@@ -230,13 +230,13 @@ export{
 			// pass never reads -- conditional (if constexpr, like Quality/
 			// DepthMips below) so those passes don't need to declare the
 			// field at all, not just leave it unbound.
-			if constexpr(Has_GBuffer_Depth<T>)     if (context.GBuffer_Depth)     result.depth = *context.GBuffer_Depth;
-			 if constexpr(Has_GBuffer_DepthPrev<T>) if (context.GBuffer_DepthPrev) result.depth_prev_mips = *context.GBuffer_DepthPrev;
+			if constexpr(HasGBufferDepth<T>)     if (context.GBuffer_Depth)     result.depth = *context.GBuffer_Depth;
+			 if constexpr(HasGBufferDepthPrev<T>) if (context.GBuffer_DepthPrev) result.depth_prev_mips = *context.GBuffer_DepthPrev;
 
-			 if constexpr(Has_GBuffer_Quality<T>) if (context.GBuffer_Quality)	result.quality = *context.GBuffer_Quality;
-			 if constexpr(Has_GBuffer_DepthMips<T>) if (context.GBuffer_DepthMips)	result.depth_mips = *context.GBuffer_DepthMips;
-			 if constexpr(Has_GBuffer_ObjectID<T>) if (context.GBuffer_ObjectID)	result.object_id = *context.GBuffer_ObjectID;
-			 if constexpr(Has_GBuffer_Material<T>) if (context.GBuffer_Material)	result.material = *context.GBuffer_Material;
+			 if constexpr(HasGBufferQuality<T>) if (context.GBuffer_Quality)	result.quality = *context.GBuffer_Quality;
+			 if constexpr(HasGBufferDepthMips<T>) if (context.GBuffer_DepthMips)	result.depth_mips = *context.GBuffer_DepthMips;
+			 if constexpr(HasGBufferObjectID<T>) if (context.GBuffer_ObjectID)	result.object_id = *context.GBuffer_ObjectID;
+			 if constexpr(HasGBufferMaterial<T>) if (context.GBuffer_Material)	result.material = *context.GBuffer_Material;
 
 			
 				

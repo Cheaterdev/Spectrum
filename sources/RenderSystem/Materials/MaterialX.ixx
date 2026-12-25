@@ -112,7 +112,7 @@ public:
     // inputs when the node is dropped into a MaterialGraph.
     void on_add(::FlowGraph::Graph* g) override;
 
-    GUI::base::ptr create_editor_window() override;
+    GUI::Base::ptr create_editor_window() override;
 
     // Sets the editable constant of a float-typed input (used by the .mtlx
     // importer). False when the input doesn't exist or has no constant.

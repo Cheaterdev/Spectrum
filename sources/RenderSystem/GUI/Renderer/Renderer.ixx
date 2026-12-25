@@ -17,14 +17,14 @@ export namespace GUI
 		int counter = 0;
 		using ptr = s_ptr<NinePatch>;
 		NinePatch();
-		void draw(base::Context& c, HAL::PipelineState::ptr pipeline_state, rect r);
-		void draw(base::Context& c, GUI::Texture& item, rect r);
-		void draw(base::Context& c, GUI::Texture& item, rect r, HAL::PipelineState::ptr pipeline_state, bool solid = false);
+		void draw(Base::Context& c, HAL::PipelineState::ptr pipeline_state, rect r);
+		void draw(Base::Context& c, GUI::Texture& item, rect r);
+		void draw(Base::Context& c, GUI::Texture& item, rect r, HAL::PipelineState::ptr pipeline_state, bool solid = false);
 		// Solid rect with a horizontal gradient, as one more instance of the
 		// batch: selection, caret, gutter and scroll bar rects no longer cost
 		// a flush and a draw call each.
-		void draw_color(base::Context& c, float4 left, float4 right, rect r);
-		void flush(base::Context& c);
+		void draw_color(Base::Context& c, float4 left, float4 right, rect r);
+		void flush(Base::Context& c);
 
 		static void reset();
 	};
@@ -82,34 +82,34 @@ export namespace GUI
 		using ptr = s_ptr<Renderer>;
 		using wptr = w_ptr<Renderer>;
 
-		void draw_area(base::ptr obj, base::Context& c);
-		void draw_container(base::ptr obj, base::Context& c);
-		void draw_virtual(base::ptr obj, base::Context& c);
-		void draw_color(base::Context& c, float4 color, rect r);
+		void draw_area(Base::ptr obj, Base::Context& c);
+		void draw_container(Base::ptr obj, Base::Context& c);
+		void draw_virtual(Base::ptr obj, Base::Context& c);
+		void draw_color(Base::Context& c, float4 color, rect r);
 		// Horizontal gradient: left color to right color
-		void draw_color(base::Context& c, float4 left, float4 right, rect r);
-		void flush(base::Context& c);
+		void draw_color(Base::Context& c, float4 left, float4 right, rect r);
+		void flush(Base::Context& c);
 
-		void draw(base::Context& c, GUI::Texture& item, rect r);
-		void draw(base::Context& c, HAL::PipelineState::ptr state, rect r);
+		void draw(Base::Context& c, GUI::Texture& item, rect r);
+		void draw(Base::Context& c, HAL::PipelineState::ptr state, rect r);
 
 		// Soft shadow/glow around the rounded rect r (render-bounds space, like
 		// draw()), drawn outside the shape only so translucent elements on top
 		// are not darkened. Sizes in s are UI pixels at scale 1.
-		void draw_shadow(base::Context& c, rect r, const ShadowStyle& s);
+		void draw_shadow(Base::Context& c, rect r, const ShadowStyle& s);
 
 		// Draws what is behind `r` (everything already drawn into the target
 		// this frame), blurred, tinted and desaturated, over `r`. `slot` is the
-		// element's per-frame snapshot slot (user_interface::backdrop_counter):
+		// element's per-frame snapshot slot (UserInterface::backdrop_counter):
 		// elements recorded into different command lists must not share one.
 		// Falls back to a flat translucent tint when the target can't be read
 		// (tests, previews rendering the UI somewhere else).
-		void draw_backdrop_blur(base::Context& c, uint32_t slot, rect r, const BackdropBlurParams& params);
+		void draw_backdrop_blur(Base::Context& c, uint32_t slot, rect r, const BackdropBlurParams& params);
 
 		// Cursor-driven light over `r` (a rounded rect), inside the shape only: a
 		// soft spot at the cursor, a lit rim brightest near it, and a diagonal
 		// sweep. A strength of 0 (shine: phase < 0) turns that part off.
-		void draw_fx(base::Context& c, rect r, const FxParams& params);
+		void draw_fx(Base::Context& c, rect r, const FxParams& params);
 
 		// Group opacity. begin_layer copies the target under `r` (grown by `pad`
 		// UI px, for shadows) and returns false when nothing can be snapshotted;
@@ -118,8 +118,8 @@ export namespace GUI
 		// opacity * group + (1 - opacity) * what was below -- for any content,
 		// overlaps and blurs included. Begin and end must be recorded in the
 		// same command list (the draw list keeps a group in one chunk).
-		bool begin_layer(base::Context& c, uint32_t slot, rect r, float pad);
-		void end_layer(base::Context& c, float opacity);
+		bool begin_layer(Base::Context& c, uint32_t slot, rect r, float pad);
+		void end_layer(Base::Context& c, float opacity);
 
 		// Drops the snapshot textures; call before the device goes away.
 		static void reset_backdrop();
@@ -128,11 +128,11 @@ export namespace GUI
 
 		// Without the Skin's area/virtual/container textures (and the asset system loading them): for hosts that
 		// draw elements which bring their own textures. draw_area/_container/_virtual are not usable then.
-		struct no_skin_t {};
-		explicit Renderer(no_skin_t) {}
+		struct NoSkin {};
+		explicit Renderer(NoSkin) {}
 
 		void start();
-		void set(base::Context& c);
+		void set(Base::Context& c);
 	};
 }
 

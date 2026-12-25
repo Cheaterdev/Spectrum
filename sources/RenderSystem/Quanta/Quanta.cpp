@@ -24,9 +24,9 @@ namespace Quanta
 		return float4(c.x, c.y, c.z, r);
 	}
 
-	Mesh Pack(std::vector<GroupInput>&& inputs, const Vertex* vertices, uint32_t original_triangles)
+	Mesh pack(std::vector<GroupInput>&& inputs, const Vertex* vertices, uint32_t original_triangles)
 	{
-		constexpr float Infinity = std::numeric_limits<float>::max();
+		constexpr float infinity = std::numeric_limits<float>::max();
 
 		Mesh mesh;
 		mesh.original_triangle_count = original_triangles;
@@ -40,7 +40,7 @@ namespace Quanta
 			const uint32_t n = static_cast<uint32_t>(in.clusters.size());
 
 			std::vector<ClusterHeader> headers(n);
-			uint32_t cursor = align_up(sizeof(GroupHeader) + n * sizeof(ClusterHeader), BlobAlignment);
+			uint32_t cursor = align_up(sizeof(GroupHeader) + n * sizeof(ClusterHeader), blob_alignment);
 			for (uint32_t c = 0; c < n; c++)
 			{
 				const ClusterInput& cl = in.clusters[c];
@@ -50,7 +50,7 @@ namespace Quanta
 				h.vertex_offset = cursor;
 				cursor += h.vertex_count * sizeof(Vertex);
 				h.triangle_offset = cursor;
-				cursor = align_up(cursor + h.triangle_count * 3, BlobAlignment);
+				cursor = align_up(cursor + h.triangle_count * 3, blob_alignment);
 				h.bounding_sphere = cl.bounding_sphere;
 				h.normal_cone = cl.normal_cone;
 				h.lod_level = cl.lod_level;
@@ -58,11 +58,11 @@ namespace Quanta
 				h.refined_family = cl.refined_family;
 				h.refined_sphere = cl.refined_sphere;
 
-				ASSERT(h.vertex_count <= MaxClusterVertices && h.triangle_count <= MaxClusterTriangles);
+				ASSERT(h.vertex_count <= max_cluster_vertices && h.triangle_count <= max_cluster_triangles);
 				if (cl.refined_error < 0)
 					mesh.original_cluster_count++;
 			}
-			ASSERT(cursor <= PageBytes);
+			ASSERT(cursor <= bytes_per_page);
 
 			std::vector<uint8_t>& blob = blobs[g];
 			blob.assign(cursor, 0);
@@ -89,23 +89,23 @@ namespace Quanta
 			rec.refined_error = in.refined_error;
 			rec.cluster_count = n;
 			rec.depth = in.depth;
-			rec.page = InvalidIndex;
+			rec.page = invalid_index;
 			rec.size_bytes = cursor;
 			rec.family = in.family;
 			mesh.groups.push_back(rec);
 			mesh.max_depth = std::max(mesh.max_depth, in.depth);
 		}
 
-		for (uint32_t first = 0; first < mesh.groups.size(); first += NodeMaxGroups)
+		for (uint32_t first = 0; first < mesh.groups.size(); first += node_max_groups)
 		{
-			uint32_t count = std::min<uint32_t>(NodeMaxGroups, static_cast<uint32_t>(mesh.groups.size()) - first);
+			uint32_t count = std::min<uint32_t>(node_max_groups, static_cast<uint32_t>(mesh.groups.size()) - first);
 
 			Node node{};
 			node.first_group = first;
 			node.group_count = count;
 			node.lod_sphere = mesh.groups[first].lod_sphere;
 			node.lod_error = 0;
-			node.refined_error = Infinity;
+			node.refined_error = infinity;
 			for (uint32_t g = first; g < first + count; g++)
 			{
 				const Group& gr = mesh.groups[g];
@@ -138,7 +138,7 @@ namespace Quanta
 		for (uint32_t g : order)
 		{
 			Group& rec = mesh.groups[g];
-			if (mesh.pages.empty() || mesh.pages.back().data.size() + rec.size_bytes > PageBytes)
+			if (mesh.pages.empty() || mesh.pages.back().data.size() + rec.size_bytes > bytes_per_page)
 				mesh.pages.emplace_back();
 
 			Page& page = mesh.pages.back();
@@ -147,7 +147,7 @@ namespace Quanta
 			page.data.insert(page.data.end(), blobs[g].begin(), blobs[g].end());
 			page.size = static_cast<uint32_t>(page.data.size());
 			page.groups.push_back(g);
-			if (rec.lod_error == Infinity)
+			if (rec.lod_error == infinity)
 				page.root = true;
 		}
 
@@ -203,9 +203,9 @@ namespace Quanta
 
 	namespace
 	{
-		constexpr uint32_t FileMagic = 0x41544E51;   // "QNTA"
-		constexpr uint32_t FileVersion = 4;   // 2: groups and cluster headers carry their family links; 3: pages may be GDeflate; 4: the page parent table
-		constexpr uint32_t FileVersionNoParents = 3;
+		constexpr uint32_t file_magic = 0x41544E51;   // "QNTA"
+		constexpr uint32_t file_version = 4;   // 2: groups and cluster headers carry their family links; 3: pages may be GDeflate; 4: the page parent table
+		constexpr uint32_t file_version_no_parents = 3;
 
 		bool keep_pages_in_memory = false;
 
@@ -224,7 +224,7 @@ namespace Quanta
 			uint32_t root_page_count;
 			uint32_t parent_dwords;        // length of the page parent table: per page, a count then that many page numbers
 		};
-		static_assert(sizeof(FileHeader) == FileHeaderBytes);
+		static_assert(sizeof(FileHeader) == file_header_bytes);
 
 		struct PageEntry
 		{
@@ -263,9 +263,9 @@ namespace Quanta
 		plan.pages.resize(mesh.pages.size());
 
 		FileHeader header{};
-		header.magic = FileMagic;
-		header.version = FileVersion;
-		header.page_bytes = PageBytes;
+		header.magic = file_magic;
+		header.version = file_version;
+		header.page_bytes = bytes_per_page;
 		header.group_count = static_cast<uint32_t>(mesh.groups.size());
 		header.node_count = static_cast<uint32_t>(mesh.nodes.size());
 		header.page_count = static_cast<uint32_t>(mesh.pages.size());
@@ -317,7 +317,7 @@ namespace Quanta
 			+ entries.size() * sizeof(PageEntry) + group_ids.size() * sizeof(uint32_t) + parent_table.size() * sizeof(uint32_t);
 		for (size_t p = 0; p < entries.size(); p++)
 		{
-			cursor = align_up(static_cast<uint32_t>(cursor), BlobAlignment);
+			cursor = align_up(static_cast<uint32_t>(cursor), blob_alignment);
 			entries[p].offset = cursor;
 			plan.pages[p].blob_offset = cursor;
 			cursor += entries[p].stored_size;
@@ -336,7 +336,7 @@ namespace Quanta
 
 	void write_blob_pages(const Mesh& mesh, const BlobPlan& plan, std::ifstream& file, const std::function<void(const uint8_t*, size_t)>& write)
 	{
-		static const uint8_t padding[BlobAlignment] = {};
+		static const uint8_t padding[blob_alignment] = {};
 
 		std::vector<uint8_t> stored;
 		uint64_t cursor = plan.metadata.size();
@@ -383,13 +383,13 @@ namespace Quanta
 	{
 		FileHeader header;
 		std::memcpy(&header, header_bytes, sizeof(header));
-		if (header.magic != FileMagic || (header.version != FileVersion && header.version != FileVersionNoParents) || header.page_bytes != PageBytes)
+		if (header.magic != file_magic || (header.version != file_version && header.version != file_version_no_parents) || header.page_bytes != bytes_per_page)
 			return false;
 
-		needs_pages = header.version < FileVersion;
+		needs_pages = header.version < file_version;
 		bytes = sizeof(FileHeader) + uint64_t(header.group_count) * sizeof(Group) + uint64_t(header.node_count) * sizeof(Node)
 			+ uint64_t(header.page_count) * sizeof(PageEntry) + uint64_t(header.page_group_ids) * sizeof(uint32_t)
-			+ (header.version >= FileVersion ? uint64_t(header.parent_dwords) * sizeof(uint32_t) : 0);
+			+ (header.version >= file_version ? uint64_t(header.parent_dwords) * sizeof(uint32_t) : 0);
 		return true;
 	}
 
@@ -403,10 +403,10 @@ namespace Quanta
 
 		FileHeader header;
 		std::memcpy(&header, data, sizeof(header));
-		if (header.magic != FileMagic || (header.version != FileVersion && header.version != FileVersionNoParents) || header.page_bytes != PageBytes)
+		if (header.magic != file_magic || (header.version != file_version && header.version != file_version_no_parents) || header.page_bytes != bytes_per_page)
 			return false;
 
-		const bool has_parents = header.version >= FileVersion;
+		const bool has_parents = header.version >= file_version;
 		const bool read_bytes = keep_pages || !has_parents;
 		const uint64_t total = (blob_size && !read_bytes) ? blob_size : size;
 
@@ -451,7 +451,7 @@ namespace Quanta
 			for (uint32_t p = 0; p < header.page_count; p++)
 			{
 				const PageEntry& e = entries[p];
-				if (e.size > PageBytes || e.stored_size > e.size || e.offset + e.stored_size > total)
+				if (e.size > bytes_per_page || e.stored_size > e.size || e.offset + e.stored_size > total)
 					return false;
 				if (uint64_t(e.first_group_id) + e.group_count > group_ids.size())
 					return false;
@@ -622,9 +622,9 @@ namespace Quanta
 
 	bool build_cut(const Mesh& mesh, uint32_t triangle_budget, CutGeometry& out)
 	{
-		constexpr float Infinity = std::numeric_limits<float>::max();
+		constexpr float infinity = std::numeric_limits<float>::max();
 		// Clusters hold 100 triangles on average: enough to judge a budget without reading the pages.
-		constexpr double TrianglesPerCluster = 100.0;
+		constexpr double triangles_per_cluster = 100.0;
 
 		out = {};
 		if (mesh.groups.empty() || mesh.pages.empty())
@@ -634,7 +634,7 @@ namespace Quanta
 
 		std::vector<float> candidates{ 0.0f };
 		for (const Group& group : mesh.groups)
-			if (group.lod_error != Infinity)
+			if (group.lod_error != infinity)
 				candidates.push_back(group.lod_error);
 		std::sort(candidates.begin(), candidates.end());
 		candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
@@ -645,7 +645,7 @@ namespace Quanta
 			for (const Group& group : mesh.groups)
 				if (in_cut(group, threshold))
 					clusters += group.cluster_count;
-			return clusters * TrianglesPerCluster;
+			return clusters * triangles_per_cluster;
 		};
 
 		// The estimate only falls as the threshold rises: the first candidate that fits is the finest cut that does.
@@ -705,7 +705,7 @@ namespace Quanta
 					const Vertex* vertices = reinterpret_cast<const Vertex*>(blob + cluster.vertex_offset);
 					const uint8_t* triangles = blob + cluster.triangle_offset;
 
-					uint32_t remap[MaxClusterVertices];
+					uint32_t remap[max_cluster_vertices];
 					for (uint32_t v = 0; v < cluster.vertex_count; v++)
 					{
 						VertexKey key;
@@ -732,7 +732,7 @@ namespace Quanta
 
 	std::string validate(const Mesh& mesh)
 	{
-		constexpr float Infinity = std::numeric_limits<float>::max();
+		constexpr float infinity = std::numeric_limits<float>::max();
 
 		if (mesh.groups.empty() || mesh.pages.empty())
 			return "empty mesh";
@@ -741,14 +741,14 @@ namespace Quanta
 		for (uint32_t p = 0; p < mesh.pages.size(); p++)
 		{
 			const Page& page = mesh.pages[p];
-			if (page.data.size() > PageBytes)
-				return "page " + std::to_string(p) + " exceeds PageBytes";
+			if (page.data.size() > bytes_per_page)
+				return "page " + std::to_string(p) + " exceeds bytes_per_page";
 			for (uint32_t g : page.groups)
 			{
 				if (g >= mesh.groups.size() || mesh.groups[g].page != p)
 					return "page " + std::to_string(p) + " lists a group that points elsewhere";
 				placed[g]++;
-				if (mesh.groups[g].lod_error == Infinity && !page.root)
+				if (mesh.groups[g].lod_error == infinity && !page.root)
 					return "page " + std::to_string(p) + " holds a root group but is not marked root";
 			}
 		}
@@ -762,13 +762,13 @@ namespace Quanta
 
 			if (placed[g] != 1)
 				return name + " is placed " + std::to_string(placed[g]) + " times";
-			if (rec.offset_in_page % BlobAlignment != 0)
+			if (rec.offset_in_page % blob_alignment != 0)
 				return name + " is not aligned";
 			if (rec.offset_in_page + rec.size_bytes > mesh.pages[rec.page].data.size())
 				return name + " runs past its page";
-			if (rec.cluster_count == 0 || rec.cluster_count > GroupMaxClusters)
+			if (rec.cluster_count == 0 || rec.cluster_count > group_max_clusters)
 				return name + " has a bad cluster count";
-			has_root |= rec.lod_error == Infinity;
+			has_root |= rec.lod_error == infinity;
 
 			{
 				const uint32_t first = family_first(rec.family);
@@ -789,7 +789,7 @@ namespace Quanta
 				const ClusterHeader& h = view.clusters[c];
 				const std::string cname = name + " cluster " + std::to_string(c);
 
-				if (h.vertex_count == 0 || h.vertex_count > MaxClusterVertices || h.triangle_count == 0 || h.triangle_count > MaxClusterTriangles)
+				if (h.vertex_count == 0 || h.vertex_count > max_cluster_vertices || h.triangle_count == 0 || h.triangle_count > max_cluster_triangles)
 					return cname + " exceeds the cluster limits";
 				if (h.vertex_offset + h.vertex_count * sizeof(Vertex) > rec.size_bytes || h.triangle_offset + h.triangle_count * 3 > rec.size_bytes)
 					return cname + " data runs past its blob";
@@ -813,7 +813,7 @@ namespace Quanta
 					original_triangles += h.triangle_count;
 				else
 				{
-					if (rec.lod_error != Infinity && h.refined_error > rec.lod_error)
+					if (rec.lod_error != infinity && h.refined_error > rec.lod_error)
 						return cname + " has a refined error above its group's (LOD error not monotonic)";
 
 					const uint32_t first = family_first(h.refined_family);

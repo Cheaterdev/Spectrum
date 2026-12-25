@@ -5,29 +5,29 @@ namespace GUI
 {
     namespace Elements
     {
-        float_slider::float_slider()
+        FloatSlider::FloatSlider()
             : value([this](const float& v){ update_value_label(v); on_change(v); })
         {
             clickable    = true;
-            height_size  = size_type::FIXED;
+            height_size  = SizeType::Fixed;
             size         = {100, 14};
             show_value();
         }
 
-        void float_slider::show_value()
+        void FloatSlider::show_value()
         {
             if (value_label)
                 return;
 
-            value_label = std::make_shared<label>();
-            value_label->docking     = dock::FILL;
+            value_label = std::make_shared<Label>();
+            value_label->docking     = Dock::Fill;
             value_label->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
-            value_label->font_size   = FontSizes::Small; // the 14 px track is shorter than a default line
+            value_label->font_size   = FontSizes::small; // the 14 px track is shorter than a default line
             add_child(value_label);
             update_value_label(value);
         }
 
-        void float_slider::update_value_label(float v)
+        void FloatSlider::update_value_label(float v)
         {
             if (!value_label)
                 return;
@@ -35,7 +35,7 @@ namespace GUI
             value_label->text = formatter ? formatter(v) : format_number(v);
         }
 
-        void float_slider::set_formatter(std::function<std::string(float)> f)
+        void FloatSlider::set_formatter(std::function<std::string(float)> f)
         {
             formatter = std::move(f);
             update_value_label(value);
@@ -65,7 +65,7 @@ namespace GUI
             return (bytes < 0 ? "-" : "") + format_number(v) + " " + units[unit];
         }
 
-        float float_slider::normalized() const
+        float FloatSlider::normalized() const
         {
             float t;
             if (logarithmic && min > 0.0f && max > min)
@@ -82,7 +82,7 @@ namespace GUI
             return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
         }
 
-        void float_slider::set_from_pos(float screen_x)
+        void FloatSlider::set_from_pos(float screen_x)
         {
             rect b = get_render_bounds();
             float t = (screen_x - b.pos.x) / b.size.x;
@@ -102,7 +102,7 @@ namespace GUI
             }
         }
 
-        void float_slider::draw(Context& c)
+        void FloatSlider::draw(Context& c)
         {
             rect  b = get_render_bounds();
             float s = c.scale;
@@ -126,12 +126,12 @@ namespace GUI
             c.renderer->draw_color(c, float4(0, 0, 0, 0.7f), inner);
         }
 
-        bool float_slider::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool FloatSlider::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            if (button != mouse_button::LEFT)
+            if (button != MouseButton::Left)
                 return false;
 
-            if (action == mouse_action::DOWN)
+            if (action == MouseAction::Down)
             {
                 dragging = true;
                 set_movable(true);
@@ -146,7 +146,7 @@ namespace GUI
             return true;
         }
 
-        bool float_slider::on_mouse_move(vec2 pos)
+        bool FloatSlider::on_mouse_move(vec2 pos)
         {
             if (dragging)
                 set_from_pos(pos.x);

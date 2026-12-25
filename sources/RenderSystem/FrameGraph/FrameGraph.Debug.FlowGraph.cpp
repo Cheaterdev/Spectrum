@@ -1,6 +1,17 @@
-﻿#include "Viewport.h"
-#include "FrameFlowGraph.h"
+module FrameGraphDebug;
+import RenderSystem;
 
+import Core;
+import HAL;
+import GUI;
+import FrameGraph;
+import Graphics;
+
+using namespace FrameGraph;
+using namespace HAL;
+
+namespace
+{
 class PassNode : public::FlowGraph::Node, public GUI::Elements::FlowGraph::VisualGraph
 {
 	FrameGraph::Graph& graph;
@@ -13,22 +24,21 @@ public:
 	void operator()(::FlowGraph::GraphContext*) override
 	{}
 
-	GUI::base::ptr create_editor_window() override
+	GUI::Base::ptr create_editor_window() override
 	{
-		GUI::Elements::image::ptr img(new GUI::Elements::image);
-		img->texture = Skin::get().Shadow;
+		GUI::Elements::Image::ptr img(new GUI::Elements::Image);
+		img->texture = Skin::get().shadow;
 		img->padding = img->texture.padding;
 		img->size = { 256, 256 };
-		img->width_size = GUI::size_type::FIXED;
-		img->height_size = GUI::size_type::FIXED;
+		img->width_size = GUI::SizeType::Fixed;
+		img->height_size = GUI::SizeType::Fixed;
 		return img;
 	}
 };
+}
 
 void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 {
-	struct res_stage
-	{};
 	std::map<ResourceAllocInfo*, ::FlowGraph::Parameter::ptr> resource_stages;
 	std::map<Pass*, float> pass_positions;
 	std::map<CommandListType, float> list_positions;
@@ -98,7 +108,7 @@ void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 					prev->link(input);
 				}
 
-				if (check(resource_flags & FrameGraph::WRITEABLE_FLAGS))
+				if (check(resource_flags & FrameGraph::writeable_flags))
 				{
 					auto output = node->register_output(info->name());
 					resource_stages[info] = output;

@@ -32,7 +32,7 @@ void PassDefault<Passes::GI::RTXCombine>::render(
 
 	{
 		Slots::GI::RTXCombine combine;
-		gbuffer.SetTable(combine.GetGbuffer());
+		gbuffer.set_table(combine.GetGbuffer());
 		combine.GetReflection() = data.RTXReflectionNoise->texture_2d;
 		combine.GetCoat()       = data.RTXReflectionCoat->texture_2d;
 		combine.GetSpecular_out() = data.RTXCombineSpecular->rw_texture_2d;

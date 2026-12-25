@@ -15,7 +15,7 @@ namespace GUI
 	{
 		namespace Debug
 		{
-			void collected_data::reset()
+			void CollectedData::reset()
 			{
 				block_id = 0;
 				gpu_block_id = 0;
@@ -32,33 +32,33 @@ namespace GUI
 	{
 		namespace Debug
 		{
-			// ── left_column: fixed left overlay that pins row names ──────────────
-			// dock::PARENT → placed in update_childs_layout_after, so all rows have
+			// ── LeftColumn: fixed left overlay that pins row names ──────────────
+			// Dock::Parent → placed in update_childs_layout_after, so all rows have
 			// valid render_bounds by the time we sync label positions.
-			class left_column : public solid_rect
+			class LeftColumn : public SolidRect
 			{
-				struct entry { label::ptr lbl; base::wptr row; };
-				std::vector<entry> entries;
+				struct Entry { Label::ptr lbl; Base::wptr row; };
+				std::vector<Entry> entries;
 			public:
-				left_column()
+				LeftColumn()
 				{
 					color   = {0.07f, 0.07f, 0.09f, 0.95f};
-					docking = dock::PARENT;
+					docking = Dock::Parent;
 					margin  = {0, 30, 0, 0}; // 30px top = below toolbar
 					// width_size/height_size stay NONE so filter_func in render_bounds
 					// does NOT override the size we set in update_layout.
 				}
 
-				void add_entry(const std::wstring& text, base::ptr row, float4 text_color = {1,1,1,0.85f})
+				void add_entry(const std::wstring& text, Base::ptr row, float4 text_color = {1,1,1,0.85f})
 				{
-					label::ptr lbl(new label);
-					lbl->docking     = dock::NONE;
-					lbl->x_type      = pos_x_type::LEFT;
-					lbl->y_type      = pos_y_type::TOP;
+					Label::ptr lbl(new Label);
+					lbl->docking     = Dock::None;
+					lbl->x_type      = PosXType::Left;
+					lbl->y_type      = PosYType::Top;
 					lbl->text        = convert(text);
 					lbl->color       = text_color;
-					lbl->width_size  = size_type::FIXED;
-					lbl->height_size = size_type::FIXED;
+					lbl->width_size  = SizeType::Fixed;
+					lbl->height_size = SizeType::Fixed;
 					lbl->size        = {116, 18};
 					add_child(lbl);
 					entries.push_back({lbl, row});
@@ -74,15 +74,15 @@ namespace GUI
 				sizer update_layout(sizer r, float scale) override
 				{
 					need_update_layout = true;
-					sizer remaining = base::update_layout(r, scale);
-					// Constrain width to 120px; height is driven by dock::PARENT margins.
+					sizer remaining = Base::update_layout(r, scale);
+					// Constrain width to 120px; height is driven by Dock::Parent margins.
 					rect rb = get_render_bounds();
 					render_bounds = rect{rb.pos, 120.0f, rb.size.y};
 					return remaining;
 				}
 
 				// Called during update_layout when need_update_layout is true.
-				// At this point all rows already have correct render_bounds (dock::PARENT
+				// At this point all rows already have correct render_bounds (Dock::Parent
 				// guarantees we run after update_childs_layout_after of the parent).
 				void update_childs_layout(sizer& my, float scale) override
 				{
@@ -96,7 +96,7 @@ namespace GUI
 							e.lbl->size = {112.0f, rb.size.y};
 						}
 					}
-					base::update_childs_layout(my, scale);
+					Base::update_childs_layout(my, scale);
 				}
 			};
 
@@ -140,9 +140,9 @@ namespace GUI
 				}
 			}
 
-			// ── solid_rect ────────────────────────────────────────────────────────
+			// ── SolidRect ────────────────────────────────────────────────────────
 
-			void solid_rect::draw(Context& c)
+			void SolidRect::draw(Context& c)
 			{
 				c.renderer->draw_color(c, color, get_render_bounds());
 			}
@@ -151,8 +151,8 @@ namespace GUI
 
 			static void setup_block(GraphElement* e, std::wstring_view block_name)
 			{
-				label::ptr lbl(new label);
-				lbl->docking = dock::FILL;
+				Label::ptr lbl(new Label);
+				lbl->docking = Dock::Fill;
 				lbl->text    = convert(block_name);
 				lbl->color   = {1.0f, 1.0f, 1.0f, 0.9f};
 				e->add_child(lbl);
@@ -168,7 +168,7 @@ namespace GUI
 				c.renderer->draw_color(c, block_color, inner);
 			}
 
-			GraphElement::GraphElement(block_data* data)
+			GraphElement::GraphElement(BlockData* data)
 			{
 				clickable   = true;
 				name        = data->name;
@@ -178,7 +178,7 @@ namespace GUI
 				end_time   = std::chrono::duration<double>(data->end_time.time_since_epoch()).count();
 			}
 
-			GraphElement::GraphElement(gpu_block_data* data)
+			GraphElement::GraphElement(GPUBlockData* data)
 			{
 				clickable   = true;
 				draw_helper = true;
@@ -193,19 +193,19 @@ namespace GUI
 			{
 				if (info) return;
 
-				solid_rect::ptr back(new solid_rect());
+				SolidRect::ptr back(new SolidRect());
 				back->color      = {0.10f, 0.10f, 0.13f, 0.95f};
-				back->width_size     = size_type::MATCH_CHILDREN;
-				back->height_size    = size_type::MATCH_CHILDREN;
+				back->width_size     = SizeType::MatchChildren;
+				back->height_size    = SizeType::MatchChildren;
 				back->padding        = {6, 4, 6, 4};
 
-				label::ptr name_lbl(new label);
-				name_lbl->docking = dock::TOP;
+				Label::ptr name_lbl(new Label);
+				name_lbl->docking = Dock::Top;
 				name_lbl->text    = convert(this->name);
 				back->add_child(name_lbl);
 
-				label::ptr time_lbl(new label);
-				time_lbl->docking = dock::TOP;
+				Label::ptr time_lbl(new Label);
+				time_lbl->docking = Dock::Top;
 				time_lbl->text    = std::to_string(1000.0 * (end_time - start_time)) + " ms";
 				time_lbl->color   = {0.6f, 0.6f, 0.6f, 1.0f};
 				back->add_child(time_lbl);
@@ -227,33 +227,33 @@ namespace GUI
 				info = nullptr;
 			}
 
-			// ── zoom_overlay: left-drag to select a time range to zoom into ─────
-			class zoom_overlay : public base
+			// ── ZoomOverlay: left-drag to select a time range to zoom into ─────
+			class ZoomOverlay : public Base
 			{
 				TimeGraph* owner;
 				bool  selecting = false;
 				float sel_x0    = 0;
 				float sel_x1    = 0;
 			public:
-				explicit zoom_overlay(TimeGraph* o) : owner(o)
+				explicit ZoomOverlay(TimeGraph* o) : owner(o)
 				{
-					docking   = dock::FILL;
+					docking   = Dock::Fill;
 					clickable = true;
 				}
 
 				// Touch pans and pinches through the scroll container's mover; range-select is mouse-only.
-				bool on_touch_action(mouse_action, touch&) override { return false; }
+				bool on_touch_action(MouseAction, Touch&) override { return false; }
 
-				bool on_mouse_action(mouse_action action, mouse_button btn, vec2 pos) override
+				bool on_mouse_action(MouseAction action, MouseButton btn, vec2 pos) override
 				{
-					if (btn != mouse_button::LEFT) return false;
-					if (action == mouse_action::DOWN)
+					if (btn != MouseButton::Left) return false;
+					if (action == MouseAction::Down)
 					{
 						selecting = true;
 						sel_x0 = sel_x1 = pos.x;
 						return true;
 					}
-					if (action == mouse_action::UP)
+					if (action == MouseAction::Up)
 					{
 						bool do_zoom = selecting && std::abs(sel_x1 - sel_x0) > 5.0f;
 						selecting = false;
@@ -299,7 +299,7 @@ namespace GUI
 				run_on_ui([this, scaler, t0_px]()
 				{
 					front->remove_all();
-					auto* col = static_cast<left_column*>(names_col.get());
+					auto* col = static_cast<LeftColumn*>(names_col.get());
 					col->clear_entries();
 
 					std::map<std::thread::id, size_t> thread_ids;
@@ -321,31 +321,31 @@ namespace GUI
 					// ── Helpers ────────────────────────────────────────────────
 					auto add_section = [&](const std::wstring& title, float4 bg)
 					{
-						solid_rect::ptr hdr(new solid_rect());
+						SolidRect::ptr hdr(new SolidRect());
 						hdr->color       = bg;
-						hdr->docking     = dock::TOP;
-						hdr->height_size = size_type::FIXED;
-						hdr->width_size  = size_type::FIXED;
-						hdr->x_type      = pos_x_type::LEFT;
+						hdr->docking     = Dock::Top;
+						hdr->height_size = SizeType::Fixed;
+						hdr->width_size  = SizeType::Fixed;
+						hdr->x_type      = PosXType::Left;
 						hdr->size        = {total_width, 18};
 						hdr->padding     = {8, 0, 0, 0};
 
-						label::ptr lbl(new label());
-						lbl->docking = dock::FILL;
+						Label::ptr lbl(new Label());
+						lbl->docking = Dock::Fill;
 						lbl->text    = convert(title);
 						lbl->color   = {1.0f, 1.0f, 1.0f, 0.85f};
 						hdr->add_child(lbl);
 						front->add_child(hdr);
 					};
 
-					auto add_lane = [&](const std::wstring& lane_name = L"", float4 lane_color = {0.05f, 0.05f, 0.07f, 1.0f}) -> base::ptr
+					auto add_lane = [&](const std::wstring& lane_name = L"", float4 lane_color = {0.05f, 0.05f, 0.07f, 1.0f}) -> Base::ptr
 					{
-						solid_rect::ptr row(new solid_rect());
+						SolidRect::ptr row(new SolidRect());
 						row->color       = lane_color;
-						row->docking     = dock::TOP;
-						row->height_size = size_type::MATCH_CHILDREN;
-						row->width_size  = size_type::FIXED;
-						row->x_type      = pos_x_type::LEFT;
+						row->docking     = Dock::Top;
+						row->height_size = SizeType::MatchChildren;
+						row->width_size  = SizeType::Fixed;
+						row->x_type      = PosXType::Left;
 						row->size        = {total_width, 0};
 						row->padding     = {0, 2, 0, 2};
 						front->add_child(row);
@@ -356,21 +356,21 @@ namespace GUI
 
 					auto add_separator = [&]()
 					{
-						base::ptr sep(new base());
-						sep->docking     = dock::TOP;
-						sep->height_size = size_type::FIXED;
+						Base::ptr sep(new Base());
+						sep->docking     = Dock::Top;
+						sep->height_size = SizeType::Fixed;
 						sep->size        = {total_width, 4};
 						front->add_child(sep);
 					};
 
 					// ── Time ruler ────────────────────────────────────────────
 					{
-						solid_rect::ptr ruler(new solid_rect());
+						SolidRect::ptr ruler(new SolidRect());
 						ruler->color       = {0.08f, 0.08f, 0.10f, 1.0f};
-						ruler->docking     = dock::TOP;
-						ruler->height_size = size_type::FIXED;
-						ruler->width_size  = size_type::FIXED;
-						ruler->x_type      = pos_x_type::LEFT;
+						ruler->docking     = Dock::Top;
+						ruler->height_size = SizeType::Fixed;
+						ruler->width_size  = SizeType::Fixed;
+						ruler->x_type      = PosXType::Left;
 						ruler->size        = {total_width, 20};
 						front->add_child(ruler);
 
@@ -388,23 +388,23 @@ namespace GUI
 						{
 							float px = scaler * ms / 1000.0f;
 
-							base::ptr tick(new base());
-							tick->docking     = dock::NONE;
-							tick->x_type      = pos_x_type::LEFT;
-							tick->y_type      = pos_y_type::TOP;
+							Base::ptr tick(new Base());
+							tick->docking     = Dock::None;
+							tick->x_type      = PosXType::Left;
+							tick->y_type      = PosYType::Top;
 							tick->pos         = {px, 0};
-							tick->width_size  = size_type::FIXED;
-							tick->height_size = size_type::FIXED;
+							tick->width_size  = SizeType::Fixed;
+							tick->height_size = SizeType::Fixed;
 							tick->size        = {1, 8};
 							ruler->add_child(tick);
 
-							label::ptr lbl(new label());
-							lbl->docking     = dock::NONE;
-							lbl->x_type      = pos_x_type::LEFT;
-							lbl->y_type      = pos_y_type::TOP;
+							Label::ptr lbl(new Label());
+							lbl->docking     = Dock::None;
+							lbl->x_type      = PosXType::Left;
+							lbl->y_type      = PosYType::Top;
 							lbl->pos         = {px + 2, 8};
-							lbl->width_size  = size_type::FIXED;
-							lbl->height_size = size_type::FIXED;
+							lbl->width_size  = SizeType::Fixed;
+							lbl->height_size = SizeType::Fixed;
 							lbl->size        = {60, 12};
 							if (tick_ms < 1.0f)
 								lbl->text = std::to_string(ms).substr(0, 5) + "ms";
@@ -420,7 +420,7 @@ namespace GUI
 					{
 						add_section(L"CPU", {0.10f, 0.20f, 0.38f, 1.0f});
 
-						std::vector<base::ptr> thread_backs(thread_ids.size());
+						std::vector<Base::ptr> thread_backs(thread_ids.size());
 						for (size_t ti = 0; ti < thread_backs.size(); ti++)
 						{
 							std::wstring tname = L"Thread " + std::to_wstring(ti + 1);
@@ -442,9 +442,9 @@ namespace GUI
 					// ── GPU queues ────────────────────────────────────────────
 					// Indexed by CommandListType, so these must stay in enum order and
 					// cover every value -- gpu_lanes is subscripted by queue_type below.
-					constexpr int QUEUE_COUNT = int(magic_enum::enum_count<HAL::CommandListType>());
+					constexpr int queue_count = int(magic_enum::enum_count<HAL::CommandListType>());
 
-					float4         queue_colors[QUEUE_COUNT]     = {
+					float4         queue_colors[queue_count]     = {
 						{0.18f, 0.10f, 0.32f, 1.0f},
 						{0.08f, 0.22f, 0.16f, 1.0f},
 						{0.08f, 0.18f, 0.28f, 1.0f},
@@ -452,15 +452,15 @@ namespace GUI
 						{0.26f, 0.12f, 0.10f, 1.0f}
 					};
 
-					base::ptr gpu_lanes[QUEUE_COUNT] = {};
+					Base::ptr gpu_lanes[queue_count] = {};
 
 					bool any_gpu = gpu_blocks_size > 0;
 					if (any_gpu)
 					{
-						const wchar_t* queue_names[QUEUE_COUNT]      = {L"GPU · Direct", L"GPU · Compute", L"GPU · Copy", L"GPU · Compute2", L"GPU · Compute3"};
-						const wchar_t* queue_lane_names[QUEUE_COUNT] = {L"Direct",       L"Compute",       L"Copy",       L"Compute2",       L"Compute3"};
+						const wchar_t* queue_names[queue_count]      = {L"GPU · Direct", L"GPU · Compute", L"GPU · Copy", L"GPU · Compute2", L"GPU · Compute3"};
+						const wchar_t* queue_lane_names[queue_count] = {L"Direct",       L"Compute",       L"Copy",       L"Compute2",       L"Compute3"};
 						add_separator();
-						for (int q = 0; q < QUEUE_COUNT; q++)
+						for (int q = 0; q < queue_count; q++)
 						{
 							add_section(queue_names[q], queue_colors[q]);
 							gpu_lanes[q] = add_lane(queue_lane_names[q]);
@@ -575,16 +575,16 @@ namespace GUI
 			}
 
 			// ── TimeGraph::resized ───────────────────────────────────────────────
-			// scroll_container::update_layout calls resized() BEFORE children are
+			// ScrollContainer::update_layout calls resized() BEFORE children are
 			// laid out, so scaled_size is stale and clamps the wrong range.
-			// A second resized() fires from c_contents::on_size_changed (after
+			// A second resized() fires from ScrollContents::on_size_changed (after
 			// layout) with the correct scaled_size — that one does the real clamp.
 			// We write pending_scroll_x in the first call so the second call clamps
 			// the right value against the freshly-computed content width.
 
 			void TimeGraph::resized()
 			{
-				scroll_container::resized();
+				ScrollContainer::resized();
 				if (has_pending_scroll)
 				{
 					has_pending_scroll = false;
@@ -596,54 +596,54 @@ namespace GUI
 
 			TimeGraph::TimeGraph()
 			{
-				docking = dock::FILL;
+				docking = Dock::Fill;
 				ended   = true;
 
 				// ── Toolbar ────────────────────────────────────────────────────
-				solid_rect::ptr toolbar(new solid_rect());
+				SolidRect::ptr toolbar(new SolidRect());
 				toolbar->color       = {0.08f, 0.08f, 0.10f, 1.0f};
-				toolbar->docking     = dock::TOP;
-				toolbar->height_size = size_type::FIXED;
+				toolbar->docking     = Dock::Top;
+				toolbar->height_size = SizeType::Fixed;
 				toolbar->size        = {0, 44};
 				toolbar->padding     = {6, 0, 6, 0};
-				base::add_child(toolbar);
+				Base::add_child(toolbar);
 
-				button::ptr btn_start(new button);
-				btn_start->docking     = dock::LEFT;
-				btn_start->width_size  = size_type::FIXED;
-				btn_start->height_size = size_type::FIXED;
+				Button::ptr btn_start(new Button);
+				btn_start->docking     = Dock::Left;
+				btn_start->width_size  = SizeType::Fixed;
+				btn_start->height_size = SizeType::Fixed;
 				btn_start->size        = {84, 40};
-				btn_start->on_click = [this](button::ptr) { need_start = true; Profiler::get().set_cpu_listener(this);};
+				btn_start->on_click = [this](Button::ptr) { need_start = true; Profiler::get().set_cpu_listener(this);};
 				btn_start->get_label()->text = "capture";
 				toolbar->add_child(btn_start);
 
-				button::ptr btn_zoom_out(new button);
-				btn_zoom_out->docking     = dock::LEFT;
-				btn_zoom_out->width_size  = size_type::FIXED;
-				btn_zoom_out->height_size = size_type::FIXED;
+				Button::ptr btn_zoom_out(new Button);
+				btn_zoom_out->docking     = Dock::Left;
+				btn_zoom_out->width_size  = SizeType::Fixed;
+				btn_zoom_out->height_size = SizeType::Fixed;
 				btn_zoom_out->size        = {84, 40};
-				btn_zoom_out->on_click    = [this](button::ptr) { zoom_reset(); };
+				btn_zoom_out->on_click    = [this](Button::ptr) { zoom_reset(); };
 				btn_zoom_out->get_label()->text = "zoom out";
 				toolbar->add_child(btn_zoom_out);
 
 				// ── max_level controls ─────────────────────────────────────────
 				{
-					label::ptr lbl(new label());
-					lbl->docking     = dock::LEFT;
-					lbl->width_size  = size_type::FIXED;
-					lbl->height_size = size_type::FIXED;
+					Label::ptr lbl(new Label());
+					lbl->docking     = Dock::Left;
+					lbl->width_size  = SizeType::Fixed;
+					lbl->height_size = SizeType::Fixed;
 					lbl->size        = {52, 40};
 					lbl->text        = "  depth:";
 					lbl->color       = {0.6f, 0.6f, 0.6f, 1.0f};
 					toolbar->add_child(lbl);
 
 					// decrement
-					button::ptr btn_dec(new button);
-					btn_dec->docking     = dock::LEFT;
-					btn_dec->width_size  = size_type::FIXED;
-					btn_dec->height_size = size_type::FIXED;
+					Button::ptr btn_dec(new Button);
+					btn_dec->docking     = Dock::Left;
+					btn_dec->width_size  = SizeType::Fixed;
+					btn_dec->height_size = SizeType::Fixed;
 					btn_dec->size        = {44, 40};
-					btn_dec->on_click    = [this](button::ptr) {
+					btn_dec->on_click    = [this](Button::ptr) {
 						auto& ml = Profiler::get().max_level;
 						if (ml > 1 && ml != std::numeric_limits<int>::max()) --ml;
 						max_level_lbl->text = ml == std::numeric_limits<int>::max() ? "inf" : std::to_string(ml);
@@ -652,10 +652,10 @@ namespace GUI
 					toolbar->add_child(btn_dec);
 
 					// current value label
-					label::ptr val_lbl(new label());
-					val_lbl->docking     = dock::LEFT;
-					val_lbl->width_size  = size_type::FIXED;
-					val_lbl->height_size = size_type::FIXED;
+					Label::ptr val_lbl(new Label());
+					val_lbl->docking     = Dock::Left;
+					val_lbl->width_size  = SizeType::Fixed;
+					val_lbl->height_size = SizeType::Fixed;
 					val_lbl->size        = {30, 40};
 					val_lbl->text        = "inf";
 					val_lbl->color       = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -663,12 +663,12 @@ namespace GUI
 					max_level_lbl = val_lbl;
 
 					// increment
-					button::ptr btn_inc(new button);
-					btn_inc->docking     = dock::LEFT;
-					btn_inc->width_size  = size_type::FIXED;
-					btn_inc->height_size = size_type::FIXED;
+					Button::ptr btn_inc(new Button);
+					btn_inc->docking     = Dock::Left;
+					btn_inc->width_size  = SizeType::Fixed;
+					btn_inc->height_size = SizeType::Fixed;
 					btn_inc->size        = {44, 40};
-					btn_inc->on_click    = [this](button::ptr) {
+					btn_inc->on_click    = [this](Button::ptr) {
 						auto& ml = Profiler::get().max_level;
 						if (ml == std::numeric_limits<int>::max()) ml = 1;
 						else ++ml;
@@ -678,12 +678,12 @@ namespace GUI
 					toolbar->add_child(btn_inc);
 
 					// reset to inf
-					button::ptr btn_inf(new button);
-					btn_inf->docking     = dock::LEFT;
-					btn_inf->width_size  = size_type::FIXED;
-					btn_inf->height_size = size_type::FIXED;
+					Button::ptr btn_inf(new Button);
+					btn_inf->docking     = Dock::Left;
+					btn_inf->width_size  = SizeType::Fixed;
+					btn_inf->height_size = SizeType::Fixed;
 					btn_inf->size        = {48, 40};
-					btn_inf->on_click    = [this](button::ptr) {
+					btn_inf->on_click    = [this](Button::ptr) {
 						Profiler::get().max_level = std::numeric_limits<int>::max();
 						max_level_lbl->text = "inf";
 					};
@@ -692,24 +692,24 @@ namespace GUI
 				}
 
 				// ── Scrollable content ─────────────────────────────────────────
-				image::ptr back(new image());
-				back->height_size  = size_type::MATCH_CHILDREN;
-				back->width_size   = size_type::MATCH_CHILDREN;
-				back->texture      = Skin::get().DebugBack;
+				Image::ptr back(new Image());
+				back->height_size  = SizeType::MatchChildren;
+				back->width_size   = SizeType::MatchChildren;
+				back->texture      = Skin::get().debug_back;
 				back->padding      = back->texture.padding;
-				scroll_container::add_child(back);
+				ScrollContainer::add_child(back);
 				front = back;
 
-				// ── Fixed left names column (dock::PARENT overlay, non-scrolling) ──
+				// ── Fixed left names column (Dock::Parent overlay, non-scrolling) ──
 				{
-					auto col = std::make_shared<left_column>();
+					auto col = std::make_shared<LeftColumn>();
 					names_col = col;
-					base::add_child(col);
+					Base::add_child(col);
 				}
 
 				// ── Zoom selection overlay (left-drag on the mover layer) ──────
 				{
-					auto zo = std::make_shared<zoom_overlay>(this);
+					auto zo = std::make_shared<ZoomOverlay>(this);
 					over_filled->add_child(zo);
 				}
 
@@ -726,7 +726,7 @@ namespace GUI
 						front->remove_all();
 
 						for (auto type : magic_enum::enum_values<CommandListType>())
-							clock_info[type] = RenderSystem::get().device().get_queue(type)->get_clock_time();
+							clock_info[type] = RenderSystem::get().get_device().get_queue(type)->get_clock_time();
 						start         = std::chrono::high_resolution_clock::now();
 						ended         = false;
 						started_frame = frame;

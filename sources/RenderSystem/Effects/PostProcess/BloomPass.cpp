@@ -15,12 +15,12 @@ namespace
 	constexpr float c_sum_reference_levels = 6.0f;
 
 	// The Variable<>s' values for the frame being recorded (Bloom.cpp), read once per pass.
-	BloomSettings g_s;
+	BloomSettings s;
 
 	// Level 0 is BloomTAA (quarter output), levels 1+ are BloomDown's mips.
 	uint used_levels(HAL::Texture2DView& down)
 	{
-		return std::min<uint>(uint(std::max(int(g_s.levels), 2)), down.get_mip_count() + 1);
+		return std::min<uint>(uint(std::max(int(s.levels), 2)), down.get_mip_count() + 1);
 	}
 
 	float2 texel_of(ivec2 size) { return float2(1.0f / size.x, 1.0f / size.y); }
@@ -53,9 +53,9 @@ namespace
 		Slots::Post::BloomDownsample params;
 		params.GetSource()         = scene.texture_2d;
 		params.GetSource_texel()   = texel_of(target.get_size()) * 0.5f;
-		params.GetKaris()          = g_s.karis ? 1u : 0u;
-		params.GetThreshold()      = g_s.threshold;
-		params.GetKnee()           = g_s.knee;
+		params.GetKaris()          = s.karis ? 1u : 0u;
+		params.GetThreshold()      = s.threshold;
+		params.GetKnee()           = s.knee;
 		params.GetUnjitter()       = unjitter ? 1u : 0u;
 		params.GetExposure_state() = exposure;
 		params.GetTarget()         = target.rw_texture_2d;
@@ -119,9 +119,9 @@ namespace
 				params.GetHigh()      = level_view(level).texture_2d;
 				params.GetTarget()    = up.create_mip(level, *list).rw_texture_2d;
 				params.GetLow_texel() = texel_of(level_size(level + 1));
-				params.GetRadius()    = g_s.radius;
-				params.GetMode()      = Post::BloomMode(g_s.mode);
-				params.GetScatter()   = g_s.scatter;
+				params.GetRadius()    = s.radius;
+				params.GetMode()      = Post::BloomMode(s.mode);
+				params.GetScatter()   = s.scatter;
 				compute.set(params);
 				compute.dispatch(level_size(level), ivec2{ 8, 8 });
 			}
@@ -134,14 +134,14 @@ namespace
 
 	// Last frame BloomBuild's temporal resolve ran, to detect a gap (bloom off,
 	// DLSS-RR path, first frame) after which the history is stale.
-	uint64_t g_last_temporal_frame = ~0ull;
-	ivec2    g_last_temporal_size  = ivec2(0, 0);
+	uint64_t last_temporal_frame = ~0ull;
+	ivec2    last_temporal_size  = ivec2(0, 0);
 }
 
 // setup() is fully generated for all four (bloom.prism's own [SetupCondition]s).
 void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Context& data, FrameContext& context)
 {
-	g_s = bloom_settings();
+	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
 	compute.set_signature(Layouts::DefaultLayout);
 	// camera.jitter for the unjitter, camera/prevCamera for sky reprojection.
@@ -155,11 +155,11 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 	bloom_level0(compute, *data.ResultTexture, current, data.ExposureState->structured_buffer, true);
 
 	const uint64_t frame = context.graph->get_context<TimeInfo>().frame;
-	const bool reset = !g_s.temporal
-		|| g_last_temporal_frame + 1 != frame
-		|| g_last_temporal_size != taa.get_size();
-	g_last_temporal_frame = frame;
-	g_last_temporal_size  = taa.get_size();
+	const bool reset = !s.temporal
+		|| last_temporal_frame + 1 != frame
+		|| last_temporal_size != taa.get_size();
+	last_temporal_frame = frame;
+	last_temporal_size  = taa.get_size();
 
 	{
 		PROFILE(L"bloom_temporal");
@@ -171,7 +171,7 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 		params.GetDepth()          = data.GBuffer_Depth->texture_2d;
 		params.GetMotion()         = data.GBuffer_Speed->texture_2d;
 		params.GetTarget()         = taa.rw_texture_2d;
-		params.GetHistory_weight() = g_s.temporal_weight;
+		params.GetHistory_weight() = s.temporal_weight;
 		params.GetReset()          = reset ? 1u : 0u;
 		compute.set(params);
 		compute.dispatch(taa.get_size(), ivec2{ 8, 8 });
@@ -190,7 +190,7 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 
 void PassDefault<Passes::Post::BloomProcess>::render(Passes::Post::BloomProcess::Context& data, FrameContext& context)
 {
-	g_s = bloom_settings();
+	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
 	compute.set_signature(Layouts::DefaultLayout);
 	// BloomDownsample declares FrameInfo (level 0's unjitter); levels 1+ never
@@ -201,7 +201,7 @@ void PassDefault<Passes::Post::BloomProcess>::render(Passes::Post::BloomProcess:
 
 void PassDefault<Passes::Post::BloomBuildPost>::render(Passes::Post::BloomBuildPost::Context& data, FrameContext& context)
 {
-	g_s = bloom_settings();
+	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
 	compute.set_signature(Layouts::DefaultLayout);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
@@ -213,7 +213,7 @@ void PassDefault<Passes::Post::BloomBuildPost>::render(Passes::Post::BloomBuildP
 
 void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomComposite::Context& data, FrameContext& context)
 {
-	g_s = bloom_settings();
+	s = bloom_settings();
 	PROFILE(L"bloom_composite");
 
 	auto& compute = context.get_list()->get_compute();
@@ -229,15 +229,15 @@ void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomCompos
 	params.GetBloom()            = up.create_mip(0, *list).texture_2d;
 	params.GetTarget()           = data.ResultTextureNew->rw_texture_2d;
 	params.GetBloom_texel()      = texel_of(up.get_size());
-	params.GetRadius()           = g_s.radius;
-	params.GetAdditive()         = (Post::BloomMode(g_s.mode) == Post::BloomMode::Sum || g_s.threshold > 0.0f) ? 1u : 0u;
-	params.GetIntensity()        = g_s.intensity;
-	switch (Post::BloomMode(g_s.mode))
+	params.GetRadius()           = s.radius;
+	params.GetAdditive()         = (Post::BloomMode(s.mode) == Post::BloomMode::Sum || s.threshold > 0.0f) ? 1u : 0u;
+	params.GetIntensity()        = s.intensity;
+	switch (Post::BloomMode(s.mode))
 	{
 	case Post::BloomMode::Sum:     params.GetBloom_scale() = 1.0f / c_sum_reference_levels; break;
 	// BloomUp has one level per bloom level (level 0 included), so its mip
 	// count bounds the chain the same way BloomDown's + 1 does in processing.
-	case Post::BloomMode::Average: params.GetBloom_scale() = 1.0f / float(std::min<uint>(uint(std::max(int(g_s.levels), 2)), up.get_mip_count())); break;
+	case Post::BloomMode::Average: params.GetBloom_scale() = 1.0f / float(std::min<uint>(uint(std::max(int(s.levels), 2)), up.get_mip_count())); break;
 	default:                       params.GetBloom_scale() = 1.0f; break;
 	}
 	params.GetFlare_ghosts()     = data.FlareGhosts->texture_2d;

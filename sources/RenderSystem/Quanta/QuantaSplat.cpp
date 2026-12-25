@@ -21,48 +21,48 @@ namespace
 		return *ctx;
 	}
 
-	Variable<bool> g_quanta_splat = { false, "Quanta splat", &quanta_context() };
-	Variable<bool> g_quanta_draw = { false, "Quanta draw", &quanta_context() };
-	Variable<float> g_shadow_lod_pixels = { 1.0f, "Shadow LOD error (px)", &quanta_context(), 0.25f, 16.0f };
-	Variable<bool> g_rt_proxy = { true, "RT from Quanta cut", &quanta_context() };
-	Variable<int> g_rt_triangles = { 100000, "RT triangle budget", &quanta_context(), 1000, 4000000 };
+	Variable<bool> quanta_splat = { false, "Quanta splat", &quanta_context() };
+	Variable<bool> quanta_draw = { false, "Quanta draw", &quanta_context() };
+	Variable<float> shadow_lod_error = { 1.0f, "Shadow LOD error (px)", &quanta_context(), 0.25f, 16.0f };
+	Variable<bool> rt_proxy = { true, "RT from Quanta cut", &quanta_context() };
+	Variable<int> rt_triangles = { 100000, "RT triangle budget", &quanta_context(), 1000, 4000000 };
 }
 
 namespace Quanta
 {
 	bool splat_enabled()
 	{
-		return g_quanta_splat;
+		return quanta_splat;
 	}
 
 	void set_splat_enabled(bool enabled)
 	{
-		g_quanta_splat = enabled;
+		quanta_splat = enabled;
 	}
 
 	bool draw_enabled()
 	{
-		return g_quanta_draw;
+		return quanta_draw;
 	}
 
 	void set_draw_enabled(bool enabled)
 	{
-		g_quanta_draw = enabled;
+		quanta_draw = enabled;
 	}
 
 	float shadow_lod_pixels()
 	{
-		return g_shadow_lod_pixels;
+		return shadow_lod_error;
 	}
 
 	bool rt_proxy_enabled()
 	{
-		return g_rt_proxy;
+		return rt_proxy;
 	}
 
 	uint32_t rt_triangle_budget()
 	{
-		return static_cast<uint32_t>(g_rt_triangles);
+		return static_cast<uint32_t>(rt_triangles);
 	}
 }
 

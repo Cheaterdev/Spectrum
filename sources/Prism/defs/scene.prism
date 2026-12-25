@@ -56,7 +56,7 @@ namespace Meshes
 		define HiZOcclusion;
 
 		# Records every meshlet's cull result into MeshletCaptureWrite for the
-		# debug view. Only the main view's draws set it (mesh_renderer::capture).
+		# debug view. Only the main view's draws set it (MeshRenderer::capture).
 		[rename = CAPTURE_MESHLETS]
 		[AS, nullable]
 		define CaptureMeshlets;

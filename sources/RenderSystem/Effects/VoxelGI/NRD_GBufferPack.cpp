@@ -19,7 +19,7 @@ using namespace HAL;
 // either a wasted write (RTX side, since IndirectRTX runs regardless of
 // selection) or a crash (VCT side, since VoxelScreen/ScreenReflection only
 // run when actually selected -- hit that once already). Gated on RTX/
-// hardware support AND g_upscaler_type != DLSSRR -- NRD isn't used at all
+// hardware support AND upscaler_type != DLSSRR -- NRD isn't used at all
 // under DLSS-RR any more (RTXCombine reads the raw RTX candidates directly
 // there instead, see RTXCombine's own comment), so there's no reason to run
 // this or NRD_REBLUR_Execute (its only real consumer, same gate) while
@@ -45,21 +45,21 @@ void PassDefault<Passes::Denoise::NRD::NRD_GBufferPack>::render(
 
 	compute.set_pipeline<PSOS::Denoise::NRD::NRD_GBufferPack>();
 	Slots::Denoise::NRD::NRD_GBufferPackParams params;
-	gbuffer.SetTable(params.GetGbuffer());
+	gbuffer.set_table(params.GetGbuffer());
 	// Exactly one of each pair set -- data.X is only a valid,
 	// dereferenceable handle when it was actually need()'d in setup()
 	// above, matching the same condition. The other is left at its
 	// [Auto = Texture_Null] default; harmless since the shader branches on
 	// the *_use_vct flags, not on which happens to be bound.
 	auto& selectors = context.graph->get_context<Table::Denoise::NRD::IndirectGISelectors>();
-	bool useVctIndirect   = selectors.indirect_source   == GI::IndirectSource::MyVCT;
-	bool useVctReflection = selectors.reflection_source == Reflections::ReflectionSource::MyReflection;
-	if (useVctIndirect)   params.GetVoxelIndirectNoiseRaw()   = data.VoxelIndirectNoiseRaw->texture_2d;
+	bool use_vct_indirect   = selectors.indirect_source   == GI::IndirectSource::MyVCT;
+	bool use_vct_reflection = selectors.reflection_source == Reflections::ReflectionSource::MyReflection;
+	if (use_vct_indirect)   params.GetVoxelIndirectNoiseRaw()   = data.VoxelIndirectNoiseRaw->texture_2d;
 	else                  params.GetRTXIndirectNoise()        = data.RTXIndirectNoise->texture_2d;
-	if (useVctReflection) params.GetVoxelReflectionNoiseRaw() = data.VoxelReflectionNoiseRaw->texture_2d;
+	if (use_vct_reflection) params.GetVoxelReflectionNoiseRaw() = data.VoxelReflectionNoiseRaw->texture_2d;
 	else                  params.GetRTXReflectionNoise()      = data.RTXReflectionNoise->texture_2d;
-	params.GetIndirect_use_vct()   = useVctIndirect;
-	params.GetReflection_use_vct() = useVctReflection;
+	params.GetIndirect_use_vct()   = use_vct_indirect;
+	params.GetReflection_use_vct() = use_vct_reflection;
 	params.GetNRD_ViewZ() = data.NRD_ViewZ->rw_texture_2d;
 	params.GetNRD_NormalRoughness() = data.NRD_NormalRoughness->rw_texture_2d;
 	params.GetNRD_Mv() = data.NRD_Mv->rw_texture_2d;

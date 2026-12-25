@@ -30,7 +30,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_IndirectCombine>::render(
 
 	{
 		Slots::Denoise::NRD::NRD_IndirectCombineParams params;
-		gbuffer.SetTable(params.GetGbuffer());
+		gbuffer.set_table(params.GetGbuffer());
 		params.GetIndirect() = data.RTXIndirectDenoised->texture_2d;
 		params.GetTarget()   = data.ResultTexture->rw_texture_2d;
 		compute.set(params);

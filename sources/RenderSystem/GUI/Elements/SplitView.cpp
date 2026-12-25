@@ -10,12 +10,12 @@ namespace GUI
         // from the ratio: docked, so the pos the dragger moves is ignored, and
         // the ratio is taken from the absolute mouse position -- summing deltas
         // would drift from the mouse once the ratio clamps at min_panel.
-        class split_view::divider : public dragger
+        class SplitView::Divider : public Dragger
         {
-                split_view* owner;
+                SplitView* owner;
 
             public:
-                explicit divider(split_view* owner) : owner(owner)
+                explicit Divider(SplitView* owner) : owner(owner)
                 {
                     target     = this;
                     allow_x    = owner->horizontal;
@@ -24,33 +24,33 @@ namespace GUI
 
                 bool on_mouse_move(vec2 pos) override
                 {
-                    dragger::on_mouse_move(pos);
+                    Dragger::on_mouse_move(pos);
                     if (is_dragging())
                         owner->set_ratio_from(pos);
                     return true;
                 }
         };
 
-        split_view::split_view(bool horizontal) : horizontal(horizontal)
+        SplitView::SplitView(bool horizontal) : horizontal(horizontal)
         {
-            first_panel  = std::make_shared<base>();
-            second_panel = std::make_shared<base>();
-            bar          = std::make_shared<divider>(this);
+            first_panel  = std::make_shared<Base>();
+            second_panel = std::make_shared<Base>();
+            bar          = std::make_shared<Divider>(this);
 
-            const dock edge = horizontal ? dock::LEFT : dock::TOP;
+            const Dock edge = horizontal ? Dock::Left : Dock::Top;
             first_panel->docking  = edge;
             bar->docking          = edge;
-            second_panel->docking = dock::FILL;
+            second_panel->docking = Dock::Fill;
 
             if (horizontal)
             {
-                first_panel->width_size = size_type::FIXED;
-                bar->width_size         = size_type::FIXED;
+                first_panel->width_size = SizeType::Fixed;
+                bar->width_size         = SizeType::Fixed;
             }
             else
             {
-                first_panel->height_size = size_type::FIXED;
-                bar->height_size         = size_type::FIXED;
+                first_panel->height_size = SizeType::Fixed;
+                bar->height_size         = SizeType::Fixed;
             }
 
             add_child(first_panel);
@@ -58,13 +58,13 @@ namespace GUI
             add_child(second_panel);
         }
 
-        void split_view::set_ratio(float r)
+        void SplitView::set_ratio(float r)
         {
             ratio = std::clamp(r, 0.0f, 1.0f);
             set_update_layout();
         }
 
-        void split_view::set_ratio_from(vec2 pos)
+        void SplitView::set_ratio_from(vec2 pos)
         {
             const rect  b     = get_render_bounds();
             const float start = horizontal ? b.x : b.y;
@@ -79,7 +79,7 @@ namespace GUI
         // The first panel's size follows the ratio of the space left after the
         // divider, set here -- before the docked children are placed -- so a
         // resize keeps the proportions instead of a fixed first panel.
-        void split_view::update_childs_layout(sizer& r, float scale)
+        void SplitView::update_childs_layout(sizer& r, float scale)
         {
             const float s     = result_scale * this->scale;
             const float space = (horizontal ? r.right - r.left : r.bottom - r.top) / (s > 0 ? s : 1.0f);
@@ -100,7 +100,7 @@ namespace GUI
                 bar->size         = { bar->size->x, divider_width };
             }
 
-            base::update_childs_layout(r, scale);
+            Base::update_childs_layout(r, scale);
         }
     }
 }

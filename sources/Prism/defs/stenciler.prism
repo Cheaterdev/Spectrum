@@ -129,7 +129,7 @@ namespace Editor
 
 
 	# Editor overlay resolve: the selected part's mask and the gizmo are drawn into
-	# GizmoColor at twice the output size (stencil_renderer), and here the
+	# GizmoColor at twice the output size (StencilRenderer), and here the
 	# outline is derived from the mask and everything is averaged 2x2 over the
 	# finished frame. DLSS has no depth/motion for either, so it can't antialias
 	# them; this does.

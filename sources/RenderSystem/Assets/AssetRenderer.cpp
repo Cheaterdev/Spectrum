@@ -21,8 +21,8 @@ class SceneRenderWorkflow
     PSSM      pssm;
     SkyRender sky;
 
-    Graph* m_graph = nullptr;
-    ivec2  m_size  = {};
+    Graph* graph = nullptr;
+    ivec2  size  = {};
 
 public:
 
@@ -32,7 +32,7 @@ public:
     // preview before each render.
     uint32_t debug_flags = 0;
 
-    main_renderer::ptr scene_renderer;
+    MainRenderer::ptr scene_renderer;
 
     SceneRenderWorkflow() : pipeline(), sky(pipeline), pssm(pipeline)
     {
@@ -56,7 +56,7 @@ public:
             context.graph->set_slot(SlotID::FrameInfo, compute);
 
             Slots::Shadows::VSM::SkyAmbientData ambient;
-            gbuffer.SetTable(ambient.GetGbuffer());
+            gbuffer.set_table(ambient.GetGbuffer());
             ambient.GetSky()    = data.sky_cubemap_filtered->texture_cube;
             ambient.GetSky_diffuse() = data.sky_cubemap_filtered_diffuse->texture_cube;
             ambient.GetResult() = data.ResultTexture->rw_texture_2d;
@@ -83,9 +83,9 @@ public:
         pipeline.assetGBuffer.render_func = [this](auto& data, FrameContext& _context)
         {
             auto& command_list = _context.get_list();
-            auto& frame = m_graph->get_context<ViewportInfo>();
-            auto& scene = m_graph->get_context<SceneInfo>();
-            auto& cam   = m_graph->get_context<CameraInfo>();
+            auto& frame = graph->get_context<ViewportInfo>();
+            auto& scene = graph->get_context<SceneInfo>();
+            auto& cam   = graph->get_context<CameraInfo>();
 
             command_list->get_graphics().set_signature(Layouts::DefaultLayout);
             command_list->get_compute().set_signature(Layouts::DefaultLayout);
@@ -97,8 +97,8 @@ public:
             context->cam          = cam.cam;
 
             GBuffer gbuffer = GBufferViewDesc::actualize(data);
-            gbuffer.HalfBuffer.hiZ_depth     = *data.GBuffer_HiZ;
-            gbuffer.HalfBuffer.hiZ_depth_uav = *data.GBuffer_HiZ_UAV;
+            gbuffer.half_buffer.hiz_depth     = *data.GBuffer_HiZ;
+            gbuffer.half_buffer.hiz_depth_uav = *data.GBuffer_HiZ_UAV;
 
             {
                 RT::Meshes::GBuffer rtv;
@@ -114,21 +114,21 @@ public:
 
             {
                 RT::Frame::DepthOnly rtv;
-                rtv.GetDepth()              = gbuffer.HalfBuffer.hiZ_depth.depth_stencil;
-                gbuffer.HalfBuffer.compiled = rtv.compile(*command_list);
+                rtv.GetDepth()              = gbuffer.half_buffer.hiz_depth.depth_stencil;
+                gbuffer.half_buffer.compiled = rtv.compile(*command_list);
             }
 
             // Fresh/resized HiZ holds garbage — clear to far (0, reversed-Z).
             if (data.GBuffer_HiZ.is_new())
                 command_list->get_graphics().set_rtv(
-                    gbuffer.HalfBuffer.compiled, RTOptions::Default | RTOptions::ClearDepth);
+                    gbuffer.half_buffer.compiled, RTOptions::Default | RTOptions::ClearDepth);
 
-            context->g_buffer = &gbuffer;
+            context->gbuffer = &gbuffer;
 
             context->list->get_graphics().set_rtv(gbuffer.compiled, RTOptions::Default | RTOptions::ClearAll);
 
-            m_graph->set_slot(SlotID::FrameInfo, command_list->get_graphics());
-            m_graph->set_slot(SlotID::FrameInfo, command_list->get_compute());
+            graph->set_slot(SlotID::FrameInfo, command_list->get_graphics());
+            graph->set_slot(SlotID::FrameInfo, command_list->get_compute());
 
             scene_renderer->render(context, scene.scene->get_ptr<Scene>());
 
@@ -143,8 +143,8 @@ public:
 
     void render(Graph& graph)
     {
-        m_graph = &graph;
-        m_size  = graph.get_context<ViewportInfo>().frame_size;
+        this->graph = &graph;
+        size  = graph.get_context<ViewportInfo>().frame_size;
 
         auto& sceneinfo = graph.get_context<SceneInfo>();
         auto scene = sceneinfo.scene->get_ptr<Scene>().get();
@@ -153,7 +153,7 @@ public:
 
         // TranslucentRTX's generated [SetupCondition] reads this; left unset,
         // translucent materials would be invisible in previews.
-        graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported = RenderSystem::get().device().is_rtx_supported();
+        graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported = RenderSystem::get().get_device().is_rtx_supported();
 
 		pipeline.add_passes(graph);
         // This pipeline's own [PreSetup] hooks (CubeSky's sun-direction diff)
@@ -167,30 +167,30 @@ public:
             auto& skyinfo = graph.get_context<SkyInfo>();
             auto& cam     = graph.get_context<CameraInfo>();
             PROFILE(L"FrameInfo");
-            Slots::Frame::FrameInfo frameInfo;
+            Slots::Frame::FrameInfo frame_info;
             //// hack zone
             auto sky = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered);
             if (sky && sky->resource)
-                frameInfo.GetSky() = sky->get_handler<Handlers::TextureCube>()->texture_cube;
+                frame_info.GetSky() = sky->get_handler<Handlers::TextureCube>()->texture_cube;
 
             auto sky_diffuse = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered_diffuse);
             if (sky_diffuse && sky_diffuse->resource)
-                frameInfo.GetSky_diffuse() = sky_diffuse->get_handler<Handlers::TextureCube>()->texture_cube;
+                frame_info.GetSky_diffuse() = sky_diffuse->get_handler<Handlers::TextureCube>()->texture_cube;
             /////////
-            frameInfo.GetSunDir().xyz = skyinfo.sunDir;
-            frameInfo.GetDebugFlags() = debug_flags;
-            frameInfo.GetTime() = { time.time, time.totalTime, 0, 0 };
-            frameInfo.GetCamera()     = cam.cam->camera_cb.current;
-            frameInfo.GetPrevCamera() = cam.cam->camera_cb.prev;
-            frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-            frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-            auto compiled = frameInfo.compile(*graph.builder.current_frame);
+            frame_info.GetSunDir().xyz = skyinfo.sun_dir;
+            frame_info.GetDebugFlags() = debug_flags;
+            frame_info.GetTime() = { time.time, time.total_time, 0, 0 };
+            frame_info.GetCamera()     = cam.cam->camera_cb.current;
+            frame_info.GetPrevCamera() = cam.cam->camera_cb.prev;
+            frame_info.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+            frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+            auto compiled = frame_info.compile(*graph.builder.current_frame);
             graph.register_slot_setter(compiled);
         });
 
         graph.add_slot_generator([this](Graph& graph) {
             auto& scene = graph.get_context<SceneInfo>();
-            graph.register_slot_setter(scene.scene->compiledScene);
+            graph.register_slot_setter(scene.scene->compiled_scene);
         });
     }
 
@@ -234,7 +234,7 @@ void AssetRenderer::draw(Scene::ptr scene, HAL::Texture::ptr result)
     cam.update();
 
 
-    skyinfo.sunDir = float3(1, 1, 1).normalize();
+    skyinfo.sun_dir = float3(1, 1, 1).normalize();
 
    graph.builder.debug = true;
     // Render 1:1 -- this is a small, one-shot thumbnail render (asset
@@ -284,7 +284,7 @@ void AssetRenderer::draw(MaterialAsset::ptr mat, HAL::Texture::ptr result)
     material_tester->remove_from_parent();
 }
 
-void AssetRenderer::draw(scene_object::ptr obj, HAL::Texture::ptr result)
+void AssetRenderer::draw(SceneObject::ptr obj, HAL::Texture::ptr result)
 {
     std::lock_guard<std::mutex> g(lock);
 
@@ -303,12 +303,12 @@ AssetRenderer::AssetRenderer()
     // Scope wrapping its construction.
     preview_context->add_child(&graph);
 
-    scene_renderer = std::make_shared<main_renderer>();
+    scene_renderer = std::make_shared<MainRenderer>();
     {
-        // Distinguishes this mesh_renderer's Properties-tree entry from the
+        // Distinguishes this MeshRenderer's Properties-tree entry from the
         // main view's and SceneTextureRenderer's otherwise-identically-named ones.
         VariableContext::Scope scope(*preview_context);
-        scene_renderer->register_renderer(meshes_renderer = std::make_shared<mesh_renderer>());
+        scene_renderer->register_renderer(meshes_renderer = std::make_shared<MeshRenderer>());
     }
 
     // Meshlet Hi-Z occlusion needs FrameInfo::mainHiZ, which only the main view
@@ -345,10 +345,10 @@ SceneTextureRenderer::SceneTextureRenderer()
 
     preview_context->add_child(&graph);
 
-    scene_renderer = std::make_shared<main_renderer>();
+    scene_renderer = std::make_shared<MainRenderer>();
     {
         VariableContext::Scope scope(*preview_context);
-        scene_renderer->register_renderer(meshes_renderer = std::make_shared<mesh_renderer>());
+        scene_renderer->register_renderer(meshes_renderer = std::make_shared<MeshRenderer>());
         settings = std::make_unique<PreviewSettings>();
     }
 
@@ -386,7 +386,7 @@ void SceneTextureRenderer::draw(Scene::ptr scene, HAL::Texture::ptr result)
         if (!lobe_with || ivec2(lobe_with->get_size().xy) != ivec2(result->get_size().xy))
         {
             auto make = [&] {
-                return std::make_shared<HAL::Texture>(RenderSystem::get().device(),
+                return std::make_shared<HAL::Texture>(RenderSystem::get().get_device(),
                     HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { result->get_size().xy }, 1, 6,
                         HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess));
             };
@@ -440,12 +440,12 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
 
     // Orbit direction from yaw/pitch; distance scaled by zoom.
     vec3 dir;
-    dir.x = math::cos(m_orbit.y) * math::sin(m_orbit.x);
-    dir.y = math::sin(m_orbit.y);
-    dir.z = math::cos(m_orbit.y) * math::cos(m_orbit.x);
+    dir.x = math::cos(orbit_angles.y) * math::sin(orbit_angles.x);
+    dir.y = math::sin(orbit_angles.y);
+    dir.z = math::cos(orbit_angles.y) * math::cos(orbit_angles.x);
 
     cam.target   = (mn + mx) / 2;
-    cam.position = cam.target + dir * (base_dist * m_zoom);
+    cam.position = cam.target + dir * (base_dist * zoom_level);
     cam.set_projection_params(math::pi / 4, aspect, 1, 100 + (mn - mx).length());
     cam.update();
 
@@ -453,7 +453,7 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
         // Azimuth about +y from +x, elevation above the horizon: 45 / 35.3 degrees is the old fixed (1, 1, 1).
         const float azimuth   = (float)settings->sun_azimuth * math::pi / 180.0f;
         const float elevation = (float)settings->sun_elevation * math::pi / 180.0f;
-        skyinfo.sunDir = float3(math::cos(elevation) * math::cos(azimuth), math::sin(elevation), math::cos(elevation) * math::sin(azimuth)).normalize();
+        skyinfo.sun_dir = float3(math::cos(elevation) * math::cos(azimuth), math::sin(elevation), math::cos(elevation) * math::sin(azimuth)).normalize();
         skyinfo.studio      = (PreviewEnvironment)settings->environment == PreviewEnvironment::Studio ? 1.0f : 0.0f;
         skyinfo.studio_fill = (float)settings->studio_fill;
     }
@@ -482,7 +482,7 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
     mesh_plane->remove_from_parent();
 }
 
-void SceneTextureRenderer::draw(scene_object::ptr obj, HAL::Texture::ptr result)
+void SceneTextureRenderer::draw(SceneObject::ptr obj, HAL::Texture::ptr result)
 {
     std::lock_guard<std::mutex> g(lock);
 
@@ -531,7 +531,7 @@ void SceneTextureRenderer::draw(MaterialAsset::ptr mat, HAL::Texture::ptr result
 // result = |with - without| x 4: what the material's extra lobe adds to the picture.
 void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::ptr without, HAL::Texture::ptr result)
 {
-    auto& device = RenderSystem::get().device();
+    auto& device = RenderSystem::get().get_device();
     auto& queue  = device.get_queue(HAL::CommandListType::DIRECT);
     auto  list   = queue->get_free_list();
     list->begin(L"PreviewLobeDifference");
@@ -565,11 +565,11 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
 
 void SceneTextureRenderer::orbit(vec2 delta)
 {
-    m_orbit += delta;
-    m_orbit.y = math::clamp(m_orbit.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
+    orbit_angles += delta;
+    orbit_angles.y = math::clamp(orbit_angles.y, -math::half_pi + math::eps2, math::half_pi - math::eps2);
 }
 
 void SceneTextureRenderer::zoom(float amount)
 {
-    m_zoom = math::clamp(m_zoom * (1.0f - amount * 0.1f), 0.05f, 10.0f);
+    zoom_level = math::clamp(zoom_level * (1.0f - amount * 0.1f), 0.05f, 10.0f);
 }

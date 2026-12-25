@@ -4,9 +4,9 @@ import :Renderer;
 
 
 
-sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
+sizer GUI::Elements::BoxLayouts::Horizontal::update_layout(sizer r, float scale)
 {
-    return base::update_layout(r, scale);
+    return Base::update_layout(r, scale);
     /*if (!need_update_layout)
     {
     	for (auto c : childs)
@@ -32,7 +32,7 @@ sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
     	rect new_bounds = c->render_bounds.get();
 
 
-    	if (c->docking == dock::LEFT || c->docking == dock::TOP)
+    	if (c->docking == Dock::Left || c->docking == Dock::Top)
     	{
     		new_bounds = { bounds.x + m.left, bounds.y + m.top, c->size->x, bounds.h - m.top - m.bottom };
     		float iWidth = m.left + m.right + c->size->x;
@@ -40,7 +40,7 @@ sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
     		bounds.w -= iWidth;
     	}
 
-    	if (c->docking == dock::RIGHT || c->docking == dock::BOTTOM)
+    	if (c->docking == Dock::Right || c->docking == Dock::Bottom)
     	{
     		new_bounds = { (bounds.x + bounds.w) - c->size->x - m.right, bounds.y + m.top, c->size->x, bounds.h - m.top - m.bottom };
     		float iWidth = m.left + m.right + c->size->x;
@@ -57,7 +57,7 @@ sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
     	rect new_bounds = c->render_bounds.get();
     	const sizer &m = c->margin;
 
-    	if ((c->docking == dock::NONE))
+    	if ((c->docking == Dock::None))
     	{
     		new_bounds = { bounds.x + m.left, bounds.y + m.top, c->size->x, bounds.h - m.top - m.bottom };
     		float iWidth = m.left + m.right + c->size->x;
@@ -72,7 +72,7 @@ sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
     	if (!c->visible)
     		continue;
 
-    	if ((c->docking == dock::FILL))
+    	if ((c->docking == Dock::Fill))
     	{
     		const sizer &m = c->margin;
     		c->render_bounds = { bounds.x + m.left, bounds.y + m.top, bounds.w - m.left - m.right, bounds.h - m.top - m.bottom };
@@ -83,21 +83,21 @@ sizer GUI::Elements::layouts::horizontal::update_layout(sizer r, float scale)
     	c->update_layout();*/
 }
 
-void GUI::Elements::layouts::horizontal::on_bounds_changed(const rect& r)
+void GUI::Elements::BoxLayouts::Horizontal::on_bounds_changed(const rect& r)
 {
-    base::on_bounds_changed(r);
+    Base::on_bounds_changed(r);
     //label_text->size = vec2(label_text->size->x,80);
 }
 
-GUI::Elements::layouts::horizontal::horizontal()
+GUI::Elements::BoxLayouts::Horizontal::Horizontal()
 {
     size = { 0, 0 };
-    width_size = size_type::MATCH_CHILDREN;
-    height_size = size_type::MATCH_CHILDREN;
+    width_size = SizeType::MatchChildren;
+    height_size = SizeType::MatchChildren;
 }
 
-void GUI::Elements::layouts::horizontal::add_child(base::ptr obj)
+void GUI::Elements::BoxLayouts::Horizontal::add_child(Base::ptr obj)
 {
-    base::add_child(obj);
-    obj->docking = dock::LEFT;
+    Base::add_child(obj);
+    obj->docking = Dock::Left;
 }

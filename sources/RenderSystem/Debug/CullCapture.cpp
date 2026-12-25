@@ -8,7 +8,7 @@ using namespace HAL;
 
 CullCapture::CullCapture()
 {
-	stamps = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::None,
+	stamps = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().get_device(), max_meshes, CounterType::None,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	stamps->buffer.resource->set_name("CullCapture_Stamps");
 }

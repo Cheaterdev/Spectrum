@@ -5,79 +5,79 @@ namespace GUI
 {
     namespace Elements
     {
-        // ---- tooltip_widget ----
+        // ---- TooltipWidget ----
 
-        tooltip_widget::tooltip_widget()
+        TooltipWidget::TooltipWidget()
         {
             clickable    = false;
-            docking      = dock::NONE;
-            x_type       = pos_x_type::LEFT;
-            y_type       = pos_y_type::TOP;
-            width_size   = size_type::MATCH_CHILDREN;
-            height_size  = size_type::MATCH_CHILDREN;
+            docking      = Dock::None;
+            x_type       = PosXType::Left;
+            y_type       = PosYType::Top;
+            width_size   = SizeType::MatchChildren;
+            height_size  = SizeType::MatchChildren;
             visible      = false;
             padding      = {6, 4, 6, 4};
 
-            background.reset(new colored_rect());
+            background.reset(new ColoredRect());
             background->color       = {0.12f, 0.12f, 0.12f, 0.95f};
-            background->docking     = dock::FILL;
+            background->docking     = Dock::Fill;
             add_child(background);
 
-            text_label.reset(new label());
+            text_label.reset(new Label());
             text_label->color       = {1, 1, 1, 1};
-            text_label->docking     = dock::NONE;
-            text_label->x_type      = pos_x_type::LEFT;
-            text_label->y_type      = pos_y_type::TOP;
+            text_label->docking     = Dock::None;
+            text_label->x_type      = PosXType::Left;
+            text_label->y_type      = PosYType::Top;
             // FIXED: label sets its own size from its text; MATCH_CHILDREN would
             // measure its (nonexistent) children and collapse it to zero width.
-            text_label->width_size  = size_type::FIXED;
-            text_label->height_size = size_type::FIXED;
+            text_label->width_size  = SizeType::Fixed;
+            text_label->height_size = SizeType::Fixed;
             text_label->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
             add_child(text_label);
         }
 
-        void tooltip_widget::show(const std::string& text, vec2 screen_pos)
+        void TooltipWidget::show(const std::string& text, vec2 screen_pos)
         {
             text_label->text = text;
             pos     = screen_pos;
             visible = true;
         }
 
-        void tooltip_widget::hide()
+        void TooltipWidget::hide()
         {
             visible = false;
         }
 
-        // ---- tooltip_manager ----
+        // ---- TooltipManager ----
 
-        tooltip_manager::tooltip_manager()
+        TooltipManager::TooltipManager()
         {
             clickable  = false;
             thinkable  = true;
-            docking    = dock::NONE;
+            docking    = Dock::None;
             visible    = false; // manager itself is invisible
         }
 
-        void tooltip_manager::on_add(base* parent)
+        void TooltipManager::on_add(Base* parent)
         {
-            base::on_add(parent);
+            Base::on_add(parent);
 
-            // attach the floating overlay directly to user_interface (top level)
+            // attach the floating overlay directly to UserInterface (top level)
             auto ui = get_user_ui();
             if (ui)
             {
-                overlay.reset(new tooltip_widget());
+                overlay.reset(new TooltipWidget());
                 ui->add_child(overlay);
             }
         }
 
-        void tooltip_manager::think(float dt)
+        void TooltipManager::think(float dt)
         {
             auto ui = get_user_ui();
             if (!ui || !overlay) return;
 
             auto hovered_ptr = ui->get_hovered().lock();
-            base* hovered    = hovered_ptr.get();
+            Base* hovered    = hovered_ptr.get();
 
             if (hovered != last_hovered)
             {
@@ -99,7 +99,7 @@ namespace GUI
             if (!shown)
             {
                 timer += dt;
-                if (timer >= DELAY)
+                if (timer >= delay)
                 {
                     vec2 p = ui->get_mouse_pos() + vec2(14, 18);
                     overlay->show(hovered->tooltip, p);
@@ -110,7 +110,7 @@ namespace GUI
             }
             else
             {
-                // An element can change its tooltip while hovered (edit_text
+                // An element can change its tooltip while hovered (EditText
                 // shows the diagnostic under the cursor).
                 if (hovered->tooltip != shown_text)
                 {

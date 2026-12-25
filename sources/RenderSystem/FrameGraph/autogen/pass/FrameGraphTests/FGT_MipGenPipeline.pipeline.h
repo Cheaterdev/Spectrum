@@ -24,16 +24,16 @@ namespace FrameGraphTests
 		Passes::FrameGraphTests::FGT_GenerateMips fGT_GenerateMips;
 		Passes::FrameGraphTests::FGT_CopyMipChainToSink fGT_CopyMipChainToSink;
 
-		std::span<const wchar_t* const> GetUsedPassNamesList() const override;
+		std::span<const wchar_t* const> get_used_pass_names_list() const override;
 
-		std::span<const wchar_t* const> GetUsedResourcesList() const override;
+		std::span<const wchar_t* const> get_used_resources_list() const override;
 		// Precomputed per-resource RW-state timeline (see FrameGraph::PrecompiledResourceInfo).
 		// Each resource owns its pass-ref pool and its states; a state's passes are
 		// a span into that resource's own <id>_pass_refs[].
-		std::span<const FrameGraph::PrecompiledResourceInfo> GetResourceInfos() const override;
+		std::span<const FrameGraph::PrecompiledResourceInfo> get_resource_infos() const override;
 		// Precomputed pass instances with queue type and prev-pass dependency edges
 		// (static resolve_dependencies). Each pass owns its <pass>_<idx>_prev[] refs.
-		std::span<const FrameGraph::PrecompiledPass> GetPrecompiledPasses() const override;
+		std::span<const FrameGraph::PrecompiledPass> get_precompiled_passes() const override;
 
 		// [PreSetup] side effects for the passes IN THIS PIPELINE, run once per
 		// frame after add_passes() and before graph.setup(). Per-pipeline, not

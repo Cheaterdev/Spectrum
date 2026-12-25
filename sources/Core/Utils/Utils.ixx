@@ -7,3 +7,4 @@ export import magic_enum;
 export import :Types;
 export import :Enums;
 export import :Strings;
+export import :Timers;

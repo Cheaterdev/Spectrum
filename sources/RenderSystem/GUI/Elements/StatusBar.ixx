@@ -7,16 +7,16 @@ export namespace GUI
     namespace Elements
     {
 
-        class status_bar: public base
+        class StatusBar: public Base
         {
             public:
-                using ptr = s_ptr<status_bar>;
-                using wptr = w_ptr<status_bar>;
-                status_bar();
+                using ptr = s_ptr<StatusBar>;
+                using wptr = w_ptr<StatusBar>;
+                StatusBar();
                 Skin::StatusBar skin;
                 virtual void draw(Context&) override;
 
-                virtual void add_child(base::ptr obj) override;
+                virtual void add_child(Base::ptr obj) override;
 
         };
     }

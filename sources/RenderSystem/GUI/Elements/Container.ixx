@@ -8,20 +8,20 @@ export namespace GUI
     namespace Elements
     {
 
-        class container : public scroll_container
+        class Container : public ScrollContainer
         {
-                std::vector<base::ptr > elements;
+                std::vector<Base::ptr > elements;
             protected:
 
                 void recalculate();
             public:
-                using ptr = s_ptr<container>;
-                using wptr = w_ptr<container>;
+                using ptr = s_ptr<Container>;
+                using wptr = w_ptr<Container>;
 
-                container();
+                Container();
 
                 void remove_elements();
-                virtual void add_child(base::ptr obj) override;
+                virtual void add_child(Base::ptr obj) override;
 
                 virtual void on_bounds_changed(const rect& r) override;
 

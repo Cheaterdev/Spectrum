@@ -198,14 +198,14 @@ GitHub Actions workflow at `.github/workflows/build.yml` builds the **Retail** c
 Any bool/float/enum knob that should be inspectable or editable at runtime —
 an A/B toggle, a debug visualization switch, a tunable threshold — goes
 through `Variable<T>` (`sources/Core/Tree/Tree.ixx`), **not** a hand-wired
-`check_box_text`/`float_slider`/`edit_text` row built directly in `main.cpp`
+`CheckBoxText`/`FloatSlider`/`EditText` row built directly in `main.cpp`
 or wherever the class lives. The hand-wired version was the actual shape VSM
-and `triangle_drawer::auto_rotate_sun` used to take — nine near-identical
+and `SceneViewport::auto_rotate_sun` used to take — nine near-identical
 7-line blocks in `main.cpp` for VSM alone — before being migrated to this
 system; don't reintroduce that pattern for a new toggle.
 
 ```cpp
-class stencil_renderer : public GUI::base, public VariableContext
+class StencilRenderer : public GUI::Base, public VariableContext
 {
 public:
     Variable<bool>  draw_aabb        = { false, "Draw AABB", this };
@@ -226,12 +226,12 @@ somewhere other than that widget (see `get_default()`/`is_default()`/
 
 The owning class must derive `VariableContext` (as above) to get an implicit
 `this` for the Variable's third constructor argument. If it can't (e.g. it
-already derives `GUI::base`, whose own `add_child` would become ambiguous
+already derives `GUI::Base`, whose own `add_child` would become ambiguous
 with `VariableContext`'s), use `VariableContext::create(L"name")` to obtain
 an owned `std::unique_ptr<VariableContext>` member instead, and pass `*that`.
 
 Every `VariableContext` of a given class registers under the same fixed
-name (e.g. every `mesh_renderer` is named `"mesh_renderer"`), so if a class
+name (e.g. every `MeshRenderer` is named `"mesh_renderer"`), so if a class
 is instantiated more than once, otherwise-identical entries pile up as flat,
 indistinguishable siblings in the Properties tree. Disambiguate by wrapping
 construction in `VariableContext::Scope scope(some_persistent_context);` —
@@ -377,7 +377,7 @@ Low-level Core reads like the standard library, the engine reads like D3D12.
 | Where | Style | Examples |
 |---|---|---|
 | `Core/Utils`, `Data`, `Events`, `Threads`, `Patterns`, `Serialization`, `Math` | snake_case | `event<>`, `thread_pool`, `block_allocator` |
-| `Core/Application`, `Debug`, `FileSystem`, `FlowGraph`, `Log`, `Profiling`, `Tree`; HAL, RenderSystem (GUI included), Spectrum | CamelCase | `FileSystem`, `CommandList`, `FrameGraph` |
+| `Core/Application`, `Debug`, `FileSystem`, `FlowGraph`, `Log`, `Profiling`, `Tree`; HAL, RenderSystem (GUI included), Spectrum, Prism | CamelCase | `FileSystem`, `CommandList`, `FrameGraph` |
 
 The second group of Core folders holds engine services, and a global snake_case
 `log` would clash with the C function.
@@ -394,9 +394,9 @@ The second group of Core folders holds engine services, and a global snake_case
 **Leave as they are**: shader-like types (`float4`, `vec3`, `mat4x4`, `uint`),
 names the STL or a library looks up (`begin`, `value_type`), and third-party code.
 
-Core and HAL follow this; RenderSystem and Spectrum mostly do not yet, nor do the
-names Prism generates (`GetX()`, `ID`, `Slot`). New code does;
-existing names are changed only as a rename of their own, one layer per commit,
+Core, HAL, RenderSystem, Spectrum and the Prism parser follow this; the names Prism
+generates (`GetX()`, `ID`, `Slot`) and `sources/Tools` and `sources/Test` do not yet.
+Existing names are changed only as a rename of their own, one layer per commit,
 never mixed into another change. `REGISTER_TYPE` writes the class name into saved
 files, so a renamed class keeps its old saved name through
 `REGISTER_TYPE_AS(Type, "old name")`, or existing assets stop loading.

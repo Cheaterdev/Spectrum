@@ -10,32 +10,32 @@ export
 	{
 
 
-		struct texure_header
+		struct TextureHeader
 		{
 			std::filesystem::path name;
 			bool force_srgb;
 			bool mips = true;
-			texure_header() = default;
-			virtual ~texure_header() = default;
+			TextureHeader() = default;
+			virtual ~TextureHeader() = default;
 
-			texure_header(std::filesystem::path name, bool force_srgb = false, bool mips = true);
-			auto  operator<=>(const  texure_header& r)  const = default;
+			TextureHeader(std::filesystem::path name, bool force_srgb = false, bool mips = true);
+			auto  operator<=>(const  TextureHeader& r)  const = default;
 		private:
 			SERIALIZE_DECL();
 		};
 
 		enum class PixelSpace : int {
-			NONE,
-			MAKE_LINERAR,
-			MAKE_SRGB
+			None,
+			MakeLinear,
+			MakeSRGB
 		};
 
 
-		class Texture : public ResourceManager<Texture, texure_header>
+		class Texture : public ResourceManager<Texture, TextureHeader>
 		{
-			friend class ResourceManager<Texture, texure_header>;
+			friend class ResourceManager<Texture, TextureHeader>;
 		protected:
-			Device* m_device = nullptr;
+			Device* device = nullptr;
 
 			Texture();
 
@@ -77,8 +77,8 @@ export
 			Texture3DView& texture_3d();
 			CubeView& cube();
 
-			static ptr load_native(const texure_header& header, ResourceFileDepender& depender);
-			static ptr load_native(Device& device, const texure_header& header, ResourceFileDepender& depender);
+			static ptr load_native(const TextureHeader& header, ResourceFileDepender& depender);
+			static ptr load_native(Device& device, const TextureHeader& header, ResourceFileDepender& depender);
 
 			bool is_rt();
 
@@ -88,7 +88,7 @@ export
 			// clear_value: the optimized clear value baked into the resource. Must
 			// match the colour actually passed to ClearRenderTargetView or D3D12
 			// warns (#820) and takes a slower clear path.
-			Texture(Device& device, HAL::ResourceDesc desc, TextureLayout initialLayout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
+			Texture(Device& device, HAL::ResourceDesc desc, TextureLayout initial_layout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
 
 			static Texture::ptr create(Device& device, HAL::TextureData::ptr& data);
 

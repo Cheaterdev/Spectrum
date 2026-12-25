@@ -7,28 +7,28 @@ export namespace GUI
 {
     namespace Elements
     {
-        class collapsible_section : public base
+        class CollapsibleSection : public Base
         {
-            base::ptr        header;
-            toogle_icon::ptr arrow;
-            label::ptr       title_label;
+            Base::ptr        header;
+            ToggleIcon::ptr arrow;
+            Label::ptr       title_label;
 
             void toggle();
 
         public:
-            using ptr  = s_ptr<collapsible_section>;
-            using wptr = w_ptr<collapsible_section>;
+            using ptr  = s_ptr<CollapsibleSection>;
+            using wptr = w_ptr<CollapsibleSection>;
 
-            base::ptr content;
+            Base::ptr content;
 
             events::event<bool> on_expanded_changed;
 
-            collapsible_section(const std::string& title = "Section");
+            CollapsibleSection(const std::string& title = "Section");
 
             void set_expanded(bool v);
             bool is_expanded() const;
 
-            label::ptr get_title_label() { return title_label; }
+            Label::ptr get_title_label() { return title_label; }
         };
     }
 }

@@ -20,10 +20,10 @@ namespace
 	// Input the host receives on its platform thread, applied to the widget tree inside the frame: the tree is
 	// built and changed on one thread (tapping a page's row creates widgets), never from two at once.
 	std::mutex g_input_mutex;
-	std::vector<std::function<void(GUI::user_interface&)>> g_input;
-	std::shared_ptr<GUI::user_interface> g_ui;
+	std::vector<std::function<void(GUI::UserInterface&)>> g_input;
+	std::shared_ptr<GUI::UserInterface> g_ui;
 
-	std::shared_ptr<GUI::user_interface> current_ui()
+	std::shared_ptr<GUI::UserInterface> current_ui()
 	{
 		std::lock_guard<std::mutex> lock(g_ui_mutex);
 		return g_ui;
@@ -34,7 +34,7 @@ namespace
 	//           where it landed to walk, the farther the faster); one on the right half looks around.
 	//   Mouse - drag with the left button to look, the wheel changes the move speed.
 	// Input arrives on the platform thread while the camera is read by the render thread, hence the mutex.
-	class sky_view : public GUI::Elements::image
+	class sky_view : public GUI::Elements::Image
 	{
 		struct finger
 		{
@@ -61,7 +61,7 @@ namespace
 
 		sky_view()
 		{
-			docking = GUI::dock::NONE;
+			docking = GUI::Dock::None;
 			clickable = true;
 			can_multitouch = true;
 		}
@@ -76,10 +76,10 @@ namespace
 			return in;
 		}
 
-		bool on_touch_action(mouse_action action, GUI::touch& t) override
+		bool on_touch_action(MouseAction action, GUI::Touch& t) override
 		{
 			std::lock_guard<std::mutex> lock(m);
-			if (action == mouse_action::DOWN)
+			if (action == MouseAction::Down)
 			{
 				const bool is_stick = t.pos.x < get_render_bounds().w * 0.5f;
 				for (auto& [id, f] : fingers)
@@ -104,7 +104,7 @@ namespace
 			return true;
 		}
 
-		void on_touch_move(std::vector<GUI::touch*>& touches) override
+		void on_touch_move(std::vector<GUI::Touch*>& touches) override
 		{
 			std::lock_guard<std::mutex> lock(m);
 			for (auto* t : touches)
@@ -131,12 +131,12 @@ namespace
 			}
 		}
 
-		bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+		bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
 		{
-			if (button != mouse_button::LEFT)
+			if (button != MouseButton::Left)
 				return false;
 			std::lock_guard<std::mutex> lock(m);
-			mouse_looking = action == mouse_action::DOWN;
+			mouse_looking = action == MouseAction::Down;
 			mouse_last = pos;
 			return true;
 		}
@@ -151,7 +151,7 @@ namespace
 			return true;
 		}
 
-		bool on_wheel(mouse_wheel type, float value, vec2 pos) override
+		bool on_wheel(MouseWheel type, float value, vec2 pos) override
 		{
 			std::lock_guard<std::mutex> lock(m);
 			speed = std::clamp(speed * (1.0f + 0.1f * value), 0.1f, 20.0f);
@@ -163,7 +163,7 @@ namespace
 			auto saved = texture.texture.texture_2d;
 			if (c.result_texture_srv)
 				texture.texture.texture_2d = c.result_texture_srv;
-			image::draw(c);
+			Image::draw(c);
 			texture.texture.texture_2d = saved;
 
 			std::lock_guard<std::mutex> lock(m);
@@ -178,25 +178,25 @@ namespace
 
 	std::unique_ptr<FrameGraph::Graph> g_graph;
 	std::unique_ptr<Pipelines::UI::UIPipeline> g_pipeline;
-	GUI::Elements::tab_control::ptr g_tabs;   // the screen's pages: Game, Frame debugger, Profiler, Properties, Log
-	GUI::base::ptr g_game_page;
+	GUI::Elements::TabControl::ptr g_tabs;   // the screen's pages: Game, Frame debugger, Profiler, Properties, Log
+	GUI::Base::ptr g_game_page;
 	std::shared_ptr<sky_view> g_sky_view;
-	std::unique_ptr<first_person_camera> g_camera;
+	std::unique_ptr<FirstPersonCamera> g_camera;
 	std::unique_ptr<SkyRender> g_sky_render;
 	std::unique_ptr<VSM> g_vsm;
 	std::unique_ptr<BlueNoise> g_blue_noise;
 	Scene::ptr g_scene;
-	main_renderer::ptr g_main_renderer;
+	MainRenderer::ptr g_main_renderer;
 	std::unique_ptr<Pipelines::Environment::SkyViewPipeline> g_sky_pipeline;
 
 	// The demo screen, built from the engine's own elements. Everything sits in `g_root`, whose layout
 	// scale is the density: children are positioned and sized in dp, the root itself in pixels.
-	GUI::base::ptr g_root;
-	GUI::Elements::window::ptr g_window_el;
-	GUI::Elements::button::ptr g_buttons[3];
-	GUI::Elements::progress_bar::ptr g_progress;
-	GUI::Elements::label::ptr g_body;
-	GUI::Elements::stat_graph::ptr g_graph_ms, g_graph_fps;
+	GUI::Base::ptr g_root;
+	GUI::Elements::Window::ptr g_window_el;
+	GUI::Elements::Button::ptr g_buttons[3];
+	GUI::Elements::ProgressBar::ptr g_progress;
+	GUI::Elements::Label::ptr g_body;
+	GUI::Elements::StatGraph::ptr g_graph_ms, g_graph_fps;
 	int g_clicks[3] = {};
 	ivec2 g_laid_out_for = { 0, 0 };
 
@@ -212,8 +212,8 @@ namespace
 			frameInfo.GetSky() = *sky_cube;
 		if (sky_diffuse_cube)
 			frameInfo.GetSky_diffuse() = *sky_diffuse_cube;
-		frameInfo.GetSunDir().xyz = skyinfo.sunDir;
-		frameInfo.GetTime() = { time.time, time.totalTime, 0, 0 };
+		frameInfo.GetSunDir().xyz = skyinfo.sun_dir;
+		frameInfo.GetTime() = { time.time, time.total_time, 0, 0 };
 		frameInfo.GetCamera() = cam.cam->camera_cb.current;
 		frameInfo.GetPrevCamera() = cam.cam->camera_cb.prev;
 		frameInfo.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
@@ -230,7 +230,7 @@ namespace
 		// and the platform thread's touch path takes that mutex, so holding it here stalls input (an ANR).
 		THREAD_SCOPE(GUI);
 		Skin::get();   // loads every skin texture now rather than inside the first frame
-		auto ui = std::make_shared<GUI::user_interface>();   // shared-owned: the touch path walks to parents via shared_from_this
+		auto ui = std::make_shared<GUI::UserInterface>();   // shared-owned: the touch path walks to parents via shared_from_this
 
 		// Hooks the desktop window provides; set_capture is called by draggable elements (the window title).
 		ui->set_capture = [](bool) {};
@@ -247,7 +247,7 @@ namespace
 		g_sky_view = std::make_shared<sky_view>();   // first child of the Game page: drawn behind the window and graphs
 		g_sky_view->density = g_density;
 
-		g_camera = std::make_unique<first_person_camera>();
+		g_camera = std::make_unique<FirstPersonCamera>();
 		g_camera->position = vec3(0, 1.7f, 0);
 		g_camera->look_at(vec3(0, 1.0f, 6));
 		g_sky_pipeline = std::make_unique<Pipelines::Environment::SkyViewPipeline>();
@@ -317,7 +317,7 @@ namespace
 				compute.set(make_frame_info(*context.graph));
 
 			Slots::Shadows::VSM::VSMLighting lighting;
-			gbuffer.SetTable(lighting.GetGbuffer());
+			gbuffer.set_table(lighting.GetGbuffer());
 			lighting.GetResult() = data.ResultTexture->rw_texture_2d;
 			compute.set(lighting);
 
@@ -328,8 +328,8 @@ namespace
 		// The scene: the engine's own meshes (with their materials) in front of the camera.
 		g_scene = std::make_shared<Scene>();
 		g_vsm->attach_scene(g_scene);
-		g_main_renderer = std::make_shared<main_renderer>();
-		g_main_renderer->register_renderer(std::make_shared<mesh_renderer>());
+		g_main_renderer = std::make_shared<MainRenderer>();
+		g_main_renderer->register_renderer(std::make_shared<MeshRenderer>());
 
 		auto place = [](EngineAsset<MeshAsset>& asset, vec3 position, float scale) {
 			auto instance = asset.get_asset()->create_instance();
@@ -343,8 +343,8 @@ namespace
 		place(EngineAssets::material_tester, vec3(0, 1, 6), 1.0f);
 		place(EngineAssets::axis, vec3(-3, 0, 7), 0.25f);
 
-		g_root = std::make_shared<GUI::base>();
-		g_root->docking = GUI::dock::NONE;
+		g_root = std::make_shared<GUI::Base>();
+		g_root->docking = GUI::Dock::None;
 		// Full screen and in front of the sky view: left clickable it takes every touch first, and its default
 		// move handler marks the finger as handled, so the sky view only ever saw a second finger.
 		g_root->clickable = false;
@@ -354,23 +354,23 @@ namespace
 
 		// The pages, as the desktop app has them: the game view, the frame debugger (every resource of the graph),
 		// the profiler timeline, the Properties tree and the log.
-		g_tabs = std::make_shared<GUI::Elements::tab_control>();
-		g_tabs->docking = GUI::dock::FILL;
+		g_tabs = std::make_shared<GUI::Elements::TabControl>();
+		g_tabs->docking = GUI::Dock::Fill;
 		g_root->add_child(g_tabs);
 
-		g_game_page = std::make_shared<GUI::base>();
-		g_game_page->docking = GUI::dock::FILL;
+		g_game_page = std::make_shared<GUI::Base>();
+		g_game_page->docking = GUI::Dock::Fill;
 		g_game_page->clickable = false;   // empty parts of the page fall through to the scene's touch controls
-		g_sky_view->docking = GUI::dock::FILL;
+		g_sky_view->docking = GUI::Dock::Fill;
 		g_game_page->add_child(g_sky_view);
-		std::vector<GUI::Elements::tab_button::ptr> tab_buttons;
+		std::vector<GUI::Elements::TabButton::ptr> tab_buttons;
 		tab_buttons.push_back(g_tabs->add_page("Game", g_game_page));
 
 		FrameGraphDebug::compact = true;
 		FrameGraphDebug::ui_scale = g_density;
 		// The timeline's drawing code assumes a layout scale of 1: undo the root's density scale for it.
-		auto frame_debugger = std::make_shared<GUI::base>();
-		frame_debugger->docking = GUI::dock::FILL;
+		auto frame_debugger = std::make_shared<GUI::Base>();
+		frame_debugger->docking = GUI::Dock::Fill;
 		frame_debugger->scale = 1.0f / g_density;
 		frame_debugger->add_child(FrameGraphDebug::create_debug_layout(*g_graph));
 		tab_buttons.push_back(g_tabs->add_page("Frame debugger", frame_debugger));
@@ -378,32 +378,32 @@ namespace
 
 		{
 			// Master-detail: a phone is too narrow for the tree and the property table side by side.
-			auto page = std::make_shared<GUI::base>();
-			auto folders = std::make_shared<GUI::Elements::tree<VariableContext>>();
-			folders->docking = GUI::dock::FILL;
+			auto page = std::make_shared<GUI::Base>();
+			auto folders = std::make_shared<GUI::Elements::TreeView<VariableContext>>();
+			folders->docking = GUI::Dock::Fill;
 			page->add_child(folders);
-			// The detail view is built per selection: a scroll_container that becomes visible after its
+			// The detail view is built per selection: a ScrollContainer that becomes visible after its
 			// first layout pass never gets its children laid out (filled stays 0x0).
 			folders->on_select = [page, folders](VariableContext* elem)
 			{
-				auto detail = std::make_shared<GUI::base>();
-				detail->docking = GUI::dock::FILL;
-				auto back = std::make_shared<GUI::Elements::button>();
-				back->docking = GUI::dock::TOP;
-				back->height_size = GUI::size_type::FIXED;
+				auto detail = std::make_shared<GUI::Base>();
+				detail->docking = GUI::Dock::Fill;
+				auto back = std::make_shared<GUI::Elements::Button>();
+				back->docking = GUI::Dock::Top;
+				back->height_size = GUI::SizeType::Fixed;
 				back->size = { 0, 48 };
 				back->get_label()->text = "< Back";
-				back->get_label()->font_size = GUI::FontSizes::Big;
+				back->get_label()->font_size = GUI::FontSizes::big;
 				back->get_label()->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
-				auto table = std::make_shared<GUI::Elements::scroll_container>();
+				auto table = std::make_shared<GUI::Elements::ScrollContainer>();
 				table->contents->size = { 20, 0 };
-				table->contents->width_size = GUI::size_type::MATCH_PARENT;
-				table->contents->height_size = GUI::size_type::MATCH_CHILDREN;
+				table->contents->width_size = GUI::SizeType::MatchParent;
+				table->contents->height_size = GUI::SizeType::MatchChildren;
 				for (auto v : elem->variables)
 					table->add_child(GUI::Elements::create_property(*v));
 				detail->add_child(back);
 				detail->add_child(table);
-				back->on_click = [page, folders, detail](GUI::Elements::button::ptr)
+				back->on_click = [page, folders, detail](GUI::Elements::Button::ptr)
 				{
 					page->remove_child(detail);
 					folders->visible = true;
@@ -420,19 +420,19 @@ namespace
 			tab->set_closable(false);   // a closed page could not be reopened here
 		g_tabs->show_page(tab_buttons[std::clamp<size_t>((size_t)std::max(g_start_tab, 0), 0, tab_buttons.size() - 1)]);
 
-		g_window_el = std::make_shared<GUI::Elements::window>();
+		g_window_el = std::make_shared<GUI::Elements::Window>();
 		g_window_el->set_title("Spectrum \xE2\x80\x94 Android");
 		g_game_page->add_child(g_window_el);
 
 		static const char* const names[3] = { "Play", "Options", "Quit" };
 		for (int i = 0; i < 3; ++i)
 		{
-			auto b = std::make_shared<GUI::Elements::button>();
-			b->docking = GUI::dock::NONE;
+			auto b = std::make_shared<GUI::Elements::Button>();
+			b->docking = GUI::Dock::None;
 			b->get_label()->text = names[i];
-			b->get_label()->font_size = GUI::FontSizes::Default;
+			b->get_label()->font_size = GUI::FontSizes::regular;
 			b->get_label()->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
-			b->on_click = [i](GUI::Elements::button::ptr button) {
+			b->on_click = [i](GUI::Elements::Button::ptr button) {
 				const char* name = names[i];
 				button->get_label()->text = std::string(name) + "  " + std::to_string(++g_clicks[i]);
 			};
@@ -440,26 +440,26 @@ namespace
 			g_buttons[i] = b;
 		}
 
-		g_progress = std::make_shared<GUI::Elements::progress_bar>();
-		g_progress->docking = GUI::dock::NONE;
+		g_progress = std::make_shared<GUI::Elements::ProgressBar>();
+		g_progress->docking = GUI::Dock::None;
 		g_progress->track_color = { 0.08f, 0.09f, 0.11f, 1.0f };
 		g_progress->fill_color = { 0.95f, 0.65f, 0.15f, 1.0f };
 		g_window_el->add_child(g_progress);
 
-		g_body = std::make_shared<GUI::Elements::label>();
-		g_body->docking = GUI::dock::NONE;
-		g_body->font_size = GUI::FontSizes::Default;
+		g_body = std::make_shared<GUI::Elements::Label>();
+		g_body->docking = GUI::Dock::None;
+		g_body->font_size = GUI::FontSizes::regular;
 		g_window_el->add_child(g_body);
 
 		auto make_graph = [](const char* title, const char* unit, float min_range, float4 color) {
-			auto g = std::make_shared<GUI::Elements::stat_graph>();
+			auto g = std::make_shared<GUI::Elements::StatGraph>();
 			g->title = title;
 			g->unit = unit;
 			g->min_range = min_range;
 			g->line_color = color;
 			g->fill_color = { color.x, color.y, color.z, 0.3f };
-			g->docking = GUI::dock::NONE;
-			g->width_size = GUI::size_type::FIXED;
+			g->docking = GUI::Dock::None;
+			g->width_size = GUI::SizeType::Fixed;
 			g_game_page->add_child(g);
 			return g;
 		};
@@ -538,7 +538,7 @@ namespace
 			THREAD_SCOPE(GUI);
 
 			{
-				std::vector<std::function<void(GUI::user_interface&)>> pending;
+				std::vector<std::function<void(GUI::UserInterface&)>> pending;
 				{
 					std::lock_guard<std::mutex> lock(g_input_mutex);
 					pending.swap(g_input);
@@ -587,8 +587,8 @@ namespace
 			}
 
 			graph.get_context<TimeInfo>().time = dt;
-			graph.get_context<TimeInfo>().totalTime += dt;
-			graph.get_context<SkyInfo>().sunDir = g_vsm->get_position();
+			graph.get_context<TimeInfo>().total_time += dt;
+			graph.get_context<SkyInfo>().sun_dir = g_vsm->get_position();
 			graph.get_context<CameraInfo>().cam = g_camera.get();
 			{
 				auto& scene_info = graph.get_context<SceneInfo>();
@@ -615,7 +615,7 @@ namespace
 			});
 			// The scene's tables (nodes, meshes, materials) the geometry stage reads.
 			graph.add_slot_generator([](FrameGraph::Graph& graph) {
-				graph.register_slot_setter(graph.get_context<SceneInfo>().scene->compiledScene);
+				graph.register_slot_setter(graph.get_context<SceneInfo>().scene->compiled_scene);
 			});
 			// After every pass exists: per-resource state is sized from the pass count at creation.
 			graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, ui_target, {}, FrameGraph::ResourceFlags::Required);
@@ -681,7 +681,7 @@ namespace demo
 	void set_ui_visible(bool visible) { g_ui_visible = visible; }
 
 	// Input for the widget tree, from any thread: it is applied at the start of the next frame, on the GUI thread.
-	void post_input(std::function<void(GUI::user_interface&)> input)
+	void post_input(std::function<void(GUI::UserInterface&)> input)
 	{
 		std::lock_guard<std::mutex> lock(g_input_mutex);
 		g_input.push_back(std::move(input));
@@ -704,8 +704,8 @@ namespace demo
 		draw_ui_frame(device, swap, ui_target, frame);
 	}
 
-	// The UI tree: null until the first frame. Hosts forward input to it (touch_event, mouse_*_event_internal).
-	std::shared_ptr<GUI::user_interface> ui()
+	// The UI tree: null until the first frame. Hosts forward input to it (TouchEvent, mouse_*_event_internal).
+	std::shared_ptr<GUI::UserInterface> ui()
 	{
 		return current_ui();
 	}

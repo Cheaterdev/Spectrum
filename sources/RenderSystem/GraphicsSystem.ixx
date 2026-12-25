@@ -16,5 +16,5 @@ public:
     GraphicsSystem() = default;
     ~GraphicsSystem() override;
 
-    static HAL::Device& device();
+    static HAL::Device& get_device();
 };

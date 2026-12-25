@@ -39,7 +39,7 @@ static float4 enclosing_sphere(const std::vector<float4>& spheres)
     return float4(b.center[0], b.center[1], b.center[2], b.radius);
 }
 
-uint BuildMeshlets(
+uint build_meshlets(
     const uint* indices, uint index_count,
     const Vertex* vertices, uint vertex_count,
     std::vector<InlineMeshlet<uint>>& output,
@@ -160,8 +160,8 @@ uint BuildMeshlets(
                 InlineMeshlet<uint> out;
                 out.primitive_offset = 0;
                 out.unique_offset = 0;
-                out.UniqueVertexIndices.assign(local_vertices.begin(), local_vertices.begin() + unique);
-                out.PrimitiveIndices.assign(local_triangles.begin(), local_triangles.begin() + triangle_count * 3);
+                out.unique_vertex_indices.assign(local_vertices.begin(), local_vertices.begin() + unique);
+                out.primitive_indices.assign(local_triangles.begin(), local_triangles.begin() + triangle_count * 3);
 
                 auto& c = out.cull_data;
                 pack_cone(c, bounds);

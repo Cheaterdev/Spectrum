@@ -8,6 +8,6 @@ export namespace GUI
 	namespace Elements
 	{
 		// An editor row for the variable: check box, slider or text box, combo box for enums, or just its name.
-		base::ptr create_property(VariableBase& elem);
+		Base::ptr create_property(VariableBase& elem);
 	}
 }

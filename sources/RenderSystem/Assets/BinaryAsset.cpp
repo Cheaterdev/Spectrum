@@ -36,9 +36,9 @@ CEREAL_REGISTER_DYNAMIC_INIT(BinaryAsset);
 CEREAL_FORCE_REGISTER(BinaryAsset);
 CEREAL_FORCE_REGISTER_RELATION(Asset, BinaryAsset);
 
-Asset_Type BinaryAsset::get_type()
+AssetType BinaryAsset::get_type()
 {
-	return Asset_Type::BINARY;
+	return AssetType::Binary;
 }
 
 std::string BinaryAsset::get_data()
@@ -104,9 +104,9 @@ BinaryAsset::~BinaryAsset()
 void BinaryAsset::update_preview(HAL::Texture::ptr preview)
 {
 	if (!preview || !preview->is_rt())
-		preview.reset(new HAL::Texture(RenderSystem::get().device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
+		preview.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { 256, 256 }, 1, 6, HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess)));
 
-	auto list = (RenderSystem::get().device().get_frame_manager().begin_frame()->start_list(L"BinaryAsset", HAL::CommandListType::DIRECT, true));
+	auto list = (RenderSystem::get().get_device().get_frame_manager().begin_frame()->start_list(L"BinaryAsset", HAL::CommandListType::DIRECT, true));
 
 	// The glyphs are uploaded in this same list, ahead of the draw. Text is
 	// laid out unwrapped and clipped to the preview.

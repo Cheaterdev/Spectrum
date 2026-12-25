@@ -9,54 +9,54 @@ import :UpscalingDLSS;
 using namespace FrameGraph;
 
 SceneFrameRenderer::SceneFrameRenderer(Scene::ptr scene)
-	: VariableContext(L"Scene renderer"), m_vsm(m_pipeline), m_sky(m_pipeline), m_blue_noise(m_pipeline), m_smaa(m_pipeline), m_scene(scene)
+	: VariableContext(L"Scene renderer"), vsm(pipeline), sky(pipeline), blue_noise(pipeline), smaa(pipeline), scene(scene)
 {
 	// Members constructed before this body landed under whatever Scope was
 	// active then; re-parent the ones that are contexts, and nest everything
-	// constructed from here on (mesh_renderer, VoxelGI) under this renderer.
+	// constructed from here on (MeshRenderer, VoxelGI) under this renderer.
 	VariableContext::Scope self_scope(*this);
-	add_child(m_forward_context.get());
-	add_child(m_gpu_context.get());
-	add_child(&m_vsm);
+	add_child(forward_context.get());
+	add_child(gpu_context.get());
+	add_child(&vsm);
 
-	m_forward_renderer = std::make_shared<main_renderer>();
+	forward_renderer = std::make_shared<MainRenderer>();
 	{
-		VariableContext::Scope scope(*m_forward_context);
-		m_forward_renderer->register_renderer(m_forward_meshes = std::make_shared<mesh_renderer>());
+		VariableContext::Scope scope(*forward_context);
+		forward_renderer->register_renderer(forward_meshes = std::make_shared<MeshRenderer>());
 	}
 
 	// The renderer the Scene pass draws the GBuffer with (SceneInfo::renderer).
-	m_gpu_renderer = std::make_shared<main_renderer>();
+	gpu_renderer = std::make_shared<MainRenderer>();
 	{
-		VariableContext::Scope scope(*m_gpu_context);
-		m_gpu_renderer->register_renderer(m_main_view_meshes = std::make_shared<mesh_renderer>());
+		VariableContext::Scope scope(*gpu_context);
+		gpu_renderer->register_renderer(main_view_meshes = std::make_shared<MeshRenderer>());
 	}
 
 	// VSM's invalidation tracker registers scene event handlers once the
 	// scene exists.
-	m_vsm.attach_scene(m_scene);
+	vsm.attach_scene(this->scene);
 
 	// Its voxel volumes are tiled 3D textures, and its lighting samples VSM's
 	// atlas (a tiled depth texture).
-	if (RenderSystem::get().device().is_tiled_3d_supported() && RenderSystem::get().device().is_tiled_depth_supported())
-		m_voxel_gi = std::make_shared<VoxelGI>(m_pipeline, m_scene, m_vsm);
+	if (RenderSystem::get().get_device().is_tiled_3d_supported() && RenderSystem::get().get_device().is_tiled_depth_supported())
+		voxel_gi = std::make_shared<VoxelGI>(pipeline, this->scene, vsm);
 
 	// DDGI's [Multiple=5] passes (ddgi.prism) are runtime-wired, not
 	// [Static] -- see DDGI.ixx's own comment on ddgi_register_passes.
-	ddgi_register_passes(m_pipeline, m_vsm);
+	ddgi_register_passes(pipeline, vsm);
 }
 
 SceneFrameRenderer::~SceneFrameRenderer()
 {
-	RenderSystem::get().device().wait_idle();
+	RenderSystem::get().get_device().wait_idle();
 }
 
 void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& params)
 {
-	m_params = params;
+	this->params = params;
 	const ivec2 size = params.output_size;
 
-	m_scene->update(*graph.builder.current_frame);
+	scene->update(*graph.builder.current_frame);
 
 	auto& timeinfo  = graph.get_context<TimeInfo>();
 	auto& skyinfo   = graph.get_context<SkyInfo>();
@@ -64,20 +64,20 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 	auto& sceneinfo = graph.get_context<SceneInfo>();
 	auto& vp        = graph.get_context<ViewportInfo>();
 
-	g_upscaling_enabled = params.upscale;
+	upscaling_enabled = params.upscale;
 
-	// Mirrors g_upscaler_type/g_upscaling_enabled into the SIG context --
+	// Mirrors upscaler_type/upscaling_enabled into the SIG context --
 	// see UpscalingDLSS.prism's own comment on UpscalerSelectors for why.
 	{
 		auto& upscaler_ctx = graph.get_context<Table::Post::Upscale::UpscalerSelectors>();
-		upscaler_ctx.upscaler_type     = g_upscaler_type;
-		upscaler_ctx.upscaling_enabled = g_upscaling_enabled;
+		upscaler_ctx.upscaler_type     = upscaler_type;
+		upscaler_ctx.upscaling_enabled = upscaling_enabled;
 	}
 	// Mirrors fixed hardware/SDK capabilities into the SIG context -- see
 	// raytracing.prism's own comment on RenderDeviceCapabilities for why.
 	{
 		auto& device_caps = graph.get_context<Table::Raytrace::RenderDeviceCapabilities>();
-		device_caps.rtx_supported  = RenderSystem::get().device().is_rtx_supported();
+		device_caps.rtx_supported  = RenderSystem::get().get_device().is_rtx_supported();
 		device_caps.dlss_available = Nvidia::DLSS::get().available();
 	}
 
@@ -89,12 +89,12 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 		// before using it. Falls back to /1.5 (the FSR path).
 		Nvidia::DLSSOptimalSettings settings{};
 		if (Nvidia::DLSS::get().available() &&
-		    Nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
+		    Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
 		    settings.render_size.x > 0 && settings.render_size.y > 0)
 		{
-			if (g_upscaling_dlss_scale_override >= 0.0f)
+			if (upscaling_dlss_scale_override >= 0.0f)
 			{
-				float t = g_upscaling_dlss_scale_override / 100.0f;
+				float t = upscaling_dlss_scale_override / 100.0f;
 				vp.frame_size.x = int(settings.render_size_min.x + (settings.render_size_max.x - settings.render_size_min.x) * t);
 				vp.frame_size.y = int(settings.render_size_min.y + (settings.render_size_max.y - settings.render_size_min.y) * t);
 			}
@@ -114,25 +114,25 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 	// the cause (window resize, DLSS mode switch, scale override drag) --
 	// for correlating against a suspected resize/DLSS-triggered Hi-Z
 	// content bug. Remove once that's tracked down.
-	if (vp.frame_size != m_last_logged_frame_size || vp.upscale_size != m_last_logged_upscale_size)
+	if (vp.frame_size != last_logged_frame_size || vp.upscale_size != last_logged_upscale_size)
 	{
-		Log::get() << "[Viewport] frame_size " << m_last_logged_frame_size.x << "x" << m_last_logged_frame_size.y
+		Log::get() << "[Viewport] frame_size " << last_logged_frame_size.x << "x" << last_logged_frame_size.y
 			<< " -> " << vp.frame_size.x << "x" << vp.frame_size.y
-			<< ", upscale_size " << m_last_logged_upscale_size.x << "x" << m_last_logged_upscale_size.y
+			<< ", upscale_size " << last_logged_upscale_size.x << "x" << last_logged_upscale_size.y
 			<< " -> " << vp.upscale_size.x << "x" << vp.upscale_size.y
-			<< ", dlss_mode=" << (int)g_upscaling_dlss_mode
-			<< ", scale_override=" << g_upscaling_dlss_scale_override << Log::endl;
-		m_last_logged_frame_size = vp.frame_size;
-		m_last_logged_upscale_size = vp.upscale_size;
+			<< ", dlss_mode=" << (int)upscaling_dlss_mode
+			<< ", scale_override=" << upscaling_dlss_scale_override << Log::endl;
+		last_logged_frame_size = vp.frame_size;
+		last_logged_upscale_size = vp.upscale_size;
 	}
 
-	sceneinfo.scene    = m_scene;
-	sceneinfo.renderer = m_gpu_renderer;
+	sceneinfo.scene    = scene;
+	sceneinfo.renderer = gpu_renderer;
 	caminfo.cam        = params.cam;
 	timeinfo.time      = params.dt;
-	timeinfo.totalTime += timeinfo.time;
-	timeinfo.frame     = m_frame++;
-	skyinfo.sunDir     = m_vsm.get_position();
+	timeinfo.total_time += timeinfo.time;
+	timeinfo.frame     = frame++;
+	skyinfo.sun_dir     = vsm.get_position();
 
 	// Exactly once per frame — a second call anywhere else would desync
 	// SL's internal frame counter.
@@ -140,14 +140,14 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 		Nvidia::Streamline::get().begin_frame();
 
 	// Jitter only matters when something accumulates it temporally (DLSS)
-	// AND DLSS is actually the pass running this frame — g_upscaling_enabled
+	// AND DLSS is actually the pass running this frame — upscaling_enabled
 	// off or a non-DLSS selection both mean nothing consumes the jitter, so
 	// applying it would just add visible instability for no benefit. FSR1/
 	// native have no such accumulation either way. No availability re-check:
-	// g_upscaler_type can't hold an unavailable type (see its invariant,
+	// upscaler_type can't hold an unavailable type (see its invariant,
 	// UpscalingDLSS.ixx).
 	vec2 jitter_px(0, 0);
-	if (params.jitter && g_upscaling_enabled && g_upscaler_type != Post::Upscale::UpscalerType::FSR)
+	if (params.jitter && upscaling_enabled && upscaler_type != Post::Upscale::UpscalerType::FSR)
 	{
 		// Halton(2,3); phase count per NVIDIA's guidance: 8*(display/render)^2.
 		const float scale_x = float(vp.upscale_size.x) / float(vp.frame_size.x);
@@ -183,30 +183,30 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 	// needs an owning instance, which a generated static setup cannot reach.
 	// Must run before graph.setup(), and before run_pre_setups() for the
 	// same reason: nothing orders one pass's setup relative to another's.
-	m_vsm.update_frame(graph);
-	if (m_voxel_gi) m_voxel_gi->update_frame(graph);
+	vsm.update_frame(graph);
+	if (voxel_gi) voxel_gi->update_frame(graph);
 	ddgi_update_selectors(graph);
 	tonemap_update_selectors(graph);
 	bloom_update_selectors(graph);
 
-	m_lod_threshold = cluster_lod ? lod_error_pixels / std::max(float(vp.frame_size.y), 1.0f) : 0.0f;
-	m_main_view_meshes->cluster_lod = m_lod_threshold > 0;
+	lod_threshold = cluster_lod ? lod_error_pixels / std::max(float(vp.frame_size.y), 1.0f) : 0.0f;
+	main_view_meshes->cluster_lod = lod_threshold > 0;
 }
 
 void SceneFrameRenderer::end_frame(Graph& graph)
 {
 	{
 		PROFILE(L"graph");
-		m_pipeline.add_passes(graph);
+		pipeline.add_passes(graph);
 		// This pipeline's own [PreSetup] hooks: PreScene's
 		// raytrace_scene->new_frame(), NRD_REBLUR_Execute's ensure_pools(),
 		// CubeSky's sun-direction diff.
-		m_pipeline.run_pre_setups(graph);
+		pipeline.run_pre_setups(graph);
 	}
 
-	if (m_voxel_gi) m_voxel_gi->pass_data(graph.builder);
+	if (voxel_gi) voxel_gi->pass_data(graph.builder);
 
-	m_vsm.pass_data(graph.builder);
+	vsm.pass_data(graph.builder);
 
 	// Single-threaded allocation-planning pass for all VSM clip levels,
 	// run once per frame here (via add_slot_generator's pre_run hook)
@@ -215,7 +215,7 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 	// this can't safely happen inside render() itself.
 	graph.add_slot_generator([this](Graph& graph)
 		{
-			m_vsm.plan_frame(graph);
+			vsm.plan_frame(graph);
 		});
 
 	graph.add_slot_generator([this](Graph& graph)
@@ -225,28 +225,28 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			auto& skyinfo = graph.get_context<SkyInfo>();
 			auto& cam     = graph.get_context<CameraInfo>();
 
-			Slots::Frame::FrameInfo frameInfo;
+			Slots::Frame::FrameInfo frame_info;
 			auto sky = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered);
 			if (sky && sky->resource)
-				frameInfo.GetSky() = *sky->get_handler<Handlers::TextureCube>();
+				frame_info.GetSky() = *sky->get_handler<Handlers::TextureCube>();
 
 			auto sky_diffuse = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered_diffuse);
 			if (sky_diffuse && sky_diffuse->resource)
-				frameInfo.GetSky_diffuse() = *sky_diffuse->get_handler<Handlers::TextureCube>();
+				frame_info.GetSky_diffuse() = *sky_diffuse->get_handler<Handlers::TextureCube>();
 
-			frameInfo.GetSunDir().xyz = skyinfo.sunDir;
-			frameInfo.GetTime() = { time.time, time.totalTime, 0, 0 };
+			frame_info.GetSunDir().xyz = skyinfo.sun_dir;
+			frame_info.GetTime() = { time.time, time.total_time, 0, 0 };
 
-			frameInfo.GetCamera() = cam.cam->camera_cb.current;
-			frameInfo.GetPrevCamera() = cam.cam->camera_cb.prev;
+			frame_info.GetCamera() = cam.cam->camera_cb.current;
+			frame_info.GetPrevCamera() = cam.cam->camera_cb.prev;
 
-			frameInfo.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d();
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d();
+			frame_info.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d();
+			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d();
 
 			// Material texture LOD bias — see FrameData.prism's mipBias comment.
 			{
 				auto& vp = graph.get_context<ViewportInfo>();
-				frameInfo.GetMipBias() = m_params.upscale
+				frame_info.GetMipBias() = params.upscale
 					? (std::log2(float(vp.frame_size.x) / float(vp.upscale_size.x)) - 1.0f)
 					: 0.0f;
 			}
@@ -256,21 +256,21 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			{
 				auto hiz = graph.builder.get(FrameGraph::ResourceID::GBuffer_HiZ_UAV);
 				if (hiz && hiz->resource)
-					frameInfo.GetMainHiZ() = hiz->get_handler<Handlers::Texture>()->texture_2d;
+					frame_info.GetMainHiZ() = hiz->get_handler<Handlers::Texture>()->texture_2d;
 			}
 
 			// Dev::RTXDebugFlags bitmask -- see DDGI.ixx's ddgi_sky_fallback_disabled
 			// comment for why this DDGI-owned toggle is mirrored here instead of
 			// living on DDGIInfo (its effect isn't DDGI-exclusive).
-			frameInfo.GetDebugFlags() = ddgi_sky_fallback_disabled() ? (uint32_t)Dev::RTXDebugFlags::DisableSkyFallback : 0u;
-			frameInfo.GetLodThreshold() = m_lod_threshold;
+			frame_info.GetDebugFlags() = ddgi_sky_fallback_disabled() ? (uint32_t)Dev::RTXDebugFlags::DisableSkyFallback : 0u;
+			frame_info.GetLodThreshold() = lod_threshold;
 
-			auto compiled = frameInfo.compile(*graph.builder.current_frame);
+			auto compiled = frame_info.compile(*graph.builder.current_frame);
 			graph.register_slot_setter(compiled);
 		});
 
 	graph.add_slot_generator([this](Graph& graph)
 		{
-			graph.register_slot_setter(m_scene->compiledScene);
+			graph.register_slot_setter(scene->compiled_scene);
 		});
 }

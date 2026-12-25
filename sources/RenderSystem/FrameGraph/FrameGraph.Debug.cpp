@@ -13,9 +13,9 @@ import Graphics;
 using namespace GUI::Elements;
 
 // Mirrors framegraph/stats.hlsli: the picked texel (8 words), min / max / sum per channel (16 words), then
-// 4 channels x 256 histogram bins. resource_preview reads all of it back every frame (4 KB); the bins start at
+// 4 channels x 256 histogram bins. ResourcePreview reads all of it back every frame (4 KB); the bins start at
 // `readback_words` (the header: pick, min / max / sum).
-namespace preview_stats
+namespace PreviewStats
 {
 	constexpr uint max_grid       = 512;
 	constexpr uint minmax_at      = 8;
@@ -25,7 +25,7 @@ namespace preview_stats
 }
 /*
 
-class PassInfo:public GUI::base
+class PassInfo:public GUI::Base
 {
 
 public:
@@ -35,8 +35,8 @@ public:
 	PassInfo(FrameGraph::Pass& pass)
 	{
 
-		width_size = GUI::size_type::FIXED;
-		height_size = GUI::size_type::FIXED;
+		width_size = GUI::SizeType::Fixed;
+		height_size = GUI::SizeType::Fixed;
 		size={128,128};
 
 
@@ -55,7 +55,7 @@ bool replace(std::string& str, const std::string& from, const std::string& to) {
 	return true;
 }
 
-class Texture2DDebugger :public GUI::base
+class Texture2DDebugger :public GUI::Base
 {
 
 public:
@@ -64,7 +64,7 @@ public:
 };
 
 
-class ResourceDebugger :public GUI::base
+class ResourceDebugger :public GUI::Base
 {
 public:
 	using ptr = std::shared_ptr<ResourceDebugger>;
@@ -74,9 +74,9 @@ public:
 
 	events::prop_helper* helper = nullptr;
 
-	image::ptr rendered_image;
+	Image::ptr rendered_image;
 	MultiLineLabel::ptr rendered_text;
-	third_person_camera camera_3d;
+	ThirdPersonCamera camera_3d;
 	vec2 start_pos;
 	vec2 prev_pos;
 
@@ -85,9 +85,9 @@ public:
 	float img_scale = 1;
 
 	bool buffer_inited = false;
-	GUI::Elements::tree<member_item,object_tree_creator>::ptr buffer_info;
+	GUI::Elements::TreeView<member_item,ObjectTreeCreator>::ptr buffer_info;
 
-	GUI::Elements::dock_base::ptr docker;
+	GUI::Elements::DockBase::ptr docker;
 	
 		std::map<std::string, int> pass_to_index;
 		std::map<std::string, int> resource_to_index;
@@ -98,12 +98,12 @@ public:
 	explicit ResourceDebugger(FrameGraph::Graph& _graph) :graph(_graph)
 	{
 
-		width_size = GUI::size_type::MATCH_PARENT;
-		height_size = GUI::size_type::MATCH_PARENT;
+		width_size = GUI::SizeType::MatchParent;
+		height_size = GUI::SizeType::MatchParent;
 
 		{
 			auto timeline = FrameGraphDebug::create_timeline_layout(_graph);
-			timeline->docking = GUI::dock::FILL;
+			timeline->docking = GUI::Dock::Fill;
 			add_child( timeline);
 		}
 
@@ -137,7 +137,7 @@ public:
 					if (!pass) continue;
 
 					auto name = pass->name;	 /// can be dada already
-					passes_list->add_item(convert(name.ptr))->on_select = [this, name](list_element::ptr) {
+					passes_list->add_item(convert(name.ptr))->on_select = [this, name](ListElement::ptr) {
 
 						pass_name = name.ptr;
 						 buffer_inited = false;
@@ -291,11 +291,11 @@ public:
 	}
 
 
-	virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+	virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
 	{
-		if (button == mouse_button::RIGHT)
+		if (button == MouseButton::Right)
 		{
-			pressed = action == mouse_action::DOWN;
+			pressed = action == MouseAction::Down;
 			start_pos = pos;
 
 			if (!pressed)
@@ -309,7 +309,7 @@ public:
 	}
 
 
-	virtual bool on_wheel(mouse_wheel type, float value, vec2 wheel_pos) override
+	virtual bool on_wheel(MouseWheel type, float value, vec2 wheel_pos) override
 	{
 
 		if(!rendered_image)	   return false;
@@ -331,62 +331,62 @@ public:
 
 private:
 
-	list_box::ptr passes_list;
+	ListBox::ptr passes_list;
 
 };
-GUI::base::ptr FrameGraphDebug::create_debug_layout(FrameGraph::Graph& graph) {
+GUI::Base::ptr FrameGraphDebug::create_debug_layout(FrameGraph::Graph& graph) {
 
 	return std::make_shared<ResourceDebugger>(graph);
 }
 
 
 // ===========================================================================
-//  resource_preview — universal resource preview widget (source-driven).
+//  ResourcePreview — universal resource preview widget (source-driven).
 // ===========================================================================
 
-resource_preview::resource_preview()
+ResourcePreview::ResourcePreview()
 {
-	docking     = GUI::dock::FILL;
-	width_size  = GUI::size_type::MATCH_PARENT;
-	height_size = GUI::size_type::MATCH_PARENT;
+	docking     = GUI::Dock::Fill;
+	width_size  = GUI::SizeType::MatchParent;
+	height_size = GUI::SizeType::MatchParent;
 	clickable   = true;
 
 	// Docker: preview fills the main area, info panel docks at the bottom.
 	// clickable=false lets mouse events fall through to this widget.
-	auto docker       = std::make_shared<dock_base>();
-	docker->docking   = GUI::dock::FILL;
+	auto docker       = std::make_shared<DockBase>();
+	docker->docking   = GUI::Dock::Fill;
 	docker->clickable = false;
 	add_child(docker);
 
 	// Status bar — mip / array selectors.
 	{
-		auto bar         = std::make_shared<GUI::base>();
-		bar->docking     = GUI::dock::TOP;
-		bar->height_size = GUI::size_type::FIXED;
+		auto bar         = std::make_shared<GUI::Base>();
+		bar->docking     = GUI::Dock::Top;
+		bar->height_size = GUI::SizeType::Fixed;
 		bar->size        = { 0.0f, 56.0f };   // two rows; set_tools drops to one when the second row has nothing to show
-		m_bar            = bar;
+		this->bar            = bar;
 
-		auto add_label = [&](const char* text, float x, float w, float y = 4.0f) -> label::ptr
+		auto add_label = [&](const char* text, float x, float w, float y = 4.0f) -> Label::ptr
 		{
-			auto lbl         = std::make_shared<label>();
+			auto lbl         = std::make_shared<Label>();
 			lbl->text        = text;
-			lbl->font_size   = GUI::FontSizes::Default;
-			lbl->docking     = GUI::dock::NONE;
-			lbl->width_size  = GUI::size_type::FIXED;
-			lbl->height_size = GUI::size_type::FIXED;
+			lbl->font_size   = GUI::FontSizes::regular;
+			lbl->docking     = GUI::Dock::None;
+			lbl->width_size  = GUI::SizeType::Fixed;
+			lbl->height_size = GUI::SizeType::Fixed;
 			lbl->size        = { w, 18.0f };
 			lbl->pos         = { x, y };
 			bar->add_child(lbl);
 			return lbl;
 		};
 
-		auto add_button = [&](const char* text, float x, float w) -> button::ptr
+		auto add_button = [&](const char* text, float x, float w) -> Button::ptr
 		{
-			auto btn         = std::make_shared<button>();
+			auto btn         = std::make_shared<Button>();
 			btn->get_label()->text = text;
-			btn->docking     = GUI::dock::NONE;
-			btn->width_size  = GUI::size_type::FIXED;
-			btn->height_size = GUI::size_type::FIXED;
+			btn->docking     = GUI::Dock::None;
+			btn->width_size  = GUI::SizeType::Fixed;
+			btn->height_size = GUI::SizeType::Fixed;
 			btn->size        = { w, 20.0f };
 			btn->pos         = { x, 3.0f };
 			bar->add_child(btn);
@@ -395,12 +395,12 @@ resource_preview::resource_preview()
 
 		// A tick box with its letter beside it.
 		auto add_check = [&](const char* text, float x, bool checked, std::function<void(bool)> on_check,
-		                     float y = 4.0f, float label_w = 12.0f) -> std::pair<check_box::ptr, label::ptr>
+		                     float y = 4.0f, float label_w = 12.0f) -> std::pair<CheckBox::ptr, Label::ptr>
 		{
-			auto chk         = std::make_shared<check_box>();
-			chk->docking     = GUI::dock::NONE;
-			chk->width_size  = GUI::size_type::FIXED;
-			chk->height_size = GUI::size_type::FIXED;
+			auto chk         = std::make_shared<CheckBox>();
+			chk->docking     = GUI::Dock::None;
+			chk->width_size  = GUI::SizeType::Fixed;
+			chk->height_size = GUI::SizeType::Fixed;
 			chk->size        = { 18.0f, 18.0f };
 			chk->pos         = { x, y };
 			bar->add_child(chk);
@@ -411,107 +411,107 @@ resource_preview::resource_preview()
 
 		// [Reset] [x]R [x]G [x]B [x]A [ ]H   [<] [Mip n] [>]   [<] [Array n] [>]
 		// The selectors stay hidden (all of them) until set_source sees more than one entry.
-		m_reset_btn = add_button("Reset", 4.0f, 48.0f);
-		m_reset_btn->on_click = [this](button::ptr) { reset_view(); };
+		reset_btn = add_button("Reset", 4.0f, 48.0f);
+		reset_btn->on_click = [this](Button::ptr) { reset_view(); };
 
 		static const char* channel_names[4] = { "R", "G", "B", "A" };
 		for (int c = 0; c < 4; ++c)
-			std::tie(m_channel_check[c], m_channel_label[c]) = add_check(channel_names[c], 58.0f + c * 36.0f, true, [this, c](bool on)
+			std::tie(channel_check[c], channel_label[c]) = add_check(channel_names[c], 58.0f + c * 36.0f, true, [this, c](bool on)
 			{
-				m_channel_mask = on ? (m_channel_mask | (1 << c)) : (m_channel_mask & ~(1 << c));
-				m_histogram->channel_mask = (uint)m_channel_mask;
+				channel_mask = on ? (channel_mask | (1 << c)) : (channel_mask & ~(1 << c));
+				histogram->channel_mask = (uint)channel_mask;
 			});
 
-		m_prev_mip  = add_button("<", 246.0f, 20.0f);
-		m_prev_mip->on_click = [this](button::ptr) { select_mip(m_sel_mip - 1); };
+		prev_mip  = add_button("<", 246.0f, 20.0f);
+		prev_mip->on_click = [this](Button::ptr) { select_mip(sel_mip - 1); };
 
-		m_mip_combo              = std::make_shared<combo_box>();
-		m_mip_combo->docking     = GUI::dock::NONE;
-		m_mip_combo->width_size  = GUI::size_type::FIXED;
-		m_mip_combo->height_size = GUI::size_type::FIXED;
-		m_mip_combo->size        = { 84.0f, 20.0f };
-		m_mip_combo->pos         = { 268.0f, 3.0f };
-		bar->add_child(m_mip_combo);
+		mip_combo              = std::make_shared<ComboBox>();
+		mip_combo->docking     = GUI::Dock::None;
+		mip_combo->width_size  = GUI::SizeType::Fixed;
+		mip_combo->height_size = GUI::SizeType::Fixed;
+		mip_combo->size        = { 84.0f, 20.0f };
+		mip_combo->pos         = { 268.0f, 3.0f };
+		bar->add_child(mip_combo);
 
-		m_next_mip = add_button(">", 354.0f, 20.0f);
-		m_next_mip->on_click = [this](button::ptr) { select_mip(m_sel_mip + 1); };
+		next_mip = add_button(">", 354.0f, 20.0f);
+		next_mip->on_click = [this](Button::ptr) { select_mip(sel_mip + 1); };
 
-		m_prev_array  = add_button("<", 380.0f, 20.0f);
-		m_prev_array->on_click = [this](button::ptr) { select_array(m_sel_array - 1); };
+		prev_array  = add_button("<", 380.0f, 20.0f);
+		prev_array->on_click = [this](Button::ptr) { select_array(sel_array - 1); };
 
-		m_array_combo              = std::make_shared<combo_box>();
-		m_array_combo->docking     = GUI::dock::NONE;
-		m_array_combo->width_size  = GUI::size_type::FIXED;
-		m_array_combo->height_size = GUI::size_type::FIXED;
-		m_array_combo->size        = { 84.0f, 20.0f };
-		m_array_combo->pos         = { 402.0f, 3.0f };
-		bar->add_child(m_array_combo);
+		array_combo              = std::make_shared<ComboBox>();
+		array_combo->docking     = GUI::Dock::None;
+		array_combo->width_size  = GUI::SizeType::Fixed;
+		array_combo->height_size = GUI::SizeType::Fixed;
+		array_combo->size        = { 84.0f, 20.0f };
+		array_combo->pos         = { 402.0f, 3.0f };
+		bar->add_child(array_combo);
 
-		m_next_array = add_button(">", 488.0f, 20.0f);
-		m_next_array->on_click = [this](button::ptr) { select_array(m_sel_array + 1); };
+		next_array = add_button(">", 488.0f, 20.0f);
+		next_array->on_click = [this](Button::ptr) { select_array(sel_array + 1); };
 
 		set_selectors_visible(false, false);
 
 		// Second row: [EV -0.0 ======o======] [ ]Lin [ ]Chk [ ]Nrm
 		constexpr float row2 = 30.0f;
-		m_ev_label = add_label("EV 0.0", 4.0f, 58.0f, row2);
+		ev_label = add_label("EV 0.0", 4.0f, 58.0f, row2);
 
-		m_ev_slider              = std::make_shared<float_slider>();
-		m_ev_slider->min         = -8.0f;
-		m_ev_slider->max         = 8.0f;
-		m_ev_slider->value       = 0.0f;
-		m_ev_slider->docking     = GUI::dock::NONE;
-		m_ev_slider->width_size  = GUI::size_type::FIXED;
-		m_ev_slider->height_size = GUI::size_type::FIXED;
-		m_ev_slider->size        = { 150.0f, 14.0f };
-		m_ev_slider->pos         = { 66.0f, row2 + 3.0f };
-		m_ev_slider->on_change   = [this](float ev)
+		ev_slider              = std::make_shared<FloatSlider>();
+		ev_slider->min         = -8.0f;
+		ev_slider->max         = 8.0f;
+		ev_slider->value       = 0.0f;
+		ev_slider->docking     = GUI::Dock::None;
+		ev_slider->width_size  = GUI::SizeType::Fixed;
+		ev_slider->height_size = GUI::SizeType::Fixed;
+		ev_slider->size        = { 150.0f, 14.0f };
+		ev_slider->pos         = { 66.0f, row2 + 3.0f };
+		ev_slider->on_change   = [this](float ev)
 		{
 			ev = std::round(ev * 4.0f) / 4.0f;   // quarter-stop steps
-			m_exposure = ev;
-			m_ev_label->text = std::format("EV {:+.2f}", ev);
+			exposure = ev;
+			ev_label->text = std::format("EV {:+.2f}", ev);
 		};
-		bar->add_child(m_ev_slider);
+		bar->add_child(ev_slider);
 
-		auto make_tool = [&](tick_tool& tool, const char* text, float x, std::function<void(bool)> on_check)
+		auto make_tool = [&](TickTool& tool, const char* text, float x, std::function<void(bool)> on_check)
 		{
 			std::tie(tool.box, tool.text) = add_check(text, x, false, on_check, row2, 30.0f);
 		};
-		make_tool(m_linear_tool,  "Lin", 230.0f, [this](bool on) { m_linear  = on ? 1 : 0; });
-		make_tool(m_checker_tool, "Chk", 288.0f, [this](bool on) { m_checker = on ? 1 : 0; });
-		make_tool(m_normal_tool,  "Nrm", 346.0f, [this](bool on) { m_normal  = on ? 1 : 0; });
+		make_tool(linear_tool,  "Lin", 230.0f, [this](bool on) { linear  = on ? 1 : 0; });
+		make_tool(checker_tool, "Chk", 288.0f, [this](bool on) { checker = on ? 1 : 0; });
+		make_tool(normal_tool,  "Nrm", 346.0f, [this](bool on) { normal  = on ? 1 : 0; });
 
 		docker->add_child(bar);
 	}
 
-	m_img              = std::make_shared<image>();
-	m_img->docking     = GUI::dock::FILL;
-	m_img->width_size  = GUI::size_type::NONE;
-	m_img->height_size = GUI::size_type::NONE;
-	m_img->clickable   = false;
-	docker->add_child(m_img);
+	img              = std::make_shared<Image>();
+	img->docking     = GUI::Dock::Fill;
+	img->width_size  = GUI::SizeType::None;
+	img->height_size = GUI::SizeType::None;
+	img->clickable   = false;
+	docker->add_child(img);
 
-	auto buffer_tree     = std::make_shared<GUI::Elements::tree<member_item, object_tree_creator>>();
-	buffer_tree->docking = GUI::dock::FILL;
+	auto buffer_tree     = std::make_shared<GUI::Elements::TreeView<member_item, ObjectTreeCreator>>();
+	buffer_tree->docking = GUI::Dock::Fill;
 	buffer_tree->visible = false;
 	docker->add_child(buffer_tree);
-	m_buffer_tree        = buffer_tree;
+	this->buffer_tree        = buffer_tree;
 
 	// Bottom dock — resource information.
-	auto bottom_dock  = docker->get_dock(GUI::dock::BOTTOM);
+	auto bottom_dock  = docker->get_dock(GUI::Dock::Bottom);
 	bottom_dock->size = { 0.0f, 210.0f };
 
 	// Rows of a tab's panel, top to bottom.
-	auto add_rows = [](std::shared_ptr<GUI::base> panel)
+	auto add_rows = [](std::shared_ptr<GUI::Base> panel)
 	{
-		return [panel, y = 4.0f](const std::string& text) mutable -> label::ptr
+		return [panel, y = 4.0f](const std::string& text) mutable -> Label::ptr
 		{
-			auto lbl         = std::make_shared<label>();
+			auto lbl         = std::make_shared<Label>();
 			lbl->text        = text;
-			lbl->font_size   = GUI::FontSizes::Default;
-			lbl->docking     = GUI::dock::NONE;
-			lbl->width_size  = GUI::size_type::MATCH_PARENT;
-			lbl->height_size = GUI::size_type::FIXED;
+			lbl->font_size   = GUI::FontSizes::regular;
+			lbl->docking     = GUI::Dock::None;
+			lbl->width_size  = GUI::SizeType::MatchParent;
+			lbl->height_size = GUI::SizeType::Fixed;
 			lbl->size        = { 0.0f, 20.0f };
 			lbl->pos         = { 6.0f, y };
 			panel->add_child(lbl);
@@ -520,71 +520,71 @@ resource_preview::resource_preview()
 		};
 	};
 
-	auto info_panel     = std::make_shared<GUI::base>();
-	info_panel->docking = GUI::dock::FILL;
+	auto info_panel     = std::make_shared<GUI::Base>();
+	info_panel->docking = GUI::Dock::Fill;
 	auto add_row        = add_rows(info_panel);
 
-	m_name_lbl   = add_row("Resource: -");
-	m_type_lbl   = add_row("Type:     ...");
-	m_dim_lbl    = add_row("Size:     ...");
-	m_format_lbl = add_row("Format:   ...");
-	m_mips_lbl   = add_row("Mips:     ...");
-	m_memory_lbl = add_row("Memory:   ...");
-	m_flags_lbl  = add_row("Flags:    ...");
+	name_lbl   = add_row("Resource: -");
+	type_lbl   = add_row("Type:     ...");
+	dim_lbl    = add_row("Size:     ...");
+	format_lbl = add_row("Format:   ...");
+	mips_lbl   = add_row("Mips:     ...");
+	memory_lbl = add_row("Memory:   ...");
+	flags_lbl  = add_row("Flags:    ...");
 
 	bottom_dock->get_tabs()->add_page("Info", info_panel);
 
 	// Min / max / average of the selected mip and slice per channel, and their histogram, from a GPU pass that
 	// runs every frame for 2D / 2D-array textures.
-	auto stats_panel     = std::make_shared<GUI::base>();
-	stats_panel->docking = GUI::dock::FILL;
+	auto stats_panel     = std::make_shared<GUI::Base>();
+	stats_panel->docking = GUI::Dock::Fill;
 	auto add_stat        = add_rows(stats_panel);
 
-	m_min_lbl = add_stat("Min:  -");
-	m_max_lbl = add_stat("Max:  -");
-	m_avg_lbl = add_stat("Avg:  -");
+	min_lbl = add_stat("Min:  -");
+	max_lbl = add_stat("Max:  -");
+	avg_lbl = add_stat("Avg:  -");
 
-	m_histogram              = std::make_shared<histogram_view>();
-	m_histogram->docking     = GUI::dock::NONE;
-	m_histogram->width_size  = GUI::size_type::FIXED;
-	m_histogram->height_size = GUI::size_type::FIXED;
-	m_histogram->size        = { 512.0f, 100.0f };
-	m_histogram->pos         = { 6.0f, 68.0f };
-	m_histogram->clickable   = false;
-	stats_panel->add_child(m_histogram);
+	histogram              = std::make_shared<HistogramView>();
+	histogram->docking     = GUI::Dock::None;
+	histogram->width_size  = GUI::SizeType::Fixed;
+	histogram->height_size = GUI::SizeType::Fixed;
+	histogram->size        = { 512.0f, 100.0f };
+	histogram->pos         = { 6.0f, 68.0f };
+	histogram->clickable   = false;
+	stats_panel->add_child(histogram);
 
 	bottom_dock->get_tabs()->add_page("Stats", stats_panel);
 
 	// Added last so it draws over the image. Not clickable: the mouse events must reach this widget underneath it.
-	m_hud              = std::make_shared<preview_hud>();
-	m_hud->docking     = GUI::dock::NONE;
-	m_hud->width_size  = GUI::size_type::FIXED;
-	m_hud->height_size = GUI::size_type::FIXED;
-	m_hud->size        = { 330.0f, 70.0f };
-	m_hud->clickable   = false;
-	m_hud->visible     = false;
-	add_child(m_hud);
+	hud              = std::make_shared<PreviewHUD>();
+	hud->docking     = GUI::Dock::None;
+	hud->width_size  = GUI::SizeType::Fixed;
+	hud->height_size = GUI::SizeType::Fixed;
+	hud->size        = { 330.0f, 70.0f };
+	hud->clickable   = false;
+	hud->visible     = false;
+	add_child(hud);
 
-	auto add_hud_row = [&](float y) -> label::ptr
+	auto add_hud_row = [&](float y) -> Label::ptr
 	{
-		auto lbl         = std::make_shared<label>();
+		auto lbl         = std::make_shared<Label>();
 		lbl->text        = "-";
 		lbl->font_size   = 13.0f;
-		lbl->docking     = GUI::dock::NONE;
-		lbl->width_size  = GUI::size_type::FIXED;
-		lbl->height_size = GUI::size_type::FIXED;
+		lbl->docking     = GUI::Dock::None;
+		lbl->width_size  = GUI::SizeType::Fixed;
+		lbl->height_size = GUI::SizeType::Fixed;
 		lbl->size        = { 264.0f, 20.0f };
 		lbl->pos         = { 62.0f, y };
 		lbl->clickable   = false;
-		m_hud->add_child(lbl);
+		hud->add_child(lbl);
 		return lbl;
 	};
-	m_pixel_lbl = add_hud_row(4.0f);
-	m_value_lbl = add_hud_row(25.0f);
-	m_hex_lbl   = add_hud_row(46.0f);
+	pixel_lbl = add_hud_row(4.0f);
+	value_lbl = add_hud_row(25.0f);
+	hex_lbl   = add_hud_row(46.0f);
 }
 
-void preview_hud::draw(Context& c)
+void PreviewHUD::draw(Context& c)
 {
 	const rect b = get_render_bounds();
 	c.renderer->draw_color(c, float4(0.06f, 0.07f, 0.09f, 0.94f), b);
@@ -600,92 +600,92 @@ void preview_hud::draw(Context& c)
 		rect{ x + 23.0f, y + 1.0f, 22.0f, 44.0f });
 }
 
-void resource_preview::set_source(std::shared_ptr<HAL::ResourceView> source, const std::string& title)
+void ResourcePreview::set_source(std::shared_ptr<HAL::ResourceView> source, const std::string& title)
 {
-	m_source        = source;
-	m_title         = title;
-	m_fit_done      = false;
-	m_buffer_inited = false;
-	m_sel_mip       = 0;
-	m_sel_array     = 0;
-	m_user_view     = false;
-	m_fit_size      = { 0, 0 };
+	this->source        = source;
+	this->title         = title;
+	fit_done      = false;
+	buffer_inited = false;
+	sel_mip       = 0;
+	sel_array     = 0;
+	user_view     = false;
+	fit_size      = { 0, 0 };
 	run_on_ui([this, title]()
 	{
-		if (m_name_lbl) m_name_lbl->text = "Resource: " + (title.empty() ? std::string("-") : title);
+		if (name_lbl) name_lbl->text = "Resource: " + (title.empty() ? std::string("-") : title);
 		set_selectors_visible(false, false);
 	});
 }
 
-void resource_preview::set_selectors_visible(bool mips, bool arrays)
+void ResourcePreview::set_selectors_visible(bool mips, bool arrays)
 {
-	for (auto* w : { static_cast<GUI::base*>(m_prev_mip.get()), static_cast<GUI::base*>(m_mip_combo.get()), static_cast<GUI::base*>(m_next_mip.get()) })
+	for (auto* w : { static_cast<GUI::Base*>(prev_mip.get()), static_cast<GUI::Base*>(mip_combo.get()), static_cast<GUI::Base*>(next_mip.get()) })
 		w->visible = mips;
-	for (auto* w : { static_cast<GUI::base*>(m_prev_array.get()), static_cast<GUI::base*>(m_array_combo.get()), static_cast<GUI::base*>(m_next_array.get()) })
+	for (auto* w : { static_cast<GUI::Base*>(prev_array.get()), static_cast<GUI::Base*>(array_combo.get()), static_cast<GUI::Base*>(next_array.get()) })
 		w->visible = arrays;
 }
 
-void resource_preview::set_tools(bool channels, bool flat_view)
+void ResourcePreview::set_tools(bool channels, bool flat_view)
 {
 	for (int c = 0; c < 4; ++c)
 	{
-		m_channel_check[c]->visible = channels;
-		m_channel_label[c]->visible = channels;
+		channel_check[c]->visible = channels;
+		channel_label[c]->visible = channels;
 	}
 
-	m_pixel_tools         = flat_view;
-	m_reset_btn->visible  = flat_view;
+	pixel_tools         = flat_view;
+	reset_btn->visible  = flat_view;
 
 	if (!flat_view)
 	{
 		// No stats pass runs for this resource: don't leave the last texture's numbers in the tab.
-		m_min_lbl->text = "Min:  not available for this resource";
-		m_max_lbl->text = "Max:";
-		m_avg_lbl->text = "Avg:";
-		std::fill(m_histogram->bins.begin(), m_histogram->bins.end(), 0u);
-		m_histogram->total = 0;
+		min_lbl->text = "Min:  not available for this resource";
+		max_lbl->text = "Max:";
+		avg_lbl->text = "Avg:";
+		std::fill(histogram->bins.begin(), histogram->bins.end(), 0u);
+		histogram->total = 0;
 	}
 
 	// Second row: exposure and the linear view for anything the channel mask reaches; the checkerboard and the
 	// normal-map view only where alpha and a flat texel exist.
-	m_ev_label->visible  = channels;
-	m_ev_slider->visible = channels;
-	m_linear_tool.show(channels);
-	m_checker_tool.show(flat_view);
-	m_normal_tool.show(flat_view);
-	m_bar->size = { 0.0f, channels ? 56.0f : 28.0f };
+	ev_label->visible  = channels;
+	ev_slider->visible = channels;
+	linear_tool.show(channels);
+	checker_tool.show(flat_view);
+	normal_tool.show(flat_view);
+	bar->size = { 0.0f, channels ? 56.0f : 28.0f };
 
 	if (!flat_view)
 	{
-		m_cursor_x     = -1;
-		m_cursor_y     = -1;
-		m_hud->visible = false;
+		cursor_x     = -1;
+		cursor_y     = -1;
+		hud->visible = false;
 	}
 }
 
-void resource_preview::reset_view()
+void ResourcePreview::reset_view()
 {
 	// The view: refit on the next render.
-	m_user_view = false;
-	m_refit     = 1;
+	user_view = false;
+	refit     = 1;
 
 	// The display settings. Setting the tick boxes / slider fires their handlers, which write the values the
 	// render thread reads, so the controls and the values can't disagree.
-	m_ev_slider->value = 0.0f;
-	m_exposure         = 0.0f;
-	m_ev_label->text   = "EV 0.0";
+	ev_slider->value = 0.0f;
+	exposure         = 0.0f;
+	ev_label->text   = "EV 0.0";
 
-	for (auto* tool : { &m_linear_tool, &m_checker_tool, &m_normal_tool })
+	for (auto* tool : { &linear_tool, &checker_tool, &normal_tool })
 		tool->box->set_checked(false);
-	m_linear = m_checker = m_normal = 0;
+	linear = checker = normal = 0;
 
 	for (int c = 0; c < 4; ++c)
-		m_channel_check[c]->set_checked(true);
-	m_channel_mask = 0xF;
-	m_histogram->channel_mask = 0xF;
+		channel_check[c]->set_checked(true);
+	channel_mask = 0xF;
+	histogram->channel_mask = 0xF;
 }
 
-void histogram_view::draw(Context& c)
+void HistogramView::draw(Context& c)
 {
 	const rect b = get_render_bounds();
 	c.renderer->draw_color(c, float4(0.05f, 0.06f, 0.08f, 0.95f), b);
@@ -712,96 +712,96 @@ void histogram_view::draw(Context& c)
 	}
 }
 
-void resource_preview::select_mip(int mip)
+void ResourcePreview::select_mip(int mip)
 {
-	m_sel_mip = math::clamp(mip, 0, std::max(m_mip_count - 1, 0));
-	m_mip_combo->get_label()->text = "Mip " + std::to_string(m_sel_mip);
+	sel_mip = math::clamp(mip, 0, std::max(mip_count - 1, 0));
+	mip_combo->get_label()->text = "Mip " + std::to_string(sel_mip);
 }
 
-void resource_preview::select_array(int index)
+void ResourcePreview::select_array(int index)
 {
-	m_sel_array = math::clamp(index, 0, std::max(m_array_count - 1, 0));
-	m_array_combo->get_label()->text = "Array " + std::to_string(m_sel_array);
+	sel_array = math::clamp(index, 0, std::max(array_count - 1, 0));
+	array_combo->get_label()->text = "Array " + std::to_string(sel_array);
 }
 
-void resource_preview::refresh_source(std::shared_ptr<HAL::ResourceView> source)
+void ResourcePreview::refresh_source(std::shared_ptr<HAL::ResourceView> source)
 {
-	if (source == m_source) return; // same placement as last frame — nothing to do
+	if (source == this->source) return; // same placement as last frame — nothing to do
 
-	if (!source || !m_source)
+	if (!source || !this->source)
 	{
-		set_source(source, m_title);
+		set_source(source, title);
 		return;
 	}
 
-	if (m_source->get_desc() == source->get_desc())
-		m_source = source; // aliasing moved the allocation — keep pan/zoom/UI state
+	if (this->source->get_desc() == source->get_desc())
+		this->source = source; // aliasing moved the allocation — keep pan/zoom/UI state
 	else
-		set_source(source, m_title); // resize/recreate — full reset (fit, labels, combos)
+		set_source(source, title); // resize/recreate — full reset (fit, labels, combos)
 }
 
-void resource_preview::render(FrameGraph::FrameContext* context)
+void ResourcePreview::render(FrameGraph::FrameContext* context)
 {
-	if (!m_source) return;
+	if (!source) return;
 
-	auto res_desc = m_source->get_desc();
+	auto res_desc = source->get_desc();
 
 	if (res_desc.is_texture())
 	{
 		// Read view size cached by update_layout on the UI thread.
-		uint2 SZ = { (uint)m_view_w, (uint)m_view_h };
+		uint2 view_size = { (uint)view_w, (uint)view_h };
 
-		// Create / resize render target — render-thread-owned via m_current_tex.
-		bool need_new = !m_current_tex ||
-			uint2(m_current_tex->get_desc().as_texture().dimensions.xy) != SZ;
+		// Create / resize render target — render-thread-owned via current_tex.
+		bool need_new = !current_tex ||
+			uint2(current_tex->get_desc().as_texture().dimensions.xy) != view_size;
 		if (need_new)
 		{
 			HAL::ResourceDesc desc = HAL::ResourceDesc::tex2d(
-				HAL::Format::R8G8B8A8_UNORM, { SZ }, 1, 1,
+				HAL::Format::R8G8B8A8_UNORM, { view_size }, 1, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess);
-			m_current_tex = std::make_shared<Texture>(RenderSystem::get().device(), desc);
+			current_tex = std::make_shared<Texture>(RenderSystem::get().get_device(), desc);
 
 			// Hand the new texture to the image widget on the UI thread.
-			auto tex = m_current_tex;
+			auto tex = current_tex;
 			run_on_ui([this, tex]()
 			{
-				m_img->texture.texture = tex->texture_2d();
-				m_img->visible         = true;
-				m_buffer_tree->visible = false;
+				img->texture.texture = tex->texture_2d();
+				img->visible         = true;
+				buffer_tree->visible = false;
 			});
 		}
 
-		if (!m_current_tex) return;
+		if (!current_tex) return;
 
 		// Runs after set_source (initial or full reset on a desc change), not
 		// only when the preview target got recreated — otherwise labels/fit
 		// stay stale when the SOURCE changes but the widget size doesn't.
-		if (!m_fit_done)
+		if (!fit_done)
 		{
 			{
-				m_fit_done = true;
+				fit_done = true;
 				auto   d   = res_desc.as_texture().dimensions;
 				float2 src = { float(d.x), float(d.y) };
-				float2 dst = float2(SZ);
+				float2 dst = float2(view_size);
 				float  fit = std::min(dst.x / src.x, dst.y / src.y);
 				{
-					thread::lockable::guard lk(m_state_mutex);
-					m_scale = fit;
-					m_pan   = (dst - src * fit) * 0.5f;
+					thread::lockable::guard lk(state_mutex);
+					view_scale = fit;
+					pan   = (dst - src * fit) * 0.5f;
 				}
 
-				const bool is_cube = !!dynamic_cast<HAL::CubeView*>(m_source.get());
+				const bool is_cube = !!dynamic_cast<HAL::CubeView*>(source.get());
 				const bool is_3d   = !is_cube && (d.z > 1);
-				std::string t = is_cube ? std::string(resource_icons::cube) + " TextureCube"
-				              : is_3d   ? std::string(resource_icons::texture_3d) + " Texture3D"
-				                        : std::string(resource_icons::texture_2d) + " Texture2D";
+				std::string t = is_cube ? std::string(ResourceIcons::cube) + " TextureCube"
+				              : is_3d   ? std::string(ResourceIcons::texture_3d) + " Texture3D"
+				                        : std::string(ResourceIcons::texture_2d) + " Texture2D";
 				std::string s = std::to_string(d.x) + "x" + std::to_string(d.y)
 				              + (is_cube ? "x6"
 				              : is_3d   ? "x" + std::to_string(d.z) : "");
 				run_on_ui([this, t, s, channels = !is_3d, flat_view = !is_cube && !is_3d]()
 				{
-					m_type_lbl->text = "Type:     " + t;
-					m_dim_lbl->text  = "Size:     " + s;
+					type_lbl->text = "Type:     " + t;
+					dim_lbl->text  = "Size:     " + s;
 					set_tools(channels, flat_view);
 				});
 
@@ -830,7 +830,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 					// What the device actually reserves for it (alignment and padding included).
 					std::string memory = bytes_text(data_bytes) + " data";
 					if (!res_desc.is_virtual())
-						memory += ", " + bytes_text(RenderSystem::get().device().get_alloc_info(res_desc).size) + " allocated";
+						memory += ", " + bytes_text(RenderSystem::get().get_device().get_alloc_info(res_desc).size) + " allocated";
 
 					std::string format_text = format.to_string();
 					if (format.is_srgb())        format_text += ", sRGB";
@@ -858,10 +858,10 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 
 					run_on_ui([this, format_text, desc_text, memory, flags_text]()
 					{
-						m_format_lbl->text = "Format:   " + format_text;
-						m_mips_lbl->text   = "Desc:     " + desc_text;
-						m_memory_lbl->text = "Memory:   " + memory;
-						m_flags_lbl->text  = "Flags:    " + flags_text;
+						format_lbl->text = "Format:   " + format_text;
+						mips_lbl->text   = "Desc:     " + desc_text;
+						memory_lbl->text = "Memory:   " + memory;
+						flags_lbl->text  = "Flags:    " + flags_text;
 					});
 				}
 
@@ -869,19 +869,19 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				uint array_count = res_desc.as_texture().array_size;
 				run_on_ui([this, mip_count, array_count]()
 				{
-					m_mip_count   = (int)mip_count;
-					m_array_count = (int)array_count;
+					this->mip_count   = (int)mip_count;
+					this->array_count = (int)array_count;
 
-					m_mip_combo->remove_items();
+					mip_combo->remove_items();
 					for (uint i = 0; i < mip_count; ++i)
 					{
-						auto item = m_mip_combo->add_item("Mip " + std::to_string(i));
+						auto item = mip_combo->add_item("Mip " + std::to_string(i));
 						item->on_select = [this, i]() { select_mip((int)i); };
 					}
-					m_array_combo->remove_items();
+					array_combo->remove_items();
 					for (uint i = 0; i < array_count; ++i)
 					{
-						auto item = m_array_combo->add_item("Array " + std::to_string(i));
+						auto item = array_combo->add_item("Array " + std::to_string(i));
 						item->on_select = [this, i]() { select_array((int)i); };
 					}
 					select_mip(0);
@@ -893,56 +893,56 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 
 		// The first fit can run before the window has its final size (the image then ends up cut off), so
 		// until the user pans or zooms, fit again whenever the view size changes.
-		if (m_refit || (!m_user_view && m_fit_size != SZ))
+		if (refit || (!user_view && fit_size != view_size))
 		{
-			m_refit = 0;
+			refit = 0;
 			auto   d   = res_desc.as_texture().dimensions;
 			float2 src = { float(d.x), float(d.y) };
-			float2 dst = float2(SZ);
+			float2 dst = float2(view_size);
 			float  fit = std::min(dst.x / src.x, dst.y / src.y);
 
-			thread::lockable::guard lk(m_state_mutex);
-			m_scale    = fit;
-			m_pan      = (dst - src * fit) * 0.5f;
-			m_fit_size = SZ;
+			thread::lockable::guard lk(state_mutex);
+			view_scale    = fit;
+			pan      = (dst - src * fit) * 0.5f;
+			fit_size = view_size;
 		}
 
 		auto& compute = context->get_list()->get_compute();
 
-		if (!m_stats)
-			m_stats = std::make_shared<HAL::StructuredBufferView<uint>>(RenderSystem::get().device(), preview_stats::words,
+		if (!stats)
+			stats = std::make_shared<HAL::StructuredBufferView<uint>>(RenderSystem::get().get_device(), PreviewStats::words,
 				HAL::CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
-		const int cursor_x = m_cursor_x;
-		const int cursor_y = m_cursor_y;
+		const int cursor_x = this->cursor_x;
+		const int cursor_y = this->cursor_y;
 
 		// Rebound before every dispatch that touches the stats buffer: each bind records its UAV usage,
 		// which is what makes the HAL put barriers between clear -> histogram -> draw (see TonemapPass).
 		auto bind_common = [&](uint extra_flags = 0)
 		{
 			Slots::Dev::FrameGraph_Debug_Common common;
-			common.GetTarget()             = m_current_tex->texture_2d().rw_texture_2d;
-			common.GetTargetSize()         = SZ;
-			common.GetSelectedMip()        = (uint)m_sel_mip;
-			common.GetSelectedArrayIndex() = (uint)m_sel_array;
-			common.GetChannelMask()        = (uint)m_channel_mask;
+			common.GetTarget()             = current_tex->texture_2d().rw_texture_2d;
+			common.GetTargetSize()         = view_size;
+			common.GetSelectedMip()        = (uint)sel_mip;
+			common.GetSelectedArrayIndex() = (uint)sel_array;
+			common.GetChannelMask()        = (uint)channel_mask;
 			common.GetCursor()             = int2(cursor_x, cursor_y);
-			common.GetFlags()              = (m_linear ? 4u : 0u) | (m_checker ? 8u : 0u) | (m_normal ? 16u : 0u) | extra_flags;
-			common.GetExposure()           = m_exposure;
-			common.GetStats()              = m_stats->rw_structured_buffer;
+			common.GetFlags()              = (linear ? 4u : 0u) | (checker ? 8u : 0u) | (normal ? 16u : 0u) | extra_flags;
+			common.GetExposure()           = exposure;
+			common.GetStats()              = stats->rw_structured_buffer;
 			compute.set(common);
 		};
 		bind_common();
 		bool read_pixel = false;
 
-		if (auto* src = dynamic_cast<HAL::Texture2DView*>(m_source.get()))
+		if (auto* src = dynamic_cast<HAL::Texture2DView*>(source.get()))
 		{
 			float2 snap_pan;
 			float  snap_scale;
 			{
-				thread::lockable::guard lk(m_state_mutex);
-				snap_pan   = m_pan;
-				snap_scale = m_scale;
+				thread::lockable::guard lk(state_mutex);
+				snap_pan   = pan;
+				snap_scale = view_scale;
 			}
 			uint array_size = res_desc.as_texture().array_size;
 
@@ -985,9 +985,9 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			{
 				PROFILE(L"preview_histogram");
 				// Same grid as the histogram shaders: at most preview_stats::max_grid samples per axis of the selected mip.
-				const uint mip = (uint)m_sel_mip;
-				const uint2 grid = { std::min(std::max(source_size.x >> mip, 1u), preview_stats::max_grid),
-				                     std::min(std::max(source_size.y >> mip, 1u), preview_stats::max_grid) };
+				const uint mip = (uint)sel_mip;
+				const uint2 grid = { std::min(std::max(source_size.x >> mip, 1u), PreviewStats::max_grid),
+				                     std::min(std::max(source_size.y >> mip, 1u), PreviewStats::max_grid) };
 
 				// The histogram shader zeroes the stats words itself when asked (flag bit 1): a first dispatch with
 				// 128 x 9 threads covers all preview_stats::words, then the accumulating one runs. No clear_uav needed.
@@ -1012,7 +1012,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			bind_source();
 			read_pixel = true;
 		}
-		else if (auto* src = dynamic_cast<HAL::Texture3DView*>(m_source.get()))
+		else if (auto* src = dynamic_cast<HAL::Texture3DView*>(source.get()))
 		{
 			// Same class of bug as the Texture2D srv_ok check above: a UAV-only
 			// volume (no ResFlags::ShaderResource, e.g. voxel GI volumes) never
@@ -1024,12 +1024,12 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				return;
 
 			auto snap_cam_cb = [&]() {
-				thread::lockable::guard lk(m_state_mutex);
-				m_cam_3d.set_projection_params(math::pi / 4,
-					float(SZ.x) / float(SZ.y), 1.0f, 1500.0f);
-				m_cam_3d.frame_move(0.1f);
-				m_cam_3d.update();
-				return m_cam_3d.camera_cb.current;
+				thread::lockable::guard lk(state_mutex);
+				cam_3d.set_projection_params(math::pi / 4,
+					float(view_size.x) / float(view_size.y), 1.0f, 1500.0f);
+				cam_3d.frame_move(0.1f);
+				cam_3d.update();
+				return cam_3d.camera_cb.current;
 			}();
 			compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_Texture3D>();
 			Slots::Dev::FrameGraph_Debug_Texture3D tex3d;
@@ -1038,7 +1038,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			tex3d.GetCamera()     = snap_cam_cb;
 			compute.set(tex3d);
 		}
-		else if (auto* src = dynamic_cast<HAL::CubeView*>(m_source.get()))
+		else if (auto* src = dynamic_cast<HAL::CubeView*>(source.get()))
 		{
 			// Same as above: texture_cube is only created under ShaderResource.
 			if (!src->texture_cube.is_written())
@@ -1054,9 +1054,9 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 		{
 			compute.set_pipeline<PSOS::Dev::FrameGraph_Debug_NotImplemented>();
 		}
-		compute.dispatch(uint3(SZ, 1));
+		compute.dispatch(uint3(view_size, 1));
 
-		const bool cursor_inside = cursor_x >= 0 && cursor_y >= 0 && cursor_x < (int)SZ.x && cursor_y < (int)SZ.y;
+		const bool cursor_inside = cursor_x >= 0 && cursor_y >= 0 && cursor_x < (int)view_size.x && cursor_y < (int)view_size.y;
 
 		// Every frame for 2D / 2D-array textures: the stats words (min / max / average, histogram bins) always, and
 		// the pixel under the cursor when it is over the image.
@@ -1066,11 +1066,11 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 			// This runs when the GPU copy finishes, which can be after the preview window was closed: hold the
 			// widget weakly, and do nothing once it is gone or has left the UI (run_on_ui then runs its task
 			// right here, on the wrong thread, against labels that are being torn down).
-			context->get_list()->get_copy().read<uint>(*m_stats, 0, preview_stats::words,
-				[weak = std::weak_ptr<resource_preview>(get_ptr<resource_preview>()), cursor_inside](std::span<uint> r)
+			context->get_list()->get_copy().read<uint>(*stats, 0, PreviewStats::words,
+				[weak = std::weak_ptr<ResourcePreview>(get_ptr<ResourcePreview>()), cursor_inside](std::span<uint> r)
 			{
 				auto self = weak.lock();
-				if (!self || !self->user_ui || r.size() < preview_stats::words) return;
+				if (!self || !self->user_ui || r.size() < PreviewStats::words) return;
 
 				// Min / max / average per channel; min and max are stored as order-preserving float bits, the sum as
 				// whole part + 12-bit fraction of each sample clamped to 0..255 (see stats.hlsli).
@@ -1087,10 +1087,10 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 					float lo[4], hi[4], avg[4];
 					for (int c = 0; c < 4; ++c)
 					{
-						const uint at = preview_stats::minmax_at + c * 4;
+						const uint at = PreviewStats::minmax_at + c * 4;
 						lo[c]  = from_ordered(r[at]);
 						hi[c]  = from_ordered(r[at + 1]);
-						avg[c] = float((double(r[at + 2]) + double(r[at + 3]) / preview_stats::sum_fraction) / samples);
+						avg[c] = float((double(r[at + 2]) + double(r[at + 3]) / PreviewStats::sum_fraction) / samples);
 					}
 					min_text = std::format("Min:  {:.4f}  {:.4f}  {:.4f}  {:.4f}", lo[0], lo[1], lo[2], lo[3]);
 					max_text = std::format("Max:  {:.4f}  {:.4f}  {:.4f}  {:.4f}", hi[0], hi[1], hi[2], hi[3]);
@@ -1098,7 +1098,7 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				}
 
 				// The histogram bins follow the first 24 words.
-				std::vector<uint> bins(r.begin() + preview_stats::readback_words, r.begin() + preview_stats::words);
+				std::vector<uint> bins(r.begin() + PreviewStats::readback_words, r.begin() + PreviewStats::words);
 				const uint total = r[7];
 
 				// Over the image widget but outside the texture (the checker margin) the pick is not valid.
@@ -1117,47 +1117,47 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 				self->run_on_ui([self, cursor_inside, pick_valid, pixel, value, hex, min_text, max_text, avg_text,
 				                 bins = std::move(bins), total, v0 = v[0], v1 = v[1], v2 = v[2], v3 = v[3]]() mutable
 				{
-					self->m_min_lbl->text = min_text;
-					self->m_max_lbl->text = max_text;
-					self->m_avg_lbl->text = avg_text;
-					self->m_histogram->bins  = std::move(bins);
-					self->m_histogram->total = total;
+					self->min_lbl->text = min_text;
+					self->max_lbl->text = max_text;
+					self->avg_lbl->text = avg_text;
+					self->histogram->bins  = std::move(bins);
+					self->histogram->total = total;
 
 					if (!cursor_inside) return;
 
 					// The panel follows the pick: gone over the margin around the texture, back over the texture.
-					self->m_pick_valid = pick_valid;
-					self->m_hud->visible = pick_valid && self->m_pixel_tools && self->m_cursor_x >= 0;
+					self->pick_valid = pick_valid;
+					self->hud->visible = pick_valid && self->pixel_tools && self->cursor_x >= 0;
 					if (!pick_valid) return;
 
-					self->m_pixel_lbl->text = pixel;
-					self->m_value_lbl->text = value;
-					self->m_hex_lbl->text   = hex;
+					self->pixel_lbl->text = pixel;
+					self->value_lbl->text = value;
+					self->hex_lbl->text   = hex;
 
 					// The swatch shows the texel the way the preview itself does: same exposure and display gamma.
-					const float gain  = std::exp2(float(self->m_exposure));
-					const float gamma = self->m_linear ? 1.0f : 1.0f / 2.2f;
+					const float gain  = std::exp2(float(self->exposure));
+					const float gamma = self->linear ? 1.0f : 1.0f / 2.2f;
 					auto shown = [gain, gamma](float f) { return std::pow(std::max(f * gain, 0.0f), gamma); };
-					self->m_hud->color = { shown(v0), shown(v1), shown(v2), 1.0f };
-					self->m_hud->alpha = std::clamp(v3, 0.0f, 1.0f);
+					self->hud->color = { shown(v0), shown(v1), shown(v2), 1.0f };
+					self->hud->alpha = std::clamp(v3, 0.0f, 1.0f);
 				});
 			});
 		}
 	}
 	else
 	{
-		if (auto* src = dynamic_cast<HAL::StructuredBufferViewBase*>(m_source.get()))
+		if (auto* src = dynamic_cast<HAL::StructuredBufferViewBase*>(source.get()))
 		{
-			if (!m_buffer_inited)
+			if (!buffer_inited)
 			{
-				m_buffer_inited  = true;
+				buffer_inited  = true;
 				size_t count     = src->get_count();
 				size_t elem_size = src->get_element_size();
 				context->get_list()->get_copy().read_buffer(
 					src->resource.get(), 0, count * elem_size,
 					// Runs when the GPU copy finishes: the widget may be closed and the source replaced by then, so
 					// hold the view itself and the widget weakly instead of `src` and `this`.
-					[weak = std::weak_ptr<resource_preview>(get_ptr<resource_preview>()), view = m_source, count, elem_size](std::span<std::byte> memory)
+					[weak = std::weak_ptr<ResourcePreview>(get_ptr<ResourcePreview>()), view = source, count, elem_size](std::span<std::byte> memory)
 					{
 						auto self = weak.lock();
 						auto* sb  = dynamic_cast<HAL::StructuredBufferViewBase*>(view.get());
@@ -1166,35 +1166,35 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 						auto tree_data = sb->describe(memory.data(), memory.size());
 						self->run_on_ui([self, tree_data, count, elem_size]()
 						{
-							self->m_type_lbl->text = std::string("Type:     ") + resource_icons::buffer + " Buffer";
-							self->m_dim_lbl->text  = "Size:     "
+							self->type_lbl->text = std::string("Type:     ") + ResourceIcons::buffer + " Buffer";
+							self->dim_lbl->text  = "Size:     "
 								+ std::to_string(count) + " x "
 								+ std::to_string(elem_size) + "B";
-							auto bt = std::static_pointer_cast<GUI::Elements::tree<member_item, object_tree_creator>>(self->m_buffer_tree);
+							auto bt = std::static_pointer_cast<GUI::Elements::TreeView<member_item, ObjectTreeCreator>>(self->buffer_tree);
 							bt->contents->remove_all();
 							bt->init(tree_data.get());
 						});
 					});
 				run_on_ui([this]()
 				{
-					m_img->visible         = false;
-					m_buffer_tree->visible = true;
+					img->visible         = false;
+					buffer_tree->visible = true;
 					set_tools(false, false);
 				});
 			}
 		}
 		else
 		{
-			if (!m_buffer_inited)
+			if (!buffer_inited)
 			{
-				m_buffer_inited = true;
+				buffer_inited = true;
 				uint64 sz = res_desc.as_buffer().size_in_bytes;
 				run_on_ui([this, sz]()
 				{
-					m_type_lbl->text       = std::string("Type:     ") + resource_icons::buffer + " Buffer";
-					m_dim_lbl->text        = "Size:     " + std::to_string(sz) + "B";
-					m_img->visible         = false;
-					m_buffer_tree->visible = false;
+					type_lbl->text       = std::string("Type:     ") + ResourceIcons::buffer + " Buffer";
+					dim_lbl->text        = "Size:     " + std::to_string(sz) + "B";
+					img->visible         = false;
+					buffer_tree->visible = false;
 					set_tools(false, false);
 				});
 			}
@@ -1202,96 +1202,96 @@ void resource_preview::render(FrameGraph::FrameContext* context)
 	}
 }
 
-bool resource_preview::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool ResourcePreview::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-	if (button == mouse_button::RIGHT)
+	if (button == MouseButton::Right)
 	{
-		pressed      = (action == mouse_action::DOWN);
-		m_drag_start = pos;
-		if (!pressed) { m_dragging = false; set_movable(false); }
+		pressed      = (action == MouseAction::Down);
+		drag_start = pos;
+		if (!pressed) { dragging = false; set_movable(false); }
 	}
 	return false;
 }
 
-bool resource_preview::on_mouse_move(vec2 pos)
+bool ResourcePreview::on_mouse_move(vec2 pos)
 {
 	{
-		const rect rb = m_img->get_render_bounds();
+		const rect rb = img->get_render_bounds();
 		const vec2 local = pos - rb.pos;
 		const bool inside = local.x >= 0 && local.y >= 0 && local.x < rb.w && local.y < rb.h;
-		m_cursor_x = inside && m_pixel_tools ? (int)local.x : -1;
-		m_cursor_y = inside && m_pixel_tools ? (int)local.y : -1;
+		cursor_x = inside && pixel_tools ? (int)local.x : -1;
+		cursor_y = inside && pixel_tools ? (int)local.y : -1;
 
 		// Hover panel: beside the cursor, flipped to the other side when it would leave the image.
-		m_hud->visible = inside && m_pixel_tools && m_pick_valid && m_img->visible && !m_dragging;
-		if (inside && m_pixel_tools)
+		hud->visible = inside && pixel_tools && pick_valid && img->visible && !dragging;
+		if (inside && pixel_tools)
 		{
-			const float w = m_hud->size.get().x, h = m_hud->size.get().y;
+			const float w = hud->size.get().x, h = hud->size.get().y;
 			const vec2 origin = rb.pos - get_render_bounds().pos;
 			float x = local.x + 16.0f;
 			float y = local.y + 18.0f;
 			if (x + w > rb.w) x = local.x - w - 10.0f;
 			if (y + h > rb.h) y = local.y - h - 10.0f;
-			m_hud->pos = origin + vec2(std::max(x, 0.0f), std::max(y, 0.0f));
+			hud->pos = origin + vec2(std::max(x, 0.0f), std::max(y, 0.0f));
 		}
 	}
 
-	if (pressed && !m_dragging && (pos - m_drag_start).length() > 3.0f)
+	if (pressed && !dragging && (pos - drag_start).length() > 3.0f)
 	{
-		m_dragging  = true;
-		m_user_view = true;
-		m_prev      = pos;
+		dragging  = true;
+		user_view = true;
+		prev      = pos;
 		set_movable(true);
 	}
-	if (m_dragging)
+	if (dragging)
 	{
-		vec2 delta = pos - m_prev;
+		vec2 delta = pos - prev;
 		{
-			thread::lockable::guard lk(m_state_mutex);
-			m_pan += float2(delta);
-			m_cam_3d.input(float2(delta) / 1000.0f);
+			thread::lockable::guard lk(state_mutex);
+			pan += float2(delta);
+			cam_3d.input(float2(delta) / 1000.0f);
 		}
-		m_prev = pos;
+		prev = pos;
 	}
-	return m_dragging;
+	return dragging;
 }
 
-void resource_preview::on_mouse_leave(vec2 pos)
+void ResourcePreview::on_mouse_leave(vec2 pos)
 {
-	base::on_mouse_leave(pos);
+	Base::on_mouse_leave(pos);
 
 	// The GUI also calls this after every on_mouse_move that returned false (not dragging), so only a position
 	// outside the image is a real leave.
-	const rect rb = m_img->get_render_bounds();
+	const rect rb = img->get_render_bounds();
 	const vec2 local = pos - rb.pos;
 	if (local.x >= 0 && local.y >= 0 && local.x < rb.w && local.y < rb.h)
 		return;
 
-	m_cursor_x     = -1;
-	m_cursor_y     = -1;
-	m_hud->visible = false;
+	cursor_x     = -1;
+	cursor_y     = -1;
+	hud->visible = false;
 }
 
-bool resource_preview::on_wheel(mouse_wheel type, float value, vec2 wpos)
+bool ResourcePreview::on_wheel(MouseWheel type, float value, vec2 wpos)
 {
-	m_user_view = true;
-	vec2 pivot = wpos - m_img->get_render_bounds().pos;
+	user_view = true;
+	vec2 pivot = wpos - img->get_render_bounds().pos;
 	{
-		thread::lockable::guard lk(m_state_mutex);
-		float prev = m_scale;
-		m_cam_3d.input(value / 100.0f);
-		m_scale *= 1.0f + value / 10.0f;
-		m_scale  = math::clamp(m_scale, 0.01f, 50.0f);
-		m_pan    = m_scale / prev * (m_pan - float2(pivot)) + float2(pivot);
+		thread::lockable::guard lk(state_mutex);
+		float prev = view_scale;
+		cam_3d.input(value / 100.0f);
+		view_scale *= 1.0f + value / 10.0f;
+		view_scale  = math::clamp(view_scale, 0.01f, 50.0f);
+		pan    = view_scale / prev * (pan - float2(pivot)) + float2(pivot);
 	}
 	return true;
 }
 
-::sizer resource_preview::update_layout(::sizer r, float scale)
+::sizer ResourcePreview::update_layout(::sizer r, float scale)
 {
-	::sizer result = base::update_layout(r, scale);
-	const rect rb = m_img->get_render_bounds();
-	m_view_w = std::max(64, (int)rb.w);
-	m_view_h = std::max(64, (int)rb.h);
+	::sizer result = Base::update_layout(r, scale);
+	const rect rb = img->get_render_bounds();
+	view_w = std::max(64, (int)rb.w);
+	view_h = std::max(64, (int)rb.h);
 	return result;
 }

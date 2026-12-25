@@ -64,8 +64,8 @@ struct PassDefault<Passes::{{parsed.passes[pass_name].qn}}>
 //
 // [Static] means two things at once: the setup is generated AND render is a
 // free function. Those are independent, and most passes can only have the
-// first: SkyRender, PSSM, SMAA, BlueNoise, VoxelGI, VSM and stencil_renderer
-// are plain members, and SkyRender/PSSM exist TWICE (triangle_drawer and
+// first: SkyRender, PSSM, SMAA, BlueNoise, VoxelGI, VSM and StencilRenderer
+// are plain members, and SkyRender/PSSM exist TWICE (SceneViewport and
 // SceneRenderWorkflow) with different per-instance state, so there is no
 // single object a free render() could reach. Such a pass still declares its
 // whole enable decision in the .prism; the generated setup lands here and the

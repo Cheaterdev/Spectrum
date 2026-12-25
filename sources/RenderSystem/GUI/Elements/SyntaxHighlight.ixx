@@ -1,7 +1,7 @@
 export module GUI:SyntaxHighlight;
 import Core;
 
-// Syntax highlighters for Text::Editor::highlighter / edit_text::highlighter:
+// Syntax highlighters for Text::Editor::highlighter / EditText::highlighter:
 // color one line (without its line break) given the lexer state at its start,
 // and return the state at its end. colors holds one packed RGBA8 (r in the
 // low byte, 0 = default) per codepoint of the line. Colors suit the light

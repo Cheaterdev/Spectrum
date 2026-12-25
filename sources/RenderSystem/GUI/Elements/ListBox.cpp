@@ -4,17 +4,17 @@ import :Renderer;
 import windows;
 
 
-   GUI::Elements::list_element::list_element(list_box* owner):owner(owner)
+   GUI::Elements::ListElement::ListElement(ListBox* owner):owner(owner)
    {
    
    }
 
 
-void GUI::Elements::list_box::on_pre_render(Context& c)
+void GUI::Elements::ListBox::on_pre_render(Context& c)
 {
-    scroll_container::on_pre_render(c);
+    ScrollContainer::on_pre_render(c);
 
-    list_element* selected = nullptr;
+    ListElement* selected = nullptr;
     if (!multi_select)
         for (auto& e : elements)
             if (e->selected)
@@ -34,10 +34,10 @@ void GUI::Elements::list_box::on_pre_render(Context& c)
     bar.update(selected != nullptr, y, h, c.delta_time, !animate);
 
     // The row under the cursor: the hit test finds a row's label, so look up the parents.
-    list_element* hovered = nullptr;
+    ListElement* hovered = nullptr;
     if (user_ui)
         if (auto hit = user_ui->get_hovered().lock())
-            for (base* p = hit.get(); p && !hovered; p = p->get_raw_parent())
+            for (Base* p = hit.get(); p && !hovered; p = p->get_raw_parent())
                 for (auto& e : elements)
                     if (e.get() == p)
                     {
@@ -54,7 +54,7 @@ void GUI::Elements::list_box::on_pre_render(Context& c)
     hover_bar.update(hovered != nullptr, hover_y, hover_h, c.delta_time, !animate);
 }
 
-void GUI::Elements::list_box::draw(Context& c)
+void GUI::Elements::ListBox::draw(Context& c)
 {
     c.renderer->draw_area(get_ptr(), c);
 
@@ -85,15 +85,15 @@ void GUI::Elements::list_box::draw(Context& c)
     draw_bar(bar, 1.0f);
 }
 
-GUI::Elements::list_element::ptr GUI::Elements::list_box::add_item(std::string elem)
+GUI::Elements::ListElement::ptr GUI::Elements::ListBox::add_item(std::string elem)
 {
-    label::ptr e(new label());
+    Label::ptr e(new Label());
     e->text = elem;
     e->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
-    e->docking = dock::FILL;
+    e->docking = Dock::Fill;
     //e->color = rgba8(10, 10, 10, 255);
-    list_element::ptr l_e(new list_element(this));
-    l_e->docking = dock::TOP;
+    ListElement::ptr l_e(new ListElement(this));
+    l_e->docking = Dock::Top;
     l_e->padding = { 1, 1, 2, 1 };
     l_e->size = e->size.get() + vec2(4, 4);
     l_e->add_child(e);
@@ -106,15 +106,15 @@ GUI::Elements::list_element::ptr GUI::Elements::list_box::add_item(std::string e
     return l_e;
 }
 
-GUI::Elements::list_box::list_box()
+GUI::Elements::ListBox::ListBox()
 {
     contents->size = { 20, 00 };
-    contents->width_size = size_type::MATCH_PARENT_CHILDREN;
-    contents->height_size = size_type::MATCH_CHILDREN;
+    contents->width_size = SizeType::MatchParentChildren;
+    contents->height_size = SizeType::MatchChildren;
     padding = { 5, 5, 5, 5 };
 }
 
-     void GUI::Elements::list_box::on_select(list_element* elem, bool shift, bool ctrl)
+     void GUI::Elements::ListBox::on_select(ListElement* elem, bool shift, bool ctrl)
      {
          const auto found = std::find_if(elements.begin(), elements.end(), [&](auto& e) { return e.get() == elem; });
          if (found == elements.end())
@@ -145,7 +145,7 @@ GUI::Elements::list_box::list_box()
              on_selection_changed(selected_indices());
      }
 
-     std::vector<int> GUI::Elements::list_box::selected_indices() const
+     std::vector<int> GUI::Elements::ListBox::selected_indices() const
      {
          std::vector<int> result;
          for (int i = 0; i < (int)elements.size(); i++)
@@ -156,7 +156,7 @@ GUI::Elements::list_box::list_box()
     
 
 
-        void  GUI::Elements::list_box::clear_items()
+        void  GUI::Elements::ListBox::clear_items()
         {
                 for (auto& e : elements)
                   e->remove_from_parent();
@@ -168,9 +168,9 @@ namespace GUI
 {
 
 
-    void Elements::list_element::on_pre_render(Context& c)
+    void Elements::ListElement::on_pre_render(Context& c)
     {
-        base::on_pre_render(c);
+        Base::on_pre_render(c);
 
         const float target = selected ? 1.0f : 0.0f;
         const bool animate = user_ui && user_ui->window_animations;
@@ -182,7 +182,7 @@ namespace GUI
                                                : std::max(selection_t - c.delta_time / 0.12f, target);
     }
 
-    void Elements::list_element::draw(Context& c)
+    void Elements::ListElement::draw(Context& c)
     {
         // Single selection: the list's sliding bar draws it.
         if (selection_t > 0.0f && owner && owner->multi_select)
@@ -193,18 +193,18 @@ namespace GUI
         }
     }
 
-    bool Elements::list_element::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+    bool Elements::ListElement::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
     {
-        base::on_mouse_action(action, button, pos);
+        Base::on_mouse_action(action, button, pos);
 
-        if (button == mouse_button::LEFT)
-            if (action == mouse_action::UP)
+        if (button == MouseButton::Left)
+            if (action == MouseAction::Up)
             {
                 // Mouse events carry no modifiers.
                 owner->on_select(this, is_key_down(KeyCode::Shift), is_key_down(KeyCode::Control));
             
                                    if (on_select)
-                    on_select(std::static_pointer_cast<list_element>(get_ptr()));
+                    on_select(std::static_pointer_cast<ListElement>(get_ptr()));
             }
 
 

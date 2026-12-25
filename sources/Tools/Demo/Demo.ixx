@@ -18,7 +18,7 @@ export namespace demo
 	void set_ui_visible(bool visible);
 
 	// Input for the widget tree, from any thread: it is applied at the start of the next frame, on the GUI thread.
-	void post_input(std::function<void(GUI::user_interface&)> input);
+	void post_input(std::function<void(GUI::UserInterface&)> input);
 	void set_start_tab(int tab);   // 0 Game, 1 Frame debugger, 2 Profiler, 3 Properties, 4 Log
 
 	// The FP16 target the frame graph renders the screen into; a host recreates it whenever its swapchain does.
@@ -29,8 +29,8 @@ export namespace demo
 	// sky and mesh assets), which takes a moment.
 	void draw_frame(HAL::Device& device, HAL::SwapChain& swap, const std::shared_ptr<HAL::TextureResource>& ui_target, int frame);
 
-	// The UI tree: null until the first frame. Hosts forward input to it (touch_event, mouse_*_event_internal).
-	std::shared_ptr<GUI::user_interface> ui();
+	// The UI tree: null until the first frame. Hosts forward input to it (TouchEvent, mouse_*_event_internal).
+	std::shared_ptr<GUI::UserInterface> ui();
 
 	// Drops the per-surface state; the next frame lays the screen out again for the new size.
 	void surface_changed();

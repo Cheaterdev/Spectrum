@@ -39,8 +39,8 @@ Quanta::Mesh BuildQuanta(
 
     const float* positions = reinterpret_cast<const float*>(&vertices[0].position);
 
-    clodConfig config = clodDefaultConfig(Quanta::MaxClusterTriangles);
-    config.max_vertices = Quanta::MaxClusterVertices;
+    clodConfig config = clodDefaultConfig(Quanta::max_cluster_triangles);
+    config.max_vertices = Quanta::max_cluster_vertices;
     config.simplify_fallback_sloppy = false;
     config.partition_sort = true;
 
@@ -95,21 +95,21 @@ Quanta::Mesh BuildQuanta(
     std::vector<clodBounds> clod_groups;
     std::vector<uint32_t> clod_families;   // per clusterlod group: the packed family of its Quanta groups
 
-    std::vector<unsigned int> local_vertices(Quanta::MaxClusterVertices);
-    std::vector<unsigned char> local_triangles(Quanta::MaxClusterTriangles * 3);
+    std::vector<unsigned int> local_vertices(Quanta::max_cluster_vertices);
+    std::vector<unsigned char> local_triangles(Quanta::max_cluster_triangles * 3);
     std::vector<float4> refined_spheres;
 
     clodBuild(config, mesh, [&](clodGroup group, const clodCluster* clusters, size_t cluster_count) -> int
     {
         // Groups of at most GroupMaxClusters, sharing this group's LOD data.
         const uint32_t family_first = static_cast<uint32_t>(groups.size());
-        const uint32_t family_count = static_cast<uint32_t>((cluster_count + Quanta::GroupMaxClusters - 1) / Quanta::GroupMaxClusters);
-        ASSERT(family_count >= 1 && family_count <= 256 && family_first < (1u << Quanta::FamilyCountShift));
+        const uint32_t family_count = static_cast<uint32_t>((cluster_count + Quanta::group_max_clusters - 1) / Quanta::group_max_clusters);
+        ASSERT(family_count >= 1 && family_count <= 256 && family_first < (1u << Quanta::family_count_shift));
         const uint32_t family = Quanta::pack_family(family_first, family_count);
 
-        for (size_t chunk = 0; chunk < cluster_count; chunk += Quanta::GroupMaxClusters)
+        for (size_t chunk = 0; chunk < cluster_count; chunk += Quanta::group_max_clusters)
         {
-            size_t chunk_count = std::min<size_t>(Quanta::GroupMaxClusters, cluster_count - chunk);
+            size_t chunk_count = std::min<size_t>(Quanta::group_max_clusters, cluster_count - chunk);
 
             Quanta::GroupInput out;
             out.lod_sphere = to_sphere(group.simplified);
@@ -127,7 +127,7 @@ Quanta::Mesh BuildQuanta(
                 size_t triangle_count = cluster.index_count / 3;
 
                 size_t unique = clodLocalIndices(local_vertices.data(), local_triangles.data(), cluster.indices, cluster.index_count);
-                ASSERT(unique <= Quanta::MaxClusterVertices && triangle_count <= Quanta::MaxClusterTriangles);
+                ASSERT(unique <= Quanta::max_cluster_vertices && triangle_count <= Quanta::max_cluster_triangles);
 
                 meshopt_Bounds bounds = meshopt_computeMeshletBounds(local_vertices.data(), local_triangles.data(), triangle_count,
                     positions, vertex_count, sizeof(Vertex));
@@ -172,5 +172,5 @@ Quanta::Mesh BuildQuanta(
         return static_cast<int>(clod_groups.size() - 1);
     });
 
-    return Quanta::Pack(std::move(groups), vertices, index_count / 3);
+    return Quanta::pack(std::move(groups), vertices, index_count / 3);
 }

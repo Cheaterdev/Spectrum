@@ -11,7 +11,7 @@ import Graphics;
 
 using namespace GUI::Elements;
 
-class FrameGraphTimelineCanvas : public dock_base
+class FrameGraphTimelineCanvas : public DockBase
 {
     // -----------------------------------------------------------------------
     //  Layout constants
@@ -19,26 +19,26 @@ class FrameGraphTimelineCanvas : public dock_base
     // The drawing code mixes pixel bounds with these constants, so it only works with the canvas at
     // a layout scale of 1. A phone hosts it in a 1/density wrapper and sets FrameGraphDebug::ui_scale
     // to the density so everything still comes out finger-sized; apply_ui_scale() scales them once.
-    static inline float LABEL_W    = 162.0f;
-    static inline float LANE_H     = 40.0f;
-    static constexpr int   LANE_N     = int(magic_enum::enum_count<HAL::CommandListType>());
-    static constexpr float LANE_COUNT = float(LANE_N);
+    static inline float label_w    = 162.0f;
+    static inline float lane_h     = 40.0f;
+    static constexpr int   lane_n     = int(magic_enum::enum_count<HAL::CommandListType>());
+    static constexpr float lane_count = float(lane_n);
 
     // One lane per queue, ordered by the CommandListType enum, so the lane
     // index IS the enum value.
-    static float lane_off(HAL::CommandListType q) { return float(uint(q)) * LANE_H; }
-    static inline float ROW_H      = 74.0f;
-    static inline float COL_W_BASE = 140.0f;
-    static inline float PASS_H     = 32.0f;
-    static inline float CELL_H     = 64.0f;
-    static inline float PAD        = 3.0f;
-    static inline float LABEL_FONT = GUI::FontSizes::Small;
-    static inline float ICON_W     = 18.0f;  // resource-type icon size in left column
+    static float lane_off(HAL::CommandListType q) { return float(uint(q)) * lane_h; }
+    static inline float row_h      = 74.0f;
+    static inline float col_w_base = 140.0f;
+    static inline float pass_h     = 32.0f;
+    static inline float cell_h     = 64.0f;
+    static inline float pad        = 3.0f;
+    static inline float label_font = GUI::FontSizes::small;
+    static inline float icon_w     = 18.0f;  // resource-type icon size in left column
 
     static void apply_ui_scale(float k)
     {
-        LABEL_W *= k; LANE_H *= k; ROW_H *= k; COL_W_BASE *= k; PASS_H *= k;
-        CELL_H *= k; PAD *= k; LABEL_FONT *= k; ICON_W *= k;
+        label_w *= k; lane_h *= k; row_h *= k; col_w_base *= k; pass_h *= k;
+        cell_h *= k; pad *= k; label_font *= k; icon_w *= k;
     }
 
     // -----------------------------------------------------------------------
@@ -76,8 +76,8 @@ class FrameGraphTimelineCanvas : public dock_base
         bool  is_created  = false;
         bool  is_deleted  = false;
         bool  disabled    = false;
-        image::ptr                     preview;
-        label::ptr                     state_lbl;
+        Image::ptr                     preview;
+        Label::ptr                     state_lbl;
         std::shared_ptr<Texture>       thumb_tex;
         FrameGraph::ResourceAllocInfo* alloc         = nullptr;
         events::prop_helper*           debug_handler = nullptr;
@@ -95,78 +95,78 @@ class FrameGraphTimelineCanvas : public dock_base
     };
 
     FrameGraph::Graph&         graph;
-    std::vector<PassInfo>      m_passes;
-    std::vector<ResourceTrack> m_resources;
-    uint                       m_max_call_id = 0;
-    bool                       m_ready       = false;
-    bool                       m_compiled    = false;
+    std::vector<PassInfo>      passes;
+    std::vector<ResourceTrack> resources;
+    uint                       max_call_id = 0;
+    bool                       ready       = false;
+    bool                       compiled    = false;
 
     // -----------------------------------------------------------------------
     //  View state
     // -----------------------------------------------------------------------
-    float m_zoom   = 1.0f;
+    float zoom_level   = 1.0f;
 
     // Selection state — updated on thumbnail/pass click.
-    uint m_sel_call_id      = std::numeric_limits<uint>::max();
-    std::vector<uint> m_sel_wait_call_ids;
-    int  m_sel_ri           = -1;
+    uint sel_call_id      = std::numeric_limits<uint>::max();
+    std::vector<uint> sel_wait_call_ids;
+    int  sel_ri           = -1;
 
     // -----------------------------------------------------------------------
-    //  scroll_container with no scrollbars and no built-in drag.
+    //  ScrollContainer with no scrollbars and no built-in drag.
     // -----------------------------------------------------------------------
     //  Main scroll area — draws lane/row backgrounds, owns pan/zoom input,
     //  and is itself the scroll container that holds all content children.
     // -----------------------------------------------------------------------
-    struct content_scroll : scroll_container
+    struct ContentScroll : ScrollContainer
     {
-        using ptr = std::shared_ptr<content_scroll>;
+        using ptr = std::shared_ptr<ContentScroll>;
         FrameGraphTimelineCanvas& owner;
 
-        bool m_dragging      = false;
-        vec2 m_drag_start;
-        vec2 m_offset_at_drag;
+        bool dragging      = false;
+        vec2 drag_start;
+        vec2 offset_at_drag;
 
-        explicit content_scroll(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit ContentScroll(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking               = GUI::dock::FILL;
-            width_size            = GUI::size_type::NONE;
-            height_size           = GUI::size_type::NONE;
+            docking               = GUI::Dock::Fill;
+            width_size            = GUI::SizeType::None;
+            height_size           = GUI::SizeType::None;
             clickable             = true;
             vert->visible         = false;
             hor->visible          = false;
             over_filled->visible  = FrameGraphDebug::compact;   // the mover gives touch drag and fling; mouse uses the right-drag below
-            contents->width_size  = GUI::size_type::FIXED;
-            contents->height_size = GUI::size_type::FIXED;
+            contents->width_size  = GUI::SizeType::Fixed;
+            contents->height_size = GUI::SizeType::Fixed;
         }
 
         virtual void draw(Context& c) override
         {
-            if (!owner.m_ready) { scroll_container::draw(c); return; }
+            if (!owner.ready) { ScrollContainer::draw(c); return; }
 
             const rect  b  = get_render_bounds();
             const float bx = b.x, by = b.y, bw = b.w, bh = b.h;
             const float oy = by + contents->pos->y;
 
             // Row backgrounds — content area only (overlay panels cover frozen strips)
-            for (int ri = 0; ri < (int)owner.m_resources.size(); ri++)
+            for (int ri = 0; ri < (int)owner.resources.size(); ri++)
             {
-                float ry = oy + LANE_COUNT * LANE_H + 6.0f + ri * ROW_H;
-                if (ry + ROW_H < by || ry > by + bh) continue;
-                owner.dr(c, (ri & 1) ? C_ROW_ODD : C_ROW_EVEN, bx + LABEL_W, ry, bw - LABEL_W, ROW_H);
+                float ry = oy + lane_count * lane_h + 6.0f + ri * row_h;
+                if (ry + row_h < by || ry > by + bh) continue;
+                owner.dr(c, (ri & 1) ? c_row_odd : c_row_even, bx + label_w, ry, bw - label_w, row_h);
             }
 
-            if (owner.m_sel_ri >= 0 && owner.m_sel_ri < (int)owner.m_resources.size())
+            if (owner.sel_ri >= 0 && owner.sel_ri < (int)owner.resources.size())
             {
-                float ry = oy + LANE_COUNT * LANE_H + 6.0f + owner.m_sel_ri * ROW_H;
-                owner.dr(c, C_SEL_RESOURCE, bx + LABEL_W, ry, bw - LABEL_W, ROW_H);
+                float ry = oy + lane_count * lane_h + 6.0f + owner.sel_ri * row_h;
+                owner.dr(c, c_sel_resource, bx + label_w, ry, bw - label_w, row_h);
             }
 
-            scroll_container::draw(c);
+            ScrollContainer::draw(c);
         }
 
         virtual void resized() override
         {
-            scroll_container::resized();
+            ScrollContainer::resized();
             owner.apply_pan();
         }
 
@@ -175,53 +175,53 @@ class FrameGraphTimelineCanvas : public dock_base
         // the full layout pass has completed and render_bounds is valid.
         virtual ::sizer update_layout(::sizer r, float scale) override
         {
-            ::sizer result = scroll_container::update_layout(r, scale);
-            if (!owner.m_top_panel || !owner.m_left_panel) return result;
+            ::sizer result = ScrollContainer::update_layout(r, scale);
+            if (!owner.top_panel || !owner.left_panel) return result;
 
             const rect fb = filled->get_render_bounds();
             filled->child_scissor = rect{
-                fb.x + LABEL_W,
-                fb.y + LANE_COUNT * LANE_H,
-                fb.w - LABEL_W,
-                fb.h - LANE_COUNT * LANE_H
+                fb.x + label_w,
+                fb.y + lane_count * lane_h,
+                fb.w - label_w,
+                fb.h - lane_count * lane_h
             };
             const rect sb     = get_render_bounds();
             const float vert_w = (vert && vert->visible) ? vert->size->x : 0.0f;
             const float hor_h  = (hor  && hor->visible)  ? hor->size->y  : 0.0f;
-            rect top_clip { sb.x + LABEL_W, sb.y,                       sb.w - LABEL_W - vert_w, LANE_COUNT * LANE_H };
-            rect left_clip{ sb.x,           sb.y + LANE_COUNT * LANE_H, LABEL_W,                 sb.h - LANE_COUNT * LANE_H - hor_h };
-            owner.m_top_panel->self_scissor  = top_clip;
-            owner.m_top_panel->child_scissor = top_clip;
-            owner.m_left_panel->self_scissor  = left_clip;
-            owner.m_left_panel->child_scissor = left_clip;
-           /* if (owner.m_minimap)
+            rect top_clip { sb.x + label_w, sb.y,                       sb.w - label_w - vert_w, lane_count * lane_h };
+            rect left_clip{ sb.x,           sb.y + lane_count * lane_h, label_w,                 sb.h - lane_count * lane_h - hor_h };
+            owner.top_panel->self_scissor  = top_clip;
+            owner.top_panel->child_scissor = top_clip;
+            owner.left_panel->self_scissor  = left_clip;
+            owner.left_panel->child_scissor = left_clip;
+           /* if (owner.minimap)
             {
-                owner.m_minimap->pos  = { 0.0f, sb.h - minimap_overlay::H };
-                owner.m_minimap->size = { sb.w,  minimap_overlay::H };
+                owner.minimap->pos  = { 0.0f, sb.h - MinimapOverlay::H };
+                owner.minimap->size = { sb.w,  MinimapOverlay::H };
             }      */
             return result;
         }
 
         virtual void moving(vec2 pos) override
         {
-            scroll_container::moving(pos);
+            ScrollContainer::moving(pos);
             owner.apply_pan();
         }
 
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::RIGHT)
+            if (button == MouseButton::Right)
             {
-                pressed = (action == mouse_action::DOWN);
+                pressed = (action == MouseAction::Down);
                 if (pressed)
                 {
-                    m_drag_start     = pos;
-                    m_offset_at_drag = contents->pos.get();
-                    m_dragging       = false;
+                    drag_start     = pos;
+                    offset_at_drag = contents->pos.get();
+                    dragging       = false;
                 }
                 else
                 {
-                    m_dragging = false;
+                    dragging = false;
                     set_movable(false);
                 }
             }
@@ -230,54 +230,54 @@ class FrameGraphTimelineCanvas : public dock_base
 
         virtual bool on_mouse_move(vec2 pos) override
         {
-            if (pressed && !m_dragging && (pos - m_drag_start).length() > 3.0f)
+            if (pressed && !dragging && (pos - drag_start).length() > 3.0f)
             {
-                m_dragging = true;
+                dragging = true;
                 set_movable(true);
             }
-            if (m_dragging)
+            if (dragging)
             {
-                vec2 p = m_offset_at_drag + (pos - m_drag_start);
+                vec2 p = offset_at_drag + (pos - drag_start);
                 contents->pos = vec2::min(vec2(0, 0),
                     vec2::max(p, -contents->scaled_size.get() + vec2(filled->get_render_bounds().size)));
                 owner.apply_pan();
             }
-            return m_dragging;
+            return dragging;
         }
 
-        virtual bool on_wheel(mouse_wheel type, float value, vec2 wheel_pos) override
+        virtual bool on_wheel(MouseWheel type, float value, vec2 wheel_pos) override
         {
             moving({ 0.0f, value * 60.0f });
             return true;
         }
 
-        void add_overlay(GUI::base::ptr obj)
+        void add_overlay(GUI::Base::ptr obj)
         {
-            GUI::base::add_child(obj);
+            GUI::Base::add_child(obj);
         }
     };
 
     // -----------------------------------------------------------------------
-    //  Inner canvas drawn inside m_scroll.
+    //  Inner canvas drawn inside scroll.
     //  Added as the FIRST child so that labels and preview images render on top.
     // -----------------------------------------------------------------------
-    struct grid_canvas : GUI::base
+    struct GridCanvas : GUI::Base
     {
-        using ptr = std::shared_ptr<grid_canvas>;
+        using ptr = std::shared_ptr<GridCanvas>;
         FrameGraphTimelineCanvas& owner;
 
-        explicit grid_canvas(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit GridCanvas(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking        = GUI::dock::NONE;
-            width_size     = GUI::size_type::FIXED;
-            height_size    = GUI::size_type::FIXED;
-            clamp_to_parent = GUI::ParentClamp::ALL;
+            docking        = GUI::Dock::None;
+            width_size     = GUI::SizeType::Fixed;
+            height_size    = GUI::SizeType::Fixed;
+            clamp_to_parent = GUI::ParentClamp::All;
             clickable      = false;
         }
 
         virtual void draw(Context& c) override
         {
-            if (!owner.m_ready) return;
+            if (!owner.ready) return;
             owner.draw_grid_content(c, *this);
         }
     };
@@ -287,28 +287,28 @@ class FrameGraphTimelineCanvas : public dock_base
     //  Draws lane-colour backgrounds for the label-column area and holds
     //  the DIRECT / COMPUTE queue name labels.
     // -----------------------------------------------------------------------
-    struct corner_overlay : GUI::base
+    struct CornerOverlay : GUI::Base
     {
-        using ptr = std::shared_ptr<corner_overlay>;
+        using ptr = std::shared_ptr<CornerOverlay>;
         FrameGraphTimelineCanvas& owner;
 
-        explicit corner_overlay(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit CornerOverlay(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking        = GUI::dock::NONE;
-            width_size     = GUI::size_type::FIXED;
-            height_size    = GUI::size_type::FIXED;
-            size           = { LABEL_W, LANE_COUNT * LANE_H };
+            docking        = GUI::Dock::None;
+            width_size     = GUI::SizeType::Fixed;
+            height_size    = GUI::SizeType::Fixed;
+            size           = { label_w, lane_count * lane_h };
             pos            = { 0.0f, 0.0f };
             clickable      = false;
-            clamp_to_parent = GUI::ParentClamp::ALL;
+            clamp_to_parent = GUI::ParentClamp::All;
         }
 
         virtual void draw(Context& c) override
         {
             const rect b = get_render_bounds();
-            for (int l = 0; l < LANE_N; l++)
-                owner.dr(c, C_LANES[l], b.x, b.y + l * LANE_H, LABEL_W, LANE_H);
-            base::draw(c);
+            for (int l = 0; l < lane_n; l++)
+                owner.dr(c, c_lanes[l], b.x, b.y + l * lane_h, label_w, lane_h);
+            Base::draw(c);
         }
     };
 
@@ -316,34 +316,34 @@ class FrameGraphTimelineCanvas : public dock_base
     //  Left-panel overlay — follows Y scroll, pinned at X = 0.
     //  Draws resource-row label-column backgrounds and holds the name labels.
     // -----------------------------------------------------------------------
-    struct left_panel_overlay : GUI::base
+    struct LeftPanelOverlay : GUI::Base
     {
-        using ptr = std::shared_ptr<left_panel_overlay>;
+        using ptr = std::shared_ptr<LeftPanelOverlay>;
         FrameGraphTimelineCanvas& owner;
 
-        explicit left_panel_overlay(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit LeftPanelOverlay(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking        = GUI::dock::NONE;
-            width_size     = GUI::size_type::FIXED;
-            height_size    = GUI::size_type::FIXED;
-            size           = { LABEL_W, 0.0f };
+            docking        = GUI::Dock::None;
+            width_size     = GUI::SizeType::Fixed;
+            height_size    = GUI::SizeType::Fixed;
+            size           = { label_w, 0.0f };
             clickable      = false;
-            clamp_to_parent = GUI::ParentClamp::NONE;
+            clamp_to_parent = GUI::ParentClamp::None;
         }
 
         virtual void draw(Context& c) override
         {
-            if (!owner.m_ready) { base::draw(c); return; }
+            if (!owner.ready) { Base::draw(c); return; }
             const rect b  = get_render_bounds();
-            const rect sb = owner.m_scroll->get_render_bounds();
-            for (int ri = 0; ri < (int)owner.m_resources.size(); ri++)
+            const rect sb = owner.scroll->get_render_bounds();
+            for (int ri = 0; ri < (int)owner.resources.size(); ri++)
             {
-                float ry = b.y + LANE_COUNT * LANE_H + 6.0f + ri * ROW_H;
-                if (ry + ROW_H < sb.y || ry > sb.y + sb.h) continue;
-                owner.dr(c, (ri & 1) ? C_ROW_ODD : C_ROW_EVEN, sb.x, ry, LABEL_W, ROW_H);
+                float ry = b.y + lane_count * lane_h + 6.0f + ri * row_h;
+                if (ry + row_h < sb.y || ry > sb.y + sb.h) continue;
+                owner.dr(c, (ri & 1) ? c_row_odd : c_row_even, sb.x, ry, label_w, row_h);
             }
-            owner.dr(c, C_SEPARATOR, sb.x + LABEL_W - 1.0f, sb.y, 1.0f, sb.h);
-            base::draw(c);
+            owner.dr(c, c_separator, sb.x + label_w - 1.0f, sb.y, 1.0f, sb.h);
+            Base::draw(c);
         }
     };
 
@@ -351,49 +351,49 @@ class FrameGraphTimelineCanvas : public dock_base
     //  Top-panel overlay — follows X scroll, pinned at Y = 0.
     //  Draws lane-colour backgrounds for the content area and holds pass labels.
     // -----------------------------------------------------------------------
-    struct top_panel_overlay : GUI::base
+    struct TopPanelOverlay : GUI::Base
     {
-        using ptr = std::shared_ptr<top_panel_overlay>;
+        using ptr = std::shared_ptr<TopPanelOverlay>;
         FrameGraphTimelineCanvas& owner;
 
-        explicit top_panel_overlay(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit TopPanelOverlay(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking        = GUI::dock::NONE;
-            width_size     = GUI::size_type::FIXED;
-            height_size    = GUI::size_type::FIXED;
-            size           = { 0.0f, LANE_COUNT * LANE_H };
+            docking        = GUI::Dock::None;
+            width_size     = GUI::SizeType::Fixed;
+            height_size    = GUI::SizeType::Fixed;
+            size           = { 0.0f, lane_count * lane_h };
             clickable      = false;
-            clamp_to_parent = GUI::ParentClamp::NONE;
+            clamp_to_parent = GUI::ParentClamp::None;
         }
 
         virtual void draw(Context& c) override
         {
-            if (!owner.m_ready) { base::draw(c); return; }
-            const rect  sb = owner.m_scroll->get_render_bounds();
-            const float cx = sb.x + LABEL_W;
-            const float cw = sb.w - LABEL_W;
+            if (!owner.ready) { Base::draw(c); return; }
+            const rect  sb = owner.scroll->get_render_bounds();
+            const float cx = sb.x + label_w;
+            const float cw = sb.w - label_w;
 
-            for (int l = 0; l < LANE_N; l++)
-                owner.dr(c, C_LANES[l], cx, sb.y + l * LANE_H, cw, LANE_H);
-            owner.dr(c, C_SEPARATOR,    cx, sb.y + LANE_COUNT * LANE_H - 2.0f, cw, 2.0f);
+            for (int l = 0; l < lane_n; l++)
+                owner.dr(c, c_lanes[l], cx, sb.y + l * lane_h, cw, lane_h);
+            owner.dr(c, c_separator,    cx, sb.y + lane_count * lane_h - 2.0f, cw, 2.0f);
 
             // Selection highlights — same columns as in the grid, clipped to lane height.
-            const float bx = sb.x + owner.m_scroll->contents->pos->x;
-            const float lane_h = LANE_COUNT * LANE_H;
-            for (uint wid : owner.m_sel_wait_call_ids)
-                owner.dr(c, C_SEL_WAIT_PASS, owner.dep_x(wid, bx), sb.y, owner.col_w(), lane_h);
-            if (owner.m_sel_call_id != std::numeric_limits<uint>::max())
-                owner.dr(c, C_SEL_PASS, owner.dep_x(owner.m_sel_call_id, bx), sb.y, owner.col_w(), lane_h);
+            const float bx = sb.x + owner.scroll->contents->pos->x;
+            const float lanes_h = lane_count * lane_h;
+            for (uint wid : owner.sel_wait_call_ids)
+                owner.dr(c, c_sel_wait_pass, owner.dep_x(wid, bx), sb.y, owner.col_w(), lanes_h);
+            if (owner.sel_call_id != std::numeric_limits<uint>::max())
+                owner.dr(c, c_sel_pass, owner.dep_x(owner.sel_call_id, bx), sb.y, owner.col_w(), lanes_h);
 
             // Pass blocks — X follows content scroll, Y is fixed to viewport top.
-            for (auto& pass : owner.m_passes)
+            for (auto& pass : owner.passes)
             {
                 float px = owner.dep_x(pass.call_id, bx);
                 float py = sb.y + lane_off(pass.queue);
-                const float4& pc = pass.disabled ? C_PASS_DISABLED
+                const float4& pc = pass.disabled ? c_pass_disabled
                                    : (pass.queue == HAL::CommandListType::DIRECT)
-                                   ? C_PASS_DIRECT : C_PASS_COMPUTE;
-                owner.dr(c, pc, px + PAD, py + PAD, owner.col_w() - 2.0f * PAD, PASS_H - 2.0f * PAD);
+                                   ? c_pass_direct : c_pass_compute;
+                owner.dr(c, pc, px + pad, py + pad, owner.col_w() - 2.0f * pad, pass_h - 2.0f * pad);
                 if (!pass.disabled)
                 {
                     // ExecuteCommandLists packing: a colour strip along the top,
@@ -408,111 +408,111 @@ class FrameGraphTimelineCanvas : public dock_base
                             { 0.83f, 0.75f, 0.36f, 1.0f }, { 0.42f, 0.74f, 0.74f, 1.0f },
                         };
                         const float4& gc = ecl_pal[pass.ecl_group % (int)std::size(ecl_pal)];
-                        owner.dr(c, gc, px, py + PAD, owner.col_w(), 4.0f);
+                        owner.dr(c, gc, px, py + pad, owner.col_w(), 4.0f);
                     }
                     if (pass.runs_alone)
-                        owner.dr(c, C_RUNS_ALONE, px + PAD, py + PASS_H - PAD - 3.0f,
-                                 owner.col_w() - 2.0f * PAD, 3.0f);
+                        owner.dr(c, c_runs_alone, px + pad, py + pass_h - pad - 3.0f,
+                                 owner.col_w() - 2.0f * pad, 3.0f);
                     if (pass.put_fence)
-                        owner.dr(c, C_FENCE, px + owner.col_w() - PAD - 1.5f, py, 3.0f, LANE_H);
+                        owner.dr(c, c_fence, px + owner.col_w() - pad - 1.5f, py, 3.0f, lane_h);
                     if (!pass.cross_queue_deps.empty())
-                        owner.dr(c, C_FENCE, px + PAD, py, 3.0f, LANE_H);
+                        owner.dr(c, c_fence, px + pad, py, 3.0f, lane_h);
                 }
             }
 
             // Cross-queue bezier connectors — all passes.
             {
                 std::vector<std::pair<float2, float2>> curves;
-                for (auto& pass : owner.m_passes)
+                for (auto& pass : owner.passes)
                 {
                     if (pass.disabled || pass.cross_queue_deps.empty()) continue;
-                    float to_cx = owner.dep_x(pass.call_id, bx) + PAD;
-                    float to_cy = sb.y + lane_off(pass.queue) + LANE_H * 0.5f;
+                    float to_cx = owner.dep_x(pass.call_id, bx) + pad;
+                    float to_cy = sb.y + lane_off(pass.queue) + lane_h * 0.5f;
                     for (auto& [type, dep_id] : pass.cross_queue_deps)
                     {
-                        float from_cx = owner.dep_x(dep_id, bx) + owner.col_w() - PAD - 1.5f;
-                        float from_cy = sb.y + lane_off(type) + LANE_H * 0.5f;
+                        float from_cx = owner.dep_x(dep_id, bx) + owner.col_w() - pad - 1.5f;
+                        float from_cy = sb.y + lane_off(type) + lane_h * 0.5f;
                         curves.push_back({ { from_cx, from_cy }, { to_cx, to_cy } });
                     }
                 }
-                owner.draw_splines(c, curves, C_FENCE_LINK);
+                owner.draw_splines(c, curves, c_fence_link);
             }
 
-            base::draw(c);
+            Base::draw(c);
         }
     };
 
     // -----------------------------------------------------------------------
     //  Minimap — scaled-down overview of the full timeline for navigation.
     // -----------------------------------------------------------------------
-    struct minimap_overlay : GUI::base
+    struct MinimapOverlay : GUI::Base
     {
-        using ptr = std::shared_ptr<minimap_overlay>;
+        using ptr = std::shared_ptr<MinimapOverlay>;
         FrameGraphTimelineCanvas& owner;
 
-        static constexpr float H = 72.0f;
-        bool m_dragging = false;
+        static constexpr float minimap_h = 72.0f;
+        bool dragging = false;
 
-        explicit minimap_overlay(FrameGraphTimelineCanvas& o) : owner(o)
+        explicit MinimapOverlay(FrameGraphTimelineCanvas& o) : owner(o)
         {
-            docking         = GUI::dock::FILL;
-            width_size      = GUI::size_type::FIXED;
-            height_size     = GUI::size_type::FIXED;
-			x_type = GUI::pos_x_type::RIGHT;
-			y_type = GUI::pos_y_type::BOTTOM;
+            docking         = GUI::Dock::Fill;
+            width_size      = GUI::SizeType::Fixed;
+            height_size     = GUI::SizeType::Fixed;
+			x_type = GUI::PosXType::Right;
+			y_type = GUI::PosYType::Bottom;
 			margin = { 16,16,16,16 };
 			size = { 256,256 };
 			clickable = true;
-			clamp_to_parent = GUI::ParentClamp::NONE;
+			clamp_to_parent = GUI::ParentClamp::None;
         }
 
         void get_scale(const rect& b, float& sx, float& sy) const
         {
-            float cw = LABEL_W + (owner.m_max_call_id + 2) * owner.col_w();
-            float ch = LANE_COUNT * LANE_H + 6.0f + (float)owner.m_resources.size() * ROW_H;
+            float cw = label_w + (owner.max_call_id + 2) * owner.col_w();
+            float ch = lane_count * lane_h + 6.0f + (float)owner.resources.size() * row_h;
             sx = (cw > 0.0f) ? b.w / cw : 1.0f;
             sy = (ch > 0.0f) ? b.h / ch : 1.0f;
         }
 
         virtual void draw(Context& c) override
         {
-            if (!owner.m_ready) return;
+            if (!owner.ready) return;
             const rect b = get_render_bounds();
             float sx, sy;
             get_scale(b, sx, sy);
 
             owner.dr(c, { 0.04f, 0.04f, 0.06f, 0.90f }, b.x, b.y, b.w, b.h);
 
-            for (auto& pass : owner.m_passes)
+            for (auto& pass : owner.passes)
             {
                 float lane_y_off = lane_off(pass.queue);
-                float px = b.x + (LABEL_W + pass.call_id * owner.col_w() + PAD) * sx;
-                float pw = std::max(1.0f, (owner.col_w() - 2.0f * PAD) * sx);
-                float py = b.y + (lane_y_off + PAD) * sy;
-                float ph = std::max(1.0f, (PASS_H - 2.0f * PAD) * sy);
-                const float4& pc = pass.disabled ? C_PASS_DISABLED
-                    : (pass.queue == HAL::CommandListType::DIRECT) ? C_PASS_DIRECT : C_PASS_COMPUTE;
+                float px = b.x + (label_w + pass.call_id * owner.col_w() + pad) * sx;
+                float pw = std::max(1.0f, (owner.col_w() - 2.0f * pad) * sx);
+                float py = b.y + (lane_y_off + pad) * sy;
+                float ph = std::max(1.0f, (pass_h - 2.0f * pad) * sy);
+                const float4& pc = pass.disabled ? c_pass_disabled
+                    : (pass.queue == HAL::CommandListType::DIRECT) ? c_pass_direct : c_pass_compute;
                 owner.dr(c, pc, px, py, pw, ph);
             }
 
-            for (int ri = 0; ri < (int)owner.m_resources.size(); ri++)
+            for (int ri = 0; ri < (int)owner.resources.size(); ri++)
             {
-                float cy = b.y + (LANE_COUNT * LANE_H + 6.0f + ri * ROW_H + (ROW_H - CELL_H) * 0.5f) * sy;
-                float ch = std::max(1.5f, CELL_H * sy);
-                for (auto& cell : owner.m_resources[ri].cells)
+                float cy = b.y + (lane_count * lane_h + 6.0f + ri * row_h + (row_h - cell_h) * 0.5f) * sy;
+                float ch = std::max(1.5f, cell_h * sy);
+                for (auto& cell : owner.resources[ri].cells)
                 {
-                    float cx = b.x + (LABEL_W + cell.call_id * owner.col_w() + PAD) * sx;
-                    float cw = std::max(1.5f, (owner.col_w() - 2.0f * PAD) * sx);
+                    float cx = b.x + (label_w + cell.call_id * owner.col_w() + pad) * sx;
+                    float cw = std::max(1.5f, (owner.col_w() - 2.0f * pad) * sx);
                     const float4& cc = cell.disabled
-                        ? (cell.is_write ? C_WRITE_DISABLED : C_READ_DISABLED)
-                        : (cell.is_write ? C_WRITE : C_READ);
+                        ? (cell.is_write ? c_write_disabled : c_read_disabled)
+                        : (cell.is_write ? c_write : c_read);
                     owner.dr(c, cc, cx, cy, cw, ch);
                 }
             }
 
             // Viewport indicator
-            const vec2 cp = owner.m_scroll->contents->pos.get();
-            const rect vp = owner.m_scroll->filled->get_render_bounds();
+            const vec2 cp = owner.scroll->contents->pos.get();
+            const rect vp = owner.scroll->filled->get_render_bounds();
             float vx = b.x + (-cp.x) * sx;
             float vy = b.y + (-cp.y) * sy;
             float vw = std::max(2.0f, vp.w * sx);
@@ -531,43 +531,43 @@ class FrameGraphTimelineCanvas : public dock_base
             get_scale(b, sx, sy);
             if (sx <= 0.0f || sy <= 0.0f) return;
 
-            const rect vp = owner.m_scroll->filled->get_render_bounds();
+            const rect vp = owner.scroll->filled->get_render_bounds();
             float cx = (mouse_pos.x - b.x) / sx - vp.w * 0.5f;
             float cy = (mouse_pos.y - b.y) / sy - vp.h * 0.5f;
 
-            float cw = LABEL_W + (owner.m_max_call_id + 2) * owner.col_w();
-            float ch = LANE_COUNT * LANE_H + 6.0f + (float)owner.m_resources.size() * ROW_H;
-            owner.m_scroll->contents->pos = vec2(
+            float cw = label_w + (owner.max_call_id + 2) * owner.col_w();
+            float ch = lane_count * lane_h + 6.0f + (float)owner.resources.size() * row_h;
+            owner.scroll->contents->pos = vec2(
                 math::clamp(-cx, std::min(0.0f, -(cw - vp.w)), 0.0f),
                 math::clamp(-cy, std::min(0.0f, -(ch - vp.h)), 0.0f)
             );
             owner.apply_pan();
         }
 
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::LEFT)
+            if (button == MouseButton::Left)
             {
-                m_dragging = (action == mouse_action::DOWN);
-                if (m_dragging) navigate(pos);
-                else m_dragging = false;
+                dragging = (action == MouseAction::Down);
+                if (dragging) navigate(pos);
+                else dragging = false;
             }
             return true;
         }
 
         virtual bool on_mouse_move(vec2 pos) override
         {
-            if (m_dragging) navigate(pos);
-            return m_dragging;
+            if (dragging) navigate(pos);
+            return dragging;
         }
     };
 
     // -----------------------------------------------------------------------
     //  Image widget with an on_click callback.
     // -----------------------------------------------------------------------
-    struct preview_image : image
+    struct PreviewImage : Image
     {
-        using ptr = std::shared_ptr<preview_image>;
+        using ptr = std::shared_ptr<PreviewImage>;
         std::function<void()> on_click;
 
         // Buffers have no thumbnail: a tinted panel (a label child says what it is) stands in for it.
@@ -580,7 +580,7 @@ class FrameGraphTimelineCanvas : public dock_base
         // (Writes keep base_alpha 1.) The labels of a placeholder panel follow the same alpha.
         float base_alpha = 1.0f;
         float hover      = 0.0f;   // 0..1, eased toward 1 while the mouse is over the cell
-        std::vector<label::ptr> fade;
+        std::vector<Label::ptr> fade;
 
         // The cell's kind is marked by a coloured edge just inside it (red for a write, blue for a read) instead of a
         // block behind it. It is drawn as nested 1px frames whose alpha falls off quadratically inward, and it
@@ -591,7 +591,7 @@ class FrameGraphTimelineCanvas : public dock_base
         static constexpr int   edge_width = 7;    // px
         static constexpr float edge_power = 2.0f; // falloff exponent: 1 = linear, higher = tighter
 
-        preview_image()
+        PreviewImage()
         {
             clickable = true;
             thinkable = true;
@@ -626,7 +626,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
         virtual void think(float dt) override
         {
-            image::think(dt);
+            Image::think(dt);
 
             const float target = is_hovered() ? 1.0f : 0.0f;
             hover += (target - hover) * std::min(1.0f, dt * 14.0f);
@@ -653,89 +653,89 @@ class FrameGraphTimelineCanvas : public dock_base
             }
 
             texture.mul_color.w = alpha();
-            image::draw(c);
+            Image::draw(c);
             draw_edge(c, get_render_bounds());
         }
 
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::LEFT && action == mouse_action::DOWN && on_click)
+            if (button == MouseButton::Left && action == MouseAction::Down && on_click)
             {
                 on_click();
                 return true;
             }
-            return image::on_mouse_action(action, button, pos);
+            return Image::on_mouse_action(action, button, pos);
         }
     };
 
     // -----------------------------------------------------------------------
     //  Label widget with an on_click callback.
     // -----------------------------------------------------------------------
-    struct clickable_label : label
+    struct ClickableLabel : Label
     {
-        using ptr = std::shared_ptr<clickable_label>;
+        using ptr = std::shared_ptr<ClickableLabel>;
         std::function<void()> on_click;
 
-        clickable_label() { clickable = true; }
+        ClickableLabel() { clickable = true; }
 
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::LEFT && action == mouse_action::DOWN && on_click)
+            if (button == MouseButton::Left && action == MouseAction::Down && on_click)
             {
                 on_click();
                 return true;
             }
-            return label::on_mouse_action(action, button, pos);
+            return Label::on_mouse_action(action, button, pos);
         }
     };
 
     // -----------------------------------------------------------------------
     //  Transparent clickable overlay for a pass block.
     // -----------------------------------------------------------------------
-    struct pass_button : GUI::base
+    struct PassButton : GUI::Base
     {
-        using ptr = std::shared_ptr<pass_button>;
+        using ptr = std::shared_ptr<PassButton>;
         std::function<void()> on_click;
 
-        pass_button()
+        PassButton()
         {
             clickable   = true;
-            docking     = GUI::dock::NONE;
-            width_size  = GUI::size_type::FIXED;
-            height_size = GUI::size_type::FIXED;
+            docking     = GUI::Dock::None;
+            width_size  = GUI::SizeType::Fixed;
+            height_size = GUI::SizeType::Fixed;
         }
 
-        virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override
+        virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override
         {
-            if (button == mouse_button::LEFT && action == mouse_action::DOWN && on_click)
+            if (button == MouseButton::Left && action == MouseAction::Down && on_click)
             {
                 on_click();
                 return true;
             }
-            return base::on_mouse_action(action, button, pos);
+            return Base::on_mouse_action(action, button, pos);
         }
     };
 
     // -----------------------------------------------------------------------
     //  Info panel shown in the preview dock when a pass is clicked.
     // -----------------------------------------------------------------------
-    struct PassInfoContent : GUI::base
+    struct PassInfoContent : GUI::Base
     {
         using ptr = std::shared_ptr<PassInfoContent>;
 
         PassInfoContent(const PassInfo& info, const std::vector<PassInfo>& all_passes)
         {
-            docking     = GUI::dock::FILL;
-            width_size  = GUI::size_type::MATCH_PARENT;
-            height_size = GUI::size_type::MATCH_PARENT;
+            docking     = GUI::Dock::Fill;
+            width_size  = GUI::SizeType::MatchParent;
+            height_size = GUI::SizeType::MatchParent;
 
-            auto scr          = std::make_shared<scroll_container>();
-            scr->docking      = GUI::dock::FILL;
-            scr->width_size   = GUI::size_type::MATCH_PARENT;
-            scr->height_size  = GUI::size_type::MATCH_PARENT;
+            auto scr          = std::make_shared<ScrollContainer>();
+            scr->docking      = GUI::Dock::Fill;
+            scr->width_size   = GUI::SizeType::MatchParent;
+            scr->height_size  = GUI::SizeType::MatchParent;
             scr->hor->visible = false;
-            scr->contents->width_size  = GUI::size_type::MATCH_PARENT;
-            scr->contents->height_size = GUI::size_type::FIXED;
+            scr->contents->width_size  = GUI::SizeType::MatchParent;
+            scr->contents->height_size = GUI::SizeType::Fixed;
 
             float y = 8.0f;
             const float4 col_bright = { 0.90f, 0.90f, 0.92f, 1.0f };
@@ -744,14 +744,14 @@ class FrameGraphTimelineCanvas : public dock_base
             auto add_row = [&](const std::string& text,
                                float4 color = { 0.90f, 0.90f, 0.92f, 1.0f })
             {
-                auto lbl         = std::make_shared<label>();
+                auto lbl         = std::make_shared<Label>();
                 lbl->text        = text;
                 lbl->color       = color;
                 const float k    = FrameGraphDebug::ui_scale;
-                lbl->font_size   = GUI::FontSizes::Small * k;
-                lbl->docking     = GUI::dock::NONE;
-                lbl->width_size  = GUI::size_type::MATCH_PARENT;
-                lbl->height_size = GUI::size_type::FIXED;
+                lbl->font_size   = GUI::FontSizes::small * k;
+                lbl->docking     = GUI::Dock::None;
+                lbl->width_size  = GUI::SizeType::MatchParent;
+                lbl->height_size = GUI::SizeType::Fixed;
                 lbl->size        = { 0.0f, 20.0f * k };
                 lbl->pos         = { 8.0f * k, y };
                 scr->contents->add_child(lbl);
@@ -861,7 +861,7 @@ class FrameGraphTimelineCanvas : public dock_base
     // -----------------------------------------------------------------------
     //  Barrier-occurrence list shown when a resource cell is clicked.
     // -----------------------------------------------------------------------
-    struct ResourceBarrierContent : GUI::base
+    struct ResourceBarrierContent : GUI::Base
     {
         using ptr = std::shared_ptr<ResourceBarrierContent>;
 
@@ -869,17 +869,17 @@ class FrameGraphTimelineCanvas : public dock_base
                                 const std::vector<PassInfo>& passes,
                                 uint clicked_call_id)
         {
-            docking     = GUI::dock::FILL;
-            width_size  = GUI::size_type::MATCH_PARENT;
-            height_size = GUI::size_type::MATCH_PARENT;
+            docking     = GUI::Dock::Fill;
+            width_size  = GUI::SizeType::MatchParent;
+            height_size = GUI::SizeType::MatchParent;
 
-            auto scr          = std::make_shared<scroll_container>();
-            scr->docking      = GUI::dock::FILL;
-            scr->width_size   = GUI::size_type::MATCH_PARENT;
-            scr->height_size  = GUI::size_type::MATCH_PARENT;
+            auto scr          = std::make_shared<ScrollContainer>();
+            scr->docking      = GUI::Dock::Fill;
+            scr->width_size   = GUI::SizeType::MatchParent;
+            scr->height_size  = GUI::SizeType::MatchParent;
             scr->hor->visible = false;
-            scr->contents->width_size  = GUI::size_type::MATCH_PARENT;
-            scr->contents->height_size = GUI::size_type::FIXED;
+            scr->contents->width_size  = GUI::SizeType::MatchParent;
+            scr->contents->height_size = GUI::SizeType::Fixed;
 
             float y = 8.0f;
             const float4 col_bright  = { 0.90f, 0.90f, 0.92f, 1.0f };
@@ -888,18 +888,18 @@ class FrameGraphTimelineCanvas : public dock_base
             const float4 col_sel     = { 1.00f, 1.00f, 0.50f, 1.0f };
             const float4 col_break   = { 1.00f, 0.40f, 0.10f, 1.0f }; // active breakpoint
 
-            // Returns a clickable_label so callers can wire up on_click handlers.
+            // Returns a ClickableLabel so callers can wire up on_click handlers.
             auto add_row = [&](const std::string& text, float indent,
-                               float4 color = { 0.90f, 0.90f, 0.92f, 1.0f }) -> clickable_label::ptr
+                               float4 color = { 0.90f, 0.90f, 0.92f, 1.0f }) -> ClickableLabel::ptr
             {
-                auto lbl         = std::make_shared<clickable_label>();
+                auto lbl         = std::make_shared<ClickableLabel>();
                 lbl->text        = text;
                 lbl->color       = color;
                 const float k    = FrameGraphDebug::ui_scale;
-                lbl->font_size   = GUI::FontSizes::Small * k;
-                lbl->docking     = GUI::dock::NONE;
-                lbl->width_size  = GUI::size_type::MATCH_PARENT;
-                lbl->height_size = GUI::size_type::FIXED;
+                lbl->font_size   = GUI::FontSizes::small * k;
+                lbl->docking     = GUI::Dock::None;
+                lbl->width_size  = GUI::SizeType::MatchParent;
+                lbl->height_size = GUI::SizeType::Fixed;
                 lbl->size        = { 0.0f, 18.0f * k };
                 lbl->pos         = { (8.0f + indent) * k, y };
                 scr->contents->add_child(lbl);
@@ -1072,7 +1072,7 @@ class FrameGraphTimelineCanvas : public dock_base
 
             }
 
-            const float4 col_err     = C_MISMATCH;
+            const float4 col_err     = c_mismatch;
             const float4 col_err_dim = { 0.80f, 0.40f, 0.35f, 1.0f };
 
             if (entries.empty())
@@ -1215,149 +1215,149 @@ class FrameGraphTimelineCanvas : public dock_base
     };
 
     // -----------------------------------------------------------------------
-    //  Content widget placed inside a GUI::Elements::window.
+    //  Content widget placed inside a GUI::Elements::Window.
     //  Handles pan/zoom (right-drag + scroll) and drives the GPU preview.
     // -----------------------------------------------------------------------
-    struct ResourcePreviewContent : GUI::base
+    struct ResourcePreviewContent : GUI::Base
     {
         using ptr = std::shared_ptr<ResourcePreviewContent>;
 
-        FrameGraph::ResourceAllocInfo* m_alloc   = nullptr;
-        uint                           m_call_id = 0;
-        events::prop_helper*           m_handler = nullptr;
-        resource_preview::ptr          m_preview;
+        FrameGraph::ResourceAllocInfo* alloc   = nullptr;
+        uint                           call_id = 0;
+        events::prop_helper*           handler = nullptr;
+        ResourcePreview::ptr          preview;
 
         ResourcePreviewContent(FrameGraph::ResourceAllocInfo* alloc, uint call_id,
                                const std::string& pass_name)
-            : m_alloc(alloc), m_call_id(call_id), m_preview(std::make_shared<resource_preview>())
+            : alloc(alloc), call_id(call_id), preview(std::make_shared<ResourcePreview>())
         {
-            docking     = GUI::dock::FILL;
-            width_size  = GUI::size_type::MATCH_PARENT;
-            height_size = GUI::size_type::MATCH_PARENT;
+            docking     = GUI::Dock::Fill;
+            width_size  = GUI::SizeType::MatchParent;
+            height_size = GUI::SizeType::MatchParent;
             clickable   = false; // mouse falls through to the preview widget
 
-            add_child(m_preview);
+            add_child(preview);
 
             std::string title = (alloc ? alloc->name() : std::string("?"))
                               + "  @ " + pass_name + " (#" + std::to_string(call_id) + ")";
-            m_preview->set_source(alloc->view, title);
+            preview->set_source(alloc->view, title);
 
             // Drive the preview from the resource's owning pass, where it is
             // readable. Skip the ExternalPass' fresh (uninitialized) resource.
-            m_handler = alloc->process_debug_resource.register_handler(this,
+            handler = alloc->process_debug_resource.register_handler(this,
                 [this](FrameGraph::Pass* pass, FrameGraph::FrameContext* context)
                 {
-                    if (pass->call_id != m_call_id) return;
-                    if (m_alloc->is_new && pass->id == std::numeric_limits<uint>::max()) return;
+                    if (pass->call_id != this->call_id) return;
+                    if (this->alloc->is_new && pass->id == std::numeric_limits<uint>::max()) return;
                     // The FrameGraph reassigns alloc->view every frame: aliasing
                     // can move the allocation, a resize recreates it. Re-resolve
                     // before rendering or the preview shows another resource's
                     // memory (or a freed one after resize).
-                    m_preview->refresh_source(m_alloc->view);
-                    m_preview->render(context);
+                    preview->refresh_source(this->alloc->view);
+                    preview->render(context);
                 });
         }
 
         ~ResourcePreviewContent()
         {
-            if (m_handler) m_handler->unregister();
+            if (handler) handler->unregister();
         }
     };
 
     // -----------------------------------------------------------------------
     //  Widget containers
     // -----------------------------------------------------------------------
-    content_scroll::ptr      m_scroll;
-    left_panel_overlay::ptr  m_left_panel;
-    top_panel_overlay::ptr   m_top_panel;
-    corner_overlay::ptr      m_corner;
-    grid_canvas::ptr         m_grid_canvas;
-    minimap_overlay::ptr     m_minimap;
-    GUI::base::ptr           m_preview_panel;
-    GUI::base::ptr           m_barriers_panel;
-    dock_base::ptr           m_right_dock;
-    tab_button::ptr          m_preview_tab;
+    ContentScroll::ptr      scroll;
+    LeftPanelOverlay::ptr  left_panel;
+    TopPanelOverlay::ptr   top_panel;
+    CornerOverlay::ptr      corner;
+    GridCanvas::ptr         grid_canvas;
+    MinimapOverlay::ptr     minimap;
+    GUI::Base::ptr           preview_panel;
+    GUI::Base::ptr           barriers_panel;
+    DockBase::ptr           right_dock;
+    TabButton::ptr          preview_tab;
 
     // Replaces the details panels' content; either may be null to leave that panel alone.
     // In compact mode the dock is hidden otherwise, so this also opens it, with a back row on top.
-    void set_details(GUI::base::ptr preview, GUI::base::ptr barriers)
+    void set_details(GUI::Base::ptr preview, GUI::Base::ptr barriers)
     {
-        auto fill = [this](GUI::base::ptr panel, GUI::base::ptr content)
+        auto fill = [this](GUI::Base::ptr panel, GUI::Base::ptr content)
         {
             if (!content) return;
             panel->remove_all();
             if (FrameGraphDebug::compact)
             {
-                auto back         = std::make_shared<clickable_label>();
+                auto back         = std::make_shared<ClickableLabel>();
                 back->text        = "< Back";
-                back->font_size   = GUI::FontSizes::Big *FrameGraphDebug::ui_scale;
-                back->docking     = GUI::dock::TOP;
-                back->width_size  = GUI::size_type::MATCH_PARENT;
-                back->height_size = GUI::size_type::FIXED;
+                back->font_size   = GUI::FontSizes::big *FrameGraphDebug::ui_scale;
+                back->docking     = GUI::Dock::Top;
+                back->width_size  = GUI::SizeType::MatchParent;
+                back->height_size = GUI::SizeType::Fixed;
                 back->size        = { 0.0f, 48.0f * FrameGraphDebug::ui_scale };
                 back->color       = { 0.9f, 0.9f, 0.95f, 1.0f };
-                back->on_click    = [this]() { m_right_dock->visible = false; };
+                back->on_click    = [this]() { right_dock->visible = false; };
                 panel->add_child(back);
             }
             panel->add_child(content);
         };
 
-        fill(m_preview_panel, preview);
-        fill(m_barriers_panel, barriers);
+        fill(preview_panel, preview);
+        fill(barriers_panel, barriers);
 
         if (FrameGraphDebug::compact)
         {
-            m_right_dock->size    = { std::max(200.0f, get_render_bounds().w / std::max(result_scale, 0.01f)), 0.0f };
-            m_right_dock->visible = true;
-            m_right_dock->get_tabs()->show_page(m_preview_tab);
+            right_dock->size    = { std::max(200.0f, get_render_bounds().w / std::max(result_scale, 0.01f)), 0.0f };
+            right_dock->visible = true;
+            right_dock->get_tabs()->show_page(preview_tab);
         }
     }
 
     // -----------------------------------------------------------------------
     //  Labels / images
     // -----------------------------------------------------------------------
-    label::ptr              m_lbl_lanes[LANE_N];
-    std::vector<label::ptr> m_resource_labels;
-    std::vector<image::ptr> m_resource_icons;   // one per resource row, parallel to m_resource_labels
+    Label::ptr              lbl_lanes[lane_n];
+    std::vector<Label::ptr> resource_labels;
+    std::vector<Image::ptr> resource_icons;   // one per resource row, parallel to resource_labels
 
     struct PassLabel
     {
-        label::ptr           lbl;
-        pass_button::ptr     btn;
+        Label::ptr           lbl;
+        PassButton::ptr     btn;
         uint                 call_id;
         HAL::CommandListType queue;
     };
-    std::vector<PassLabel> m_pass_labels;
+    std::vector<PassLabel> pass_labels;
 
     // -----------------------------------------------------------------------
     //  Palette
     // -----------------------------------------------------------------------
-    static const float4 C_LANES[LANE_N];
-    static const float4 C_PASS_DIRECT;
-    static const float4 C_PASS_COMPUTE;
-    static const float4 C_PASS_DISABLED;
-    static const float4 C_RUNS_ALONE;
-    static const float4 C_WRITE;
-    static const float4 C_READ;
-    static const float4 C_WRITE_DISABLED;
-    static const float4 C_READ_DISABLED;
-    static const float4 C_BARRIER;
-    static const float4 C_CREATED;
-    static const float4 C_DELETED;
-    static const float4 C_FENCE;
-    static const float4 C_FENCE_LINK;
-    static const float4 C_LABEL_BG;
-    static const float4 C_ROW_EVEN;
-    static const float4 C_ROW_ODD;
-    static const float4 C_GRID;
-    static const float4 C_SEPARATOR;
-    static const float4 C_LIFETIME;
-    static const float4 C_TEXT_BRIGHT;
-    static const float4 C_TEXT_DIM;
-    static const float4 C_SEL_PASS;
-    static const float4 C_SEL_RESOURCE;
-    static const float4 C_SEL_WAIT_PASS;
-    static const float4 C_MISMATCH;
+    static const float4 c_lanes[lane_n];
+    static const float4 c_pass_direct;
+    static const float4 c_pass_compute;
+    static const float4 c_pass_disabled;
+    static const float4 c_runs_alone;
+    static const float4 c_write;
+    static const float4 c_read;
+    static const float4 c_write_disabled;
+    static const float4 c_read_disabled;
+    static const float4 c_barrier;
+    static const float4 c_created;
+    static const float4 c_deleted;
+    static const float4 c_fence;
+    static const float4 c_fence_link;
+    static const float4 c_label_bg;
+    static const float4 c_row_even;
+    static const float4 c_row_odd;
+    static const float4 c_grid;
+    static const float4 c_separator;
+    static const float4 c_lifetime;
+    static const float4 c_text_bright;
+    static const float4 c_text_dim;
+    static const float4 c_sel_pass;
+    static const float4 c_sel_resource;
+    static const float4 c_sel_wait_pass;
+    static const float4 c_mismatch;
 
     // -----------------------------------------------------------------------
     //  Helpers
@@ -1497,7 +1497,7 @@ class FrameGraphTimelineCanvas : public dock_base
     // The cells of one buffer's write and the reads that follow it share the counter value read at the write.
     struct CounterTarget
     {
-        struct Entry { label::ptr text; std::shared_ptr<preview_image> panel; };
+        struct Entry { Label::ptr text; std::shared_ptr<PreviewImage> panel; };
         std::vector<Entry> cells;
     };
 
@@ -1596,18 +1596,18 @@ class FrameGraphTimelineCanvas : public dock_base
         return info;
     }
 
-    static label::ptr make_label(float w, float h, const std::string& text,
+    static Label::ptr make_label(float w, float h, const std::string& text,
                                  float4 color, float font_size)
     {
-        auto lbl         = std::make_shared<label>();
+        auto lbl         = std::make_shared<Label>();
         lbl->text        = text;
         lbl->color       = color;
         lbl->font_size   = font_size;
-        lbl->docking     = GUI::dock::NONE;
-        lbl->width_size  = GUI::size_type::FIXED;
-        lbl->height_size = GUI::size_type::FIXED;
+        lbl->docking     = GUI::Dock::None;
+        lbl->width_size  = GUI::SizeType::Fixed;
+        lbl->height_size = GUI::SizeType::Fixed;
         lbl->size        = { w, h };
-        lbl->clamp_to_parent = GUI::ParentClamp::ALL;
+        lbl->clamp_to_parent = GUI::ParentClamp::All;
         return lbl;
     }
 
@@ -1624,8 +1624,8 @@ public:
 
     explicit FrameGraphTimelineCanvas(FrameGraph::Graph& g) : graph(g)
     {
-        width_size  = GUI::size_type::MATCH_PARENT;
-        height_size = GUI::size_type::MATCH_PARENT;
+        width_size  = GUI::SizeType::MatchParent;
+        height_size = GUI::SizeType::MatchParent;
 
         if (FrameGraphDebug::ui_scale != 1.0f)
         {
@@ -1635,62 +1635,62 @@ public:
             scaled = true;
         }
 
-        m_scroll = std::make_shared<content_scroll>(*this);
+        scroll = std::make_shared<ContentScroll>(*this);
 
         // Grid canvas — first child inside contents (labels/images render on top).
-        m_grid_canvas = std::make_shared<grid_canvas>(*this);
-        m_scroll->add_child(m_grid_canvas);
+        grid_canvas = std::make_shared<GridCanvas>(*this);
+        scroll->add_child(grid_canvas);
 
         // Overlay panels — drawn on top of contents via base::add_child.
         // Corner: top-left intersection, never scrolls.
-        m_corner = std::make_shared<corner_overlay>(*this);
-        for (int l = 0; l < LANE_N; l++)
+        corner = std::make_shared<CornerOverlay>(*this);
+        for (int l = 0; l < lane_n; l++)
         {
             auto queue = magic_enum::enum_value<HAL::CommandListType>(l);
-            m_lbl_lanes[l] = make_label(LABEL_W - 8.0f, LANE_H - 6.0f,
-                                        std::string(magic_enum::enum_name(queue)), C_TEXT_BRIGHT, LABEL_FONT);
-            m_lbl_lanes[l]->pos = { 4.0f, l * LANE_H + (LANE_H - 14.0f) * 0.5f };
-            m_corner->add_child(m_lbl_lanes[l]);
+            lbl_lanes[l] = make_label(label_w - 8.0f, lane_h - 6.0f,
+                                        std::string(magic_enum::enum_name(queue)), c_text_bright, label_font);
+            lbl_lanes[l]->pos = { 4.0f, l * lane_h + (lane_h - 14.0f) * 0.5f };
+            corner->add_child(lbl_lanes[l]);
         }
-        m_scroll->add_overlay(m_corner);
+        scroll->add_overlay(corner);
 
         // Left panel: pinned at X=0, follows Y scroll.
-        m_left_panel = std::make_shared<left_panel_overlay>(*this);
-        m_scroll->add_overlay(m_left_panel);
+        left_panel = std::make_shared<LeftPanelOverlay>(*this);
+        scroll->add_overlay(left_panel);
 
         // Top panel: follows X scroll, pinned at Y=0.
-        m_top_panel = std::make_shared<top_panel_overlay>(*this);
-        m_scroll->add_overlay(m_top_panel);
+        top_panel = std::make_shared<TopPanelOverlay>(*this);
+        scroll->add_overlay(top_panel);
 
         // Minimap — fixed at the bottom of the scroll viewport.
-        m_minimap = std::make_shared<minimap_overlay>(*this);
-        m_scroll->add_overlay(m_minimap);
+        minimap = std::make_shared<MinimapOverlay>(*this);
+        scroll->add_overlay(minimap);
 
-        // Right dock on this (dock_base) — permanent preview panel.
-        auto right_dock  = get_dock(GUI::dock::RIGHT);
-        m_right_dock     = right_dock;
+        // Right dock on this (DockBase) — permanent preview panel.
+        auto right_dock  = get_dock(GUI::Dock::Right);
+        this->right_dock     = right_dock;
         right_dock->size = { 400.0f, 0.0f };
         right_dock->visible = !FrameGraphDebug::compact;
 
-        m_preview_panel              = std::make_shared<GUI::base>();
-        m_preview_panel->docking     = GUI::dock::FILL;
-        m_preview_panel->width_size  = GUI::size_type::MATCH_PARENT;
-        m_preview_panel->height_size = GUI::size_type::MATCH_PARENT;
-        m_preview_tab = right_dock->get_tabs()->add_page("Preview", m_preview_panel);
+        preview_panel              = std::make_shared<GUI::Base>();
+        preview_panel->docking     = GUI::Dock::Fill;
+        preview_panel->width_size  = GUI::SizeType::MatchParent;
+        preview_panel->height_size = GUI::SizeType::MatchParent;
+        preview_tab = right_dock->get_tabs()->add_page("Preview", preview_panel);
 
-        m_barriers_panel              = std::make_shared<GUI::base>();
-        m_barriers_panel->docking     = GUI::dock::FILL;
-        m_barriers_panel->width_size  = GUI::size_type::MATCH_PARENT;
-        m_barriers_panel->height_size = GUI::size_type::MATCH_PARENT;
-        auto barriers_tab = right_dock->get_tabs()->add_page("Transitions", m_barriers_panel);
+        barriers_panel              = std::make_shared<GUI::Base>();
+        barriers_panel->docking     = GUI::Dock::Fill;
+        barriers_panel->width_size  = GUI::SizeType::MatchParent;
+        barriers_panel->height_size = GUI::SizeType::MatchParent;
+        auto barriers_tab = right_dock->get_tabs()->add_page("Transitions", barriers_panel);
 
         if (FrameGraphDebug::compact)
         {
             // Finger-sized tabs that cannot be closed (a closed page could not be reopened).
             right_dock->get_tabs()->set_strip_height(48.0f * FrameGraphDebug::ui_scale);
-            m_preview_tab->set_closable(false);
+            preview_tab->set_closable(false);
             barriers_tab->set_closable(false);
-            right_dock->get_tabs()->show_page(m_preview_tab);
+            right_dock->get_tabs()->show_page(preview_tab);
         }
 
         graph.on_compile.register_handler(this,
@@ -1703,20 +1703,20 @@ private:
     // -----------------------------------------------------------------------
     void rebuild(const FrameGraph::Graph& g)
     {
-        if (m_compiled) return;
-        m_compiled = true;
+        if (compiled) return;
+        compiled = true;
 
-        for (auto& tr : m_resources)
+        for (auto& tr : resources)
             for (auto& cell : tr.cells)
             {
-                if (cell.preview)       m_scroll->remove_child(cell.preview);
-                if (cell.state_lbl)     m_scroll->remove_child(cell.state_lbl);
+                if (cell.preview)       scroll->remove_child(cell.preview);
+                if (cell.state_lbl)     scroll->remove_child(cell.state_lbl);
                 if (cell.debug_handler) cell.debug_handler->unregister();
             }
 
-        m_passes.clear();
-        m_resources.clear();
-        m_max_call_id = 0;
+        passes.clear();
+        resources.clear();
+        max_call_id = 0;
 
         for (auto* pass : g.builder.enabled_passes)
         {
@@ -1756,15 +1756,15 @@ private:
                 if (!dep || dep->call_id == pass->call_id) continue;
                 info.cross_queue_deps.push_back({ type, dep->call_id });
             }
-            m_passes.push_back(info);
-            if (pass->call_id > m_max_call_id)
-                m_max_call_id = pass->call_id;
+            passes.push_back(info);
+            if (pass->call_id > max_call_id)
+                max_call_id = pass->call_id;
         }
 
         // Disabled passes — synthetic call_ids placed after the enabled section.
         std::unordered_map<const FrameGraph::Pass*, uint> disabled_col;
         {
-            uint next_col = m_max_call_id + 2;
+            uint next_col = max_call_id + 2;
             for (auto& sp : g.builder.passes)
             {
                 if (sp->enabled) continue;
@@ -1774,8 +1774,8 @@ private:
                 info.queue    = sp->get_type();
                 info.disabled = true;
                 disabled_col[sp.get()] = next_col;
-                m_passes.push_back(info);
-                if (next_col > m_max_call_id) m_max_call_id = next_col;
+                passes.push_back(info);
+                if (next_col > max_call_id) max_call_id = next_col;
                 ++next_col;
             }
         }
@@ -1784,12 +1784,12 @@ private:
         // ExecuteCommandLists starts at the first pass, or when a pass waits on
         // another queue (gpu_wait flushes the batch first); a pass with put_fence
         // closes the batch (flush after), so the next same-queue pass starts a new
-        // ECL. Ids are unique across queues so colours don't collide. m_passes is
+        // ECL. Ids are unique across queues so colours don't collide. passes is
         // in execution order for the enabled section.
         {
             std::unordered_map<int, int> cur;   // queue -> current ECL id (-1 = closed)
             int next = 0;
-            for (auto& pass : m_passes)
+            for (auto& pass : passes)
             {
                 if (pass.disabled) continue;
                 const int q  = static_cast<int>(pass.queue);
@@ -1803,22 +1803,22 @@ private:
         }
 
         // Compute runs_alone: enabled passes with no concurrent pass on any other queue.
-        for (auto& pass : m_passes)
+        for (auto& pass : passes)
         {
             if (pass.disabled) continue;
             // lo = the last other-queue call_id that any same-queue pass at <= this call_id
             // waited on. We accumulate across all predecessors so that passes with no deps
             // of their own still inherit the fence established by an earlier pass.
             uint lo = 0;
-            for (auto& other : m_passes)
+            for (auto& other : passes)
             {
                 if (other.disabled || other.queue != pass.queue || other.call_id > pass.call_id) continue;
                 for (auto& [dep_queue, dep_id] : other.cross_queue_deps)
                     lo = std::max(lo, dep_id);
             }
             // hi = call_id of the first other-queue pass that waits on this queue at >= pass.call_id.
-            uint hi = m_max_call_id + 1;
-            for (auto& other : m_passes)
+            uint hi = max_call_id + 1;
+            for (auto& other : passes)
             {
                 if (other.disabled || other.queue == pass.queue) continue;
                 for (auto& [dep_queue, dep_id] : other.cross_queue_deps)
@@ -1827,7 +1827,7 @@ private:
             }
             // If no other-queue pass has call_id strictly inside (lo, hi), this pass runs alone.
             bool has_concurrent = false;
-            for (auto& other : m_passes)
+            for (auto& other : passes)
             {
                 if (other.disabled || other.queue == pass.queue) continue;
                 if (other.call_id > lo && other.call_id < hi)
@@ -1851,7 +1851,7 @@ private:
 
                 ResourceCell cell;
                 cell.call_id    = pass->call_id;
-                cell.is_write   = check(flags & FrameGraph::WRITEABLE_FLAGS);
+                cell.is_write   = check(flags & FrameGraph::writeable_flags);
                 cell.is_created = FrameGraph::UsedResources::contains(pass->used.resource_creations, version);
                 cell.is_deleted = FrameGraph::UsedResources::contains(pass->used.resource_deletions_after, version);
                 cell.alloc      = alloc;
@@ -1898,7 +1898,7 @@ private:
                 tr.is_passed = alloc->passed;
                 ResourceCell cell;
                 cell.call_id  = col;
-                cell.is_write = check(flags & FrameGraph::WRITEABLE_FLAGS);
+                cell.is_write = check(flags & FrameGraph::writeable_flags);
                 cell.alloc    = alloc;
                 cell.disabled = true;
                 tr.cells.push_back(cell);
@@ -1914,19 +1914,19 @@ private:
             for (auto& cell : tr.cells)
                 if (cell.alloc && cell.alloc->non_deleted)
                     { tr.is_non_deleted = true; break; }
-            m_resources.push_back(std::move(tr));
+            resources.push_back(std::move(tr));
         }
 
         // Validate barrier before/after continuity for every resource track.
         {
             std::vector<const PassInfo*> sorted;
-            sorted.reserve(m_passes.size());
-            for (auto& p : m_passes)
+            sorted.reserve(passes.size());
+            for (auto& p : passes)
                 if (!p.disabled) sorted.push_back(&p);
             std::sort(sorted.begin(), sorted.end(),
                       [](const PassInfo* a, const PassInfo* b){ return a->call_id < b->call_id; });
 
-            for (auto& tr : m_resources)
+            for (auto& tr : resources)
             {
                 // State is tracked PER INSTANCE (keyed by resource_id): a recreate()
                 // makes a new Resource under the same name, and instances interleave
@@ -2019,70 +2019,70 @@ private:
         }
 
         // Resource-name labels + type icons in left column.
-        for (auto& lbl  : m_resource_labels) m_left_panel->remove_child(lbl);
-        for (auto& icon : m_resource_icons)  m_left_panel->remove_child(icon);
-        m_resource_labels.clear();
-        m_resource_icons.clear();
+        for (auto& lbl  : resource_labels) left_panel->remove_child(lbl);
+        for (auto& icon : resource_icons)  left_panel->remove_child(icon);
+        resource_labels.clear();
+        resource_icons.clear();
 
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            float row_top = LANE_COUNT * LANE_H + 6.0f + ri * ROW_H;
+            float row_top = lane_count * lane_h + 6.0f + ri * row_h;
 
             // Small resource-type indicator icon.
-            auto icon            = std::make_shared<image>();
-            icon->docking        = GUI::dock::NONE;
-            icon->width_size     = GUI::size_type::FIXED;
-            icon->height_size    = GUI::size_type::FIXED;
-            icon->size           = { ICON_W, ICON_W };
-            icon->pos            = { 4.0f, row_top + (ROW_H - ICON_W) * 0.5f };
-            icon->clamp_to_parent = GUI::ParentClamp::ALL;
+            auto icon            = std::make_shared<Image>();
+            icon->docking        = GUI::Dock::None;
+            icon->width_size     = GUI::SizeType::Fixed;
+            icon->height_size    = GUI::SizeType::Fixed;
+            icon->size           = { icon_w, icon_w };
+            icon->pos            = { 4.0f, row_top + (row_h - icon_w) * 0.5f };
+            icon->clamp_to_parent = GUI::ParentClamp::All;
             icon->clickable      = false;
-			icon->texture.texture = Skin::get().DefaultEditBox.Normal.texture;
+			icon->texture.texture = Skin::get().default_edit_box.normal.texture;
 
             // TODO: set icon->texture.texture to an appropriate loaded texture, e.g.:
             //   Texture2D  -> load_icon("path/to/texture2d.png")
             //   Texture3D  -> load_icon("path/to/texture3d.png")
             //   Buffer     -> load_icon("path/to/buffer.png")
             // Icons are assigned later via run_on_ui once the resource type is known.
-            m_left_panel->add_child(icon);
-            m_resource_icons.push_back(icon);
+            left_panel->add_child(icon);
+            resource_icons.push_back(icon);
 
             // Resource name label — indented past the icon.
-            float ly  = row_top + (ROW_H - 14.0f) * 0.5f;
-            float lx  = 4.0f + ICON_W + 4.0f;
-            auto lbl  = make_label(LABEL_W - lx - 4.0f, ROW_H - 4.0f,
-                                   m_resources[ri].name,
-                                   m_resources[ri].has_mismatch ? C_MISMATCH : C_TEXT_BRIGHT,
-                                   LABEL_FONT);
+            float ly  = row_top + (row_h - 14.0f) * 0.5f;
+            float lx  = 4.0f + icon_w + 4.0f;
+            auto lbl  = make_label(label_w - lx - 4.0f, row_h - 4.0f,
+                                   resources[ri].name,
+                                   resources[ri].has_mismatch ? c_mismatch : c_text_bright,
+                                   label_font);
             lbl->pos  = { lx, ly };
-            m_left_panel->add_child(lbl);
-            m_resource_labels.push_back(lbl);
+            left_panel->add_child(lbl);
+            resource_labels.push_back(lbl);
 
             // Resource type label — bottom-right corner of the left-panel row.
             std::string type_str;
             const char* emoji = nullptr;
-            for (auto& cell : m_resources[ri].cells)
+            for (auto& cell : resources[ri].cells)
             {
                 if (!cell.alloc || !cell.alloc->resource) continue;
                 auto& desc = cell.alloc->resource->get_desc();
                 if (desc.is_texture())
                 {
                     if (cell.alloc->view && dynamic_cast<HAL::CubeView*>(cell.alloc->view.get()))
-                        { type_str = "Cube"; emoji = resource_icons::cube; }
+                        { type_str = "Cube"; emoji = ResourceIcons::cube; }
                     else if (desc.as_texture().dimensions.z > 1)
-                        { type_str = "3D";   emoji = resource_icons::texture_3d; }
+                        { type_str = "3D";   emoji = ResourceIcons::texture_3d; }
                     else
-                        { type_str = "2D";   emoji = resource_icons::texture_2d; }
+                        { type_str = "2D";   emoji = ResourceIcons::texture_2d; }
                 }
                 else
                 {
-                    emoji = resource_icons::buffer;
+                    emoji = ResourceIcons::buffer;
                     if (cell.alloc->view)
                     {
                         if      (dynamic_cast<HAL::StructuredBufferViewBase*>(cell.alloc->view.get())) type_str = "Struct";
                         else if (dynamic_cast<HAL::ByteBufferView*>(cell.alloc->view.get()))           type_str = "Byte";
                         else if (dynamic_cast<HAL::CounterView*>(cell.alloc->view.get()))              type_str = "Counter";
-                        else if (dynamic_cast<HAL::RTXSceneView*>(cell.alloc->view.get()))             { type_str = "BVH"; emoji = resource_icons::bvh; }
+                        else if (dynamic_cast<HAL::RTXSceneView*>(cell.alloc->view.get()))             { type_str = "BVH"; emoji = ResourceIcons::bvh; }
                         else                                                                            type_str = "Buffer";
                     }
                 }
@@ -2093,34 +2093,34 @@ private:
             icon->visible = false;
             if (emoji)
             {
-                auto elbl = make_label(ICON_W + 4.0f, ROW_H - 4.0f, emoji, C_TEXT_BRIGHT, 15.0f);
+                auto elbl = make_label(icon_w + 4.0f, row_h - 4.0f, emoji, c_text_bright, 15.0f);
                 elbl->pos = { 2.0f, row_top + 2.0f };
                 elbl->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
-                m_left_panel->add_child(elbl);
-                m_resource_labels.push_back(elbl);
+                left_panel->add_child(elbl);
+                resource_labels.push_back(elbl);
             }
             if (!type_str.empty())
             {
-                auto tlbl            = make_label(LABEL_W - 4.0f, 14.0f, type_str, C_TEXT_DIM, GUI::FontSizes::Small);
-                tlbl->pos            = { 2.0f, row_top + ROW_H - 15.0f };
+                auto tlbl            = make_label(label_w - 4.0f, 14.0f, type_str, c_text_dim, GUI::FontSizes::small);
+                tlbl->pos            = { 2.0f, row_top + row_h - 15.0f };
                 tlbl->magnet_text    = FW1_RIGHT | FW1_VCENTER | FW1_NOWORDWRAP;
-                m_left_panel->add_child(tlbl);
-                m_resource_labels.push_back(tlbl);
+                left_panel->add_child(tlbl);
+                resource_labels.push_back(tlbl);
             }
         }
 
         // Preview images for all cells — read cells reuse the last write's alloc+call_id.
-        auto* passes_ptr = &m_passes;
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        auto* passes_ptr = &passes;
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            float cy = LANE_COUNT * LANE_H + 6.0f + ri * ROW_H + (ROW_H - CELL_H) * 0.5f;
+            float cy = lane_count * lane_h + 6.0f + ri * row_h + (row_h - cell_h) * 0.5f;
 
             FrameGraph::ResourceAllocInfo* last_write_alloc      = nullptr;
             uint                           last_write_call_id    = 0;
             std::shared_ptr<Texture>       last_write_thumb_tex;
             std::shared_ptr<CounterTarget> counter_target;
 
-            for (auto& cell : m_resources[ri].cells)
+            for (auto& cell : resources[ri].cells)
             {
                 if (cell.disabled) continue;
 
@@ -2144,7 +2144,7 @@ private:
                         HAL::ResourceDesc desc = HAL::ResourceDesc::tex2d(
                             HAL::Format::R8G8B8A8_UNORM, { thumb_dim }, 1, 1,
                             HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget | HAL::ResFlags::UnorderedAccess);
-                        last_write_thumb_tex = std::make_shared<Texture>(RenderSystem::get().device(), desc);
+                        last_write_thumb_tex = std::make_shared<Texture>(RenderSystem::get().get_device(), desc);
 
                         // resource@pass, matching the per-pass preview textures in
                         // FrameGraph.Debug.cpp. The pass is the one that produced
@@ -2153,11 +2153,11 @@ private:
                         // told apart in validation output.
                         {
                             std::string pass_name = "?";
-                            for (const auto& p : m_passes)
+                            for (const auto& p : passes)
                                 if (p.call_id == cell.call_id) { pass_name = convert(p.name.ptr); break; }
 
                             last_write_thumb_tex->resource->set_name(
-                                "FGDebug::thumb::" + m_resources[ri].name + "@" + pass_name);                        }
+                                "FGDebug::thumb::" + resources[ri].name + "@" + pass_name);                        }
 
                         cell.thumb_tex       = last_write_thumb_tex;
                     }
@@ -2172,11 +2172,11 @@ private:
                 // Resource is being freed at this pass — data is garbage, skip preview.
                 if (cell.is_deleted) continue;
 
-                auto img         = std::make_shared<preview_image>();
-                img->docking     = GUI::dock::NONE;
-                img->width_size  = GUI::size_type::FIXED;
-                img->height_size = GUI::size_type::FIXED;
-                img->size        = { 0.0f, CELL_H };
+                auto img         = std::make_shared<PreviewImage>();
+                img->docking     = GUI::Dock::None;
+                img->width_size  = GUI::SizeType::Fixed;
+                img->height_size = GUI::SizeType::Fixed;
+                img->size        = { 0.0f, cell_h };
                 img->pos         = { 0.0f, cy };
 
                 if (last_write_thumb_tex)
@@ -2195,13 +2195,13 @@ private:
                     // Title (kind mark + type) over a dimmer detail line, stacked from the top.
                     auto add_line = [&](const std::string& text, float4 color, float font, float height)
                     {
-                        auto lbl         = std::make_shared<label>();
+                        auto lbl         = std::make_shared<Label>();
                         lbl->text        = text;
                         lbl->color       = color;
                         lbl->font_size   = font;
-                        lbl->docking     = GUI::dock::TOP;
-                        lbl->width_size  = GUI::size_type::MATCH_PARENT;
-                        lbl->height_size = GUI::size_type::FIXED;
+                        lbl->docking     = GUI::Dock::Top;
+                        lbl->width_size  = GUI::SizeType::MatchParent;
+                        lbl->height_size = GUI::SizeType::Fixed;
                         lbl->size        = { 0.0f, height };
                         lbl->clickable   = false;
                         lbl->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
@@ -2209,9 +2209,9 @@ private:
                         img->fade.push_back(lbl);
                         return lbl;
                     };
-                    add_line(binfo.title, C_TEXT_BRIGHT, GUI::FontSizes::Default, 26.0f);
+                    add_line(binfo.title, c_text_bright, GUI::FontSizes::regular, 26.0f);
                     auto info_lbl = add_line(binfo.counted ? std::format("? / {} x {}B", binfo.capacity, binfo.stride) : binfo.detail,
-                                             binfo.counted ? float4(0.55f, 0.82f, 1.0f, 1.0f) : C_TEXT_DIM, GUI::FontSizes::Small, 18.0f);
+                                             binfo.counted ? float4(0.55f, 0.82f, 1.0f, 1.0f) : c_text_dim, GUI::FontSizes::small, 18.0f);
 
                     // A write starts a new counter reading; the reads after it show that same value.
                     if (binfo.counted)
@@ -2272,8 +2272,8 @@ private:
                                   alloc      = src_alloc,
                                   passes_ptr]()
                 {
-                    m_sel_call_id = cid;
-                    m_sel_ri      = ri;
+                    sel_call_id = cid;
+                    sel_ri      = ri;
 
                     std::string pass_name_str;
                     for (auto& p : *passes_ptr)
@@ -2281,35 +2281,35 @@ private:
 
                     set_details(
                         std::make_shared<ResourcePreviewContent>(alloc, src_cid, pass_name_str),
-                        std::make_shared<ResourceBarrierContent>(m_resources[ri], m_passes, cid));
+                        std::make_shared<ResourceBarrierContent>(resources[ri], passes, cid));
                 };
 
-                m_scroll->add_child(img);
+                scroll->add_child(img);
                 cell.preview = img;
             }
         }
 
         // Read-state labels.
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            float cy = LANE_COUNT * LANE_H + 6.0f + ri * ROW_H + (ROW_H - CELL_H) * 0.5f;
-            for (auto& cell : m_resources[ri].cells)
+            float cy = lane_count * lane_h + 6.0f + ri * row_h + (row_h - cell_h) * 0.5f;
+            for (auto& cell : resources[ri].cells)
             {
                 if (cell.state_str.empty()) continue;
-                auto lbl = make_label(0.0f, CELL_H, cell.state_str, C_TEXT_BRIGHT, LABEL_FONT);
+                auto lbl = make_label(0.0f, cell_h, cell.state_str, c_text_bright, label_font);
                 lbl->magnet_text = FW1_CENTER | FW1_BOTTOM | FW1_NOWORDWRAP;
                 lbl->pos = { 0.0f, cy };
-                m_scroll->add_child(lbl);
+                scroll->add_child(lbl);
                 cell.state_lbl = lbl;
             }
         }
 
         // process_debug_resource handlers — write cells only.
         // Read cells already received thumb_tex at construction time.
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            auto& tr       = m_resources[ri];
-            auto  icon_img = m_resource_icons[ri];
+            auto& tr       = resources[ri];
+            auto  icon_img = resource_icons[ri];
 
             for (auto& cell : tr.cells)
             {
@@ -2322,7 +2322,7 @@ private:
                 auto* info            = cell.alloc;
                 auto  thumb_tex       = cell.thumb_tex;
 
-                auto cam = std::make_shared<third_person_camera>();
+                auto cam = std::make_shared<ThirdPersonCamera>();
                 cell.debug_handler = info->process_debug_resource.register_handler(this,
                     [this, capture_call_id, info, cam, thumb_tex, icon_img,
                      icon_done = false]
@@ -2358,7 +2358,7 @@ private:
                             common.GetTargetSize()  = preview_size;
                             common.GetSelectedMip() = 0;
                             common.GetSelectedArrayIndex() = 0;
-                            // The draw shaders also serve resource_preview: all channels on, no cursor, no histogram.
+                            // The draw shaders also serve ResourcePreview: all channels on, no cursor, no histogram.
                             // (An unset mask is 0 = every channel off = a black thumbnail.)
                             common.GetChannelMask() = 0xF;
                             common.GetCursor()      = int2(-1, -1);
@@ -2385,7 +2385,7 @@ private:
                             // occupied the slot, so array resources (VSM_Atlas,
                             // PSSM_Depths, ...) previewed as random other
                             // textures -- GUI text, etc. -- with no D3D12
-                            // validation error. resource_preview (FrameGraph.
+                            // validation error. ResourcePreview (FrameGraph.
                             // Debug.cpp) already branches like this; the timeline
                             // thumbnails just never got the same treatment.
                             // ...and a resource with no SRV AT ALL (no
@@ -2469,46 +2469,46 @@ private:
         }
 
         // Pass-name labels in top-panel overlay (render on top of lane backgrounds).
-        for (auto& pl : m_pass_labels)
+        for (auto& pl : pass_labels)
         {
-            m_top_panel->remove_child(pl.lbl);
-            m_top_panel->remove_child(pl.btn);
+            top_panel->remove_child(pl.lbl);
+            top_panel->remove_child(pl.btn);
         }
-        m_pass_labels.clear();
+        pass_labels.clear();
 
-        for (auto& pass : m_passes)
+        for (auto& pass : passes)
         {
-            float py = lane_off(pass.queue) + PAD + 2.0f;
-            auto lbl = make_label(0.0f, PASS_H - 2.0f * PAD - 4.0f,
-                                  to_str(pass.name), pass.disabled ? C_TEXT_DIM : C_TEXT_BRIGHT, LABEL_FONT);
+            float py = lane_off(pass.queue) + pad + 2.0f;
+            auto lbl = make_label(0.0f, pass_h - 2.0f * pad - 4.0f,
+                                  to_str(pass.name), pass.disabled ? c_text_dim : c_text_bright, label_font);
             lbl->pos = { 0.0f, py };
-            m_top_panel->add_child(lbl);
+            top_panel->add_child(lbl);
 
-            auto btn = std::make_shared<pass_button>();
-            btn->pos = { 0.0f, lane_off(pass.queue) + PAD };
-            m_top_panel->add_child(btn);
+            auto btn = std::make_shared<PassButton>();
+            btn->pos = { 0.0f, lane_off(pass.queue) + pad };
+            top_panel->add_child(btn);
 
             PassInfo captured = pass;
             btn->on_click = [this, captured]()
             {
-                m_sel_call_id = captured.call_id;
-                m_sel_ri      = -1;
-                m_sel_wait_call_ids.clear();
+                sel_call_id = captured.call_id;
+                sel_ri      = -1;
+                sel_wait_call_ids.clear();
                 for (auto& [type, dep_id] : captured.cross_queue_deps)
-                    m_sel_wait_call_ids.push_back(dep_id);
+                    sel_wait_call_ids.push_back(dep_id);
 
-                set_details(std::make_shared<PassInfoContent>(captured, m_passes), nullptr);
+                set_details(std::make_shared<PassInfoContent>(captured, passes), nullptr);
             };
 
-            m_pass_labels.push_back({ lbl, btn, pass.call_id, pass.queue });
+            pass_labels.push_back({ lbl, btn, pass.call_id, pass.queue });
         }
 
-        m_ready = true;
+        ready = true;
         apply_zoom();
 
         run_on_ui([this]()
         {
-            add_child(m_scroll);
+            add_child(scroll);
             apply_pan();
         });
     }
@@ -2518,12 +2518,12 @@ private:
     // -----------------------------------------------------------------------
     void apply_pan()
     {
-        const vec2 cp     = m_scroll->contents->pos.get();
-        // Panels are direct children of content_scroll (not contents), so their pos
+        const vec2 cp     = scroll->contents->pos.get();
+        // Panels are direct children of ContentScroll (not contents), so their pos
         // is relative to the scroll container viewport — no counter-offset needed.
-        m_left_panel->pos = { 0.0f, cp.y  };   // pin X=0, follow Y
-        m_top_panel->pos  = { cp.x, 0.0f  };   // follow X, pin Y=0
-        m_corner->pos     = { 0.0f, 0.0f  };   // always top-left
+        left_panel->pos = { 0.0f, cp.y  };   // pin X=0, follow Y
+        top_panel->pos  = { cp.x, 0.0f  };   // follow X, pin Y=0
+        corner->pos     = { 0.0f, 0.0f  };   // always top-left
     }
 
     // -----------------------------------------------------------------------
@@ -2532,57 +2532,57 @@ private:
     void apply_zoom()
     {
         float cw        = col_w();
-        float content_h = LANE_COUNT * LANE_H + 6.0f + (float)m_resources.size() * ROW_H;
-        float content_w = LABEL_W + (m_max_call_id + 2) * cw;
+        float content_h = lane_count * lane_h + 6.0f + (float)resources.size() * row_h;
+        float content_w = label_w + (max_call_id + 2) * cw;
 
-        m_left_panel->size       = { LABEL_W, content_h };
-        m_top_panel->size        = { content_w, LANE_COUNT * LANE_H };
-        m_scroll->contents->size = { content_w, content_h };
-        m_grid_canvas->size      = { content_w, content_h };
+        left_panel->size       = { label_w, content_h };
+        top_panel->size        = { content_w, lane_count * lane_h };
+        scroll->contents->size = { content_w, content_h };
+        grid_canvas->size      = { content_w, content_h };
 
-        float block_w = cw - 2.0f * PAD - 4.0f;
-        float block_h = PASS_H - 2.0f * PAD - 4.0f;
-        float cell_cw = cw - 2.0f * PAD;
+        float block_w = cw - 2.0f * pad - 4.0f;
+        float block_h = pass_h - 2.0f * pad - 4.0f;
+        float cell_cw = cw - 2.0f * pad;
 
-        for (auto& pl : m_pass_labels)
+        for (auto& pl : pass_labels)
         {
             float lane_y_off = lane_off(pl.queue);
-            float col_x    = LABEL_W + pl.call_id * cw;
-            pl.lbl->pos  = { col_x + PAD + 2.0f, lane_y_off + PAD + 2.0f };
+            float col_x    = label_w + pl.call_id * cw;
+            pl.lbl->pos  = { col_x + pad + 2.0f, lane_y_off + pad + 2.0f };
             pl.lbl->size = { block_w, block_h };
-            pl.btn->pos  = { col_x + PAD, lane_y_off + PAD };
-            pl.btn->size = { cw - 2.0f * PAD, PASS_H - 2.0f * PAD };
+            pl.btn->pos  = { col_x + pad, lane_y_off + pad };
+            pl.btn->size = { cw - 2.0f * pad, pass_h - 2.0f * pad };
         }
 
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            float cy = LANE_COUNT * LANE_H + 6.0f + ri * ROW_H + (ROW_H - CELL_H) * 0.5f;
-            for (auto& cell : m_resources[ri].cells)
+            float cy = lane_count * lane_h + 6.0f + ri * row_h + (row_h - cell_h) * 0.5f;
+            for (auto& cell : resources[ri].cells)
             {
-                float cx = LABEL_W + cell.call_id * cw + PAD;
+                float cx = label_w + cell.call_id * cw + pad;
                 if (cell.preview)
                 {
                     cell.preview->pos  = { cx, cy };
-                    cell.preview->size = { cell_cw, CELL_H };
+                    cell.preview->size = { cell_cw, cell_h };
                 }
                 if (cell.state_lbl)
                 {
                     cell.state_lbl->pos  = { cx, cy };
-                    cell.state_lbl->size = { cell_cw, CELL_H };
+                    cell.state_lbl->size = { cell_cw, cell_h };
                 }
             }
         }
     }
 
     // -----------------------------------------------------------------------
-    //  Coordinate helpers — no m_offset; bx/by from grid_canvas::get_render_bounds()
+    //  Coordinate helpers — no m_offset; bx/by from GridCanvas::get_render_bounds()
     //  already include the scroll displacement.
     // -----------------------------------------------------------------------
-    float col_w() const { return COL_W_BASE * m_zoom; }
+    float col_w() const { return col_w_base * zoom_level; }
 
     float dep_x(uint call_id, float bx) const
     {
-        return bx + LABEL_W + call_id * col_w();
+        return bx + label_w + call_id * col_w();
     }
 
     float lane_y(HAL::CommandListType queue, float by) const
@@ -2592,7 +2592,7 @@ private:
 
     float row_y(int ri, float by) const
     {
-        return by + LANE_COUNT * LANE_H + 6.0f + ri * ROW_H;
+        return by + lane_count * lane_h + 6.0f + ri * row_h;
     }
 
     // -----------------------------------------------------------------------
@@ -2662,102 +2662,102 @@ private:
     }
 
     // -----------------------------------------------------------------------
-    //  draw_grid_content — called by grid_canvas::draw().
+    //  draw_grid_content — called by GridCanvas::draw().
     //  canvas.get_render_bounds() reflects the scroll offset, so dep_x/lane_y/
     //  row_y return correct screen coordinates without manual m_offset.
     // -----------------------------------------------------------------------
-    void draw_grid_content(Context& c, GUI::base& canvas)
+    void draw_grid_content(Context& c, GUI::Base& canvas)
     {
         const rect  b  = canvas.get_render_bounds();
         const float bx = b.x, by = b.y, bh = b.h;
 
         // Selected and waited-for pass column highlights (drawn first, behind everything).
-        for (uint wid : m_sel_wait_call_ids)
-            dr(c, C_SEL_WAIT_PASS, dep_x(wid, bx), by, col_w(), bh);
-        if (m_sel_call_id != std::numeric_limits<uint>::max())
-            dr(c, C_SEL_PASS, dep_x(m_sel_call_id, bx), by, col_w(), bh);
+        for (uint wid : sel_wait_call_ids)
+            dr(c, c_sel_wait_pass, dep_x(wid, bx), by, col_w(), bh);
+        if (sel_call_id != std::numeric_limits<uint>::max())
+            dr(c, c_sel_pass, dep_x(sel_call_id, bx), by, col_w(), bh);
 
         // vertical grid lines
-        for (uint cid = 0; cid <= m_max_call_id + 1; cid++)
-            dr(c, C_GRID, dep_x(cid, bx), by, 1.0f, bh);
+        for (uint cid = 0; cid <= max_call_id + 1; cid++)
+            dr(c, c_grid, dep_x(cid, bx), by, 1.0f, bh);
 
         // resource tracks
-        for (int ri = 0; ri < (int)m_resources.size(); ri++)
+        for (int ri = 0; ri < (int)resources.size(); ri++)
         {
-            auto& tr = m_resources[ri];
+            auto& tr = resources[ri];
             float ry = row_y(ri, by);
-            float cy = ry + (ROW_H - CELL_H) * 0.5f;
+            float cy = ry + (row_h - cell_h) * 0.5f;
 
             // Mismatch indicator: red stripe at the top of this resource row.
             if (tr.has_mismatch)
-                dr(c, C_MISMATCH, bx, ry, b.w, 2.0f);
+                dr(c, c_mismatch, bx, ry, b.w, 2.0f);
 
             // lifetime spine
             {
-                constexpr uint NONE = std::numeric_limits<uint>::max();
-                uint id_start   = NONE;
-                uint id_last    = NONE;
-                uint id_deleted = NONE;
+                constexpr uint none = std::numeric_limits<uint>::max();
+                uint id_start   = none;
+                uint id_last    = none;
+                uint id_deleted = none;
 
                 for (auto& cell : tr.cells)
                 {
                     if (cell.disabled) continue;
                     const bool del_only = cell.is_deleted && !cell.is_write && !cell.is_created;
                     if (!del_only) {
-                        if (id_start == NONE) id_start = cell.call_id;
+                        if (id_start == none) id_start = cell.call_id;
                         if (cell.is_created && cell.call_id < id_start) id_start = cell.call_id;
                         id_last = cell.call_id;
                     }
                     if (cell.is_deleted) id_deleted = cell.call_id;
                 }
 
-                if (id_start != NONE)
+                if (id_start != none)
                 {
                     float lx, rx;
                     if (tr.is_static || tr.is_passed)
                     {
                         lx = dep_x(0, bx);
-                        rx = dep_x(m_max_call_id, bx) + col_w();
+                        rx = dep_x(max_call_id, bx) + col_w();
                     }
                     else
                     {
                         lx = dep_x(id_start,  bx) + col_w() * 0.5f;
                         rx = dep_x(id_last,   bx) + col_w() * 0.5f;
-                        if (id_deleted != NONE && id_deleted > id_start)
-                            rx = std::max(rx, dep_x(id_deleted, bx) + PAD + 2.5f);
+                        if (id_deleted != none && id_deleted > id_start)
+                            rx = std::max(rx, dep_x(id_deleted, bx) + pad + 2.5f);
                         if (tr.is_non_deleted)
-                            rx = dep_x(m_max_call_id, bx) + col_w();
+                            rx = dep_x(max_call_id, bx) + col_w();
                     }
-                    float mid = cy + CELL_H * 0.5f;
+                    float mid = cy + cell_h * 0.5f;
                     if (rx > lx)
-                        dr(c, C_LIFETIME, lx, mid - 1.0f, rx - lx, 2.0f);
+                        dr(c, c_lifetime, lx, mid - 1.0f, rx - lx, 2.0f);
                     if (tr.is_non_deleted)
-                        dr(c, C_DELETED, rx - 5.0f, cy, 5.0f, CELL_H);
+                        dr(c, c_deleted, rx - 5.0f, cy, 5.0f, cell_h);
                 }
             }
 
             for (auto& cell : tr.cells)
             {
                 float cx  = dep_x(cell.call_id, bx);
-                float cw  = col_w() - 2.0f * PAD;
+                float cw  = col_w() - 2.0f * pad;
                 const bool deletion_only = cell.is_deleted && !cell.is_write && !cell.is_created;
 
                 // A cell with a preview is marked by the preview's own glow; the solid block is for cells without one.
                 if (!deletion_only && !cell.preview)
                 {
                     const float4& cc = cell.disabled
-                        ? (cell.is_write ? C_WRITE_DISABLED : C_READ_DISABLED)
-                        : (cell.is_write ? C_WRITE : C_READ);
-                    dr(c, cc, cx + PAD, cy, cw, CELL_H);
+                        ? (cell.is_write ? c_write_disabled : c_read_disabled)
+                        : (cell.is_write ? c_write : c_read);
+                    dr(c, cc, cx + pad, cy, cw, cell_h);
                 }
                 if (!cell.disabled)
                 {
                     if (cell.has_barrier)
-                        dr(c, C_BARRIER, cx + PAD - 2.5f, cy - 2.0f, 3.0f, CELL_H + 4.0f);
+                        dr(c, c_barrier, cx + pad - 2.5f, cy - 2.0f, 3.0f, cell_h + 4.0f);
                     if (cell.is_created && cell.call_id != 0)
-                        dr(c, C_CREATED, cx + PAD, cy, 5.0f, CELL_H);
+                        dr(c, c_created, cx + pad, cy, 5.0f, cell_h);
                     if (cell.is_deleted)
-                        dr(c, C_DELETED, cx + PAD, cy, 5.0f, CELL_H);
+                        dr(c, c_deleted, cx + pad, cy, 5.0f, cell_h);
                 }
             }
         }
@@ -2769,43 +2769,43 @@ private:
 // ---------------------------------------------------------------------------
 //  Colour table
 // ---------------------------------------------------------------------------
-const float4 FrameGraphTimelineCanvas::C_LANES[FrameGraphTimelineCanvas::LANE_N] = {
+const float4 FrameGraphTimelineCanvas::c_lanes[FrameGraphTimelineCanvas::lane_n] = {
     { 0.13f, 0.13f, 0.22f, 1.0f },   // DIRECT
     { 0.09f, 0.16f, 0.16f, 1.0f },   // COMPUTE
     { 0.09f, 0.13f, 0.20f, 1.0f },   // COPY
     { 0.17f, 0.15f, 0.08f, 1.0f },   // COMPUTE2
     { 0.19f, 0.10f, 0.09f, 1.0f },   // COMPUTE3
 };
-const float4 FrameGraphTimelineCanvas::C_PASS_DIRECT    = { 0.28f, 0.50f, 0.82f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_PASS_COMPUTE   = { 0.20f, 0.68f, 0.46f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_PASS_DISABLED  = { 0.26f, 0.26f, 0.30f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_RUNS_ALONE     = { 1.00f, 0.40f, 0.08f, 0.95f };
-const float4 FrameGraphTimelineCanvas::C_WRITE          = { 0.78f, 0.28f, 0.16f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_READ           = { 0.20f, 0.50f, 0.80f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_WRITE_DISABLED = { 0.38f, 0.18f, 0.12f, 0.7f };
-const float4 FrameGraphTimelineCanvas::C_READ_DISABLED  = { 0.12f, 0.26f, 0.40f, 0.7f };
-const float4 FrameGraphTimelineCanvas::C_BARRIER      = { 0.95f, 0.82f, 0.08f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_CREATED      = { 0.18f, 0.84f, 0.18f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_DELETED      = { 1.00f, 1.00f, 1.00f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_FENCE        = { 0.95f, 0.72f, 0.06f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_FENCE_LINK   = { 0.95f, 0.72f, 0.06f, 0.9f };
-const float4 FrameGraphTimelineCanvas::C_LABEL_BG     = { 0.07f, 0.07f, 0.09f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_ROW_EVEN     = { 0.12f, 0.12f, 0.14f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_ROW_ODD      = { 0.09f, 0.09f, 0.11f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_GRID         = { 0.24f, 0.24f, 0.30f, 0.6f };
-const float4 FrameGraphTimelineCanvas::C_SEPARATOR    = { 0.32f, 0.32f, 0.38f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_LIFETIME     = { 0.55f, 0.55f, 0.60f, 0.6f };
-const float4 FrameGraphTimelineCanvas::C_TEXT_BRIGHT  = { 0.90f, 0.90f, 0.92f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_TEXT_DIM     = { 0.55f, 0.55f, 0.58f, 1.0f };
-const float4 FrameGraphTimelineCanvas::C_SEL_PASS      = { 1.00f, 0.82f, 0.16f, 0.20f };
-const float4 FrameGraphTimelineCanvas::C_SEL_RESOURCE  = { 1.00f, 0.82f, 0.16f, 0.12f };
-const float4 FrameGraphTimelineCanvas::C_SEL_WAIT_PASS = { 0.40f, 0.72f, 1.00f, 0.15f };
-const float4 FrameGraphTimelineCanvas::C_MISMATCH      = { 0.95f, 0.20f, 0.15f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_pass_direct    = { 0.28f, 0.50f, 0.82f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_pass_compute   = { 0.20f, 0.68f, 0.46f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_pass_disabled  = { 0.26f, 0.26f, 0.30f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_runs_alone     = { 1.00f, 0.40f, 0.08f, 0.95f };
+const float4 FrameGraphTimelineCanvas::c_write          = { 0.78f, 0.28f, 0.16f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_read           = { 0.20f, 0.50f, 0.80f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_write_disabled = { 0.38f, 0.18f, 0.12f, 0.7f };
+const float4 FrameGraphTimelineCanvas::c_read_disabled  = { 0.12f, 0.26f, 0.40f, 0.7f };
+const float4 FrameGraphTimelineCanvas::c_barrier      = { 0.95f, 0.82f, 0.08f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_created      = { 0.18f, 0.84f, 0.18f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_deleted      = { 1.00f, 1.00f, 1.00f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_fence        = { 0.95f, 0.72f, 0.06f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_fence_link   = { 0.95f, 0.72f, 0.06f, 0.9f };
+const float4 FrameGraphTimelineCanvas::c_label_bg     = { 0.07f, 0.07f, 0.09f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_row_even     = { 0.12f, 0.12f, 0.14f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_row_odd      = { 0.09f, 0.09f, 0.11f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_grid         = { 0.24f, 0.24f, 0.30f, 0.6f };
+const float4 FrameGraphTimelineCanvas::c_separator    = { 0.32f, 0.32f, 0.38f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_lifetime     = { 0.55f, 0.55f, 0.60f, 0.6f };
+const float4 FrameGraphTimelineCanvas::c_text_bright  = { 0.90f, 0.90f, 0.92f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_text_dim     = { 0.55f, 0.55f, 0.58f, 1.0f };
+const float4 FrameGraphTimelineCanvas::c_sel_pass      = { 1.00f, 0.82f, 0.16f, 0.20f };
+const float4 FrameGraphTimelineCanvas::c_sel_resource  = { 1.00f, 0.82f, 0.16f, 0.12f };
+const float4 FrameGraphTimelineCanvas::c_sel_wait_pass = { 0.40f, 0.72f, 1.00f, 0.15f };
+const float4 FrameGraphTimelineCanvas::c_mismatch      = { 0.95f, 0.20f, 0.15f, 1.0f };
 
 // ---------------------------------------------------------------------------
 //  Factory
 // ---------------------------------------------------------------------------
-GUI::base::ptr FrameGraphDebug::create_timeline_layout(FrameGraph::Graph& graph)
+GUI::Base::ptr FrameGraphDebug::create_timeline_layout(FrameGraph::Graph& graph)
 {
     return std::make_shared<FrameGraphTimelineCanvas>(graph);
 }

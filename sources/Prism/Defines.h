@@ -1,6 +1,6 @@
 #pragma once
 // =============================================================================
-// Prism/Defines.h  —  SIGPARSER LAYER
+// Prism/Defines.h  —  PRISM LAYER
 // Prism depends on Core and adds no tool-specific macros.
 // Chains upward to Core/Defines.h.
 // =============================================================================

@@ -5,17 +5,17 @@ export namespace GUI
 {
     namespace Elements
     {
-        class image : public base
+        class Image : public Base
         {
             public:
-                using ptr = s_ptr<image>;
-                using wptr = w_ptr<image>;
+                using ptr = s_ptr<Image>;
+                using wptr = w_ptr<Image>;
 
                 Texture texture;
                 virtual void draw(Context& c);
-                image();
+                Image();
 
-            virtual ~image()= default;
+            virtual ~Image()= default;
         };
 
 

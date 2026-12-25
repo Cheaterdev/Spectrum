@@ -17,7 +17,7 @@ SETUP_CATEGORY(Core.RTX, []() {
 		Test::TestRegistry::Instance().SkipCategory("Core.RTX", "no suitable GPU device found");
 		return;
 	}
-	if (!RenderSystem::get().device().is_rtx_supported())
+	if (!RenderSystem::get().get_device().is_rtx_supported())
 		Test::TestRegistry::Instance().SkipCategory("Core.RTX", "RTX not supported on this device");
 });
 
@@ -33,7 +33,7 @@ SETUP_CATEGORY(Core.RayQuery, []() {
 		Test::TestRegistry::Instance().SkipCategory("Core.RayQuery", "no suitable GPU device found");
 		return;
 	}
-	if (!RenderSystem::get().device().is_ray_query_supported())
+	if (!RenderSystem::get().get_device().is_ray_query_supported())
 		Test::TestRegistry::Instance().SkipCategory("Core.RayQuery", "ray queries not supported on this device");
 });
 
@@ -51,7 +51,7 @@ export namespace Test
 	// written here, the way DDGIProbeTrace launches, instead of dispatch_rays.
 	std::shared_ptr<HAL::TextureResource> render_material_tester(bool indirect)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		// Scene: material_tester sphere with the custom material.
@@ -65,7 +65,7 @@ export namespace Test
 
 
 		// Camera looking at the sphere from the same angle AssetRenderer uses.
-		camera cam;
+		Camera cam;
 		cam.position = vec3(30, 10, 30).normalize() * 10.0f;
 		cam.target   = vec3(0, 0, 0);
 		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.5f, 200.0f);
@@ -86,7 +86,7 @@ export namespace Test
 			si.renderer = nullptr;
 		}
 		graph.get_context<CameraInfo>().cam = &cam;
-		graph.get_context<SkyInfo>().sunDir = float3(-1, 1, 1).normalize();
+		graph.get_context<SkyInfo>().sun_dir = float3(-1, 1, 1).normalize();
 		graph.get_context<TimeInfo>() = {};  // time = 0
 
 
@@ -102,8 +102,8 @@ export namespace Test
 			auto& ci  = g.get_context<CameraInfo>();
 
 			Slots::Frame::FrameInfo fi;
-			fi.GetSunDir().xyz = sky.sunDir;
-			fi.GetTime()       = {ti.time, ti.totalTime, 0, 0};
+			fi.GetSunDir().xyz = sky.sun_dir;
+			fi.GetTime()       = {ti.time, ti.total_time, 0, 0};
 			fi.GetCamera()     = ci.cam->camera_cb.current;
 			fi.GetPrevCamera() = ci.cam->camera_cb.prev;
 			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
@@ -114,7 +114,7 @@ export namespace Test
 
 		// SceneData slot: vertex/index buffers for hit shaders.
 		graph.add_slot_generator([](FrameGraph::Graph& g) {
-			g.register_slot_setter(g.get_context<SceneInfo>().scene->compiledScene);
+			g.register_slot_setter(g.get_context<SceneInfo>().scene->compiled_scene);
 		});
 
 		RTX::get().update();
@@ -243,7 +243,7 @@ export namespace Test
 		// alignments check out; cause not found (no validation layer on the phone).
 		throw Test::TestSkipped("ray queries find no hits on Adreno (unresolved)");
 #endif
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint size = 128;
 
 		const float3 verts[3] = { { -0.3f, -0.4f, 0.0f }, { 0.3f, -0.4f, 0.0f }, { 0.0f, 0.4f, 0.0f } };   // CCW in xy

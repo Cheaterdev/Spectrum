@@ -60,7 +60,7 @@ export namespace Test
 	TEST(Core.HAL, GUIWindow_Shadow)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = 512, H = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -68,18 +68,18 @@ export namespace Test
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 		ui.window_animations = false;
 
-		auto background = std::make_shared<GUI::Elements::colored_rect>();
+		auto background = std::make_shared<GUI::Elements::ColoredRect>();
 		background->color   = float4(0.5f, 0.5f, 0.5f, 1.0f);
-		background->docking = GUI::dock::FILL;
+		background->docking = GUI::Dock::Fill;
 		ui.add_child(background);
 
-		auto win = std::make_shared<GUI::Elements::window>();
-		win->width_size  = GUI::size_type::FIXED;
-		win->height_size = GUI::size_type::FIXED;
+		auto win = std::make_shared<GUI::Elements::Window>();
+		win->width_size  = GUI::SizeType::Fixed;
+		win->height_size = GUI::SizeType::Fixed;
 		win->size        = vec2(200.0f, 110.0f);
 		win->pos         = vec2(160.0f, 70.0f);
 		ui.add_child(win);
@@ -96,7 +96,7 @@ export namespace Test
 		{
 			auto pre_draw_list = device.get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -144,7 +144,7 @@ export namespace Test
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);
@@ -180,15 +180,15 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 
 		// Shared-owned: hit testing calls get_ptr() on the root, which a stack
-		// user_interface (as the other tests use) cannot answer.
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		// UserInterface (as the other tests use) cannot answer.
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 200.0f);
 
-		auto card = std::make_shared<GUI::Elements::colored_rect>();
-		card->docking     = GUI::dock::NONE;
-		card->width_size  = GUI::size_type::FIXED;
-		card->height_size = GUI::size_type::FIXED;
+		auto card = std::make_shared<GUI::Elements::ColoredRect>();
+		card->docking     = GUI::Dock::None;
+		card->width_size  = GUI::SizeType::Fixed;
+		card->height_size = GUI::SizeType::Fixed;
 		card->size        = vec2(200.0f, 100.0f);
 		card->pos         = vec2(20.0f, 20.0f);
 		auto& light = card->add_effect<GUI::LightOverlay>();
@@ -196,8 +196,8 @@ export namespace Test
 		light.border = true;
 		light.shine  = true;
 
-		auto child = std::make_shared<GUI::base>();   // what the cursor really hits
-		child->docking = GUI::dock::FILL;
+		auto child = std::make_shared<GUI::Base>();   // what the cursor really hits
+		child->docking = GUI::Dock::Fill;
 		card->add_child(child);
 		ui.add_child(card);
 
@@ -331,14 +331,14 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 200.0f);
 
-		auto card = std::make_shared<GUI::Elements::colored_rect>();
-		card->docking     = GUI::dock::NONE;
-		card->width_size  = GUI::size_type::FIXED;
-		card->height_size = GUI::size_type::FIXED;
+		auto card = std::make_shared<GUI::Elements::ColoredRect>();
+		card->docking     = GUI::Dock::None;
+		card->width_size  = GUI::SizeType::Fixed;
+		card->height_size = GUI::SizeType::Fixed;
 		card->size        = vec2(200.0f, 100.0f);
 		card->pos         = vec2(20.0f, 20.0f);
 		auto& light = card->add_effect<GUI::LightOverlay>();
@@ -360,7 +360,7 @@ export namespace Test
 		const rect b = card->get_render_bounds();
 		const vec2 press_at(b.x + b.w * 0.25f, b.y + b.h * 0.5f);
 		ui.mouse_move_event_internal(press_at);
-		ui.mouse_action_event_internal(mouse_action::DOWN, mouse_button::LEFT, press_at);
+		ui.mouse_action_event_internal(MouseAction::Down, MouseButton::Left, press_at);
 
 		frame(0.03f);
 		ASSERT_TRUE(light.ripple_t >= 0.0f);                                   // started
@@ -391,18 +391,18 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 		constexpr uint W = 256, H = 128;
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
-		auto background = std::make_shared<GUI::Elements::colored_rect>();
+		auto background = std::make_shared<GUI::Elements::ColoredRect>();
 		background->color   = float4(1.0f, 0.0f, 0.0f, 1.0f);
-		background->docking = GUI::dock::FILL;
+		background->docking = GUI::Dock::Fill;
 		ui.add_child(background);
 
-		auto group = std::make_shared<GUI::base>();   // draws nothing itself
-		group->docking     = GUI::dock::NONE;
-		group->width_size  = GUI::size_type::FIXED;
-		group->height_size = GUI::size_type::FIXED;
+		auto group = std::make_shared<GUI::Base>();   // draws nothing itself
+		group->docking     = GUI::Dock::None;
+		group->width_size  = GUI::SizeType::Fixed;
+		group->height_size = GUI::SizeType::Fixed;
 		group->size        = vec2(160.0f, 80.0f);
 		group->pos         = vec2(48.0f, 24.0f);
 		group->layer_opacity = 0.5f;
@@ -410,11 +410,11 @@ export namespace Test
 
 		auto add_blob = [&](float4 color, vec2 pos)
 		{
-			auto blob = std::make_shared<GUI::Elements::colored_rect>();
+			auto blob = std::make_shared<GUI::Elements::ColoredRect>();
 			blob->color       = color;
-			blob->docking     = GUI::dock::NONE;
-			blob->width_size  = GUI::size_type::FIXED;
-			blob->height_size = GUI::size_type::FIXED;
+			blob->docking     = GUI::Dock::None;
+			blob->width_size  = GUI::SizeType::Fixed;
+			blob->height_size = GUI::SizeType::Fixed;
 			blob->size        = vec2(80.0f, 50.0f);
 			blob->pos         = pos;
 			group->add_child(blob);
@@ -458,40 +458,40 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2(400.0f, 400.0f);
 
-		auto add_rects = [&](GUI::base::ptr parent, int count)
+		auto add_rects = [&](GUI::Base::ptr parent, int count)
 		{
 			for (int i = 0; i < count; i++)
 			{
-				auto r = std::make_shared<GUI::Elements::colored_rect>();
-				r->docking = GUI::dock::TOP;
-				r->height_size = GUI::size_type::FIXED;
+				auto r = std::make_shared<GUI::Elements::ColoredRect>();
+				r->docking = GUI::Dock::Top;
+				r->height_size = GUI::SizeType::Fixed;
 				r->size = vec2(0.0f, 1.0f);
 				parent->add_child(r);
 			}
 		};
 
-		auto before = std::make_shared<GUI::base>();
-		before->docking = GUI::dock::TOP;
-		before->height_size = GUI::size_type::FIXED;
+		auto before = std::make_shared<GUI::Base>();
+		before->docking = GUI::Dock::Top;
+		before->height_size = GUI::SizeType::Fixed;
 		before->size = vec2(0.0f, 100.0f);
 		add_rects(before, 40);
 		ui.add_child(before);
 
 		// ~300 draw entries inside one layer, far past the 64-per-instance minimum.
-		auto group = std::make_shared<GUI::base>();
-		group->docking = GUI::dock::TOP;
-		group->height_size = GUI::size_type::FIXED;
+		auto group = std::make_shared<GUI::Base>();
+		group->docking = GUI::Dock::Top;
+		group->height_size = GUI::SizeType::Fixed;
 		group->size = vec2(0.0f, 100.0f);
 		group->layer_opacity = 0.5f;
 		add_rects(group, 150);
 		ui.add_child(group);
 
-		auto after = std::make_shared<GUI::base>();
-		after->docking = GUI::dock::TOP;
-		after->height_size = GUI::size_type::FIXED;
+		auto after = std::make_shared<GUI::Base>();
+		after->docking = GUI::Dock::Top;
+		after->height_size = GUI::SizeType::Fixed;
 		after->size = vec2(0.0f, 100.0f);
 		add_rects(after, 150);
 		ui.add_child(after);
@@ -536,11 +536,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2(200.0f, 100.0f);
 
-		auto card = std::make_shared<GUI::Elements::colored_rect>();
-		card->docking = GUI::dock::FILL;
+		auto card = std::make_shared<GUI::Elements::ColoredRect>();
+		card->docking = GUI::Dock::Fill;
 		ui.add_child(card);
 
 		auto layered = [&](float dt)
@@ -581,7 +581,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto plain = std::make_shared<GUI::Elements::colored_rect>();
+		auto plain = std::make_shared<GUI::Elements::ColoredRect>();
 		ASSERT_TRUE(plain->effects.empty());
 		ASSERT_TRUE(plain->find_effect<GUI::Shadow>() == nullptr);
 
@@ -595,9 +595,9 @@ export namespace Test
 		ASSERT_TRUE(plain->find_effect<GUI::Glow>() == nullptr);
 
 		// The presets: a window is glass with a shadow and an inner shadow; a button has light only.
-		GUI::Elements::window win;
+		GUI::Elements::Window win;
 		ASSERT_TRUE(win.find_effect<GUI::BackdropBlur>() && win.find_effect<GUI::Shadow>() && win.find_effect<GUI::LightOverlay>());
-		auto button = std::make_shared<GUI::Elements::button>();
+		auto button = std::make_shared<GUI::Elements::Button>();
 		ASSERT_TRUE(button->find_effect<GUI::LightOverlay>() != nullptr);
 		ASSERT_TRUE(button->find_effect<GUI::BackdropBlur>() == nullptr);
 	}
@@ -608,16 +608,16 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(300.0f, 300.0f);
 
-		auto list = std::make_shared<GUI::Elements::list_box>();
-		list->docking = GUI::dock::NONE;
-		list->width_size = GUI::size_type::FIXED;
-		list->height_size = GUI::size_type::FIXED;
+		auto list = std::make_shared<GUI::Elements::ListBox>();
+		list->docking = GUI::Dock::None;
+		list->width_size = GUI::SizeType::Fixed;
+		list->height_size = GUI::SizeType::Fixed;
 		list->size = vec2(200.0f, 200.0f);
-		std::vector<GUI::Elements::list_element::ptr> items;
+		std::vector<GUI::Elements::ListElement::ptr> items;
 		for (const char* name : { "One", "Two", "Three", "Four" })
 			items.push_back(list->add_item(name));
 		ui.add_child(list);
@@ -658,16 +658,16 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();   // hit testing needs a shared-owned root
+		auto ui_owner = std::make_shared<GUI::UserInterface>();   // hit testing needs a shared-owned root
 		auto& ui = *ui_owner;
 		ui.size = vec2(300.0f, 300.0f);
 
-		auto list = std::make_shared<GUI::Elements::list_box>();
-		list->docking = GUI::dock::NONE;
-		list->width_size = GUI::size_type::FIXED;
-		list->height_size = GUI::size_type::FIXED;
+		auto list = std::make_shared<GUI::Elements::ListBox>();
+		list->docking = GUI::Dock::None;
+		list->width_size = GUI::SizeType::Fixed;
+		list->height_size = GUI::SizeType::Fixed;
 		list->size = vec2(200.0f, 200.0f);
-		std::vector<GUI::Elements::list_element::ptr> items;
+		std::vector<GUI::Elements::ListElement::ptr> items;
 		for (const char* name : { "One", "Two", "Three", "Four" })
 			items.push_back(list->add_item(name));
 		ui.add_child(list);
@@ -709,11 +709,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(100.0f, 100.0f);
 
-		auto icon = std::make_shared<GUI::Elements::toogle_icon>();
+		auto icon = std::make_shared<GUI::Elements::ToggleIcon>();
 		ui.add_child(icon);
 		ui.process_ui(0.016f);
 		ASSERT_TRUE(icon->turn_amount() == 0.0f);                          // collapsed: pointing right
@@ -743,19 +743,19 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 		constexpr uint W = 200, H = 80;
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2((float)W, (float)H);
 
-		auto background = std::make_shared<GUI::Elements::colored_rect>();
+		auto background = std::make_shared<GUI::Elements::ColoredRect>();
 		background->color   = float4(0.5f, 0.5f, 0.5f, 1.0f);
-		background->docking = GUI::dock::FILL;
+		background->docking = GUI::Dock::Fill;
 		ui.add_child(background);
 
-		auto label = std::make_shared<GUI::Elements::label>();
+		auto label = std::make_shared<GUI::Elements::Label>();
 		label->font_size = 32;
 		label->text = "Shadow";
-		label->docking = GUI::dock::NONE;
+		label->docking = GUI::Dock::None;
 		label->pos = vec2(20.0f, 20.0f);
 		ui.add_child(label);
 
@@ -810,7 +810,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(300.0f, 400.0f);
 
@@ -820,12 +820,12 @@ export namespace Test
 		for (const wchar_t* n : { L"a", L"b", L"c" })
 			branch->add_child(std::make_shared<gui_test_node>(n));
 
-		using tree_type = GUI::Elements::tree<gui_test_node>;
-		using element_type = GUI::Elements::tree_element<gui_test_node, GUI::Elements::tree_creator<gui_test_node>>;
+		using tree_type = GUI::Elements::TreeView<gui_test_node>;
+		using element_type = GUI::Elements::TreeElement<gui_test_node, GUI::Elements::TreeCreator<gui_test_node>>;
 		auto tree = std::make_shared<tree_type>();
-		tree->docking = GUI::dock::NONE;
-		tree->width_size = GUI::size_type::FIXED;
-		tree->height_size = GUI::size_type::FIXED;
+		tree->docking = GUI::Dock::None;
+		tree->width_size = GUI::SizeType::Fixed;
+		tree->height_size = GUI::SizeType::Fixed;
 		tree->size = vec2(250.0f, 350.0f);
 		ui.add_child(tree);
 		tree->init(root.get());
@@ -887,7 +887,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 300.0f);
 
@@ -898,9 +898,9 @@ export namespace Test
 			ui.create_graph(graph);
 		};
 
-		auto win = std::make_shared<GUI::Elements::window>();
-		win->width_size  = GUI::size_type::FIXED;
-		win->height_size = GUI::size_type::FIXED;
+		auto win = std::make_shared<GUI::Elements::Window>();
+		win->width_size  = GUI::SizeType::Fixed;
+		win->height_size = GUI::SizeType::Fixed;
 		win->size        = vec2(200.0f, 120.0f);
 		ui.add_child(win);
 
@@ -933,7 +933,7 @@ export namespace Test
 
 		// Without the setting the window just goes.
 		ui.window_animations = false;
-		auto win2 = std::make_shared<GUI::Elements::window>();
+		auto win2 = std::make_shared<GUI::Elements::Window>();
 		ui.add_child(win2);
 		ASSERT_TRUE(win2->layer_opacity == 1.0f);
 		win2->close();
@@ -945,7 +945,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 300.0f);
 		ui.window_animations = false;
@@ -957,9 +957,9 @@ export namespace Test
 			ui.create_graph(graph);
 		};
 
-		auto win = std::make_shared<GUI::Elements::window>();
-		win->width_size  = GUI::size_type::FIXED;
-		win->height_size = GUI::size_type::FIXED;
+		auto win = std::make_shared<GUI::Elements::Window>();
+		win->width_size  = GUI::SizeType::Fixed;
+		win->height_size = GUI::SizeType::Fixed;
 		win->size        = vec2(200.0f, 120.0f);
 		win->pos         = vec2(50.0f, 50.0f);
 		ui.add_child(win);
@@ -987,11 +987,11 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(300.0f, 100.0f);
 
-		auto bar = std::make_shared<GUI::Elements::progress_bar>();
+		auto bar = std::make_shared<GUI::Elements::ProgressBar>();
 		bar->value = 0.2f;
 		ui.add_child(bar);
 
@@ -1026,11 +1026,11 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 
 		// Shared-owned: closing and hit testing call get_ptr() on the root.
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 200.0f);
 
-		auto strip = std::make_shared<GUI::Elements::menu_strip>();
+		auto strip = std::make_shared<GUI::Elements::MenuStrip>();
 		auto file = strip->add_item("File");
 		auto popup = file->get_menu();
 		popup->add_item("New");
@@ -1099,16 +1099,16 @@ export namespace Test
 		constexpr uint W = 512, H = 128;
 		constexpr float seam = 256.0f;
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
 		auto add_half = [&](float4 color, float x, float width)
 		{
-			auto half = std::make_shared<GUI::Elements::colored_rect>();
+			auto half = std::make_shared<GUI::Elements::ColoredRect>();
 			half->color       = color;
-			half->docking     = GUI::dock::NONE;
-			half->width_size  = GUI::size_type::FIXED;
-			half->height_size = GUI::size_type::FIXED;
+			half->docking     = GUI::Dock::None;
+			half->width_size  = GUI::SizeType::Fixed;
+			half->height_size = GUI::SizeType::Fixed;
 			half->size        = vec2(width, (float)H);
 			half->pos         = vec2(x, 0.0f);
 			ui.add_child(half);
@@ -1116,7 +1116,7 @@ export namespace Test
 		add_half(float4(1.0f, 0.0f, 0.0f, 1.0f), 0.0f, seam);
 		add_half(float4(0.0f, 0.0f, 1.0f, 1.0f), seam, W - seam);
 
-		auto toast = std::make_shared<GUI::Elements::toast_widget>("Saved", GUI::Elements::toast_kind::info, 4.0f);
+		auto toast = std::make_shared<GUI::Elements::ToastWidget>("Saved", GUI::Elements::ToastKind::Info, 4.0f);
 		ui.add_child(toast);
 
 		toast->set_opacity(1.0f);
@@ -1153,18 +1153,18 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 		constexpr uint W = 512, H = 128;
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
-		auto background = std::make_shared<GUI::Elements::colored_rect>();
+		auto background = std::make_shared<GUI::Elements::ColoredRect>();
 		background->color       = float4(1.0f, 0.0f, 0.0f, 1.0f);
-		background->docking     = GUI::dock::NONE;
-		background->width_size  = GUI::size_type::FIXED;
-		background->height_size = GUI::size_type::FIXED;
+		background->docking     = GUI::Dock::None;
+		background->width_size  = GUI::SizeType::Fixed;
+		background->height_size = GUI::SizeType::Fixed;
 		background->size        = vec2((float)W, (float)H);
 		ui.add_child(background);
 
-		auto toast = std::make_shared<GUI::Elements::toast_widget>("Saved", GUI::Elements::toast_kind::info, 4.0f);
+		auto toast = std::make_shared<GUI::Elements::ToastWidget>("Saved", GUI::Elements::ToastKind::Info, 4.0f);
 		ui.add_child(toast);
 		toast->set_opacity(1.0f);
 
@@ -1187,7 +1187,7 @@ export namespace Test
 		ASSERT_TRUE(img.at((uint)(tb.x + 1.0f), y, 0) < 0.4f);
 	}
 
-	// The same through the real flow: toast_manager puts the toast in its stack and
+	// The same through the real flow: ToastManager puts the toast in its stack and
 	// slides it from think(). Mid-slide the blurred area must be exactly the
 	// toast's plate: on every side, one pixel inside is plate-over-blur and one
 	// pixel outside is the plain background.
@@ -1197,17 +1197,17 @@ export namespace Test
 		constexpr uint W = 640, H = 200;
 		constexpr float seam = 320.0f;
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2((float)W, (float)H);
 
 		auto add_half = [&](float4 color, float x, float width)
 		{
-			auto half = std::make_shared<GUI::Elements::colored_rect>();
+			auto half = std::make_shared<GUI::Elements::ColoredRect>();
 			half->color       = color;
-			half->docking     = GUI::dock::NONE;
-			half->width_size  = GUI::size_type::FIXED;
-			half->height_size = GUI::size_type::FIXED;
+			half->docking     = GUI::Dock::None;
+			half->width_size  = GUI::SizeType::Fixed;
+			half->height_size = GUI::SizeType::Fixed;
 			half->size        = vec2(width, (float)H);
 			half->pos         = vec2(x, 0.0f);
 			ui.add_child(half);
@@ -1215,8 +1215,8 @@ export namespace Test
 		add_half(float4(1.0f, 0.0f, 0.0f, 1.0f), 0.0f, seam);
 		add_half(float4(0.0f, 0.0f, 1.0f, 1.0f), seam, W - seam);
 
-		ui.add_child(std::make_shared<GUI::Elements::toast_manager>());
-		GUI::Elements::toast_manager::show("Mid-slide", GUI::Elements::toast_kind::info, 4.0f);
+		ui.add_child(std::make_shared<GUI::Elements::ToastManager>());
+		GUI::Elements::ToastManager::show("Mid-slide", GUI::Elements::ToastKind::Info, 4.0f);
 
 		ui.process_ui(0.05f);
 		for (int i = 0; i < 2; i++)
@@ -1224,12 +1224,12 @@ export namespace Test
 
 		// Find the toast, then draw the frame exactly as it is (render_ui runs one more
 		// zero-length process_ui, so nothing moves under it).
-		GUI::Elements::toast_widget* toast = nullptr;
+		GUI::Elements::ToastWidget* toast = nullptr;
 		{
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 			for (const auto& e : graph.get_context<GUI::UIContext>().draw_infos)
-				if (auto* t = dynamic_cast<GUI::Elements::toast_widget*>(e.elem))
+				if (auto* t = dynamic_cast<GUI::Elements::ToastWidget*>(e.elem))
 					toast = t;
 		}
 		ASSERT_TRUE(toast != nullptr);
@@ -1264,31 +1264,31 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 		constexpr uint W = 640, H = 200;
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2((float)W, (float)H);
 
-		auto background = std::make_shared<GUI::Elements::colored_rect>();
+		auto background = std::make_shared<GUI::Elements::ColoredRect>();
 		background->color       = float4(1.0f, 0.0f, 0.0f, 1.0f);
-		background->docking     = GUI::dock::NONE;
-		background->width_size  = GUI::size_type::FIXED;
-		background->height_size = GUI::size_type::FIXED;
+		background->docking     = GUI::Dock::None;
+		background->width_size  = GUI::SizeType::Fixed;
+		background->height_size = GUI::SizeType::Fixed;
 		background->size        = vec2((float)W, (float)H);
 		ui.add_child(background);
 
-		ui.add_child(std::make_shared<GUI::Elements::toast_manager>());
-		GUI::Elements::toast_manager::show("Mid-slide", GUI::Elements::toast_kind::info, 4.0f);
+		ui.add_child(std::make_shared<GUI::Elements::ToastManager>());
+		GUI::Elements::ToastManager::show("Mid-slide", GUI::Elements::ToastKind::Info, 4.0f);
 
 		ui.process_ui(0.05f);
 		for (int i = 0; i < 2; i++)
 			ui.process_ui(0.1f);                       // sliding
 
-		GUI::Elements::toast_widget* toast = nullptr;
+		GUI::Elements::ToastWidget* toast = nullptr;
 		{
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 			for (const auto& e : graph.get_context<GUI::UIContext>().draw_infos)
-				if (auto* t = dynamic_cast<GUI::Elements::toast_widget*>(e.elem))
+				if (auto* t = dynamic_cast<GUI::Elements::ToastWidget*>(e.elem))
 					toast = t;
 		}
 		ASSERT_TRUE(toast != nullptr);
@@ -1314,10 +1314,10 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2(400.0f, 100.0f);
 
-		auto toast = std::make_shared<GUI::Elements::toast_widget>("Saved", GUI::Elements::toast_kind::info, 4.0f);
+		auto toast = std::make_shared<GUI::Elements::ToastWidget>("Saved", GUI::Elements::ToastKind::Info, 4.0f);
 		ui.add_child(toast);
 
 		ui.process_ui(0.0f);
@@ -1340,22 +1340,22 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(600.0f, 300.0f);
-		ui.add_child(std::make_shared<GUI::Elements::toast_manager>());
+		ui.add_child(std::make_shared<GUI::Elements::ToastManager>());
 
-		auto find_toast = [&]() -> GUI::Elements::toast_widget*
+		auto find_toast = [&]() -> GUI::Elements::ToastWidget*
 		{
 			FrameGraph::Graph graph;
 			ui.create_graph(graph);
 			for (const auto& e : graph.get_context<GUI::UIContext>().draw_infos)
-				if (auto* t = dynamic_cast<GUI::Elements::toast_widget*>(e.elem))
+				if (auto* t = dynamic_cast<GUI::Elements::ToastWidget*>(e.elem))
 					return t;
 			return nullptr;
 		};
 
-		GUI::Elements::toast_manager::show("Hello", GUI::Elements::toast_kind::info, 1.0f);
+		GUI::Elements::ToastManager::show("Hello", GUI::Elements::ToastKind::Info, 1.0f);
 
 		ui.process_ui(0.05f);
 		auto* toast = find_toast();
@@ -1382,13 +1382,13 @@ export namespace Test
 		ASSERT_TRUE(find_toast() == nullptr);
 	}
 
-	// Context menus open through menu_list::self_open and close through
+	// Context menus open through MenuList::self_open and close through
 	// close_menus: both fade now, like submenus do.
 	TEST(Core.HAL, GUILayer_ContextMenuFades)
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 200.0f);
 
@@ -1399,7 +1399,7 @@ export namespace Test
 			ui.create_graph(graph);
 		};
 
-		auto menu = std::make_shared<GUI::Elements::menu_list>();
+		auto menu = std::make_shared<GUI::Elements::MenuList>();
 		menu->add_item("Cut");
 		menu->add_item("Copy");
 
@@ -1433,14 +1433,14 @@ export namespace Test
 		ASSERT_TRUE(menu->layer_opacity == 1.0f);
 	}
 
-	// A combo box dropdown is a menu_list too: it fades in on the click that opens
+	// A combo box dropdown is a MenuList too: it fades in on the click that opens
 	// it and fades out when closed, and the click that closes-and-reopens it (the
 	// press closes, the release opens) keeps one dropdown, not two.
 	TEST(Core.HAL, GUILayer_ComboDropdownFades)
 	{
 		THREAD_SCOPE(GUI);
 
-		auto ui_owner = std::make_shared<GUI::user_interface>();
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
 		auto& ui = *ui_owner;
 		ui.size = vec2(400.0f, 200.0f);
 
@@ -1451,18 +1451,18 @@ export namespace Test
 			ui.create_graph(graph);
 		};
 
-		auto combo = std::make_shared<GUI::Elements::combo_box>();
+		auto combo = std::make_shared<GUI::Elements::ComboBox>();
 		combo->add_item("Alpha");
 		combo->add_item("Beta");
-		combo->docking = GUI::dock::NONE;
-		combo->width_size = GUI::size_type::FIXED;
+		combo->docking = GUI::Dock::None;
+		combo->width_size = GUI::SizeType::Fixed;
 		combo->size = vec2(160.0f, 25.0f);
 		combo->pos = vec2(20.0f, 20.0f);
 		ui.add_child(combo);
 		frame(0.03f);
 		ASSERT_TRUE(!combo->is_menu_open());
 
-		combo->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(10.0f, 10.0f));   // the click
+		combo->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(10.0f, 10.0f));   // the click
 		frame(0.03f);
 		ASSERT_TRUE(combo->is_menu_open());
 		for (int i = 0; i < 8; i++)
@@ -1477,12 +1477,12 @@ export namespace Test
 		ASSERT_TRUE(!combo->is_menu_open());          // gone once the fade ended
 
 		// Press closes, release opens: the dropdown that was closing comes back.
-		combo->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(10.0f, 10.0f));
+		combo->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(10.0f, 10.0f));
 		for (int i = 0; i < 8; i++)
 			frame(0.03f);
 		combo->close_menus();
 		frame(0.03f);
-		combo->on_mouse_action(mouse_action::UP, mouse_button::LEFT, vec2(10.0f, 10.0f));
+		combo->on_mouse_action(MouseAction::Up, MouseButton::Left, vec2(10.0f, 10.0f));
 		for (int i = 0; i < 12; i++)
 			frame(0.03f);
 		ASSERT_TRUE(combo->is_menu_open());

@@ -7,43 +7,43 @@ import :Dragger;
 {
     namespace Elements
     {
-        direction to_direction(dock d)
+        Direction to_direction(Dock d)
         {
-            if (d == dock::LEFT)
-                return direction::LEFT;
+            if (d == Dock::Left)
+                return Direction::Left;
 
-            if (d == dock::RIGHT)
-                return direction::RIGHT;
+            if (d == Dock::Right)
+                return Direction::Right;
 
-            if (d == dock::TOP)
-                return direction::TOP;
+            if (d == Dock::Top)
+                return Direction::Top;
 
-            if (d == dock::BOTTOM)
-                return direction::BOTTOM;
+            if (d == Dock::Bottom)
+                return Direction::Bottom;
 
-            return direction::LEFT;
+            return Direction::Left;
         }
 
-        dock invert(dock d)
+        Dock invert(Dock d)
         {
-            if (d == dock::LEFT)
-                return dock::RIGHT;
+            if (d == Dock::Left)
+                return Dock::Right;
 
-            if (d == dock::RIGHT)
-                return dock::LEFT;
+            if (d == Dock::Right)
+                return Dock::Left;
 
-            if (d == dock::TOP)
-                return dock::BOTTOM;
+            if (d == Dock::Top)
+                return Dock::Bottom;
 
-            if (d == dock::BOTTOM)
-                return dock::TOP;
+            if (d == Dock::Bottom)
+                return Dock::Top;
 
-            return dock::LEFT;
+            return Dock::Left;
         }
 
     }
 }
-bool GUI::Elements::resizer::on_mouse_move(vec2 pos)
+bool GUI::Elements::Resizer::on_mouse_move(vec2 pos)
 {
     if (!dragging) return true;
 
@@ -52,74 +52,74 @@ bool GUI::Elements::resizer::on_mouse_move(vec2 pos)
     if (!real_target)
         return false;
 
-    rect pBounds = rect(real_target->pos.get(), real_target->size.get());
+    rect bounds_ptr = rect(real_target->pos.get(), real_target->size.get());
     vec2 delta = (pos - start_pos) / real_target->result_scale;
 
-    if (static_cast<int>(dir)& static_cast<int>(direction::LEFT))
+    if (static_cast<int>(dir)& static_cast<int>(Direction::Left))
     {
-        pBounds.x = orig_pos.x + delta.x;
-        pBounds.w = orig_size.x - delta.x;
+        bounds_ptr.x = orig_pos.x + delta.x;
+        bounds_ptr.w = orig_size.x - delta.x;
 
-        if (pBounds.w < real_target->minimal_size.x)
+        if (bounds_ptr.w < real_target->minimal_size.x)
         {
-            pBounds.x = orig_pos.x + orig_size.x - real_target->minimal_size.x;
+            bounds_ptr.x = orig_pos.x + orig_size.x - real_target->minimal_size.x;
         }
 
-        real_target->width_size = size_type::FIXED;
+        real_target->width_size = SizeType::Fixed;
     }
 
-    if (static_cast<int>(dir)& static_cast<int>(direction::TOP))
+    if (static_cast<int>(dir)& static_cast<int>(Direction::Top))
     {
-        pBounds.y = orig_pos.y + delta.y;
-        pBounds.h = orig_size.y - delta.y;
+        bounds_ptr.y = orig_pos.y + delta.y;
+        bounds_ptr.h = orig_size.y - delta.y;
 
-        if (pBounds.h < real_target->minimal_size.y)
+        if (bounds_ptr.h < real_target->minimal_size.y)
         {
-            pBounds.y = orig_pos.y + orig_size.y - real_target->minimal_size.y;
+            bounds_ptr.y = orig_pos.y + orig_size.y - real_target->minimal_size.y;
         }
 
-           real_target->height_size = size_type::FIXED;
+           real_target->height_size = SizeType::Fixed;
     }
 
-    if (static_cast<int>(dir)& static_cast<int>(direction::RIGHT))
+    if (static_cast<int>(dir)& static_cast<int>(Direction::Right))
     {
-        pBounds.w = std::max(real_target->minimal_size.x, orig_size.x + delta.x);
+        bounds_ptr.w = std::max(real_target->minimal_size.x, orig_size.x + delta.x);
 
-           real_target->width_size = size_type::FIXED;
+           real_target->width_size = SizeType::Fixed;
     }
 
-    if (static_cast<int>(dir)& static_cast<int>(direction::BOTTOM))
+    if (static_cast<int>(dir)& static_cast<int>(Direction::Bottom))
     {
-        pBounds.h = std::max(real_target->minimal_size.y, orig_size.y + delta.y);
-         real_target->height_size = size_type::FIXED;
+        bounds_ptr.h = std::max(real_target->minimal_size.y, orig_size.y + delta.y);
+         real_target->height_size = SizeType::Fixed;
     }
 
-    real_target->pos = vec2(pBounds.pos);
-    real_target->size = vec2(pBounds.size);
+    real_target->pos = vec2(bounds_ptr.pos);
+    real_target->size = vec2(bounds_ptr.size);
     return true;
 }
 
-void GUI::Elements::resizer::on_mouse_leave(vec2)
+void GUI::Elements::Resizer::on_mouse_leave(vec2)
 {
-    cursor = cursor_style::ARROW;
+    cursor = CursorStyle::Arrow;
 }
 
-void GUI::Elements::resizer::on_mouse_enter(vec2)
+void GUI::Elements::Resizer::on_mouse_enter(vec2)
 {
-    if (dir == direction::LEFT_TOP || dir == direction::RIGHT_BOTTOM)
-        cursor = cursor_style::NWSE;
+    if (dir == Direction::LeftTop || dir == Direction::RightBottom)
+        cursor = CursorStyle::NWSE;
 
-    if (dir == direction::LEFT_BOTTOM || dir == direction::RIGHT_TOP)
-        cursor = cursor_style::NESW;
+    if (dir == Direction::LeftBottom || dir == Direction::RightTop)
+        cursor = CursorStyle::NESW;
 
-    if (dir == direction::LEFT || dir == direction::RIGHT)
-        cursor = cursor_style::WE;
+    if (dir == Direction::Left || dir == Direction::Right)
+        cursor = CursorStyle::WE;
 
-    if (dir == direction::TOP || dir == direction::BOTTOM)
-        cursor = cursor_style::NS;
+    if (dir == Direction::Top || dir == Direction::Bottom)
+        cursor = CursorStyle::NS;
 }
 
-GUI::Elements::resizer::resizer()
+GUI::Elements::Resizer::Resizer()
 {
     size = {5, 5 };
     //	draw_helper = true;

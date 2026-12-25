@@ -13,7 +13,7 @@ import Graphics;
 // device has no image decoders (DirectXTex/WIC are Windows-only) and loads these instead.
 //
 // The header must be exactly what the runtime asks for. EngineAsset<TextureAsset> builds
-// texure_header(path, force_srgb = true), so that is what is baked.
+// TextureHeader(path, force_srgb = true), so that is what is baked.
 
 namespace
 {
@@ -90,7 +90,7 @@ int command_textures(const CommandArgs& args)
 	{
 		for (const auto& file : files)
 		{
-			const HAL::texure_header header(to_path(file), true);
+			const HAL::TextureHeader header(to_path(file), true);
 			const std::string hash = hasher::file_name(header);
 
 			auto texture = HAL::Texture::get_resource(header);
@@ -123,7 +123,7 @@ int command_textures(const CommandArgs& args)
 
 	// The texture manager keeps every loaded texture alive; release them before the device goes.
 	HAL::Texture::reset_manager();
-	RenderSystem::get().device().wait_idle();
+	RenderSystem::get().get_device().wait_idle();
 	RenderSystem::reset();
 
 	std::printf("\ntextures: backend %s, %zu baked, %zu failed, %zu missing from cache\n", backend.c_str(), loaded, failed, missing);
@@ -163,7 +163,7 @@ int command_assets(const CommandArgs& args)
 	std::filesystem::remove_all("assets", ec);
 
 	// Materials also build the vertex-stage GBuffer pipeline, so the assets carry it for devices without mesh shaders.
-	materials::PipelineOptions::vertex_front_end() = true;
+	Materials::PipelineOptions::vertex_front_end() = true;
 
 	preload_engine_assets();   // runs every registered loader; each registers its asset with the AssetManager
 
@@ -181,9 +181,9 @@ int command_assets(const CommandArgs& args)
 			continue;
 
 		const auto type = asset->get_type();
-		if (type == Asset_Type::MATERIAL)
+		if (type == AssetType::Material)
 		{
-			if (auto material = asset->get_ptr<materials::universal_material>())
+			if (auto material = asset->get_ptr<Materials::UniversalMaterial>())
 			{
 				material->drop_editor_references();
 
@@ -195,7 +195,7 @@ int command_assets(const CommandArgs& args)
 					Log::get() << Log::level_error << "assets: pipelines of " << convert(storage->get_name()) << " did not finish compiling" << Log::endl;
 			}
 		}
-		else if (type != Asset_Type::TEXTURE && type != Asset_Type::MESH)
+		else if (type != AssetType::Texture && type != AssetType::Mesh)
 			continue;
 
 		storage->save();
@@ -209,7 +209,7 @@ int command_assets(const CommandArgs& args)
 	std::filesystem::remove_all("assets", ec);
 
 	HAL::Texture::reset_manager();
-	RenderSystem::get().device().wait_idle();
+	RenderSystem::get().get_device().wait_idle();
 	RenderSystem::reset();
 
 	std::printf("\nassets: %zu saved, copied to %s%s\n", saved, std::filesystem::absolute(dest).string().c_str(), ec ? " (COPY FAILED)" : "");

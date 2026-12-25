@@ -30,7 +30,7 @@ namespace Post
 		RWTexture2D<float4> target;
 		float2 source_texel;
 		# First downsample only, when enabled: Karis-weighted average against
-		# single-pixel fireflies (see Bloom.cpp's g_karis for why it's optional).
+		# single-pixel fireflies (see Bloom.cpp's karis for why it's optional).
 		uint karis;
 		# First downsample only, when non-zero: soft-knee bright pass. threshold
 		# is in exposed units (1.0 = SDR white on screen), using last frame's

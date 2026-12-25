@@ -11,36 +11,18 @@ import TextEngine;
 using namespace FrameGraph;
 using namespace HAL;
 
-class tick_timer
+class SceneViewport : public GUI::Elements::Image, public GraphGenerator, VariableContext
 {
-	std::chrono::time_point<std::chrono::system_clock> last_tick;
+	StencilRenderer::ptr stenciler;
 
-public:
-	tick_timer() : last_tick(std::chrono::system_clock::now())
-	{
-	}
-
-	double tick()
-	{
-		std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
-		std::chrono::duration<double> elapsed_seconds = now - last_tick;
-		last_tick = now;
-		return elapsed_seconds.count();
-	}
-};
-
-class triangle_drawer : public GUI::Elements::image, public GraphGenerator, VariableContext
-{
-	stencil_renderer::ptr stenciler;
-
-	GUI::Elements::label::ptr info;
+	GUI::Elements::Label::ptr info;
 
 	size_t time = 0;
 
 	struct EyeData : public events::prop_handler
 	{
 		using ptr = std::shared_ptr<EyeData>;
-		first_person_camera cam;
+		FirstPersonCamera cam;
 
 
 		explicit EyeData(HAL::RootSignature::ptr sig)
@@ -48,15 +30,15 @@ class triangle_drawer : public GUI::Elements::image, public GraphGenerator, Vari
 	};
 
 public:
-	first_person_camera cam;
-	debug_view::ptr debug_window;
+	FirstPersonCamera cam;
+	DebugView::ptr debug_window;
 
-	using ptr = std::shared_ptr<triangle_drawer>;
+	using ptr = std::shared_ptr<SceneViewport>;
 	//	PostProcessGraph::ptr render_graph;
 
 	Variable<bool> downsampled = { true, "downsampled", this };
 
-	GUI::Elements::circle_selector::ptr sun_direction_circle;
+	GUI::Elements::CircleSelector::ptr sun_direction_circle;
 	Variable<bool> auto_rotate_sun = { false, "Auto rotate sun", this };
 
 	float sun_rotation_angle = 0;
@@ -72,13 +54,13 @@ public:
 	// widget adds the editor around it: camera input, gizmos, debug view.
 	std::unique_ptr<SceneFrameRenderer> renderer;
 
-	~triangle_drawer();
-	triangle_drawer();
+	~SceneViewport();
+	SceneViewport();
 
 	float scale_speed = 0;
 	vec2 wheel_pos;
 
-	bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
+	bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
 	void think(float dt) override;
 
@@ -88,7 +70,7 @@ public:
 
 	void generate(Graph& graph) override;
 
-	void draw(base::Context& t) override;
+	void draw(Base::Context& t) override;
 
 
 	void on_bounds_changed(const rect& r) override;
@@ -96,4 +78,4 @@ public:
 
 // Floating debug-view selector over the viewport: each button sets the graph's
 // DebugContext::mode, which repoints what UI_Render composites.
-GUI::base::ptr create_viewport_toolbar(Graph& graph);
+GUI::Base::ptr create_viewport_toolbar(Graph& graph);

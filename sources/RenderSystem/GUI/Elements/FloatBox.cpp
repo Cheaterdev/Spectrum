@@ -20,18 +20,18 @@ namespace GUI
 {
     namespace Elements
     {
-        float_box::float_box()
+        FloatBox::FloatBox()
         {
             filter = [](char32_t ch)
                 {
                     return (ch >= '0' && ch <= '9') || ch == '.' || ch == '-' || ch == '+' || ch == 'e' || ch == 'E';
                 };
-            height_size = size_type::FIXED;
+            height_size = SizeType::Fixed;
             size = { 70, single_line_height() };
             set_text(format_float(value, precision));
         }
 
-        std::optional<float> float_box::parse()
+        std::optional<float> FloatBox::parse()
         {
             const std::string text = get_text();
             const char* begin = text.data();
@@ -45,7 +45,7 @@ namespace GUI
             return v;
         }
 
-        void float_box::apply(float v, bool notify)
+        void FloatBox::apply(float v, bool notify)
         {
             v = std::clamp(v, min, max);
             const bool changed = v != value;
@@ -55,17 +55,17 @@ namespace GUI
                 on_value_change(v);
         }
 
-        void float_box::set_value(float v)
+        void FloatBox::set_value(float v)
         {
             apply(v, false);
         }
 
-        void float_box::commit()
+        void FloatBox::commit()
         {
             apply(parse().value_or(value), true);
         }
 
-        void float_box::step_by(float steps, key_mods mods)
+        void FloatBox::step_by(float steps, KeyMods mods)
         {
             float s = step;
             if (mods.shift) s *= 10;
@@ -73,9 +73,9 @@ namespace GUI
             apply(parse().value_or(value) + steps * s, true);
         }
 
-        void float_box::on_key_action(key_action action, KeyCode key, key_mods mods)
+        void FloatBox::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
         {
-            if (action == key_action::DOWN)
+            if (action == KeyAction::Down)
             {
                 switch (key)
                 {
@@ -85,23 +85,23 @@ namespace GUI
                 case KeyCode::Down:   step_by(-1, mods); return;
                 }
             }
-            edit_text::on_key_action(action, key, mods);
+            EditText::on_key_action(action, key, mods);
         }
 
-        bool float_box::on_wheel(mouse_wheel type, float notches, vec2 pos)
+        bool FloatBox::on_wheel(MouseWheel type, float notches, vec2 pos)
         {
-            if (type != mouse_wheel::VERTICAL || !is_focused())
+            if (type != MouseWheel::Vertical || !is_focused())
                 return false;
 
             // Wheel events carry no modifiers.
-            key_mods mods;
+            KeyMods mods;
             mods.shift = is_key_down(KeyCode::Shift);
             mods.ctrl  = is_key_down(KeyCode::Control);
             step_by(notches > 0 ? 1.0f : -1.0f, mods);
             return true;
         }
 
-        void float_box::on_focus_changed(bool focused)
+        void FloatBox::on_focus_changed(bool focused)
         {
             if (!focused)
                 commit();

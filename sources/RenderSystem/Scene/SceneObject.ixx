@@ -4,15 +4,15 @@ import Core;
 
 import :Occluder;
 
-export enum class object_type : int {SCENE, OBJECT, MESH, MESH_NODE, CAMERA};
+export enum class ObjectType : int {Scene, Object, Mesh, MeshNode, Camera};
 
 export class Scene;
-export class scene_object : public Tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>
+export class SceneObject : public Tree<SceneObject, std::set<std::shared_ptr<SceneObject>>, Occluder>
 {
-	using parent_type = Tree<scene_object, std::set<std::shared_ptr<scene_object>>, occluder>;
+	using ParentType = Tree<SceneObject, std::set<std::shared_ptr<SceneObject>>, Occluder>;
 
     protected:
-    //    scene_object* parent;
+    //    SceneObject* parent;
       //   bool recalculate_aabb=true;
 		 bool need_update_layout = true;
 
@@ -24,18 +24,18 @@ export class scene_object : public Tree<scene_object, std::set<std::shared_ptr<s
 
 		void update_layout();
         mat4x4 global_transform;
-        using ptr = s_ptr<scene_object>;
-        using wptr = w_ptr<scene_object>;
+        using ptr = s_ptr<SceneObject>;
+        using wptr = w_ptr<SceneObject>;
 		Scene *scene = nullptr;
     public:
         virtual std::wstring get_name() const override;
 
-        scene_object();
+        SceneObject();
         std::wstring name;
-        virtual object_type get_type();
+        virtual ObjectType get_type();
 
-        virtual ~scene_object();
-        std::shared_ptr<scene_object> find_by_name(std::wstring name);
+        virtual ~SceneObject();
+        std::shared_ptr<SceneObject> find_by_name(std::wstring name);
 
         virtual bool update_transforms();
        
@@ -76,7 +76,7 @@ export class scene_object : public Tree<scene_object, std::set<std::shared_ptr<s
             }
         }
 */
-		virtual void on_add(scene_object* parent) override;
+		virtual void on_add(SceneObject* parent) override;
 		virtual void on_remove() override;
 
     private:
@@ -87,7 +87,7 @@ export class scene_object : public Tree<scene_object, std::set<std::shared_ptr<s
 
             ar& NVP(name)&NVP(local_transform)&NVP(real_childs);
 
-            SAVE_PARENT(occluder);
+            SAVE_PARENT(Occluder);
 
             IF_LOAD()
             {

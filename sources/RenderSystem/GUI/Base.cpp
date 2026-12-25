@@ -31,20 +31,20 @@ static const LPCTSTR cursors[] =
 
 // Forward-declared here (global scope, matching where it's actually defined
 // below, alongside the other PassDefault<T> specializations) so
-// user_interface::create_graph (namespace GUI, below) can call it before its
+// UserInterface::create_graph (namespace GUI, below) can call it before its
 // definition -- unqualified lookup from inside a namespace still finds a
 // global-scope name.
 static uint32_t ui_per_thread(uint32_t size);
 
 namespace GUI
 {
-    class dark : public base
+    class Dark : public Base
     {
         public:
             virtual void draw(Context&) override;
     };
 
-    void base::on_add(base* base_parent)
+    void Base::on_add(Base* base_parent)
     {
         TreeBase::on_add(base_parent);
 
@@ -74,7 +74,7 @@ namespace GUI
             c->on_add(this);
     }
 
-    void base::on_remove()
+    void Base::on_remove()
     {
         TreeBase::on_remove();
 
@@ -94,15 +94,15 @@ namespace GUI
 
 
     // ReSharper disable once CppPossiblyUninitializedMember
-    base::base() :
-        render_bounds(std::bind(&base::on_bounds_changed, this, std::placeholders::_1)),
-        size(std::bind(&base::on_local_size_changed, this, std::placeholders::_1)),
-        pos(std::bind(&base::on_pos_changed, this, std::placeholders::_1)),
-        docking(std::bind(&base::on_dock_changed, this, std::placeholders::_1)),
-        visible(std::bind(&base::on_visible_changed, this, std::placeholders::_1)),
-        margin(std::bind(&base::on_margin_changed, this, std::placeholders::_1)),
-        padding(std::bind(&base::on_padding_changed, this, std::placeholders::_1)),
-		scaled_size(std::bind(&base::on_size_changed, this, std::placeholders::_1))
+    Base::Base() :
+        render_bounds(std::bind(&Base::on_bounds_changed, this, std::placeholders::_1)),
+        size(std::bind(&Base::on_local_size_changed, this, std::placeholders::_1)),
+        pos(std::bind(&Base::on_pos_changed, this, std::placeholders::_1)),
+        docking(std::bind(&Base::on_dock_changed, this, std::placeholders::_1)),
+        visible(std::bind(&Base::on_visible_changed, this, std::placeholders::_1)),
+        margin(std::bind(&Base::on_margin_changed, this, std::placeholders::_1)),
+        padding(std::bind(&Base::on_padding_changed, this, std::placeholders::_1)),
+		scaled_size(std::bind(&Base::on_size_changed, this, std::placeholders::_1))
 	{
         minimal_size = { 0, 0 };
         clip_child = true;
@@ -113,7 +113,7 @@ namespace GUI
 		scaled_size = { 0, 0 };
 
         pos = { 0, 0 };
-        docking = dock::NONE;
+        docking = Dock::None;
         visible = true;
         size.filter_func = [this](const vec2 & r)->vec2
         {
@@ -140,10 +140,10 @@ namespace GUI
     
 
             /*
-            if (width_size == size_type::FIXED)
+            if (width_size == SizeType::Fixed)
             res.x = size->x;
 
-            if (height_size == size_type::FIXED)
+            if (height_size == SizeType::Fixed)
             res.y = size->y;*/
             //	Log::get() << "size " << res << " " << r << Log::endl;
             return res;
@@ -152,29 +152,29 @@ namespace GUI
         {
             rect res = r;
 
-            if (width_size == size_type::FIXED || width_size == size_type::MATCH_CHILDREN || width_size == size_type::MATCH_PARENT || width_size == size_type::MATCH_PARENT_CHILDREN)
+            if (width_size == SizeType::Fixed || width_size == SizeType::MatchChildren || width_size == SizeType::MatchParent || width_size == SizeType::MatchParentChildren)
                 res.size.x = scaled_size->x * result_scale;
 
-            if (height_size == size_type::FIXED || height_size == size_type::MATCH_CHILDREN || height_size == size_type::MATCH_PARENT || height_size == size_type::MATCH_PARENT_CHILDREN)
+            if (height_size == SizeType::Fixed || height_size == SizeType::MatchChildren || height_size == SizeType::MatchParent || height_size == SizeType::MatchParentChildren)
                 res.size.y = scaled_size->y * result_scale;
 
-            if (x_type == pos_x_type::LEFT)
+            if (x_type == PosXType::Left)
                 res.pos.x = r.pos.x;
-            else if (x_type == pos_x_type::RIGHT)
+            else if (x_type == PosXType::Right)
                 res.pos.x = r.pos.x + r.size.x - res.size.x;
 
-            if (x_type == pos_x_type::CENTER)
+            if (x_type == PosXType::Center)
                 res.pos.x = r.pos.x + ((r.size.x - res.size.x) / 2);
 
-            if (y_type == pos_y_type::TOP)
+            if (y_type == PosYType::Top)
                 res.pos.y = r.pos.y;
-            else if (y_type == pos_y_type::BOTTOM)
+            else if (y_type == PosYType::Bottom)
                 res.pos.y = r.pos.y + r.size.y - res.size.y;
 
-            if (y_type == pos_y_type::CENTER)
+            if (y_type == PosYType::Center)
                 res.pos.y = r.pos.y + ((r.size.y - res.size.y) / 2);
 
-            if (clamp_to_parent != ParentClamp::NONE && parent)
+            if (clamp_to_parent != ParentClamp::None && parent)
             {
                 //float2 size = float2(res.size);
                 //float2 pos = float2(res.pos);
@@ -182,12 +182,12 @@ namespace GUI
                 float2 pos = float2::max(float2(parent->get_render_bounds().pos) + float2(parent->padding->left, parent->padding->top) * result_scale, float2(res.pos));
             	pos = float2::min(pos, float2(parent->get_render_bounds().pos) + float2(parent->get_render_bounds().size) - size - float2(parent->padding->right, parent->padding->bottom) * result_scale);
 
-                if (check(clamp_to_parent & ParentClamp::WIDTH)) {
+                if (check(clamp_to_parent & ParentClamp::Width)) {
                     res.pos.x = pos.x;
                     res.size.x = size.x;
                 }
 
-                if (check(clamp_to_parent & ParentClamp::HEIGHT)) {
+                if (check(clamp_to_parent & ParentClamp::Height)) {
                     res.pos.y = pos.y;
                     res.size.y = size.y;
                 }
@@ -202,7 +202,7 @@ namespace GUI
         };
     }
 
-    vec2 base::to_global(vec2 p)
+    vec2 Base::to_global(vec2 p)
     {
         if (parent)
         {
@@ -220,7 +220,7 @@ namespace GUI
         return p;
     }
 
-    vec2 base::to_local(vec2 p)
+    vec2 Base::to_local(vec2 p)
     {
         if (parent)
         {
@@ -238,7 +238,7 @@ namespace GUI
         return p;
     }
 
-    void base::to_front()
+    void Base::to_front()
     {
         if (parent)
         {
@@ -250,7 +250,7 @@ namespace GUI
         set_update_layout();
     }
 
-    void base::remove_child(ptr obj)
+    void Base::remove_child(ptr obj)
     {
         if (user_ui) CHECK_THREAD(GUI);
 
@@ -259,13 +259,13 @@ namespace GUI
         set_update_layout();
     }
 
-    cursor_style base::update_cursor() const
+    CursorStyle Base::update_cursor() const
     {
         return cursor;
       
     }
 
-    void base::add_child(ptr obj)
+    void Base::add_child(ptr obj)
     {
     	if(user_ui)  CHECK_THREAD(GUI);
     	
@@ -276,78 +276,78 @@ namespace GUI
         obj->on_parent_size_changed(r2);
     }
 
-    bool base::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+    bool Base::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
     {
-        if (button == mouse_button::LEFT)
-            pressed = action == mouse_action::DOWN;
+        if (button == MouseButton::Left)
+            pressed = action == MouseAction::Down;
 
         return pressed;
     }
 
-    bool base::on_wheel(mouse_wheel type, float value, vec2 pos)
+    bool Base::on_wheel(MouseWheel type, float value, vec2 pos)
     {
         return false;
     }
 
-    void base::on_mouse_leave(vec2 pos)
+    void Base::on_mouse_leave(vec2 pos)
     {
     }
 
-    void base::on_mouse_enter(vec2 pos)
+    void Base::on_mouse_enter(vec2 pos)
     {
     }
 
-    bool base::on_mouse_move(vec2 pos)
+    bool Base::on_mouse_move(vec2 pos)
     {
         return true;
 	}
 
-	void base::update_childs_layout(sizer& my, float scale)
+	void Base::update_childs_layout(sizer& my, float scale)
 	{
 		for (auto&& c : childs)
-			if (c->docking == dock::NONE) c->update_layout(my, result_scale * this->scale);
+			if (c->docking == Dock::None) c->update_layout(my, result_scale * this->scale);
 
 		for (auto&& c : childs)
-			if (c->docking != dock::FILL && c->docking != dock::NONE && c->docking != dock::PARENT) my = c->update_layout(my, result_scale * this->scale);
+			if (c->docking != Dock::Fill && c->docking != Dock::None && c->docking != Dock::Parent) my = c->update_layout(my, result_scale * this->scale);
 
 		for (auto&& c : childs)
-			if (c->docking == dock::FILL && c->docking != dock::NONE && c->docking != dock::PARENT) c->update_layout(my, result_scale * this->scale);
+			if (c->docking == Dock::Fill && c->docking != Dock::None && c->docking != Dock::Parent) c->update_layout(my, result_scale * this->scale);
 	}
 
-	void base::update_childs_layout_after(sizer& r, float scale)
+	void Base::update_childs_layout_after(sizer& r, float scale)
 	{
 		for (auto&& c : childs)
-			if (c->docking == dock::PARENT) c->update_layout(r, result_scale * this->scale);
+			if (c->docking == Dock::Parent) c->update_layout(r, result_scale * this->scale);
 
 	}
-                                void base::register_listener(base* listener)
+                                void Base::register_listener(Base* listener)
                                 {
 									listeners.insert(listener);
                                 }
 
-			void base::unregister_listener(base* listener)
+			void Base::unregister_listener(Base* listener)
             {
 				listeners.erase(listener);
 			}
 
-  void base::on_base_change(base* b)
+  void Base::on_base_change(Base* b)
   {
                
 	  vec2 new_size = scaled_size.get();
 
-	  if (width_size == size_type::MATCH_PARENT)
+	  if (width_size == SizeType::MatchParent)
 		  if (width_sticks == b)
 			  new_size.x = width_sticks->get_render_bounds().w;
 
 
-	  if (height_size == size_type::MATCH_PARENT)
+	  if (height_size == SizeType::MatchParent)
 		  if (height_sticks == b)
 			  new_size.y = height_sticks->get_render_bounds().h;
 
 
 	  size = new_size;
   }
-    sizer base::update_layout(sizer o_r, float scale)
+    sizer Base::update_layout(sizer o_r, float scale)
     {
         if (!visible.get()) return o_r;
 
@@ -373,12 +373,12 @@ namespace GUI
 
             if (parent)
             {
-                if (docking.get() == dock::TOP || docking.get() == dock::BOTTOM || docking.get() == dock::FILL)
-                    if (width_sticks==nullptr&&parent->width_size == size_type::MATCH_CHILDREN)
+                if (docking.get() == Dock::Top || docking.get() == Dock::Bottom || docking.get() == Dock::Fill)
+                    if (width_sticks==nullptr&&parent->width_size == SizeType::MatchChildren)
                         r.right = r.left + std::max(all_size.x, r.right - r.left);
 
-                if (docking.get() == dock::LEFT || docking.get() == dock::RIGHT || docking.get() == dock::FILL)
-                    if (height_sticks==nullptr&&parent->height_size == size_type::MATCH_CHILDREN)
+                if (docking.get() == Dock::Left || docking.get() == Dock::Right || docking.get() == Dock::Fill)
+                    if (height_sticks==nullptr&&parent->height_size == SizeType::MatchChildren)
                         r.bottom = r.top + std::max(all_size.y, r.bottom - r.top);
             }
 
@@ -386,12 +386,12 @@ namespace GUI
 
             switch (docking.get())
             {
-                case dock::FILL:
+                case Dock::Fill:
                     my = r;
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     break;
 
-                case dock::NONE:
+                case Dock::None:
                     my.left = r.left + all_pos.left;
                     my.right = r.left + all_pos.right;
                     my.top = r.top + all_pos.top;
@@ -399,31 +399,31 @@ namespace GUI
                     //	my += { margin->left, margin->top, -margin->right, -margin->bottom };
                     break;
 
-                case dock::TOP:
+                case Dock::Top:
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     my.bottom = my.top + scaled_size->y * scale;
                     r.top += all_size.y;
                     break;
 
-                case dock::BOTTOM:
+                case Dock::Bottom:
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     my.top = my.bottom - scaled_size->y * scale;
                     r.bottom -= all_size.y;
                     break;
 
-                case dock::LEFT:
+                case Dock::Left:
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     my.right = my.left + scaled_size->x * scale;
                     r.left += all_size.x;
                     break;
 
-                case dock::RIGHT:
+                case Dock::Right:
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     my.left = my.right - scaled_size->x * scale;
                     r.right -= all_size.x;
                     break;
 
-                case dock::PARENT:
+                case Dock::Parent:
                     my = r; // r means full parent, how to do best?
                     my += scale * float4(margin->left, margin->top, -margin->right, -margin->bottom);
                     break;
@@ -442,7 +442,7 @@ namespace GUI
 
             vec2 new_size = size.get();
 
-            if ((width_size == size_type::MATCH_CHILDREN || width_size == size_type::MATCH_PARENT_CHILDREN))
+            if ((width_size == SizeType::MatchChildren || width_size == SizeType::MatchParentChildren))
             {
                 if (childs.size())
                 {
@@ -454,11 +454,11 @@ namespace GUI
                         auto ch=c.get();
                         if (!c->visible.get()) continue;
                         if (c->width_sticks) continue;
-                        if (c->width_size == size_type::MATCH_PARENT) continue;
-                             if (c->docking == dock::FILL)
+                        if (c->width_size == SizeType::MatchParent) continue;
+                             if (c->docking == Dock::Fill)
                                  continue;
 
-                        if (c->width_size == size_type::SQUARE && c->height_size == size_type::SQUARE) continue;
+                        if (c->width_size == SizeType::Square && c->height_size == SizeType::Square) continue;
 
 
 						float current_min = c->get_render_bounds().x - padding->left * scale - c->margin->left * scale;
@@ -475,7 +475,7 @@ namespace GUI
 					else
 						new_size.x = 0;
 
-                    if (parent && width_size == size_type::MATCH_PARENT_CHILDREN) new_size.x = std::max(new_size.x, parent->get_render_bounds().w/scale);
+                    if (parent && width_size == SizeType::MatchParentChildren) new_size.x = std::max(new_size.x, parent->get_render_bounds().w/scale);
                 }
 
                 else
@@ -485,7 +485,7 @@ namespace GUI
                 }
             }
 
-            if ((height_size == size_type::MATCH_CHILDREN || height_size == size_type::MATCH_PARENT_CHILDREN))
+            if ((height_size == SizeType::MatchChildren || height_size == SizeType::MatchParentChildren))
             {
                 if (childs.size())
                 {
@@ -497,10 +497,10 @@ namespace GUI
                            auto ch=c.get();
                         if (!c->visible.get()) continue;
                         if (c->height_sticks) continue;
-                        if (c->height_size == size_type::MATCH_PARENT) continue;
-                                           if (c->docking == dock::FILL)
+                        if (c->height_size == SizeType::MatchParent) continue;
+                                           if (c->docking == Dock::Fill)
                                  continue;
-                        if (c->height_size == size_type::SQUARE && c->width_size == size_type::SQUARE) continue;
+                        if (c->height_size == SizeType::Square && c->width_size == SizeType::Square) continue;
 						
 						float current_min = c->get_render_bounds().y - padding->top * scale - c->margin->top * scale;
 						float current_max = c->get_render_bounds().y + c->get_render_bounds().h + padding->bottom * scale + c->margin->bottom * scale;
@@ -515,7 +515,7 @@ namespace GUI
 					else
 						new_size.y = 0;
 
-                    if (parent && height_size == size_type::MATCH_PARENT_CHILDREN) new_size.y = std::max(new_size.y, parent->get_render_bounds().h / scale);
+                    if (parent && height_size == SizeType::MatchParentChildren) new_size.y = std::max(new_size.y, parent->get_render_bounds().h / scale);
                 }
 
                 else
@@ -525,12 +525,12 @@ namespace GUI
                 }
             }
 
-            if (width_size == size_type::SQUARE)
+            if (width_size == SizeType::Square)
             {
                 new_size.x = new_size.y;// *proportion;
             }
 
-            if (height_size == size_type::SQUARE)
+            if (height_size == SizeType::Square)
             {
                 new_size.y = new_size.x;// / proportion;
             }
@@ -550,31 +550,31 @@ namespace GUI
         return r;
     }
 
-    void base::on_margin_changed(const sizer& r)
+    void Base::on_margin_changed(const sizer& r)
     {
         if (parent)
             parent->set_update_layout();
     }
 
-    void base::on_padding_changed(const sizer& r)
+    void Base::on_padding_changed(const sizer& r)
     {
         set_update_layout();
     }
 
-    void base::on_visible_changed(const bool& r)
+    void Base::on_visible_changed(const bool& r)
     {
         if (parent)
             parent->set_update_layout();
     }
 
-    void base::on_dock_changed(const dock& r)
+    void Base::on_dock_changed(const Dock& r)
     {
         if (parent)
             parent->set_update_layout();
     }
 
 
-    void base::on_pos_changed(const vec2& r)
+    void Base::on_pos_changed(const vec2& r)
     {
         if (parent)
             parent->set_update_layout();
@@ -583,7 +583,7 @@ namespace GUI
         set_update_layout();
     }
 
-    void base::on_size_changed(const vec2& r)
+    void Base::on_size_changed(const vec2& r)
     {
         if (parent)
             parent->set_update_layout();
@@ -592,17 +592,17 @@ namespace GUI
         set_update_layout();
     }
 
-	void base::on_local_size_changed(const vec2& r)
+	void Base::on_local_size_changed(const vec2& r)
 	{
 		scaled_size = r;
 	}
 
-    bool base::test_local_visible()
+    bool Base::test_local_visible()
     {
         return render_bounds->w > 0 && render_bounds->h > 0;
     }
 
-    std::lock_guard<std::recursive_mutex> base::lock()
+    std::lock_guard<std::recursive_mutex> Base::lock()
     {
         if (user_ui)
         {
@@ -614,13 +614,13 @@ namespace GUI
         return{ childs_locker_mutex, std::adopt_lock };
     }
 
-    void base::think(float dt)
+    void Base::think(float dt)
     {
     }
 
-    std::vector<base::ptr> base::find_control(vec2 at, bool click_only)
+    std::vector<Base::ptr> Base::find_control(vec2 at, bool click_only)
     {
-        std::vector<base::ptr> res;
+        std::vector<Base::ptr> res;
 
         if (!test_local_visible() || !visible.get())
             return res;
@@ -631,7 +631,7 @@ namespace GUI
         for (auto it = childs.rbegin(); it != childs.rend(); ++it)
         {
             auto c = *it;
-            std::vector<base::ptr> cur = c->find_control(at /*- vec2(c->render_bounds->pos)*/, click_only);
+            std::vector<Base::ptr> cur = c->find_control(at /*- vec2(c->render_bounds->pos)*/, click_only);
             /*   if (cur.size())
                {
             	if (click_only && !clickable)
@@ -650,51 +650,51 @@ namespace GUI
         return res;
     }
 
-    void base::on_touch()
+    void Base::on_touch()
     {
         if (parent)
             parent->on_child_touched(get_ptr());
     }
 
-    void base::on_child_touched(ptr child)
+    void Base::on_child_touched(ptr child)
     {
         on_touch();
     }
 
     // ---- Touch (ported from the NDK GUI; separate from the mouse path) --------------------------
 
-    bool base::on_touch_action(mouse_action action, touch& t)
+    bool Base::on_touch_action(MouseAction action, Touch& t)
     {
         if (touch_id == t.id || touch_id == -1)
         {
-            touch_id = action == mouse_action::DOWN ? t.id : -1;
-            return on_mouse_action(action, mouse_button::LEFT, t.pos);
+            touch_id = action == MouseAction::Down ? t.id : -1;
+            return on_mouse_action(action, MouseButton::Left, t.pos);
         }
 
         return false;
     }
 
-    bool base::on_long_pressed(const touch& t)
+    bool Base::on_long_pressed(const Touch& t)
     {
         // The original returned its catch_clicks flag, which defaulted to false and which this engine
         // has no equivalent of: elements opt in by overriding this.
         return false;
     }
 
-    void base::on_touch_move(std::vector<touch*>& e)
+    void Base::on_touch_move(std::vector<Touch*>& e)
     {
         e[0]->catched = on_mouse_move(e[0]->pos);
     }
 
-    bool base::point_in(vec2 at)
+    bool Base::point_in(vec2 at)
     {
         return !(render_bounds->pos.x > at.x || render_bounds->pos.y > at.y
                  || render_bounds->pos.x + render_bounds->w < at.x || render_bounds->pos.y + render_bounds->h < at.y);
     }
 
-    std::vector<std::pair<base::ptr, std::vector<touch*>>> base::find_childs_control(std::vector<touch>& touches, bool click_only)
+    std::vector<std::pair<Base::ptr, std::vector<Touch*>>> Base::find_childs_control(std::vector<Touch>& touches, bool click_only)
     {
-        std::vector<std::pair<base::ptr, std::vector<touch*>>> res;
+        std::vector<std::pair<Base::ptr, std::vector<Touch*>>> res;
 
         for (auto it = childs.rbegin(); it != childs.rend(); ++it)
         {
@@ -706,9 +706,9 @@ namespace GUI
         return res;
     }
 
-    std::vector<std::pair<base::ptr, std::vector<touch*>>> base::find_control(std::vector<touch>& touches, bool click_only)
+    std::vector<std::pair<Base::ptr, std::vector<Touch*>>> Base::find_control(std::vector<Touch>& touches, bool click_only)
     {
-        std::vector<std::pair<base::ptr, std::vector<touch*>>> res;
+        std::vector<std::pair<Base::ptr, std::vector<Touch*>>> res;
 
         if (!test_local_visible() || !visible.get())
             return res;
@@ -733,7 +733,7 @@ namespace GUI
         if (click_only && !clickable)
             return res;
 
-        std::vector<touch*> touches_in_me;
+        std::vector<Touch*> touches_in_me;
 
         for (auto& at : touches)
             if (point_in(at.pos))
@@ -745,7 +745,7 @@ namespace GUI
         return res;
     }
 
-    void base::on_bounds_changed(const rect& r)
+    void Base::on_bounds_changed(const rect& r)
     {
         if (!parent)
             local_bounds = r;
@@ -766,7 +766,7 @@ namespace GUI
             l->on_base_change(this);
     }
 
-    void base::set_movable(bool value)
+    void Base::set_movable(bool value)
     {
         if (!user_ui)
             return;
@@ -785,12 +785,12 @@ namespace GUI
     }
 
 
-    vec2 base::get_desired_size(vec2 cur)
+    vec2 Base::get_desired_size(vec2 cur)
     {
         return cur;
     }
 
-    void base::focus()
+    void Base::focus()
     {
         auto previous = user_ui->focused.lock();
         if (previous.get() == this)
@@ -802,7 +802,7 @@ namespace GUI
         on_focus_changed(true);
     }
 
-    void base::unfocus()
+    void Base::unfocus()
     {
         if (!user_ui || user_ui->focused.lock().get() != this)
             return;
@@ -811,16 +811,16 @@ namespace GUI
         on_focus_changed(false);
     }
 
-    void base::on_focus_changed(bool)
+    void Base::on_focus_changed(bool)
     {
     }
 
-    bool base::is_focused()
+    bool Base::is_focused()
     {
         return user_ui && user_ui->focused.lock().get() == this;
     }
 
-    void base::set_update_layout()
+    void Base::set_update_layout()
     {
         need_update_layout = true;
 
@@ -828,15 +828,15 @@ namespace GUI
             parent->set_update_layout();
     }
 
-    void base::on_key_action(key_action action, KeyCode key, key_mods mods)
+    void Base::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
     {
     }
 
-    void base::on_char(char32_t ch)
+    void Base::on_char(char32_t ch)
     {
     }
 
-    void base::run_on_ui(std::function<void()> f)
+    void Base::run_on_ui(std::function<void()> f)
     {
         if (user_ui)
         {
@@ -850,7 +850,7 @@ namespace GUI
             f();
     }
 
-    void base::draw_recursive(GUIInfo& c, base* p)
+    void Base::draw_recursive(GUIInfo& c, Base* p)
     {
         if (!test_local_visible())
             return;
@@ -882,7 +882,7 @@ namespace GUI
 
         // For the window frame's hit test: tagged elements, and clickable ones, which
         // block what lies under them (a tab title on the caption area is a click).
-        if (visibility && (window_region != window_hit::client || clickable))
+        if (visibility && (window_region != WindowHit::Client || clickable))
             user_ui->building_regions.push_back({ r_bounds, window_region });
 
         sizer_long entry_scissors = c.scissors;
@@ -967,46 +967,46 @@ namespace GUI
 		});*/
     }
 
-    bool base::need_drag_drop()
+    bool Base::need_drag_drop()
     {
         return false;
     }
 
-    void base::on_dragdrop_start(drag_n_drop_package::ptr)
+    void Base::on_dragdrop_start(DragNDropPackage::ptr)
     {
     }
 
-    void base::on_dragdrop_end()
+    void Base::on_dragdrop_end()
     {
     }
 
-    void base::on_drag_start()
+    void Base::on_drag_start()
     {
     }
 
-    void base::on_drag_end()
+    void Base::on_drag_end()
     {
     }
 
-    void base::set_package(std::string name)
+    void Base::set_package(std::string name)
     {
-        if (!package) package.reset(new drag_n_drop_package());
+        if (!package) package.reset(new DragNDropPackage());
 
         package->name = name;
     }
 
-    void base::on_parent_size_changed(const rect& r)
+    void Base::on_parent_size_changed(const rect& r)
     {
         vec2 new_size = scaled_size.get();
 
-        if (width_size == size_type::MATCH_PARENT)
+        if (width_size == SizeType::MatchParent)
             if(width_sticks)
                       new_size.x = width_sticks->get_render_bounds().w;
             else
 
             new_size.x = r.w;
 
-        if (height_size == size_type::MATCH_PARENT)
+        if (height_size == SizeType::MatchParent)
               if(height_sticks)
                       new_size.y = height_sticks->get_render_bounds().h;
             else
@@ -1015,54 +1015,54 @@ namespace GUI
         size = new_size;
     }
 
-    bool base::can_accept(drag_n_drop_package::ptr)
+    bool Base::can_accept(DragNDropPackage::ptr)
     {
         return false;
     }
 
-    void base::on_drop_enter(drag_n_drop_package::ptr)
+    void Base::on_drop_enter(DragNDropPackage::ptr)
     {
     }
 
-    void base::on_drop_move(drag_n_drop_package::ptr, vec2)
+    void Base::on_drop_move(DragNDropPackage::ptr, vec2)
     {
     }
 
-    void base::on_drop_leave(drag_n_drop_package::ptr)
+    void Base::on_drop_leave(DragNDropPackage::ptr)
     {
     }
 
-    bool base::on_drop(drag_n_drop_package::ptr, vec2)
+    bool Base::on_drop(DragNDropPackage::ptr, vec2)
     {
         return false;
     }
 
-    drag_n_drop_package::ptr base::get_package()
+    DragNDropPackage::ptr Base::get_package()
     {
         return package;
     }
 
     namespace
     {
-        // Set by draw_bounds_scope on the thread that is drawing an element.
-        thread_local const base* draw_bounds_owner = nullptr;
+        // Set by DrawBoundsScope on the thread that is drawing an element.
+        thread_local const Base* draw_bounds_owner = nullptr;
         thread_local rect draw_bounds_value;
     }
 
-    draw_bounds_scope::draw_bounds_scope(const base* owner, const rect& bounds)
+    DrawBoundsScope::DrawBoundsScope(const Base* owner, const rect& bounds)
         : previous_owner(draw_bounds_owner), previous_bounds(draw_bounds_value)
     {
         draw_bounds_owner = owner;
         draw_bounds_value = bounds;
     }
 
-    draw_bounds_scope::~draw_bounds_scope()
+    DrawBoundsScope::~DrawBoundsScope()
     {
         draw_bounds_owner = previous_owner;
         draw_bounds_value = previous_bounds;
     }
 
-    rect base::get_render_bounds()
+    rect Base::get_render_bounds()
     {
         if (draw_bounds_owner == this)
             return draw_bounds_value;
@@ -1070,22 +1070,22 @@ namespace GUI
         return render_bounds.get();
     }
 
-    user_interface* base::get_user_ui()
+    UserInterface* Base::get_user_ui()
     {
         return user_ui;
     }
 
-    bool base::is_hovered()
+    bool Base::is_hovered()
     {
         return user_ui->hovered.lock().get() == this;
     }
 
-    bool base::is_pressed()
+    bool Base::is_pressed()
     {
         return pressed;
     }
 
-    bool base::is_on_top()
+    bool Base::is_on_top()
     {
         if (!parent)
             return true;
@@ -1094,7 +1094,7 @@ namespace GUI
     }
     
 
-    bool base::is_menu_component()
+    bool Base::is_menu_component()
     {
         if (parent)
             return parent->is_menu_component();
@@ -1102,7 +1102,7 @@ namespace GUI
         return false;
     }
 
-    void base::close_menus()
+    void Base::close_menus()
     {
         auto copy = childs;
 
@@ -1110,50 +1110,50 @@ namespace GUI
             c->close_menus();
     }
 
-    void base::draw(Context& c) //
+    void Base::draw(Context& c) //
     {
         if (draw_helper)
             c.renderer->draw_virtual(get_ptr(), c);
     }
 
-    void base::draw_after(Context&)
+    void Base::draw_after(Context&)
     {
     }
 
     // Without a target (hosts that draw the UI elsewhere) there is nothing to
     // snapshot, and elements fall back to their regular look.
-    bool base::backdrop_active(const Context& c) const
+    bool Base::backdrop_active(const Context& c) const
     {
         auto* blur = find_effect<BackdropBlur>();
         return blur && blur->active(*this, c);
     }
 
-    bool BackdropBlur::active(const base& e, const GUIInfo& c) const
+    bool BackdropBlur::active(const Base& e, const GUIInfo& c) const
     {
         if (!(enabled && e.user_ui && e.user_ui->backdrop_enabled && c.target.resource))
             return false;
 
         // Raw parent pointers for the same reason as control_opacity().
         if (standalone_only)
-            for (const base* p = e.parent; p; p = p->parent)
+            for (const Base* p = e.parent; p; p = p->parent)
                 if (p->find_effect<BackdropBlur>())
                     return false;
 
         return true;
     }
 
-    float base::control_opacity(const Context& c)
+    float Base::control_opacity(const Context& c)
     {
         // Raw parent pointers, not get_parent(): that returns parent->get_ptr()
         // (shared_from_this), which throws for a root not owned by a shared_ptr
-        // -- e.g. a user_interface on the stack in the GUI tests.
-        for (const base* p = parent; p; p = p->parent)
+        // -- e.g. a UserInterface on the stack in the GUI tests.
+        for (const Base* p = parent; p; p = p->parent)
             if (auto* blur = p->find_effect<BackdropBlur>(); blur && blur->glass_children)
                 return blur->active(*p, c) ? blur->glass_opacity : 1.0f;
         return 1.0f;
     }
 
-    void base::fade_to(float target, float seconds)
+    void Base::fade_to(float target, float seconds)
     {
         on_fade_end = nullptr;   // a new fade replaces whatever the old one was going to do
         fade_from = layer_opacity;
@@ -1162,7 +1162,7 @@ namespace GUI
         fade_t = 0.0f;
     }
 
-    void base::update_fade(float dt)
+    void Base::update_fade(float dt)
     {
         if (fade_t >= 1.0f)
             return;
@@ -1179,7 +1179,7 @@ namespace GUI
         }
     }
 
-    void base::fade_close()
+    void Base::fade_close()
     {
         if (fade_closing)
             return;
@@ -1205,7 +1205,7 @@ namespace GUI
         };
     }
 
-    void base::cancel_fade_close()
+    void Base::cancel_fade_close()
     {
         if (!fade_closing)
             return;
@@ -1214,12 +1214,12 @@ namespace GUI
         fade_to(1.0f, user_ui ? float(user_ui->fade_in_duration) : 0.1f);
     }
 
-    bool base::layer_wanted() const
+    bool Base::layer_wanted() const
     {
         return layer_opacity < 0.999f && user_ui && user_ui->fade_enabled;
     }
 
-    void base::draw_end(Context& c)
+    void Base::draw_end(Context& c)
     {
         draw_after(c);
 
@@ -1230,7 +1230,7 @@ namespace GUI
         }
     }
 
-    void base::draw_before(Context& c)
+    void Base::draw_before(Context& c)
     {
         // The group opens first, so the blur, shadow and the element itself are
         // all part of it. The shadow reaches outside the bounds, so the
@@ -1259,13 +1259,13 @@ namespace GUI
                 e->draw_over(c, *this);
     }
 
-    void BackdropBlur::collect(base& e)
+    void BackdropBlur::collect(Base& e)
     {
         if (e.user_ui && e.user_ui->backdrop_enabled)
             slot = e.user_ui->backdrop_counter++;
     }
 
-    void BackdropBlur::draw_under(GUIInfo& c, base& e)
+    void BackdropBlur::draw_under(GUIInfo& c, Base& e)
     {
         if (!active(e, c))
             return;
@@ -1312,7 +1312,7 @@ namespace GUI
             alpha = 1.0f;
     }
 
-    float Shadow::extent(const base& e) const
+    float Shadow::extent(const Base& e) const
     {
         if (!e.user_ui->shadows_enabled)
             return 0.0f;
@@ -1320,7 +1320,7 @@ namespace GUI
         return (3.0f * float(e.user_ui->shadow_blur) + float(e.user_ui->shadow_offset)) * (1.0f + 1.2f * lift) + 2.0f;
     }
 
-    void Shadow::update(base&, float dt)
+    void Shadow::update(Base&, float dt)
     {
         if (lift == lift_target)
             return;
@@ -1329,7 +1329,7 @@ namespace GUI
         lift = lift < lift_target ? std::min(lift + step, lift_target) : std::max(lift - step, lift_target);
     }
 
-    void Shadow::draw_under(GUIInfo& c, base& e)
+    void Shadow::draw_under(GUIInfo& c, Base& e)
     {
         if (!e.user_ui || !e.user_ui->shadows_enabled)
             return;
@@ -1341,12 +1341,12 @@ namespace GUI
         c.renderer->draw_shadow(c, e.get_render_bounds(), s);
     }
 
-    float Glow::extent(const base& e) const
+    float Glow::extent(const Base& e) const
     {
         return e.user_ui->glow_enabled ? 3.0f * float(e.user_ui->glow_size) + 2.0f : 0.0f;
     }
 
-    void Glow::draw_under(GUIInfo& c, base& e)
+    void Glow::draw_under(GUIInfo& c, Base& e)
     {
         if (!e.user_ui || !e.user_ui->glow_enabled)
             return;
@@ -1358,7 +1358,7 @@ namespace GUI
         c.renderer->draw_shadow(c, e.get_render_bounds(), g);
     }
 
-    void LightOverlay::draw_over(GUIInfo& c, base& e)
+    void LightOverlay::draw_over(GUIInfo& c, Base& e)
     {
         auto* ui = e.user_ui;
 
@@ -1412,7 +1412,7 @@ namespace GUI
         c.renderer->draw_fx(c, e.get_render_bounds(), p);
     }
 
-    void LightOverlay::update(base& e, float dt)
+    void LightOverlay::update(Base& e, float dt)
     {
         // Only the cursor-driven parts have state to advance.
         if (!(reveal || border || shine || ripple || focus))
@@ -1427,7 +1427,7 @@ namespace GUI
 
         if (ui)
             if (auto h = ui->get_hovered().lock())
-                for (const base* p = h.get(); p; p = p->parent)
+                for (const Base* p = h.get(); p; p = p->parent)
                     if (p == &e)
                     {
                         hovered_now = true;
@@ -1486,7 +1486,7 @@ namespace GUI
 
     
 
-     void user_interface::process_ui(float delta_time)
+     void UserInterface::process_ui(float delta_time)
     {
           	PROFILE(L"process_ui");
          dt = delta_time;
@@ -1516,7 +1516,7 @@ namespace GUI
 
 		 {
 			 // Long press: a finger held for LONG_PRESSED_DELAY_IN_MS offers the press to its elements.
-			 constexpr int64_t LONG_PRESSED_DELAY_IN_MS = 500;
+			 constexpr int64_t long_pressed_delay_in_ms = 500;
 			 const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
 			 for (auto& pair : touch_infos)
@@ -1524,12 +1524,12 @@ namespace GUI
 				 const auto& id = pair.first;
 				 auto& info = pair.second;
 
-				 if (info.was_long_pressed || (now - info.start_time) < LONG_PRESSED_DELAY_IN_MS)
+				 if (info.was_long_pressed || (now - info.start_time) < long_pressed_delay_in_ms)
 					 continue;
 
 				 info.was_long_pressed = true;
 
-				 touch tch;
+				 Touch tch;
 				 tch.id = id;
 				 tch.pos = info.pos;
 
@@ -1551,7 +1551,7 @@ namespace GUI
 
 
 
-     void user_interface::collect_draw_infos()
+     void UserInterface::collect_draw_infos()
      {
         PROFILE(L"collect_draw_infos");
         GUIInfo c;
@@ -1573,7 +1573,7 @@ namespace GUI
         window_regions.swap(building_regions);
      }
 
-     window_hit user_interface::hit_test_window(vec2 pos)
+     WindowHit UserInterface::hit_test_window(vec2 pos)
      {
         std::lock_guard<std::mutex> guard(window_regions_mutex);
 
@@ -1582,10 +1582,10 @@ namespace GUI
                 && pos.y >= it->bounds.y && pos.y < it->bounds.y + it->bounds.h)
                 return it->hit;
 
-        return window_hit::client;
+        return WindowHit::Client;
      }
 
-     void user_interface::create_graph(Graph& graph)
+     void UserInterface::create_graph(Graph& graph)
      {
         // Before the tree walk: widgets request atlas glyphs from on_pre_render.
         Text::Engine::get().begin_frame();
@@ -1671,7 +1671,7 @@ namespace GUI
             // frame), not an error -- the handler just resolves to nothing.
             case DM::RTXIndirectDenoised:
             case DM::RTXIndirectDenoisedUnpacked:
-                return g_upscaler_type == Post::Upscale::UpscalerType::DLSSRR
+                return upscaler_type == Post::Upscale::UpscalerType::DLSSRR
                     ? FrameGraph::ResourceID::RTXIndirectNoise
                     : (mode == DM::RTXIndirectDenoised ? FrameGraph::ResourceID::RTXIndirectDenoised
                                                         : FrameGraph::ResourceID::RTXIndirectDenoisedPreview);
@@ -1708,9 +1708,9 @@ namespace GUI
     // hit-test and dispatch (owner destroyed, removed from tree) is detected via lock()
     // failing rather than dispatched to a dangling object; on that, re-hit-test at pos
     // in place instead of silently dropping the event.
-    static std::vector<base::wptr> to_weak_controls(const std::vector<base::ptr>& v)
+    static std::vector<Base::wptr> to_weak_controls(const std::vector<Base::ptr>& v)
     {
-        std::vector<base::wptr> res;
+        std::vector<Base::wptr> res;
         res.reserve(v.size());
 
         for (auto& p : v)
@@ -1722,13 +1722,13 @@ namespace GUI
     // Touch dispatch, ported from the NDK GUI. It does not go through the mouse handlers: each finger is
     // tracked in touch_infos with the elements it pressed, those get on_touch_action(DOWN / UP / CANCEL)
     // and on_touch_move, and a finger held long enough offers a long press (process_ui).
-    bool user_interface::on_touch_event(const touch_event& event)
+    bool UserInterface::on_touch_event(const TouchEvent& event)
     {
         auto&& g = lock();   // touch events arrive on the platform thread, like the mouse ones
 
         bool catched = false;
 
-        if (event.flags == touch_event::UP)
+        if (event.flags == TouchEvent::up)
         {
             for (auto& e : event.touches)
             {
@@ -1736,20 +1736,20 @@ namespace GUI
                 auto& touch_info = touch_infos[e.id];
 
                 // Ends a drag started by this finger (the element is what the drag keys on).
-                drag.mouse_action_event(touch_info.pressed.empty() ? nullptr : touch_info.pressed.front(), mouse_action::UP, mouse_button::LEFT, pos);
+                drag.mouse_action_event(touch_info.pressed.empty() ? nullptr : touch_info.pressed.front(), MouseAction::Up, MouseButton::Left, pos);
 
-                touch t;
+                Touch t;
                 t.id = e.id;
                 t.pos = pos;
 
                 for (unsigned int i = 0; i < touch_info.pressed.size(); i++)
                 {
-                    base::ptr control = touch_info.pressed[i];
+                    Base::ptr control = touch_info.pressed[i];
 
                     if (!control->user_ui)
                         continue;
 
-                    control->on_touch_action(control->point_in(pos) ? mouse_action::UP : mouse_action::CANCEL, t);
+                    control->on_touch_action(control->point_in(pos) ? MouseAction::Up : MouseAction::Cancel, t);
                     catched = true;
                 }
 
@@ -1757,7 +1757,7 @@ namespace GUI
             }
         }
 
-        if (event.flags == touch_event::DOWN)
+        if (event.flags == TouchEvent::down)
         {
             for (auto& e : event.touches)
             {
@@ -1770,7 +1770,7 @@ namespace GUI
 
                 auto hovered_controls = find_control(pos, true);
 
-                touch t;
+                Touch t;
                 t.id = e.id;
                 t.pos = pos;
                 touch_info.pressed.clear();
@@ -1779,16 +1779,16 @@ namespace GUI
                 {
                     touch_info.pressed.push_back(control);
 
-                    if (!control->on_touch_action(mouse_action::DOWN, t))
+                    if (!control->on_touch_action(MouseAction::Down, t))
                         continue;
 
                     catched = true;
                     control->on_touch();
-                    drag.mouse_action_event(control, mouse_action::DOWN, mouse_button::LEFT, pos);
+                    drag.mouse_action_event(control, MouseAction::Down, MouseButton::Left, pos);
 
-                    struct smallfuncs
+                    struct SmallFuncs
                     {
-                        inline static void close_menus_in_children(base::ptr obj)
+                        inline static void close_menus_in_children(Base::ptr obj)
                         {
                             auto copy = obj->childs;
 
@@ -1796,9 +1796,9 @@ namespace GUI
                                 child->close_menus();
                         }
 
-                        inline static void close_menus_in_all_neighbors_of_all_parents(base::ptr obj)
+                        inline static void close_menus_in_all_neighbors_of_all_parents(Base::ptr obj)
                         {
-                            base::ptr parent = obj->get_parent();
+                            Base::ptr parent = obj->get_parent();
 
                             while (parent)
                             {
@@ -1813,21 +1813,21 @@ namespace GUI
                             }
                         }
 
-                        inline static void close_menus(base::ptr obj)
+                        inline static void close_menus(Base::ptr obj)
                         {
                             close_menus_in_children(obj);
                             close_menus_in_all_neighbors_of_all_parents(obj);
                         }
                     };
 
-                    smallfuncs::close_menus(control);
+                    SmallFuncs::close_menus(control);
 
                     break;
                 }
             }
         }
 
-        if (event.flags == touch_event::MOVE)
+        if (event.flags == TouchEvent::move)
         {
             if (drag.pressed.lock())
             {
@@ -1840,27 +1840,27 @@ namespace GUI
             }
 
             // Reserved up front: touch_ids keeps pointers into this vector, so it must not reallocate.
-            std::vector<touch> touches;
+            std::vector<Touch> touches;
             touches.reserve(event.touches.size());
-            std::map<int, touch*> touch_ids;
+            std::map<int, Touch*> touch_ids;
 
             // The original ordered pressed elements by a draw-order id (topmost last, walked in reverse).
             // Each finger's pressed list is already front-most first, so walk those in order instead.
-            std::vector<base*> ordered;
+            std::vector<Base*> ordered;
 
             for (auto& e : event.touches)
             {
                 vec2 pos = { e.x, e.y };
                 auto& touch_info = touch_infos[e.id];
                 touch_info.pos = pos;
-                touch t;
+                Touch t;
                 t.id = e.id;
                 t.pos = pos;
                 touches.push_back(t);
                 touch_ids[e.id] = &touches.back();
             }
 
-            std::map<base*, std::vector<touch*>> to_send;
+            std::map<Base*, std::vector<Touch*>> to_send;
 
             for (auto& e : touch_infos)
                 for (auto& t : e.second.pressed)
@@ -1870,24 +1870,24 @@ namespace GUI
             for (auto& e : event.touches)
             {
                 auto& touch_info = touch_infos[e.id];
-                touch* t = touch_ids[e.id];
+                Touch* t = touch_ids[e.id];
 
                 for (auto& i : touch_info.pressed)
                     to_send[i.get()].push_back(t);
             }
 
-            for (base* elem : ordered)
+            for (Base* elem : ordered)
             {
                 auto& touch_data = to_send[elem];
 
-                touch_data.erase(std::remove_if(touch_data.begin(), touch_data.end(), [this, &elem](touch* t) {
+                touch_data.erase(std::remove_if(touch_data.begin(), touch_data.end(), [this, &elem](Touch* t) {
                     if (t->catched)
                     {
-                        elem->on_touch_action(mouse_action::CANCEL, *t);
+                        elem->on_touch_action(MouseAction::Cancel, *t);
 
                         auto& infos = touch_infos[t->id];
 
-                        infos.pressed.erase(std::remove_if(infos.pressed.begin(), infos.pressed.end(), [&elem](const base::ptr& b) {
+                        infos.pressed.erase(std::remove_if(infos.pressed.begin(), infos.pressed.end(), [&elem](const Base::ptr& b) {
                             return elem == b.get();
                         }), infos.pressed.end());
                     }
@@ -1906,15 +1906,15 @@ namespace GUI
         return catched;
     }
 
-    void user_interface::mouse_action_event_internal(mouse_action action, mouse_button button, vec2 pos)
+    void UserInterface::mouse_action_event_internal(MouseAction action, MouseButton button, vec2 pos)
     {
-     //   cursor = cursor_style::ARROW;
+     //   cursor = CursorStyle::Arrow;
         {
        //     std::lock_guard<std::mutex> g(m);
             auto&& g2 = lock();
             auto i_button = static_cast<int>(button);
 
-            if (action == mouse_action::DOWN)
+            if (action == MouseAction::Down)
             {
                 if (press_interpret[i_button])
                     return;
@@ -1926,10 +1926,10 @@ namespace GUI
                 const auto hooks = key_hooks;
                 for (auto& hook : hooks)
                     if (hook.first.lock())
-                        hook.second(key_action::DOWN, KeyCode::MousePress, key_mods());
+                        hook.second(KeyAction::Down, KeyCode::MousePress, KeyMods());
             }
 
-            if (action == mouse_action::UP)
+            if (action == MouseAction::Up)
             {
                 if (release_interpret[i_button])
                     return;
@@ -1937,12 +1937,12 @@ namespace GUI
                 release_interpret[i_button] = true;
             }
 
-            std::vector<base::ptr> controls;
+            std::vector<Base::ptr> controls;
             controls.reserve(hovered_controls.size());
 
             for (auto& w : hovered_controls)
             {
-                base::ptr c = w.lock();
+                Base::ptr c = w.lock();
 
                 if (!c)
                 {
@@ -1960,29 +1960,29 @@ namespace GUI
                 controls.push_back(c);
             }
 
-            auto m_focus = mouse_focus.lock();
+            auto focus = mouse_focus.lock();
 
-            if (m_focus)
-                controls.push_back(m_focus);
+            if (focus)
+                controls.push_back(focus);
 
             if (controls.size() == 0)
             {
                 // A press on nothing clickable still dismisses open menus and popups.
-                if (action == mouse_action::DOWN)
+                if (action == MouseAction::Down)
                     close_menus();
 
                 return;
             }
 
-            if (action == mouse_action::DOWN)
+            if (action == MouseAction::Down)
             {
                 pressed[i_button].clear();
                 const auto focused_before = focused.lock();
-                base::ptr handled;
+                Base::ptr handled;
 
                 for (unsigned int i = 0; i < controls.size(); i++)
                 {
-                    base::ptr control = controls[i];
+                    Base::ptr control = controls[i];
                     pressed[i_button].push_back(control);
 
                     if (!control->on_mouse_action(action, button, pos))
@@ -2008,11 +2008,11 @@ namespace GUI
                     focused_before->unfocus();
             }
 
-            if (action == mouse_action::UP)
+            if (action == MouseAction::Up)
             {
                 for (unsigned int i = 0; i < pressed[i_button].size(); i++)
                 {
-                    base::ptr control = pressed[i_button][i].lock();
+                    Base::ptr control = pressed[i_button][i].lock();
 
                     if (!control)
                         continue;
@@ -2020,7 +2020,7 @@ namespace GUI
                     if (controls.size() > i && control == controls[i])
                         control->on_mouse_action(action, button, pos);
                     else
-                        control->on_mouse_action(mouse_action::CANCEL, button, pos);
+                        control->on_mouse_action(MouseAction::Cancel, button, pos);
                 }
 
                 if (pressed[i_button].size())
@@ -2030,11 +2030,11 @@ namespace GUI
                 }
             }
 
-            if (action == mouse_action::CANCEL)
+            if (action == MouseAction::Cancel)
             {
                 for (unsigned int i = 0; i < pressed[i_button].size(); i++)
                 {
-                    base::ptr control = pressed[i_button][i].lock();
+                    Base::ptr control = pressed[i_button][i].lock();
 
                     if (control)
                         control->on_mouse_action(action, button, pos);
@@ -2051,7 +2051,7 @@ namespace GUI
 
     }
 
-    void user_interface::mouse_move_event_internal(vec2 pos)
+    void UserInterface::mouse_move_event_internal(vec2 pos)
     {
     //    std::lock_guard<std::mutex> g(m);
         auto&& g2 = lock();
@@ -2078,7 +2078,7 @@ namespace GUI
 
         for (size_t i = 0; i < hovered_controls.size(); i++)
         {
-            base::ptr control = hovered_controls[i].lock();
+            Base::ptr control = hovered_controls[i].lock();
 
             if (!control)
                 continue;
@@ -2109,7 +2109,7 @@ namespace GUI
 
         for (size_t i = remove_index; i < hovered_controls.size(); i++)
         {
-            base::ptr control = hovered_controls[i].lock();
+            Base::ptr control = hovered_controls[i].lock();
 
             if (!control)
                 continue;
@@ -2120,7 +2120,7 @@ namespace GUI
                 {
                     if (pressed[i_button][j].lock() == control)
                     {
-                        control->on_mouse_action(mouse_action::CANCEL, static_cast<mouse_button>(i_button), pos);
+                        control->on_mouse_action(MouseAction::Cancel, static_cast<MouseButton>(i_button), pos);
                         pressed[i_button].erase(pressed[i_button].begin() + j);
                         break;
                     }
@@ -2133,33 +2133,33 @@ namespace GUI
 
     }
 
-    user_interface::user_interface(): drag(this)
+    UserInterface::UserInterface(): drag(this)
     {
         THREAD_SCOPE(GUI);
-        docking = dock::FILL;
+        docking = Dock::Fill;
         user_ui = this;
-        back.reset(new dark());
-        user_interface::add_child(back);
+        back.reset(new Dark());
+        UserInterface::add_child(back);
         back->visible = false;
         add_child(drag.holder);
     }
 
 
-    void user_interface::remove_base(base* object)
+    void UserInterface::remove_base(Base* object)
     {
 		auto frame_gen = dynamic_cast<GraphGenerator*>(object);
 		if (frame_gen)
 			frame_generators.erase(frame_gen);
     }
 
-    void user_interface::add_base(base* object)
+    void UserInterface::add_base(Base* object)
     {
         //   components.insert(object);
         auto frame_gen = dynamic_cast<GraphGenerator*>(object);
         if (frame_gen)
             frame_generators.insert(frame_gen);
     }
-	void user_interface::add_key_hook(base::ptr owner, key_hook_fn hook)
+	void UserInterface::add_key_hook(Base::ptr owner, KeyHookFn hook)
 	{
 		for (auto& existing : key_hooks)
 			if (existing.first.lock() == owner)
@@ -2171,7 +2171,7 @@ namespace GUI
 		key_hooks.emplace_back(owner, std::move(hook));
 	}
 
-	void user_interface::key_action_event_internal(key_action action, KeyCode key, key_mods mods)
+	void UserInterface::key_action_event_internal(KeyAction action, KeyCode key, KeyMods mods)
 	{
 		// A hook may change the list (a ribbon opening a menu...): walk a copy.
 		const auto hooks = key_hooks;
@@ -2186,7 +2186,7 @@ namespace GUI
 			really_focused->on_key_action(action, key, mods);
 	}
 
-	void user_interface::char_event_internal(char32_t ch)
+	void UserInterface::char_event_internal(char32_t ch)
 	{
 		if (keys_captured)
 			return;
@@ -2197,7 +2197,7 @@ namespace GUI
 			really_focused->on_char(ch);
 	}
     
-	void user_interface::mouse_move_event(vec2 pos)
+	void UserInterface::mouse_move_event(vec2 pos)
 	{
 		run_on_ui([this, pos]()
 			{
@@ -2209,12 +2209,12 @@ namespace GUI
 		// cursor is applied from WM_SETCURSOR, which precedes every mouse move.
 	}
 
-	void user_interface::apply_cursor()
+	void UserInterface::apply_cursor()
 	{
 		::SetCursor(LoadCursor(nullptr, cursors[static_cast<int>(cursor)]));
 	}
 
-	void user_interface::mouse_action_event(mouse_action action, mouse_button button, vec2 pos)
+	void UserInterface::mouse_action_event(MouseAction action, MouseButton button, vec2 pos)
 	{
 		run_on_ui([this, action, button, pos]()
 			{
@@ -2223,7 +2223,7 @@ namespace GUI
 		::SetCursor(LoadCursor(nullptr, cursors[static_cast<int>(cursor)]));
 	}
 	
-	void user_interface::mouse_wheel_event(mouse_wheel type, float value, vec2 pos)
+	void UserInterface::mouse_wheel_event(MouseWheel type, float value, vec2 pos)
 	{
 		run_on_ui([this, type, value, pos]()
 			{
@@ -2232,7 +2232,7 @@ namespace GUI
 		::SetCursor(LoadCursor(nullptr, cursors[static_cast<int>(cursor)]));
 	}
 
-    void user_interface::key_action_event(key_action action, KeyCode key, key_mods mods)
+    void UserInterface::key_action_event(KeyAction action, KeyCode key, KeyMods mods)
     {
         run_on_ui([this, action, key, mods]()
         {
@@ -2240,7 +2240,7 @@ namespace GUI
         });
     }
 
-    void user_interface::char_event(char32_t ch)
+    void UserInterface::char_event(char32_t ch)
     {
         run_on_ui([this, ch]()
         {
@@ -2248,11 +2248,11 @@ namespace GUI
         });
     }
 
-    std::shared_future<bool> user_interface::message_box(std::string title, std::string text, std::function<void(bool)> fun)
+    std::shared_future<bool> UserInterface::message_box(std::string title, std::string text, std::function<void(bool)> fun)
     {
-        GUI::Elements::window::ptr exit_window(new GUI::Elements::window());
+        GUI::Elements::Window::ptr exit_window(new GUI::Elements::Window());
         exit_window->allow_resize(false);
-        GUI::Elements::window::wptr w = exit_window;
+        GUI::Elements::Window::wptr w = exit_window;
         std::shared_ptr<std::promise<bool>> pr(new std::promise<bool>());
         auto result = [w, fun, this, pr](bool r)
         {
@@ -2273,46 +2273,46 @@ namespace GUI
         };
         exit_window->size = { 250, 100 };
         exit_window->minimal_size = { 250, 100 };
-        exit_window->width_size = size_type::FIXED;
-        exit_window->height_size = size_type::MATCH_CHILDREN;
-		exit_window->contents->docking = dock::TOP;
-		exit_window->contents->height_size = size_type::MATCH_CHILDREN;
+        exit_window->width_size = SizeType::Fixed;
+        exit_window->height_size = SizeType::MatchChildren;
+		exit_window->contents->docking = Dock::Top;
+		exit_window->contents->height_size = SizeType::MatchChildren;
         exit_window->set_title(title);
         exit_window->pos = ivec2(size.get() / 2 - vec2(exit_window->size.get()) / 2);
-        GUI::Elements::label::ptr info_text(new GUI::Elements::label());
-        info_text->docking = dock::TOP;
+        GUI::Elements::Label::ptr info_text(new GUI::Elements::Label());
+        info_text->docking = Dock::Top;
         info_text->text = text;
         info_text->margin = { 10, 10, 10, 10 };
 	    exit_window->add_child(info_text);
 
-		base::ptr bottom_row = std::make_shared<base>();
+		Base::ptr bottom_row = std::make_shared<Base>();
 		
-		bottom_row->docking = dock::TOP;
-		bottom_row->width_size = size_type::MATCH_CHILDREN;
+		bottom_row->docking = Dock::Top;
+		bottom_row->width_size = SizeType::MatchChildren;
 		bottom_row->size = { 75, 25 };
 		bottom_row->margin = {10,10,10,10};
-		bottom_row->height_size = size_type::FIXED;
+		bottom_row->height_size = SizeType::Fixed;
 		exit_window->add_child(bottom_row);
 
-        GUI::Elements::button::ptr yes(new GUI::Elements::button());
+        GUI::Elements::Button::ptr yes(new GUI::Elements::Button());
         yes->get_label()->text = "OK";
         yes->size = { 75, 25 };
         yes->margin = { 10, 0, 10, 0 };
-        yes->on_click = [result](GUI::Elements::button::ptr) {  result(true); };
-        yes->docking = dock::LEFT;
+        yes->on_click = [result](GUI::Elements::Button::ptr) {  result(true); };
+        yes->docking = Dock::Left;
 
 
 		bottom_row->add_child(yes);
-        GUI::Elements::button::ptr no(new GUI::Elements::button());
+        GUI::Elements::Button::ptr no(new GUI::Elements::Button());
         no->get_label()->text = "Cancel";
         no->size = { 75, 25 };
-        no->on_click = [result](GUI::Elements::button::ptr) { result(false); };;// std::bind([](std::shared_ptr<std::promise<bool>> pr){pr->set_value(false); }, pr);
-        no->docking = dock::LEFT;
+        no->on_click = [result](GUI::Elements::Button::ptr) { result(false); };;// std::bind([](std::shared_ptr<std::promise<bool>> pr){pr->set_value(false); }, pr);
+        no->docking = Dock::Left;
         no->margin = { 10, 0, 10, 0 };
 
 		bottom_row->add_child(no);
 
-		exit_window->close_button->on_click = [result](GUI::Elements::button::ptr) {
+		exit_window->close_button->on_click = [result](GUI::Elements::Button::ptr) {
 			result(false);
 		};
         run_on_ui([this, exit_window]()
@@ -2326,19 +2326,19 @@ namespace GUI
         return pr->get_future();
     }
 
-    void user_interface::on_size_changed(const vec2& r)
+    void UserInterface::on_size_changed(const vec2& r)
     {
-        base::on_size_changed(r);
+        Base::on_size_changed(r);
         back->size = r;
     }
 
-    void user_interface::mouse_wheel_event_internal(mouse_wheel type, float value, vec2 pos)
+    void UserInterface::mouse_wheel_event_internal(MouseWheel type, float value, vec2 pos)
     {
         bool refreshed = false;
 
         for (int i = (int)hovered_controls.size() - 1; i >= 0; i--)
         {
-            base::ptr control = hovered_controls[i].lock();
+            Base::ptr control = hovered_controls[i].lock();
 
             if (!control)
             {
@@ -2357,16 +2357,16 @@ namespace GUI
     }
 
 
-    void dark::draw(Context& c)
+    void Dark::draw(Context& c)
     {
         c.renderer->draw_color(c, vec4(0.0, 0.0, 0.0, 0.5f), get_render_bounds());
     }
 
-    drag_n_drop::~drag_n_drop()
+    DragNDrop::~DragNDrop()
     {
     }
 
-    void drag_n_drop::draw(GUIInfo& c)
+    void DragNDrop::draw(GUIInfo& c)
     {
         if (!dragging) return;
 
@@ -2383,7 +2383,7 @@ namespace GUI
            
     }
 
-    void drag_n_drop::on_drop(vec2 at) const
+    void DragNDrop::on_drop(vec2 at) const
     {
         auto h = hovered.lock();
         auto p = package.lock();
@@ -2402,7 +2402,7 @@ namespace GUI
         h->on_drop(p, at);
     }
 
-    void drag_n_drop::update_hovered(base::ptr elem, vec2 pos)
+    void DragNDrop::update_hovered(Base::ptr elem, vec2 pos)
     {
         auto p = package.lock();
 
@@ -2426,7 +2426,7 @@ namespace GUI
         hovered = elem;
     }
 
-    bool drag_n_drop::start_new_drag(base::ptr elem, vec2 pos)
+    bool DragNDrop::start_new_drag(Base::ptr elem, vec2 pos)
     {
         if ((start_pos - pos).length() < 20)
             return false;
@@ -2449,7 +2449,7 @@ namespace GUI
 
         // generate_container decides what the holder shows; the default and
         // tab_button re-parent the element itself (and reset its pos), while
-        // e.g. edit_text only puts a preview of the dragged text there.
+        // e.g. EditText only puts a preview of the dragged text there.
         if (!elem->drag_n_drop_copy)
         {
             elem->generate_container(holder);
@@ -2460,7 +2460,7 @@ namespace GUI
         return true;
     }
 
-    void drag_n_drop::mouse_move_event(base::ptr elem, vec2 pos)
+    void DragNDrop::mouse_move_event(Base::ptr elem, vec2 pos)
     {
         auto p = pressed.lock();
 
@@ -2483,14 +2483,14 @@ namespace GUI
             h->on_drop_move(pc, pos);
     }
 
-    void drag_n_drop::mouse_action_event(base::ptr elem, mouse_action action, mouse_button button, vec2 pos)
+    void DragNDrop::mouse_action_event(Base::ptr elem, MouseAction action, MouseButton button, vec2 pos)
     {
         if (!elem) return;
 
-        if (button != mouse_button::LEFT)
+        if (button != MouseButton::Left)
             return;
 
-        if (action == mouse_action::DOWN)
+        if (action == MouseAction::Down)
         {
             pressed = elem;
             start_pos = pos;
@@ -2541,49 +2541,49 @@ namespace GUI
     {
     }
 
-    void base::pre_draw(HAL::CommandList::ptr list)
+    void Base::pre_draw(HAL::CommandList::ptr list)
     {
     }
 
-    void base::generate_container(base::ptr obj)
+    void Base::generate_container(Base::ptr obj)
     {
         obj->add_child(get_ptr());
         pos = { 0, 0 };
     }
 
-    void base::on_pre_render(Context& context)
+    void Base::on_pre_render(Context& context)
     {
     }
 
-    std::vector<base::ptr> drag_holder::find_control(vec2 at, bool click_only)
+    std::vector<Base::ptr> DragHolder::find_control(vec2 at, bool click_only)
     {
-        return std::vector<base::ptr>();
+        return std::vector<Base::ptr>();
     }
 
-    drag_holder::drag_holder()
+    DragHolder::DragHolder()
     {
-        docking = dock::NONE;
-        width_size = size_type::FIXED;
-        height_size = size_type::FIXED;
+        docking = Dock::None;
+        width_size = SizeType::Fixed;
+        height_size = SizeType::Fixed;
     }
 
-    drag_n_drop::drag_n_drop(user_interface* ui) : user_ui(ui)
+    DragNDrop::DragNDrop(UserInterface* ui) : user_ui(ui)
     {
-        holder.reset(new drag_holder);
+        holder.reset(new DragHolder);
         //  holder->visible = false;
     }
 
-    user_interface::~user_interface()
+    UserInterface::~UserInterface()
     {
         remove_all();
     }
 
-    void user_interface::add_task(std::function<void()> f)
+    void UserInterface::add_task(std::function<void()> f)
     {
         events::runner::run(f);
     }
 
-    void user_interface::process_graph(FrameGraph::Graph& graph)
+    void UserInterface::process_graph(FrameGraph::Graph& graph)
     {
         for (auto& gen : frame_generators)
         {
@@ -2591,7 +2591,7 @@ namespace GUI
         }
     }
 
-    void user_interface::run_pre_draw(std::vector<base*>& infos, HAL::CommandList::ptr list)
+    void UserInterface::run_pre_draw(std::vector<Base*>& infos, HAL::CommandList::ptr list)
     {
         for (auto& e : infos)
             e->pre_draw(list);
@@ -2620,7 +2620,7 @@ void PassDefault<Passes::UI::UI_PreDraw>::render(
     auto command_list = context.get_list();
 
     PROFILE(L"pre_draw");
-    GUI::user_interface::run_pre_draw(ui_ctx.pre_draw_infos, command_list);
+    GUI::UserInterface::run_pre_draw(ui_ctx.pre_draw_infos, command_list);
 }
 
 
@@ -2734,7 +2734,7 @@ void PassDefault<Passes::UI::UI_Render>::render(
 
             // The element is drawn where it was when this entry was collected,
             // not where the GUI thread has since moved it.
-            draw_bounds_scope bounds_scope(e.elem, e.bounds);
+            DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
             if (e.before)
                 e.elem->draw_before(c);

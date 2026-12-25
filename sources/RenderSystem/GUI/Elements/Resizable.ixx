@@ -7,15 +7,15 @@ export namespace GUI
 {
 	namespace Elements
 	{
-		class resizable : public base
+		class Resizable : public Base
 		{
 		public:
-			std::array<resizer::ptr, 10> resizers;
+			std::array<Resizer::ptr, 10> resizers;
 
-			using ptr = s_ptr<resizable>;
-			using wptr = w_ptr<resizable>;
+			using ptr = s_ptr<Resizable>;
+			using wptr = w_ptr<Resizable>;
 		
-			resizable();
+			Resizable();
 
 			void allow_resize(bool value);
 		};

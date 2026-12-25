@@ -49,72 +49,72 @@ namespace EngineAssets
 
 Skin::Skin()
 {
-	DefaultButton.Normal.texture = EngineAssets::button.get_asset()->get_texture()->texture_2d();
-	DefaultButton.Normal.padding = { 3, 3, 3, 3 };
-	DefaultButton.Hover.texture = EngineAssets::button_hover.get_asset()->get_texture()->texture_2d();
-	DefaultButton.Hover.padding = { 3, 3, 3, 3 };
-	DefaultButton.Pressed.texture = EngineAssets::button_pressed.get_asset()->get_texture()->texture_2d();
-	DefaultButton.Pressed.padding = { 3, 3, 3, 3 };
-	TabButton.Normal.texture = EngineAssets::tab_button_back.get_asset()->get_texture()->texture_2d();
-	TabButton.Normal.padding = { 3, 3, 3, 3 };
-	TabButton.Hover.texture = EngineAssets::tab_button_hover.get_asset()->get_texture()->texture_2d();
-	TabButton.Hover.padding = { 3, 3, 3, 3 };
-	TabButton.Pressed.texture = EngineAssets::tab_button.get_asset()->get_texture()->texture_2d();
-	TabButton.Pressed.padding = { 3, 3, 3, 3 };
-	DefaultTabStrip.Normal.texture = EngineAssets::tab_strip.get_asset()->get_texture()->texture_2d();
-	DefaultTabStrip.Normal.padding = { 0, 0, 0, 3 };
-	DefaultWindow.Active.texture = EngineAssets::window_active.get_asset()->get_texture()->texture_2d();
-	DefaultWindow.Active.padding = { 11, 40, 13, 13 };
-	DefaultWindow.Active.margins = { 12, 11, 11, 10 };
-	DefaultComboBox.Normal.texture = EngineAssets::combo.get_asset()->get_texture()->texture_2d();
-	DefaultComboBox.Normal.padding = { 3, 3, 32, 3 };
-	DefaultComboBox.Hover.texture = EngineAssets::combo_hover.get_asset()->get_texture()->texture_2d();
-	DefaultComboBox.Hover.padding = { 3, 3, 32, 3 };
-	DefaultComboBox.Pressed.texture = EngineAssets::combo_pressed.get_asset()->get_texture()->texture_2d();
-	DefaultComboBox.Pressed.padding = { 3, 3, 32, 3 };
-	DefaultStatusBar.Normal.texture = EngineAssets::tab.get_asset()->get_texture()->texture_2d();
-	DefaultCheckBox.Normal.texture = EngineAssets::check_normal.get_asset()->get_texture()->texture_2d();
-	DefaultCheckBox.Checked.texture = EngineAssets::check_checked.get_asset()->get_texture()->texture_2d();
-	DefaultOptionBox.Normal.texture = EngineAssets::option_normal.get_asset()->get_texture()->texture_2d();
-	DefaultOptionBox.Checked.texture = EngineAssets::option_checked.get_asset()->get_texture()->texture_2d();
-	FlowWindow.Active.texture = EngineAssets::flow_window_active.get_asset()->get_texture()->texture_2d();
-	FlowWindow.Active.padding = { 11, 40, 13, 13 };
-	FlowWindow.Active.margins = { 12, 11, 11, 10 };
-	FlowWindow.Inactive.texture = EngineAssets::flow_window.get_asset()->get_texture()->texture_2d();
-	FlowWindow.Inactive.padding = { 11, 40, 13, 13 };
-	FlowWindow.Inactive.margins = { 12, 11, 11, 10 };
-	FlowComment.Active.texture = EngineAssets::flow_comment.get_asset()->get_texture()->texture_2d();
-	FlowComment.Active.padding = { 11, 40, 13, 13 };
-	FlowComment.Active.margins = { 12, 11, 11, 10 };
-	DefaultImagePanel.Normal.texture = EngineAssets::item_normal.get_asset()->get_texture()->texture_2d();
-	DefaultImagePanel.Normal.padding = { 9, 9, 9, 9 };
+	default_button.normal.texture = EngineAssets::button.get_asset()->get_texture()->texture_2d();
+	default_button.normal.padding = { 3, 3, 3, 3 };
+	default_button.hover.texture = EngineAssets::button_hover.get_asset()->get_texture()->texture_2d();
+	default_button.hover.padding = { 3, 3, 3, 3 };
+	default_button.pressed.texture = EngineAssets::button_pressed.get_asset()->get_texture()->texture_2d();
+	default_button.pressed.padding = { 3, 3, 3, 3 };
+	tab_button.normal.texture = EngineAssets::tab_button_back.get_asset()->get_texture()->texture_2d();
+	tab_button.normal.padding = { 3, 3, 3, 3 };
+	tab_button.hover.texture = EngineAssets::tab_button_hover.get_asset()->get_texture()->texture_2d();
+	tab_button.hover.padding = { 3, 3, 3, 3 };
+	tab_button.pressed.texture = EngineAssets::tab_button.get_asset()->get_texture()->texture_2d();
+	tab_button.pressed.padding = { 3, 3, 3, 3 };
+	default_tab_strip.normal.texture = EngineAssets::tab_strip.get_asset()->get_texture()->texture_2d();
+	default_tab_strip.normal.padding = { 0, 0, 0, 3 };
+	default_window.active.texture = EngineAssets::window_active.get_asset()->get_texture()->texture_2d();
+	default_window.active.padding = { 11, 40, 13, 13 };
+	default_window.active.margins = { 12, 11, 11, 10 };
+	default_combo_box.normal.texture = EngineAssets::combo.get_asset()->get_texture()->texture_2d();
+	default_combo_box.normal.padding = { 3, 3, 32, 3 };
+	default_combo_box.hover.texture = EngineAssets::combo_hover.get_asset()->get_texture()->texture_2d();
+	default_combo_box.hover.padding = { 3, 3, 32, 3 };
+	default_combo_box.pressed.texture = EngineAssets::combo_pressed.get_asset()->get_texture()->texture_2d();
+	default_combo_box.pressed.padding = { 3, 3, 32, 3 };
+	default_status_bar.normal.texture = EngineAssets::tab.get_asset()->get_texture()->texture_2d();
+	default_check_box.normal.texture = EngineAssets::check_normal.get_asset()->get_texture()->texture_2d();
+	default_check_box.checked.texture = EngineAssets::check_checked.get_asset()->get_texture()->texture_2d();
+	default_option_box.normal.texture = EngineAssets::option_normal.get_asset()->get_texture()->texture_2d();
+	default_option_box.checked.texture = EngineAssets::option_checked.get_asset()->get_texture()->texture_2d();
+	flow_window.active.texture = EngineAssets::flow_window_active.get_asset()->get_texture()->texture_2d();
+	flow_window.active.padding = { 11, 40, 13, 13 };
+	flow_window.active.margins = { 12, 11, 11, 10 };
+	flow_window.inactive.texture = EngineAssets::flow_window.get_asset()->get_texture()->texture_2d();
+	flow_window.inactive.padding = { 11, 40, 13, 13 };
+	flow_window.inactive.margins = { 12, 11, 11, 10 };
+	flow_comment.active.texture = EngineAssets::flow_comment.get_asset()->get_texture()->texture_2d();
+	flow_comment.active.padding = { 11, 40, 13, 13 };
+	flow_comment.active.margins = { 12, 11, 11, 10 };
+	default_image_panel.normal.texture = EngineAssets::item_normal.get_asset()->get_texture()->texture_2d();
+	default_image_panel.normal.padding = { 9, 9, 9, 9 };
 
-	DefaultImagePanel.Hover.texture = EngineAssets::item_hover.get_asset()->get_texture()->texture_2d();
-	DefaultImagePanel.Hover.padding = { 9, 9, 9, 9 };
-
-
-
-	DefaultEditBox.Normal.texture = EngineAssets::edit.get_asset()->get_texture()->texture_2d();
-	DefaultEditBox.Normal.padding = { 14, 14, 14, 14 };
+	default_image_panel.hover.texture = EngineAssets::item_hover.get_asset()->get_texture()->texture_2d();
+	default_image_panel.hover.padding = { 9, 9, 9, 9 };
 
 
-	DefaultCircleSelector.Main.texture = EngineAssets::circle.get_asset()->get_texture()->texture_2d();
-	DefaultCircleSelector.Inner.texture = EngineAssets::circle_inner.get_asset()->get_texture()->texture_2d();
 
-	WindowCloseButton = EngineAssets::window_close.get_asset()->get_texture()->texture_2d();
-	Background = EngineAssets::background.get_asset()->get_texture()->texture_2d();
-	TreeOpened = EngineAssets::tree_opened.get_asset()->get_texture()->texture_2d();
-	TreeClosed = EngineAssets::tree_closed.get_asset()->get_texture()->texture_2d();
-	DebugBack = EngineAssets::item_hover.get_asset()->get_texture()->texture_2d();
-	DebugBack.padding = { 16,16,16,16 };
-	Down = EngineAssets::down.get_asset()->get_texture()->texture_2d();
-	Virtual = EngineAssets::virtualtex.get_asset()->get_texture()->texture_2d();
-	Shadow = EngineAssets::shadow.get_asset()->get_texture()->texture_2d();
-	Fill = EngineAssets::back_fill.get_asset()->get_texture()->texture_2d();
+	default_edit_box.normal.texture = EngineAssets::edit.get_asset()->get_texture()->texture_2d();
+	default_edit_box.normal.padding = { 14, 14, 14, 14 };
 
-	Edit  = EngineAssets::back_fill.get_asset()->get_texture()->texture_2d();
-	Edit.padding = { 5, 5, 5, 5 };
-	Virtual.padding = { 5, 5, 5, 5 };
 
-	Shadow.padding = { 9, 9, 9, 9 };
+	default_circle_selector.main.texture = EngineAssets::circle.get_asset()->get_texture()->texture_2d();
+	default_circle_selector.inner.texture = EngineAssets::circle_inner.get_asset()->get_texture()->texture_2d();
+
+	window_close_button = EngineAssets::window_close.get_asset()->get_texture()->texture_2d();
+	background = EngineAssets::background.get_asset()->get_texture()->texture_2d();
+	tree_opened = EngineAssets::tree_opened.get_asset()->get_texture()->texture_2d();
+	tree_closed = EngineAssets::tree_closed.get_asset()->get_texture()->texture_2d();
+	debug_back = EngineAssets::item_hover.get_asset()->get_texture()->texture_2d();
+	debug_back.padding = { 16,16,16,16 };
+	down = EngineAssets::down.get_asset()->get_texture()->texture_2d();
+	virtual_texture = EngineAssets::virtualtex.get_asset()->get_texture()->texture_2d();
+	shadow = EngineAssets::shadow.get_asset()->get_texture()->texture_2d();
+	fill = EngineAssets::back_fill.get_asset()->get_texture()->texture_2d();
+
+	edit  = EngineAssets::back_fill.get_asset()->get_texture()->texture_2d();
+	edit.padding = { 5, 5, 5, 5 };
+	virtual_texture.padding = { 5, 5, 5, 5 };
+
+	shadow.padding = { 9, 9, 9, 9 };
 }

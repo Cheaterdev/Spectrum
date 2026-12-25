@@ -58,15 +58,15 @@ export  class AssetRenderer : public singleton<AssetRenderer>
     uint frame = 0;
 
         friend class singleton<AssetRenderer>;
-        main_renderer::ptr scene_renderer;
+        MainRenderer::ptr scene_renderer;
      //   HAL::FrameResourceManager frames;
 
-        camera cam;
-        mesh_renderer::ptr meshes_renderer;
+        Camera cam;
+        MeshRenderer::ptr meshes_renderer;
         std::shared_ptr<SceneRenderWorkflow> rendering;
 
         // Groups meshes_renderer's Properties-tree entry under a name distinct
-        // from the other mesh_renderer instances elsewhere in the app (main
+        // from the other MeshRenderer instances elsewhere in the app (main
         // view x2, SceneTextureRenderer) -- AssetRenderer doesn't derive
         // VariableContext itself, hence create() rather than a direct member.
         std::unique_ptr<VariableContext> preview_context = VariableContext::create(L"Asset Preview");
@@ -86,7 +86,7 @@ export  class AssetRenderer : public singleton<AssetRenderer>
 
         virtual void draw(Scene::ptr scene, HAL::Texture::ptr result);
         virtual void draw(MaterialAsset::ptr m, HAL::Texture::ptr result);
-		virtual void draw(scene_object::ptr scene, HAL::Texture::ptr result);
+		virtual void draw(SceneObject::ptr scene, HAL::Texture::ptr result);
 
         // Previews are drawn on the render thread (AssetManager::tact), which must not wait. A preview
         // whose materials are still compiling calls defer_preview() instead of drawing; the caller asks
@@ -107,9 +107,9 @@ export class SceneTextureRenderer
         FrameGraph::Graph graph;
         uint frame = 0;
 
-        main_renderer::ptr scene_renderer;
-        camera cam;
-        mesh_renderer::ptr meshes_renderer;
+        MainRenderer::ptr scene_renderer;
+        Camera cam;
+        MeshRenderer::ptr meshes_renderer;
         std::shared_ptr<SceneRenderWorkflow> rendering;
 
         // See AssetRenderer::preview_context above -- same reasoning.
@@ -134,27 +134,27 @@ export class SceneTextureRenderer
         void subtract_lobes(HAL::Texture::ptr with, HAL::Texture::ptr without, HAL::Texture::ptr result);
 
         // Orbit camera around the auto-fit center: yaw/pitch + zoom distance.
-        vec2  m_orbit = { 0.785398f, 0.35f }; // ~pi/4 yaw, slight pitch
-        float m_zoom  = 1.0f;
+        vec2  orbit_angles = { 0.785398f, 0.35f }; // ~pi/4 yaw, slight pitch
+        float zoom_level  = 1.0f;
 
     public:
         SceneTextureRenderer();
 
         PreviewSettings& get_settings() { return *settings; }
 
-        camera& get_camera() { return cam; }
+        Camera& get_camera() { return cam; }
 
         // Drag to orbit, wheel to zoom (forwarded from the preview widget).
         void orbit(vec2 delta);
         void zoom(float amount);
 
         // Current orbit (yaw, pitch) / zoom, so a caller can copy this
-        // renderer's view onto something else (e.g. universal_material::
+        // renderer's view onto something else (e.g. UniversalMaterial::
         // preview_orbit/preview_zoom -- see asset_preview_content).
-        vec2  get_orbit() const { return m_orbit; }
-        float get_zoom() const { return m_zoom; }
+        vec2  get_orbit() const { return orbit_angles; }
+        float get_zoom() const { return zoom_level; }
 
         void draw(Scene::ptr scene, HAL::Texture::ptr result);
-        void draw(scene_object::ptr obj, HAL::Texture::ptr result);
+        void draw(SceneObject::ptr obj, HAL::Texture::ptr result);
         void draw(MaterialAsset::ptr m, HAL::Texture::ptr result);
 };

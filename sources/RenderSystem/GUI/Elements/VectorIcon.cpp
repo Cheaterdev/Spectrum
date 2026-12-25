@@ -5,18 +5,18 @@ namespace GUI
 {
     namespace Elements
     {
-        vector_icon::vector_icon(std::string icon) : icon(std::move(icon))
+        VectorIcon::VectorIcon(std::string icon) : icon(std::move(icon))
         {
             clickable = false;
         }
 
-        void vector_icon::set_icon(std::string name)
+        void VectorIcon::set_icon(std::string name)
         {
             std::lock_guard<std::mutex> guard(m);
             icon = std::move(name);
         }
 
-        void vector_icon::on_pre_render(Context& c)
+        void VectorIcon::on_pre_render(Context& c)
         {
             std::string name;
             {
@@ -32,14 +32,14 @@ namespace GUI
                 user_ui->pre_draw_infos.emplace_back(this);
         }
 
-        void vector_icon::pre_draw(HAL::CommandList::ptr list)
+        void VectorIcon::pre_draw(HAL::CommandList::ptr list)
         {
             Text::Engine::get().upload(list);
         }
 
-        void vector_icon::draw(Context& c)
+        void VectorIcon::draw(Context& c)
         {
-            base::draw(c);
+            Base::draw(c);
 
             rect bounds = get_render_bounds();
             bounds.x += c.offset.x;

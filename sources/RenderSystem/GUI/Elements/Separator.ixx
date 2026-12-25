@@ -5,19 +5,19 @@ export namespace GUI
 {
     namespace Elements
     {
-        class separator : public base
+        class Separator : public Base
         {
         public:
-            using ptr = s_ptr<separator>;
-            using wptr = w_ptr<separator>;
+            using ptr = s_ptr<Separator>;
+            using wptr = w_ptr<Separator>;
 
-            enum class orientation { horizontal, vertical };
+            enum class Orientation { Horizontal, Vertical };
 
             float4      color       = {1, 1, 1, 0.15f};
             float       thickness   = 1.0f;
-            orientation orient      = orientation::horizontal;
+            Orientation orient      = Orientation::Horizontal;
 
-            separator(orientation o = orientation::horizontal);
+            Separator(Orientation o = Orientation::Horizontal);
 
             virtual void draw(Context& c) override;
         };

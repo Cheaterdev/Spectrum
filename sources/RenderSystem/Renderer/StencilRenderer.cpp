@@ -18,7 +18,7 @@ import :AssetExplorer;
 
 
 using namespace HAL;
-void stencil_renderer::select_current()
+void StencilRenderer::select_current()
 {
 	selected.clear();
 
@@ -32,14 +32,14 @@ void stencil_renderer::select_current()
 	}
 }
 
-bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool StencilRenderer::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-	if (action == mouse_action::DOWN)
+	if (action == MouseAction::Down)
 		focus(); // clicking the viewport focuses it, so WASD/QE reach us
 
 	// Right-drag = camera look (Unreal-style). A right-click without a drag falls
 	// through to the context-menu logic below.
-	if (action == mouse_action::DOWN && button == mouse_button::RIGHT)
+	if (action == MouseAction::Down && button == MouseButton::Right)
 	{
 		looking     = true;
 		rmb_dragged = false;
@@ -47,7 +47,7 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 		set_movable(true);
 	}
 
-	if (action == mouse_action::DOWN && button == mouse_button::LEFT)
+	if (action == MouseAction::Down && button == MouseButton::Left)
 	{
 		if (selected.empty() || mouse_on_axis == -1)
 		{
@@ -76,43 +76,43 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 		}
 	}
 
-	if (action == mouse_action::UP || action == mouse_action::CANCEL)
+	if (action == MouseAction::Up || action == MouseAction::Cancel)
 		set_movable(false);
-	if ((action == mouse_action::UP || action == mouse_action::CANCEL) && button == mouse_button::RIGHT)
+	if ((action == MouseAction::Up || action == MouseAction::Cancel) && button == MouseButton::Right)
 		looking = false;
-	if (action == mouse_action::UP && button == mouse_button::RIGHT && !rmb_dragged)
+	if (action == MouseAction::Up && button == MouseButton::Right && !rmb_dragged)
 	{
 		if (selected.size() && mouse_on_object == selected[0])
 		{
-			menu_list::ptr menu(new menu_list());
-			menu->add_item("edit material")->on_click = [this](menu_list_element::ptr e)
+			MenuList::ptr menu(new MenuList());
+			menu->add_item("edit material")->on_click = [this](MenuListElement::ptr e)
 			{
 				if (mouse_on_object.first)
 				{
 					auto& draw   = mouse_on_object.first->rendering[mouse_on_object.second];
 					auto& mat    = draw.material;
-					auto g       = static_cast<materials::universal_material*>(mat->get_ptr().get())->get_graph();
-					auto content = materials::open_material_editor(g);
+					auto g       = static_cast<Materials::UniversalMaterial*>(mat->get_ptr().get())->get_graph();
+					auto content = Materials::open_material_editor(g);
 
-					GUI::Elements::tab_button::ptr btn;
-					if (GUI::Elements::FlowGraph::manager::on_open_tab)
-						btn = GUI::Elements::FlowGraph::manager::on_open_tab(g->name, content);
+					GUI::Elements::TabButton::ptr btn;
+					if (GUI::Elements::FlowGraph::Manager::on_open_tab)
+						btn = GUI::Elements::FlowGraph::Manager::on_open_tab(g->name, content);
 					else
 					{
-						window::ptr wnd(new window);
+						Window::ptr wnd(new Window);
 						user_ui->add_child(wnd);
-						dock_base::ptr dock(new dock_base);
+						DockBase::ptr dock(new DockBase);
 						wnd->add_child(dock);
 						btn = dock->get_tabs()->add_page(g->name, content);
 						wnd->pos = { 200, 200 };
 						wnd->size = { 300, 300 };
 					}
-					GUI::Elements::FlowGraph::manager::get().register_tab(g, btn);
+					GUI::Elements::FlowGraph::Manager::get().register_tab(g, btn);
 				}
 
 			};
 
-			menu->add_item("create material")->on_click = [this](menu_list_element::ptr e)
+			menu->add_item("create material")->on_click = [this](MenuListElement::ptr e)
 			{
 				if (mouse_on_object.first)
 				{
@@ -143,7 +143,7 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 						}
 
 
-						materials::universal_material* m = (new materials::universal_material(graph));
+						Materials::UniversalMaterial* m = (new Materials::UniversalMaterial(graph));
 						//m->generate_material();
 						m->register_new();
 						return m->get_ptr<MaterialAsset>();
@@ -162,23 +162,23 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 				//	draw.mesh->material = mouse_on_object.first->register_material(base_mat);
 
 					mouse_on_object.first->override_material(mouse_on_object.second, base_mat);
-					auto g       = static_cast<materials::universal_material*>(base_mat->get_ptr().get())->get_graph();
-					auto content = materials::open_material_editor(g);
+					auto g       = static_cast<Materials::UniversalMaterial*>(base_mat->get_ptr().get())->get_graph();
+					auto content = Materials::open_material_editor(g);
 
-					GUI::Elements::tab_button::ptr btn;
-					if (GUI::Elements::FlowGraph::manager::on_open_tab)
-						btn = GUI::Elements::FlowGraph::manager::on_open_tab(g->name, content);
+					GUI::Elements::TabButton::ptr btn;
+					if (GUI::Elements::FlowGraph::Manager::on_open_tab)
+						btn = GUI::Elements::FlowGraph::Manager::on_open_tab(g->name, content);
 					else
 					{
-						window::ptr wnd(new window);
+						Window::ptr wnd(new Window);
 						user_ui->add_child(wnd);
-						dock_base::ptr dock(new dock_base);
+						DockBase::ptr dock(new DockBase);
 						wnd->add_child(dock);
 						btn = dock->get_tabs()->add_page(g->name, content);
 						wnd->pos = { 200, 200 };
 						wnd->size = { 300, 300 };
 					}
-					GUI::Elements::FlowGraph::manager::get().register_tab(g, btn);
+					GUI::Elements::FlowGraph::Manager::get().register_tab(g, btn);
 				}
 			};
 
@@ -193,10 +193,10 @@ bool stencil_renderer::on_mouse_action(mouse_action action, mouse_button button,
 	}
 
 
-	return base::on_mouse_action(action, button, pos) | true;
+	return Base::on_mouse_action(action, button, pos) | true;
 }
 
-bool stencil_renderer::on_mouse_move(vec2 pos)
+bool StencilRenderer::on_mouse_move(vec2 pos)
 {
 	if (looking)
 	{
@@ -223,9 +223,9 @@ bool stencil_renderer::on_mouse_move(vec2 pos)
 		vec3 cur  = get_current_pos() - center_pos;
 		cur.normalize();
 
-		float cosA = math::clamp(vec3::dot(rot_prev, cur), -1.0f, 1.0f);
-		float sinA = vec3::dot(axis, vec3::cross(rot_prev, cur));
-		float dphi = math::acos(cosA) * (sinA < 0 ? 1.0f : -1.0f);
+		float cos_a = math::clamp(vec3::dot(rot_prev, cur), -1.0f, 1.0f);
+		float sin_a = vec3::dot(axis, vec3::cross(rot_prev, cur));
+		float dphi = math::acos(cos_a) * (sin_a < 0 ? 1.0f : -1.0f);
 		rot_prev = cur;
 
 		if (selected.size() && dphi != 0.0f)
@@ -257,17 +257,17 @@ bool stencil_renderer::on_mouse_move(vec2 pos)
 		}
 	}
 
-	return base::on_mouse_move(pos) | true;;
+	return Base::on_mouse_move(pos) | true;;
 }
 
-void stencil_renderer::on_key_action(key_action action, KeyCode key, key_mods mods)
+void StencilRenderer::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
 {
 	const int code = std::to_underlying(key);
-	if (code >= 0 && code < 256) camera_keys[code] = (action == key_action::DOWN);
+	if (code >= 0 && code < 256) camera_keys[code] = (action == KeyAction::Down);
 	update_move_input();
 }
 
-void stencil_renderer::update_move_input()
+void StencilRenderer::update_move_input()
 {
 	if (!player_cam) return;
 	auto k = [this](int vk) { return camera_keys[vk] ? 1.0f : 0.0f; };
@@ -279,12 +279,12 @@ void stencil_renderer::update_move_input()
 	player_cam->fast_move = camera_keys[std::to_underlying(KeyCode::Shift)];
 }
 
-float3 stencil_renderer::get_axis(int axis)
+float3 StencilRenderer::get_axis(int axis)
 {
 	return float3(axis == 0, axis == 1, axis == 2);
 }
 
-float3 stencil_renderer::get_current_pos()
+float3 StencilRenderer::get_current_pos()
 {
 	//    plane p(get_normal(selected_axis), center_pos);
 	ray r(cam.position, direction);
@@ -293,34 +293,34 @@ float3 stencil_renderer::get_current_pos()
 	return res;
 }
 
-float3 stencil_renderer::get_normal(int axis)
+float3 StencilRenderer::get_normal(int axis)
 {
 	auto n1 = float3(axis == 1, (axis == 0 || axis == 2), 0);
 	auto n2 = float3(axis == 2, 0, axis == 1 || axis == 0);
 	return abs(vec3::dot(n1, direction)) > abs(vec3::dot(n2, direction)) ? n1 : n2;
 }
 
-bool stencil_renderer::can_accept(GUI::drag_n_drop_package::ptr p)
+bool StencilRenderer::can_accept(GUI::DragNDropPackage::ptr p)
 {
 	if (p->name != "asset") return false;
 
 	return true;
 }
 
-void stencil_renderer::on_drop_move(GUI::drag_n_drop_package::ptr p, vec2)
+void StencilRenderer::on_drop_move(GUI::DragNDropPackage::ptr p, vec2)
 {
-	auto item = p->element.lock()->get_ptr<GUI::Elements::asset_item>();
+	auto item = p->element.lock()->get_ptr<GUI::Elements::AssetItem>();
 
 	if (!item)
 		return;
 
-	if (item->asset->get_type() == Asset_Type::MATERIAL)
+	if (item->asset->get_type() == AssetType::Material)
 		select_current();
 }
 
-bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
+bool StencilRenderer::on_drop(GUI::DragNDropPackage::ptr p, vec2 m)
 {
-	auto item = p->element.lock()->get_ptr<GUI::Elements::asset_item>();
+	auto item = p->element.lock()->get_ptr<GUI::Elements::AssetItem>();
 
 	if (!item)
 		return false;
@@ -334,7 +334,7 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 	}
 	if (!asset) return false;
 
-	if (asset->get_type() == Asset_Type::MESH)
+	if (asset->get_type() == AssetType::Mesh)
 	{
 
 
@@ -349,7 +349,7 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 				PROFILE(L"add_create_instance");
 				instance = mesh->create_instance();
 			}
-			instance->type = v ? MESH_TYPE::STATIC : MESH_TYPE::DYNAMIC;
+			instance->type = v ? MeshType::Static : MeshType::Dynamic;
 			{
 				PROFILE(L"add_scene_add_child");
 				scene->add_child(instance);
@@ -359,7 +359,7 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 
 	}
 
-	if (asset->get_type() == Asset_Type::MATERIAL)
+	if (asset->get_type() == AssetType::Material)
 	{
 		auto material = item->asset->get_asset()->get_ptr<MaterialAsset>();
 
@@ -380,7 +380,7 @@ bool stencil_renderer::on_drop(GUI::drag_n_drop_package::ptr p, vec2 m)
 	//throw std::runtime_error("The method or operation is not implemented.");
 }
 
-void stencil_renderer::build_rings(float radius, float thickness)
+void StencilRenderer::build_rings(float radius, float thickness)
 {
 	const int   N  = 64;
 	const float r1 = radius;             // outer
@@ -419,27 +419,27 @@ void stencil_renderer::build_rings(float radius, float thickness)
 		ring_ranges[a] = { ioff, (uint)indices.size() - ioff };
 	}
 
-	ring_index_buffer  = Helpers::make_buffer<unsigned int>(RenderSystem::get().device(), indices);
-	ring_vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().device(), (uint)verts.size());
+	ring_index_buffer  = Helpers::make_buffer<unsigned int>(RenderSystem::get().get_device(), indices);
+	ring_vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().get_device(), (uint)verts.size());
 
-	auto list = RenderSystem::get().device().get_upload_list();
+	auto list = RenderSystem::get().get_device().get_upload_list();
 	list->get_copy().update(ring_vertex_buffer, 0, verts);
 	list->execute_and_wait();
 }
 
-stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
+StencilRenderer::StencilRenderer() : VariableContext(L"stencil")
 {
-	docking = GUI::dock::PARENT;
+	docking = GUI::Dock::Parent;
 	clickable = true;
 
 	cam.set_projection_params(0, 0.01f, 0, 0.01f, 0.1f, 1000);
 
-	geometry_indicator = std::make_shared<label>();
-	geometry_indicator->docking = GUI::dock::BOTTOM;
+	geometry_indicator = std::make_shared<Label>();
+	geometry_indicator->docking = GUI::Dock::Bottom;
 	geometry_indicator->clickable = false;
 	geometry_indicator->magnet_text = FW1_RIGHT | FW1_BOTTOM | FW1_NOWORDWRAP;
 	geometry_indicator->margin = { 0, 0, 8, 6 };
-	GUI::base::add_child(geometry_indicator);
+	GUI::Base::add_child(geometry_indicator);
 
 	axis = EngineAssets::axis.get_asset()->create_instance();
 
@@ -469,17 +469,17 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 	verts[5] = vec4( 1.0f, -1.0f, -1.0f, 0);
 	verts[6] = vec4( 1.0f, -1.0f,  1.0f, 0);
 	verts[7] = vec4(-1.0f, -1.0f,  1.0f, 0);
-	index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().device(), data);
+	index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().get_device(), data);
 
-	vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().device(), 8);
+	vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().get_device(), 8);
 
-	auto list = RenderSystem::get().device().get_upload_list();
+	auto list = RenderSystem::get().get_device().get_upload_list();
 	list->get_copy().update(vertex_buffer, 0, verts);
 	list->execute_and_wait();
 
 	// ---- Pass function members -----------------------------------------------
 
-	m_render_resolve = [this](Passes::Editor::stencil_gizmo_resolve::Context& data, FrameGraph::FrameContext& context)
+	render_resolve = [this](Passes::Editor::stencil_gizmo_resolve::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (selected.empty())
 			return;
@@ -507,7 +507,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 		graphics.draw(4);
 	};
 
-	m_render_outline = [this](Passes::Editor::stencil_outline_temporal::Context& data, FrameGraph::FrameContext& context)
+	render_outline = [this](Passes::Editor::stencil_outline_temporal::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (selected.empty() || !selected[0].first)
 		{
@@ -556,7 +556,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 		}
 	};
 
-	m_render = [this](Passes::Editor::stencil_renderer::Context& data, FrameGraph::FrameContext& context)
+	render = [this](Passes::Editor::stencil_renderer::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& list     = *context.get_list();
 		auto& graphics = list.get_graphics();
@@ -601,7 +601,7 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 
 		if (selection.first)
 		{
-			graphics.set(scene->compiledScene);
+			graphics.set(scene->compiled_scene);
 			context.graph->set_slot(SlotID::FrameInfo, graphics);
 
 			draw_mask(graphics, data, selection);
@@ -629,21 +629,21 @@ stencil_renderer::stencil_renderer() : VariableContext(L"stencil")
 // The selected part's silhouette, flat, into the gizmo target (alpha 0.5): the
 // resolve pass turns it into the outline. Drawn with the unjittered camera, so
 // the shape is the same every frame.
-void stencil_renderer::draw_mask(HAL::GraphicsContext& graphics, Passes::Editor::stencil_renderer::Context& data,
+void StencilRenderer::draw_mask(HAL::GraphicsContext& graphics, Passes::Editor::stencil_renderer::Context& data,
 	const std::pair<MeshAssetInstance::ptr, int>& selection)
 {
 	PROFILE(L"stencil_mask");
 
-	if (!RenderSystem::get().device().is_mesh_shader_supported())
+	if (!RenderSystem::get().get_device().is_mesh_shader_supported())
 		return;
 
 	graphics.set_index_buffer(HAL::Views::IndexBuffer());
 	{
-		Slots::Frame::FrameInfo frameInfo;
-		frameInfo.GetCamera()         = mask_cam.camera_cb.current;
-		frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-		frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-		graphics.set(frameInfo);
+		Slots::Frame::FrameInfo frame_info;
+		frame_info.GetCamera()         = mask_cam.camera_cb.current;
+		frame_info.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+		frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+		graphics.set(frame_info);
 	}
 	{
 		Slots::Editor::MaskDepth mask;
@@ -664,7 +664,7 @@ void stencil_renderer::draw_mask(HAL::GraphicsContext& graphics, Passes::Editor:
 	graphics.dispatch_mesh(m.dispatch_mesh_arguments);
 }
 
-void stencil_renderer::draw_gizmo(HAL::GraphicsContext& graphics)
+void StencilRenderer::draw_gizmo(HAL::GraphicsContext& graphics)
 {
 	PROFILE(L"stencil_gizmo");
 
@@ -688,15 +688,15 @@ void stencil_renderer::draw_gizmo(HAL::GraphicsContext& graphics)
 	}
 
 	// Handle ids: arrows 1..3, rings 4..6 (mouse_on_axis = id - 1).
-	if (RenderSystem::get().device().is_mesh_shader_supported())
+	if (RenderSystem::get().get_device().is_mesh_shader_supported())
 	{
 		graphics.set_index_buffer(HAL::Views::IndexBuffer());
 		{
-			Slots::Frame::FrameInfo frameInfo;
-			frameInfo.GetCamera() = axis_cam.camera_cb.current;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
-			graphics.set(frameInfo);
+			Slots::Frame::FrameInfo frame_info;
+			frame_info.GetCamera() = axis_cam.camera_cb.current;
+			frame_info.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+			graphics.set(frame_info);
 		}
 		graphics.set_pipeline<PSOS::Editor::DrawAxis>();
 		graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
@@ -753,14 +753,14 @@ void stencil_renderer::draw_gizmo(HAL::GraphicsContext& graphics)
 	}
 }
 
-uint stencil_renderer::object_id_of(const std::pair<MeshAssetInstance::ptr, int>& obj)
+uint StencilRenderer::object_id_of(const std::pair<MeshAssetInstance::ptr, int>& obj)
 {
 	return obj.first->rendering[obj.second].mesh_info.GetObject_id();
 }
 
 // Ids are contiguous per instance (see MeshAssetInstance::update_nodes), so
 // only each instance's first id is checked.
-std::pair<MeshAssetInstance::ptr, int> stencil_renderer::find_object(uint object_id)
+std::pair<MeshAssetInstance::ptr, int> StencilRenderer::find_object(uint object_id)
 {
 	if (object_id == 0 || !scene)
 		return {};
@@ -779,8 +779,8 @@ std::pair<MeshAssetInstance::ptr, int> stencil_renderer::find_object(uint object
 // Per-frame CPU work: pending-task drain, gizmo ring sizing, and the camera
 // setups the render function reads. None of it is an enable decision, and all of it needs
 // `this`, so it cannot live in a generated setup -- it runs once per frame
-// from triangle_drawer::generate() instead, before graph.setup().
-void stencil_renderer::update_frame(FrameGraph::Graph& graph)
+// from SceneViewport::generate() instead, before graph.setup().
+void StencilRenderer::update_frame(FrameGraph::Graph& graph)
 {
 	process_tasks();
 	debug_scene->update_transforms();

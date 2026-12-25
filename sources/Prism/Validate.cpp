@@ -13,13 +13,13 @@ namespace
 	// Every name here must be read by Main.cpp, Parsed.cpp or a template. Add
 	// to it in the same change that adds the consumer. The exceptions are
 	// marked "unread": used in .prism files as annotations, consumed by nothing.
-	const std::set<std::string> PSO_OPTIONS = { "Template", "ExcludeVulkan" };
+	const std::set<std::string> pso_options = { "Template", "ExcludeVulkan" };
 	// [Requires = X] on a ComputePSO/GraphicsPSO or one of its defines: the PSO
 	// (or that permutation) is only built when the device supports X. Mesh
 	// shaders need no tag -- a mesh/amplification stage implies it.
 	// TiledDepth: sparse (tiled) depth textures -- VSM's atlas; AMD has none.
-	const std::set<std::string> REQUIRES_VALUES = { "Raytracing", "TiledDepth" };
-	const std::set<std::string> RESOURCE_FIELD_OPTIONS = {
+	const std::set<std::string> requires_values = { "Raytracing", "TiledDepth" };
+	const std::set<std::string> resource_field_options = {
 		"Always", "ArrayCount", "ClearValue", "Format", "MipCount", "Optional", "PrevFor", "Recreate", "RecreateFlags",
 		"Size", "SkipEnablement", "Write",
 		"Counted", // buffer gets a counter (StructuredDesc::counted)
@@ -39,8 +39,8 @@ namespace
 		{ "render target", {} },
 		{ "ComputePSO", { "Template", "ExcludeVulkan", "Requires" } },
 		{ "GraphicsPSO", { "Template", "ExcludeVulkan", "Requires", "Base" /* unread */ } },
-		{ "WorkgraphPSO", PSO_OPTIONS },
-		{ "RaytracePSO", PSO_OPTIONS },
+		{ "WorkgraphPSO", pso_options },
+		{ "RaytracePSO", pso_options },
 		{ "RaytraceRaygen", { "Bind" } },
 		{ "RaytracePass", { "Bind" } },
 		{ "shader", { "EntryPoint", "Erase", "Enable16bits" } },
@@ -52,9 +52,9 @@ namespace
 		{ "workgraph node param", {} },
 		{ "workgraph node output", { "MaxRecords" } },
 		{ "view", { "SetupCondition", "RenderCondition", "Optional" } },
-		{ "view field", RESOURCE_FIELD_OPTIONS },
+		{ "view field", resource_field_options },
 		{ "PassNode", { "Compute", "Multiple", "PreSetup", "RenderCondition", "Required", "RunAlways", "SetupCondition", "Static" } },
-		{ "PassNode field", RESOURCE_FIELD_OPTIONS },
+		{ "PassNode field", resource_field_options },
 		{ "pipeline entry", { "Async", "Async2", "Async3" } },
 		{ "namespace", {} },
 	};
@@ -106,12 +106,12 @@ namespace
 			diagnostics().error(loc, std::move(message));
 	}
 
-	const SourceLocation& name_loc_of(const have_name& n)
+	const SourceLocation& name_loc_of(const HaveName& n)
 	{
 		return n.name_loc.line ? n.name_loc : n.loc;
 	}
 
-	void check_options(const have_options& holder, const std::string& kind, const std::string& owner_name)
+	void check_options(const HaveOptions& holder, const std::string& kind, const std::string& owner_name)
 	{
 		auto known = KNOWN_OPTIONS.find(kind);
 		std::vector<std::string> names;
@@ -130,7 +130,7 @@ namespace
 	template <class C>
 	void check_duplicates(const C& container, const std::string& kind)
 	{
-		std::map<std::string, const parsed_type*> first;
+		std::map<std::string, const ParsedType*> first;
 		for (const auto& item : container)
 		{
 			auto [it, inserted] = first.emplace(item.name, &item);
@@ -146,7 +146,7 @@ namespace
 	// Logs name a PSO without its kind or namespace, so the name has to be unique across kinds too.
 	void check_pso_names(const Parsed& parsed)
 	{
-		std::map<std::string, const parsed_type*> compute;
+		std::map<std::string, const ParsedType*> compute;
 		for (const auto& pso : parsed.compute_pso)
 			compute.emplace(pso.name, &pso);
 
@@ -176,7 +176,7 @@ namespace
 		return nullptr;
 	}
 
-	const View_Param* find_param(const std::list<View_Param>& params, const std::string& name)
+	const ViewParam* find_param(const std::list<ViewParam>& params, const std::string& name)
 	{
 		for (const auto& p : params)
 			if (p.name == name)
@@ -205,15 +205,15 @@ namespace
 		return out;
 	}
 
-	// Mirrors CONDITION_OPTIONS in Main.cpp.
-	const std::set<std::string> CONDITION_OPTIONS = { "SetupCondition", "RenderCondition", "Optional" };
+	// Mirrors condition_options in Main.cpp.
+	const std::set<std::string> condition_options = { "SetupCondition", "RenderCondition", "Optional" };
 
 	// Qualified names in a condition that are neither a Prism struct nor a Prism
 	// enum and are known to be valid C++ in the generated pass code.
-	const std::set<std::string> KNOWN_CPP_SCOPES = {
+	const std::set<std::string> known_cpp_scopes = {
 	};
 
-	void check_condition(const Parsed& parsed, const option& opt, const View& owner)
+	void check_condition(const Parsed& parsed, const Option& opt, const View& owner)
 	{
 		for (const auto& t : opt.value_atom.terms)
 		{
@@ -242,7 +242,7 @@ namespace
 							opt.name, owner.name, t.owner, t.text), t.text, values);
 					}
 				}
-				else if (!KNOWN_CPP_SCOPES.count(t.owner))
+				else if (!known_cpp_scopes.count(t.owner))
 				{
 					std::vector<std::string> scopes;
 					for (const auto& table : parsed.tables)
@@ -283,7 +283,7 @@ namespace
 	// A [Size]/[ArrayCount]/[MipCount] expression: every Owner::name must resolve
 	// (a struct field, an enum value or a const) and every call must be a known
 	// size function.
-	void check_size_expression(const Parsed& parsed, const option& opt, const std::string& where)
+	void check_size_expression(const Parsed& parsed, const Option& opt, const std::string& where)
 	{
 		const std::string& o = opt.name;
 
@@ -354,7 +354,7 @@ namespace
 	// The generator pastes these after "FrameGraph::ResourceFlags::" or
 	// "HAL::Format::", so a bad name is otherwise a C++ compile error far from
 	// the .prism line that caused it.
-	void check_enum_option(const option& opt, const std::string& where)
+	void check_enum_option(const Option& opt, const std::string& where)
 	{
 		const auto& atom = opt.value_atom;
 		const CppEnum* e = option_enum(opt.name, opt.loc.file);
@@ -403,7 +403,7 @@ namespace
 		for (const auto& [name, dxr] : payload_stages())
 			stage_names.push_back(name);
 
-		auto check = [&](const option& opt, const std::string& where)
+		auto check = [&](const Option& opt, const std::string& where)
 		{
 			if (!payload)
 			{
@@ -428,16 +428,16 @@ namespace
 				name_ok(atom.expr, atom.terms.empty() ? opt.loc : atom.terms.front().text_loc);
 		};
 
-		if (const option* o = table.find_option("Access"))
+		if (const Option* o = table.find_option("Access"))
 			check(*o, table.name);
 
 		for (const auto& v : table.values)
 		{
 			for (const char* name : { "Access", "Read", "Write" })
-				if (const option* o = v.find_option(name))
+				if (const Option* o = v.find_option(name))
 					check(*o, table.name + "." + v.name);
 
-			if (!payload || v.value_type == ValueType::STRUCT)
+			if (!payload || v.value_type == ValueType::Struct)
 				continue;
 			for (bool write : { false, true })
 				if (payload_access(table, v, write).empty())
@@ -468,7 +468,7 @@ namespace
 		// makes every `HAL::RWStructuredBuffer` in Table resolve to Table::HAL.
 		// These are the scopes the templates qualify names with; a declaration
 		// name counts too (DefaultLayout::Instance0, Constants-style owners).
-		static const std::set<std::string> RESERVED = {
+		static const std::set<std::string> reserved = {
 			"Constants", "Context", "ContextField", "Core", "FrameGraph", "HAL", "HLSL", "Handlers",
 			"IndirectCommands", "Layouts", "math", "PSO", "PSOS", "PassID", "Passes", "Pipelines",
 			"RT", "RTX", "ResourceFlags", "ResourceID", "SlotID", "Slots", "Table", "Tables",
@@ -483,7 +483,7 @@ namespace
 		std::map<std::string, const Namespace*> with_options;
 		for (const auto& n : parsed.namespaces)
 		{
-			if (RESERVED.count(n.name))
+			if (reserved.count(n.name))
 				diagnostics().error(name_loc_of(n), std::format("namespace '{}': the name is used by generated code "
 					"(it would hide {}:: inside every generated type); pick another", n.name, n.name));
 			else if (declared.count(n.name))
@@ -549,26 +549,26 @@ namespace
 	void check_view_fields(const Parsed& parsed, const View& owner)
 	{
 		for (const auto& opt : owner.options)
-			if (CONDITION_OPTIONS.count(opt.name))
+			if (condition_options.count(opt.name))
 				check_condition(parsed, opt, owner);
 
 		for (const auto& p : owner.params)
 		{
 			for (const auto& opt : p.options)
 			{
-				if (CONDITION_OPTIONS.count(opt.name))
+				if (condition_options.count(opt.name))
 					check_condition(parsed, opt, owner);
 				check_enum_option(opt, owner.name + "." + p.name);
 			}
 
 			for (const char* name : { "Size", "ArrayCount", "MipCount" })
-				if (const option* o = p.find_option(name); o && !o->value_atom.is_raw)
+				if (const Option* o = p.find_option(name); o && !o->value_atom.is_raw)
 					check_size_expression(parsed, *o, owner.name + "." + p.name);
 
 			// [ClearValue] is baked into the desc the generated create/recreate call
 			// builds, so it needs a texture this pass describes itself ([Size] or
 			// [Format]); it is pasted into that desc as-is, hence a backtick expression.
-			if (const option* c = p.find_option("ClearValue"))
+			if (const Option* c = p.find_option("ClearValue"))
 			{
 				const std::string where = owner.name + "." + p.name;
 				if (p.class_no_template != "Texture" && p.class_no_template != "TextureCube")
@@ -584,7 +584,7 @@ namespace
 
 			if (const View* view = parsed.views.find(p.class_no_template))
 			{
-				if (const option* w = p.find_option("Write"))
+				if (const Option* w = p.find_option("Write"))
 				{
 					auto check_leaf = [&](const std::string& leaf)
 					{
@@ -671,12 +671,12 @@ namespace
 				s.path_literal, shaders.lexically_normal().string()));
 	}
 
-	void check_requires(const have_options& holder, const std::string& owner_name)
+	void check_requires(const HaveOptions& holder, const std::string& owner_name)
 	{
-		const option* req = holder.find_option("Requires");
-		if (req && !REQUIRES_VALUES.count(req->value_atom.expr))
+		const Option* req = holder.find_option("Requires");
+		if (req && !requires_values.count(req->value_atom.expr))
 			unknown_name(name_loc_of(*req), std::format("{}: unknown [Requires = {}]", owner_name, req->value_atom.expr),
-				req->value_atom.expr, { REQUIRES_VALUES.begin(), REQUIRES_VALUES.end() });
+				req->value_atom.expr, { requires_values.begin(), requires_values.end() });
 	}
 
 	template <class T>
@@ -697,7 +697,7 @@ namespace
 			check_requires(d, pso.name + "." + d.name);
 		}
 
-		if constexpr (std::is_base_of_v<param_holder, T>)
+		if constexpr (std::is_base_of_v<ParamHolder, T>)
 			for (const auto& p : pso.params)
 				check_options(p, "PSO param", pso.name);
 	}
@@ -705,7 +705,7 @@ namespace
 	template <class T>
 	void check_rtx_bind(const Parsed& parsed, const T& item, const std::string& kind)
 	{
-		const option* bind = item.find_option("Bind");
+		const Option* bind = item.find_option("Bind");
 		if (!bind)
 			diagnostics().error(item, std::format("{} '{}' has no [Bind = <RaytracePSO>]", kind, item.name));
 		else if (!parsed.raytrace_pso.find(bind->value_atom.expr))
@@ -804,7 +804,7 @@ const std::map<std::string, std::string>& payload_stages()
 	return stages;
 }
 
-std::vector<std::string> option_flags(const option& opt)
+std::vector<std::string> option_flags(const Option& opt)
 {
 	const auto& atom = opt.value_atom;
 	if (atom.is_raw || !atom.owner_name.empty() || atom.terms.size() > 1)
@@ -820,9 +820,9 @@ std::vector<std::string> option_flags(const option& opt)
 
 std::vector<std::string> payload_access(const Table& table, const Value& field, bool write)
 {
-	if (const option* o = field.find_option(write ? "Write" : "Read")) return option_flags(*o);
-	if (const option* o = field.find_option("Access")) return option_flags(*o);
-	if (const option* o = table.find_option("Access")) return option_flags(*o);
+	if (const Option* o = field.find_option(write ? "Write" : "Read")) return option_flags(*o);
+	if (const Option* o = field.find_option("Access")) return option_flags(*o);
+	if (const Option* o = table.find_option("Access")) return option_flags(*o);
 	return {};
 }
 

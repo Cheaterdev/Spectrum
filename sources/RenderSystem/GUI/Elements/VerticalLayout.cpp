@@ -1,25 +1,25 @@
 module GUI:VerticalLayout;
 import :Renderer;
 
-sizer GUI::Elements::layouts::vertical::update_layout(sizer r, float scale)
+sizer GUI::Elements::BoxLayouts::Vertical::update_layout(sizer r, float scale)
 {
-    return base::update_layout(r, scale);
+    return Base::update_layout(r, scale);
 }
 
-void GUI::Elements::layouts::vertical::on_bounds_changed(const rect& r)
+void GUI::Elements::BoxLayouts::Vertical::on_bounds_changed(const rect& r)
 {
-    base::on_bounds_changed(r);
+    Base::on_bounds_changed(r);
 }
 
-GUI::Elements::layouts::vertical::vertical()
+GUI::Elements::BoxLayouts::Vertical::Vertical()
 {
     size        = {0, 0};
-    width_size  = size_type::MATCH_CHILDREN;
-    height_size = size_type::MATCH_CHILDREN;
+    width_size  = SizeType::MatchChildren;
+    height_size = SizeType::MatchChildren;
 }
 
-void GUI::Elements::layouts::vertical::add_child(base::ptr obj)
+void GUI::Elements::BoxLayouts::Vertical::add_child(Base::ptr obj)
 {
-    base::add_child(obj);
-    obj->docking = dock::TOP;
+    Base::add_child(obj);
+    obj->docking = Dock::Top;
 }

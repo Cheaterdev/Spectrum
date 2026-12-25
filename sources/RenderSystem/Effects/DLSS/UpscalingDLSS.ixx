@@ -10,20 +10,20 @@ export
 	// Single source of truth for the DLSS quality mode this pipeline uses —
 	// read by both UpscalingDLSS.cpp's upscale() call and main.cpp's frame_size
 	// query. Mutable so main.cpp's DLSS-quality combobox can change it at runtime.
-	Nvidia::DLSSMode g_upscaling_dlss_mode = Nvidia::DLSSMode::MaxPerformance;
+	Nvidia::DLSSMode upscaling_dlss_mode = Nvidia::DLSSMode::MaxPerformance;
 
 	// User override for render scale, as a percent between
 	// DLSSOptimalSettings::render_size_min and render_size_max. -1 means
 	// "use DLSS's own recommended render_size" (the default); set by
 	// main.cpp's scale slider/"Recommended" button.
-	float g_upscaling_dlss_scale_override = -1.0f;
+	float upscaling_dlss_scale_override = -1.0f;
 
 	// False when main.cpp's "downsampled" toggle is off — frame_size ==
 	// upscale_size that frame, so there is nothing to upscale. UpscalingDLSS
 	// and FSR both gate on this (in addition to their existing DLSS-
 	// availability check) so neither runs a pointless native-to-native
 	// upscale; SMAA gates on the opposite so native rendering still gets AA.
-	bool g_upscaling_enabled = true;
+	bool upscaling_enabled = true;
 
 	// Post::Upscale::UpscalerType itself is SIG-declared now (UpscalingDLSS.prism), so it's
 	// visible via plain `import HAL;` -- needed by autogen/pass_defaults.cpp,
@@ -44,7 +44,7 @@ export
 		switch (type)
 		{
 		case Post::Upscale::UpscalerType::DLSS:   return Nvidia::DLSS::get().available();
-		case Post::Upscale::UpscalerType::DLSSRR: return RenderSystem::get().device().is_rtx_supported() &&
+		case Post::Upscale::UpscalerType::DLSSRR: return RenderSystem::get().get_device().is_rtx_supported() &&
 		                                  Nvidia::DLSSRR::get().available();
 		case Post::Upscale::UpscalerType::FSR:
 		default:                   return true;
@@ -54,12 +54,12 @@ export
 
 namespace UpscalerDetail
 {
-	Post::Upscale::UpscalerType g_selected = Post::Upscale::UpscalerType::FSR;
+	Post::Upscale::UpscalerType selected_upscaler = Post::Upscale::UpscalerType::FSR;
 }
 
 export
 {
-	// Explicit user choice among the upscalers, when g_upscaling_enabled is
+	// Explicit user choice among the upscalers, when upscaling_enabled is
 	// on -- replaces the old implicit hardware-priority chain (DLSS-RR >
 	// DLSS-SR > FSR) with a direct switch, set by main.cpp's upscaler
 	// combobox.
@@ -73,12 +73,12 @@ export
 	// read instead of three, and it is why this is a read-only reference:
 	// assigning to it is a compile error, so the clamp in set_upscaler_type()
 	// cannot be bypassed by a new write site.
-	const Post::Upscale::UpscalerType& g_upscaler_type = UpscalerDetail::g_selected;
+	const Post::Upscale::UpscalerType& upscaler_type = UpscalerDetail::selected_upscaler;
 
 	// The one mutation point. An unavailable request falls back to FSR rather
 	// than being stored and re-checked downstream.
 	void set_upscaler_type(Post::Upscale::UpscalerType type)
 	{
-		UpscalerDetail::g_selected = upscaler_is_available(type) ? type : Post::Upscale::UpscalerType::FSR;
+		UpscalerDetail::selected_upscaler = upscaler_is_available(type) ? type : Post::Upscale::UpscalerType::FSR;
 	}
 }

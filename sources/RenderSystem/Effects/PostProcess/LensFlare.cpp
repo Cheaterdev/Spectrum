@@ -14,18 +14,18 @@ namespace
 		return *ctx;
 	}
 
-	Variable<bool>               g_enabled          = { true, "Enabled", &lens_flare_context() };
-	Variable<float>              g_ghost_intensity  = { 0.01f, "Ghosts", &lens_flare_context(), 0.0f, 0.1f };
-	Variable<float>              g_halo_intensity   = { 0.005f, "Halo", &lens_flare_context(), 0.0f, 0.1f };
+	Variable<bool>               enabled          = { true, "Enabled", &lens_flare_context() };
+	Variable<float>              ghost_intensity  = { 0.01f, "Ghosts", &lens_flare_context(), 0.0f, 0.1f };
+	Variable<float>              halo_intensity   = { 0.005f, "Halo", &lens_flare_context(), 0.0f, 0.1f };
 	// Screen-height units.
-	Variable<float>              g_halo_radius      = { 0.379f, "Halo radius", &lens_flare_context(), 0.1f, 1.0f };
-	Variable<float>              g_chromatic        = { 0.015f, "Chromatic", &lens_flare_context(), 0.0f, 0.1f };
-	Variable<Post::FlareStreaks> g_streaks          = { Post::FlareStreaks::Star6, "Streaks", &lens_flare_context() };
-	Variable<float>              g_streak_intensity = { 0.12f, "Streak intensity", &lens_flare_context(), 0.0f, 2.0f };
+	Variable<float>              halo_radius      = { 0.379f, "Halo radius", &lens_flare_context(), 0.1f, 1.0f };
+	Variable<float>              chromatic        = { 0.015f, "Chromatic", &lens_flare_context(), 0.0f, 0.1f };
+	Variable<Post::FlareStreaks> streak_pattern          = { Post::FlareStreaks::Star6, "Streaks", &lens_flare_context() };
+	Variable<float>              streak_intensity = { 0.12f, "Streak intensity", &lens_flare_context(), 0.0f, 2.0f };
 	// Weight of each successive (4x longer) streak level: 1 = every level
 	// equal, so the tail runs to the screen edge; lower = shorter streaks.
-	Variable<float>              g_streak_falloff   = { 0.419f, "Streak falloff", &lens_flare_context(), 0.3f, 1.0f };
-	Variable<float>              g_streak_rotation  = { 24.3f, "Streak rotation (deg)", &lens_flare_context(), 0.0f, 90.0f };
+	Variable<float>              streak_falloff   = { 0.419f, "Streak falloff", &lens_flare_context(), 0.3f, 1.0f };
+	Variable<float>              streak_rotation  = { 24.3f, "Streak rotation (deg)", &lens_flare_context(), 0.0f, 90.0f };
 
 	// Kawase: the tap spacing grows 4x per iteration; each level's taps span
 	// 3.5 steps (lens_flare.hlsl's CS_Streak), so level k reaches
@@ -62,12 +62,12 @@ namespace
 LensFlareCompositeSettings lens_flare_composite_settings()
 {
 	LensFlareCompositeSettings s;
-	const uint directions = g_enabled ? streak_direction_count(g_streaks) : 0;
-	s.ghosts  = g_enabled;
+	const uint directions = enabled ? streak_direction_count(streak_pattern) : 0;
+	s.ghosts  = enabled;
 	s.streaks = directions > 0;
 	// Normalized to the 2-direction (Anamorphic) case, so switching patterns
 	// keeps overall streak brightness.
-	s.streak_intensity = directions > 0 ? g_streak_intensity * 2.0f / float(directions) : 0.0f;
+	s.streak_intensity = directions > 0 ? streak_intensity * 2.0f / float(directions) : 0.0f;
 	return s;
 }
 
@@ -76,7 +76,7 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 	HAL::Texture2DView& ghosts, HAL::Texture2DView& streak_a,
 	HAL::Texture2DView& streak_b, HAL::Texture2DView& streaks)
 {
-	if (!g_enabled)
+	if (!enabled)
 		return;
 
 	const ivec2 flare_size = ghosts.get_size();
@@ -89,23 +89,23 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 		Slots::Post::LensFlareGhosts params;
 		params.GetSource()          = source.texture_2d;
 		params.GetTarget()          = ghosts.rw_texture_2d;
-		params.GetGhost_intensity() = g_ghost_intensity;
-		params.GetHalo_intensity()  = g_halo_intensity;
-		params.GetHalo_radius()     = g_halo_radius;
-		params.GetChromatic()       = g_chromatic;
+		params.GetGhost_intensity() = ghost_intensity;
+		params.GetHalo_intensity()  = halo_intensity;
+		params.GetHalo_radius()     = halo_radius;
+		params.GetChromatic()       = chromatic;
 		params.GetAspect()          = float(flare_size.x) / float(flare_size.y);
 		compute.set(params);
 		compute.dispatch(flare_size, ivec2{ 8, 8 });
 	}
 
-	const uint directions = streak_direction_count(g_streaks);
+	const uint directions = streak_direction_count(streak_pattern);
 	if (directions == 0)
 		return;
 
 	PROFILE(L"lens_flare_streaks");
 	compute.set_pipeline<PSOS::Post::LensFlareStreak>();
 
-	const float rotation   = g_streak_rotation * math::pi / 180.0f;
+	const float rotation   = streak_rotation * math::pi / 180.0f;
 	const int   iterations = streak_iterations(flare_size);
 	for (uint d = 0; d < directions; d++)
 	{
@@ -133,7 +133,7 @@ void lens_flare_build(HAL::ComputeContext& compute, HAL::CommandList& list,
 			compute.dispatch(flare_size, ivec2{ 8, 8 });
 
 			step   *= c_streak_step_base;
-			weight *= g_streak_falloff;
+			weight *= streak_falloff;
 		}
 	}
 }

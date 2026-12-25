@@ -26,7 +26,7 @@ import TextEngine;
 namespace
 {
 	// Records what the touch layer sends it, and whether any mouse handler ran (it must not).
-	struct touch_probe : GUI::base
+	struct touch_probe : GUI::Base
 	{
 		std::string actions;       // "DOWN UP", "DOWN CANCEL", ...
 		int  moves = 0;
@@ -34,26 +34,26 @@ namespace
 		int  mouse_calls = 0;
 		bool accept = true;        // what on_touch_action returns for DOWN
 
-		bool on_touch_action(mouse_action action, GUI::touch& t) override
+		bool on_touch_action(MouseAction action, GUI::Touch& t) override
 		{
 			actions += (actions.empty() ? "" : " ");
-			actions += action == mouse_action::DOWN ? "DOWN" : action == mouse_action::UP ? "UP" : "CANCEL";
+			actions += action == MouseAction::Down ? "DOWN" : action == MouseAction::Up ? "UP" : "CANCEL";
 			return accept;
 		}
 
-		void on_touch_move(std::vector<GUI::touch*>& e) override
+		void on_touch_move(std::vector<GUI::Touch*>& e) override
 		{
 			++moves;
 			e[0]->catched = false;
 		}
 
-		bool on_long_pressed(const GUI::touch&) override
+		bool on_long_pressed(const GUI::Touch&) override
 		{
 			++long_presses;
 			return true;
 		}
 
-		bool on_mouse_action(mouse_action, mouse_button, vec2) override { ++mouse_calls; return true; }
+		bool on_mouse_action(MouseAction, MouseButton, vec2) override { ++mouse_calls; return true; }
 		bool on_mouse_move(vec2) override { ++mouse_calls; return true; }
 	};
 
@@ -138,12 +138,12 @@ export namespace Test
 	TEST(Core.HAL, GUILayout_Fill)
 	{
 			THREAD_SCOPE(GUI);
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2(256.0f, 256.0f);
 
-		auto cr = std::make_shared<GUI::Elements::colored_rect>();
+		auto cr = std::make_shared<GUI::Elements::ColoredRect>();
 		cr->color = float4(1.0f, 0.0f, 0.0f, 1.0f);
-		cr->docking = GUI::dock::FILL;
+		cr->docking = GUI::Dock::Fill;
 		ui.add_child(cr);
 		ui.process_ui(0.0f);
 
@@ -160,17 +160,17 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		// Owned by a shared_ptr, as in the app: the touch path walks up to parents via shared_from_this.
-		auto ui_owner = std::make_shared<GUI::user_interface>();
-		GUI::user_interface& ui = *ui_owner;
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
+		GUI::UserInterface& ui = *ui_owner;
 		ui.size = vec2(256.0f, 256.0f);
 
 		auto probe = std::make_shared<touch_probe>();
-		probe->docking = GUI::dock::FILL;
+		probe->docking = GUI::Dock::Fill;
 		ui.add_child(probe);
 		ui.process_ui(0.0f);
 
-		ASSERT_TRUE(ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 7, 100.0f, 100.0f)));
-		ASSERT_TRUE(ui.on_touch_event(make_touch(GUI::touch_event::UP, 7, 100.0f, 100.0f)));
+		ASSERT_TRUE(ui.on_touch_event(make_touch(GUI::TouchEvent::down, 7, 100.0f, 100.0f)));
+		ASSERT_TRUE(ui.on_touch_event(make_touch(GUI::TouchEvent::up, 7, 100.0f, 100.0f)));
 
 		ASSERT_TRUE(probe->actions == "DOWN UP");
 		ASSERT_TRUE(probe->mouse_calls == 0);
@@ -181,18 +181,18 @@ export namespace Test
 	TEST(Core.HAL, GUITouch_SlideOffCancels)
 	{
 		THREAD_SCOPE(GUI);
-		auto ui_owner = std::make_shared<GUI::user_interface>();
-		GUI::user_interface& ui = *ui_owner;
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
+		GUI::UserInterface& ui = *ui_owner;
 		ui.size = vec2(256.0f, 256.0f);
 
 		auto probe = std::make_shared<touch_probe>();
-		probe->docking = GUI::dock::FILL;
+		probe->docking = GUI::Dock::Fill;
 		ui.add_child(probe);
 		ui.process_ui(0.0f);
 
-		ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 3, 100.0f, 100.0f));
-		ui.on_touch_event(make_touch(GUI::touch_event::MOVE, 3, 300.0f, 300.0f));
-		ui.on_touch_event(make_touch(GUI::touch_event::UP, 3, 300.0f, 300.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 3, 100.0f, 100.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::move, 3, 300.0f, 300.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::up, 3, 300.0f, 300.0f));
 
 		ASSERT_TRUE(probe->actions == "DOWN CANCEL");
 		ASSERT_TRUE(probe->moves == 1);
@@ -203,16 +203,16 @@ export namespace Test
 	TEST(Core.HAL, GUITouch_LongPress)
 	{
 		THREAD_SCOPE(GUI);
-		auto ui_owner = std::make_shared<GUI::user_interface>();
-		GUI::user_interface& ui = *ui_owner;
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
+		GUI::UserInterface& ui = *ui_owner;
 		ui.size = vec2(256.0f, 256.0f);
 
 		auto probe = std::make_shared<touch_probe>();
-		probe->docking = GUI::dock::FILL;
+		probe->docking = GUI::Dock::Fill;
 		ui.add_child(probe);
 		ui.process_ui(0.0f);
 
-		ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 1, 50.0f, 50.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 1, 50.0f, 50.0f));
 		ui.process_ui(0.0f);
 		ASSERT_TRUE(probe->long_presses == 0);   // not held long enough yet
 
@@ -221,7 +221,7 @@ export namespace Test
 		ui.process_ui(0.0f);
 		ASSERT_TRUE(probe->long_presses == 1);   // once, not on every update
 
-		ui.on_touch_event(make_touch(GUI::touch_event::UP, 1, 50.0f, 50.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::up, 1, 50.0f, 50.0f));
 	}
 
 	// Front-most element is offered the touch first; one that takes it ends the search, one that
@@ -229,47 +229,47 @@ export namespace Test
 	TEST(Core.HAL, GUITouch_FrontMostFirst)
 	{
 		THREAD_SCOPE(GUI);
-		auto ui_owner = std::make_shared<GUI::user_interface>();
-		GUI::user_interface& ui = *ui_owner;
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
+		GUI::UserInterface& ui = *ui_owner;
 		ui.size = vec2(256.0f, 256.0f);
 
 		auto back = std::make_shared<touch_probe>();
 		auto front = std::make_shared<touch_probe>();
-		back->docking = front->docking = GUI::dock::FILL;
+		back->docking = front->docking = GUI::Dock::Fill;
 		ui.add_child(back);
 		ui.add_child(front);
 		ui.process_ui(0.0f);
 
-		ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 1, 10.0f, 10.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 1, 10.0f, 10.0f));
 		ASSERT_TRUE(front->actions == "DOWN");
 		ASSERT_TRUE(back->actions.empty());
-		ui.on_touch_event(make_touch(GUI::touch_event::UP, 1, 10.0f, 10.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::up, 1, 10.0f, 10.0f));
 
 		front->actions.clear();
 		front->accept = false;   // declines: the element behind gets its chance
-		ui.on_touch_event(make_touch(GUI::touch_event::DOWN, 2, 10.0f, 10.0f));
+		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 2, 10.0f, 10.0f));
 		ASSERT_TRUE(front->actions == "DOWN");
 		ASSERT_TRUE(back->actions == "DOWN");
 	}
 
-	// Verifies that dock::TOP elements consume space from the top and dock::FILL
+	// Verifies that Dock::Top elements consume space from the top and Dock::Fill
 	// elements get the remaining area — non-overlapping horizontal bands.
 	TEST(Core.HAL, GUILayout_DockedBands)
 	{
 			THREAD_SCOPE(GUI);
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2(256.0f, 256.0f);
 
-		auto top_rect = std::make_shared<GUI::Elements::colored_rect>();
+		auto top_rect = std::make_shared<GUI::Elements::ColoredRect>();
 		top_rect->color      = float4(1.0f, 0.0f, 0.0f, 1.0f);
-		top_rect->docking    = GUI::dock::TOP;
+		top_rect->docking    = GUI::Dock::Top;
 		top_rect->size       = vec2(256.0f, 80.0f);
-		top_rect->width_size = GUI::size_type::MATCH_PARENT;
-		top_rect->height_size = GUI::size_type::FIXED;
+		top_rect->width_size = GUI::SizeType::MatchParent;
+		top_rect->height_size = GUI::SizeType::Fixed;
 
-		auto fill_rect = std::make_shared<GUI::Elements::colored_rect>();
+		auto fill_rect = std::make_shared<GUI::Elements::ColoredRect>();
 		fill_rect->color   = float4(0.0f, 1.0f, 0.0f, 1.0f);
-		fill_rect->docking = GUI::dock::FILL;
+		fill_rect->docking = GUI::Dock::Fill;
 
 		ui.add_child(top_rect);
 		ui.add_child(fill_rect);
@@ -290,7 +290,7 @@ export namespace Test
 	TEST(Core.HAL, GUIRenderer_DrawColor)
 	{
 			THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -330,12 +330,12 @@ export namespace Test
 		ASSERT_TEXTURE(tex.get(), "gui_renderer_draw_color");
 	}
 
-	// Tests colored_rect::draw through the full element dispatch path:
-	// user_interface layout → colored_rect::draw → Renderer::draw_color → the NinePatch batch.
+	// Tests ColoredRect::draw through the full element dispatch path:
+	// UserInterface layout → ColoredRect::draw → Renderer::draw_color → the NinePatch batch.
 	TEST(Core.HAL, GUIElement_ColoredRect)
 	{
 			THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 256;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -343,12 +343,12 @@ export namespace Test
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)WIDTH, (float)HEIGHT);
 
-		auto cr = std::make_shared<GUI::Elements::colored_rect>();
+		auto cr = std::make_shared<GUI::Elements::ColoredRect>();
 		cr->color   = float4(0.2f, 0.7f, 0.4f, 1.0f);
-		cr->docking = GUI::dock::FILL;
+		cr->docking = GUI::Dock::Fill;
 		ui.add_child(cr);
 		ui.process_ui(0.0f);
 
@@ -388,7 +388,7 @@ export namespace Test
 	TEST(Core.HAL, GUIElement_ThreeBands)
 	{
 			THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 240;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -396,7 +396,7 @@ export namespace Test
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)WIDTH, (float)HEIGHT);
 
 		struct Band { float4 color; float height; };
@@ -406,15 +406,15 @@ export namespace Test
 			{ float4(0.15f, 0.15f, 0.85f, 1.0f), 80.0f },
 		};
 
-		std::vector<std::shared_ptr<GUI::Elements::colored_rect>> rects;
+		std::vector<std::shared_ptr<GUI::Elements::ColoredRect>> rects;
 		for (auto& b : bands)
 		{
-			auto r = std::make_shared<GUI::Elements::colored_rect>();
+			auto r = std::make_shared<GUI::Elements::ColoredRect>();
 			r->color       = b.color;
-			r->docking     = GUI::dock::TOP;
+			r->docking     = GUI::Dock::Top;
 			r->size        = vec2((float)WIDTH, b.height);
-			r->width_size  = GUI::size_type::MATCH_PARENT;
-			r->height_size = GUI::size_type::FIXED;
+			r->width_size  = GUI::SizeType::MatchParent;
+			r->height_size = GUI::SizeType::Fixed;
 			ui.add_child(r);
 			rects.push_back(r);
 		}
@@ -460,19 +460,19 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 
 		constexpr uint W = 256, H = 64;
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
-		auto lbl = std::make_shared<GUI::Elements::label>();
+		auto lbl = std::make_shared<GUI::Elements::Label>();
 		lbl->text    = "Hello Label";
-		lbl->docking = GUI::dock::FILL;
+		lbl->docking = GUI::Dock::Fill;
 		ui.add_child(lbl);
 
 		ui.process_ui(0.0f);
@@ -489,7 +489,7 @@ export namespace Test
 			auto& pre_draw_queue = device.get_queue(HAL::CommandListType::DIRECT);
 			auto pre_draw_list = pre_draw_queue->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(ui_ctx_predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(ui_ctx_predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -532,7 +532,7 @@ export namespace Test
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);
@@ -547,7 +547,7 @@ export namespace Test
 	}
 
 	// Renders a realistic multi-widget UI into a reference-size texture.
-	// Exercises: colored_rect background, label, button row, check_box_text
+	// Exercises: ColoredRect background, label, button row, CheckBoxText
 	// panel, status_bar.  Uses create_graph to pre-render label glyphs via
 	// the production path, then iterates UIContext.draw_infos exactly as
 	// PassDefault<UI_Render>::render does.
@@ -556,52 +556,52 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(UI_RT_FORMAT, {W, H}, 1, 1,
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 
-		// Full-screen background (dock::NONE + MATCH_PARENT — layer 0)
+		// Full-screen background (Dock::None + MATCH_PARENT — layer 0)
 		{
-			auto bg = std::make_shared<GUI::Elements::colored_rect>();
+			auto bg = std::make_shared<GUI::Elements::ColoredRect>();
 			bg->color       = float4(0.11f, 0.13f, 0.19f, 1.0f);
-			bg->width_size  = GUI::size_type::MATCH_PARENT;
-			bg->height_size = GUI::size_type::MATCH_PARENT;
+			bg->width_size  = GUI::SizeType::MatchParent;
+			bg->height_size = GUI::SizeType::MatchParent;
 			ui.add_child(bg);
 		}
 
 		// Title bar (dock TOP, 36px)
 		{
-			auto panel = std::make_shared<GUI::base>();
-			panel->docking     = GUI::dock::TOP;
-			panel->height_size = GUI::size_type::FIXED;
+			auto panel = std::make_shared<GUI::Base>();
+			panel->docking     = GUI::Dock::Top;
+			panel->height_size = GUI::SizeType::Fixed;
 			panel->size        = vec2(0.0f, 36.0f);
 
-			auto lbl = std::make_shared<GUI::Elements::label>();
+			auto lbl = std::make_shared<GUI::Elements::Label>();
 			lbl->text    = "Spectrum UI Test";
-			lbl->docking = GUI::dock::FILL;
+			lbl->docking = GUI::Dock::Fill;
 			panel->add_child(lbl);
 			ui.add_child(panel);
 		}
 
 		// Button row (dock TOP, 40px)
 		{
-			auto row = std::make_shared<GUI::base>();
-			row->docking     = GUI::dock::TOP;
-			row->height_size = GUI::size_type::FIXED;
+			auto row = std::make_shared<GUI::Base>();
+			row->docking     = GUI::Dock::Top;
+			row->height_size = GUI::SizeType::Fixed;
 			row->size        = vec2(0.0f, 40.0f);
 
 			for (const char* name : {"File", "Edit", "View"})
 			{
-				auto btn = std::make_shared<GUI::Elements::button>();
+				auto btn = std::make_shared<GUI::Elements::Button>();
 				btn->get_label()->text = name;
-				btn->docking           = GUI::dock::LEFT;
-				btn->width_size        = GUI::size_type::FIXED;
+				btn->docking           = GUI::Dock::Left;
+				btn->width_size        = GUI::SizeType::Fixed;
 				btn->size              = vec2(80.0f, 0.0f);
 				row->add_child(btn);
 			}
@@ -610,8 +610,8 @@ export namespace Test
 
 		// Status bar (dock BOTTOM)
 		{
-			auto bar = std::make_shared<GUI::Elements::status_bar>();
-			auto lbl = std::make_shared<GUI::Elements::label>();
+			auto bar = std::make_shared<GUI::Elements::StatusBar>();
+			auto lbl = std::make_shared<GUI::Elements::Label>();
 			lbl->text = "Ready";
 			bar->add_child(lbl);
 			ui.add_child(bar);
@@ -619,24 +619,24 @@ export namespace Test
 
 		// Left options panel (dock LEFT, 180px)
 		{
-			auto panel = std::make_shared<GUI::base>();
-			panel->docking    = GUI::dock::LEFT;
-			panel->width_size = GUI::size_type::FIXED;
+			auto panel = std::make_shared<GUI::Base>();
+			panel->docking    = GUI::Dock::Left;
+			panel->width_size = GUI::SizeType::Fixed;
 			panel->size       = vec2(180.0f, 0.0f);
 
-			auto hdr = std::make_shared<GUI::Elements::label>();
+			auto hdr = std::make_shared<GUI::Elements::Label>();
 			hdr->text        = "Options";
-			hdr->docking     = GUI::dock::TOP;
-			hdr->height_size = GUI::size_type::FIXED;
+			hdr->docking     = GUI::Dock::Top;
+			hdr->height_size = GUI::SizeType::Fixed;
 			hdr->size        = vec2(0.0f, 28.0f);
 			panel->add_child(hdr);
 
 			for (const char* opt : {"Shadows", "Reflections", "Voxel GI"})
 			{
-				auto cbt = std::make_shared<GUI::Elements::check_box_text>();
+				auto cbt = std::make_shared<GUI::Elements::CheckBoxText>();
 				cbt->get_label()->text = opt;
-				cbt->docking           = GUI::dock::TOP;
-				cbt->height_size       = GUI::size_type::FIXED;
+				cbt->docking           = GUI::Dock::Top;
+				cbt->height_size       = GUI::SizeType::Fixed;
 				cbt->size              = vec2(0.0f, 28.0f);
 				panel->add_child(cbt);
 			}
@@ -645,9 +645,9 @@ export namespace Test
 
 		// Fill area (dock FILL) — blue-tinted content area
 		{
-			auto fill = std::make_shared<GUI::Elements::colored_rect>();
+			auto fill = std::make_shared<GUI::Elements::ColoredRect>();
 			fill->color   = float4(0.12f, 0.20f, 0.36f, 1.0f);
-			fill->docking = GUI::dock::FILL;
+			fill->docking = GUI::Dock::Fill;
 			ui.add_child(fill);
 		}
 
@@ -669,7 +669,7 @@ export namespace Test
 			auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
 			auto pre_draw_list = queue->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(ui_ctx_predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(ui_ctx_predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -717,7 +717,7 @@ export namespace Test
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);
@@ -738,7 +738,7 @@ export namespace Test
 	TEST(Core.HAL, GUINinePatch_Stretch)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint RT_W = 256, RT_H = 128;
 		constexpr uint TEX_W = 32, TEX_H = 32;
 		constexpr uint CORNER = 8;
@@ -829,7 +829,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		sizer_long clip{ 52, 0, 256, 128 };
-		auto rt = run_clip_test(RenderSystem::get().device(), clip, L"GUINinePatch_ClipLeft"_cs);
+		auto rt = run_clip_test(RenderSystem::get().get_device(), clip, L"GUINinePatch_ClipLeft"_cs);
 		ASSERT_TEXTURE(rt.get(), "gui_nine_patch_clip_left");
 	}
 
@@ -838,7 +838,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		sizer_long clip{ 0, 0, 204, 128 };
-		auto rt = run_clip_test(RenderSystem::get().device(), clip, L"GUINinePatch_ClipRight"_cs);
+		auto rt = run_clip_test(RenderSystem::get().get_device(), clip, L"GUINinePatch_ClipRight"_cs);
 		ASSERT_TEXTURE(rt.get(), "gui_nine_patch_clip_right");
 	}
 
@@ -847,7 +847,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		sizer_long clip{ 0, 28, 256, 128 };
-		auto rt = run_clip_test(RenderSystem::get().device(), clip, L"GUINinePatch_ClipTop"_cs);
+		auto rt = run_clip_test(RenderSystem::get().get_device(), clip, L"GUINinePatch_ClipTop"_cs);
 		ASSERT_TEXTURE(rt.get(), "gui_nine_patch_clip_top");
 	}
 
@@ -856,7 +856,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		sizer_long clip{ 0, 0, 256, 100 };
-		auto rt = run_clip_test(RenderSystem::get().device(), clip, L"GUINinePatch_ClipBottom"_cs);
+		auto rt = run_clip_test(RenderSystem::get().get_device(), clip, L"GUINinePatch_ClipBottom"_cs);
 		ASSERT_TEXTURE(rt.get(), "gui_nine_patch_clip_bottom");
 	}
 
@@ -865,7 +865,7 @@ export namespace Test
 	{
 		THREAD_SCOPE(GUI);
 		sizer_long clip{ 60, 36, 196, 92 };
-		auto rt = run_clip_test(RenderSystem::get().device(), clip, L"GUINinePatch_ClipCenter"_cs);
+		auto rt = run_clip_test(RenderSystem::get().get_device(), clip, L"GUINinePatch_ClipCenter"_cs);
 		ASSERT_TEXTURE(rt.get(), "gui_nine_patch_clip_center");
 	}
 
@@ -877,7 +877,7 @@ export namespace Test
 		THREAD_SCOPE(GUI);
 
 		constexpr uint W = 256, H = 64;
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::B8G8R8A8_UNORM, {W, H}, 1, 1,
@@ -914,7 +914,7 @@ export namespace Test
 	TEST(Core.HAL, GUIRenderer_BackdropBlur)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 128;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -1005,7 +1005,7 @@ export namespace Test
 	TEST(Core.HAL, GUIRenderer_BackdropBlurDirect)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = 256, HEIGHT = 128;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -1070,7 +1070,7 @@ export namespace Test
 	TEST(Core.HAL, GUIMenuList_BackdropBlur)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = 512, H = 256;
 		constexpr float seam = 256.0f;
 
@@ -1079,26 +1079,26 @@ export namespace Test
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 		ui.backdrop_radius = 18.0f;   // the assertions below look 8 px either side of the seam
 		ui.shadows_enabled = false;   // the popup's shadow would darken the "outside stays hard" pixel
 
 		{
-			auto left = std::make_shared<GUI::Elements::colored_rect>();
+			auto left = std::make_shared<GUI::Elements::ColoredRect>();
 			left->color       = float4(1.0f, 0.0f, 0.0f, 1.0f);
-			left->docking     = GUI::dock::LEFT;
-			left->width_size  = GUI::size_type::FIXED;
+			left->docking     = GUI::Dock::Left;
+			left->width_size  = GUI::SizeType::Fixed;
 			left->size        = vec2(seam, 0.0f);
 			ui.add_child(left);
 
-			auto right = std::make_shared<GUI::Elements::colored_rect>();
+			auto right = std::make_shared<GUI::Elements::ColoredRect>();
 			right->color   = float4(0.0f, 0.0f, 1.0f, 1.0f);
-			right->docking = GUI::dock::FILL;
+			right->docking = GUI::Dock::Fill;
 			ui.add_child(right);
 		}
 
-		auto menu = std::make_shared<GUI::Elements::menu_list>();
+		auto menu = std::make_shared<GUI::Elements::MenuList>();
 		menu->add_item("Open");
 		menu->add_item("Save");
 		menu->add_item("Close");
@@ -1122,7 +1122,7 @@ export namespace Test
 			auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
 			auto pre_draw_list = queue->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -1171,7 +1171,7 @@ export namespace Test
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);
@@ -1230,7 +1230,7 @@ export namespace Test
 	TEST(Core.HAL, GUIWindow_BackdropBlur)
 	{
 		THREAD_SCOPE(GUI);
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = 512, H = 256;
 		constexpr float seam = 256.0f;
 
@@ -1239,28 +1239,28 @@ export namespace Test
 				HAL::ResFlags::RenderTarget),
 			HAL::HeapType::DEFAULT);
 
-		GUI::user_interface ui;
+		GUI::UserInterface ui;
 		ui.size = vec2((float)W, (float)H);
 		ui.backdrop_radius = 12.0f;   // wide enough to show well above the skin's 20% transmittance
 		ui.window_animations = false; // the window is measured fully opaque, not mid-fade
 
 		{
-			auto left = std::make_shared<GUI::Elements::colored_rect>();
+			auto left = std::make_shared<GUI::Elements::ColoredRect>();
 			left->color       = float4(1.0f, 0.0f, 0.0f, 1.0f);
-			left->docking     = GUI::dock::LEFT;
-			left->width_size  = GUI::size_type::FIXED;
+			left->docking     = GUI::Dock::Left;
+			left->width_size  = GUI::SizeType::Fixed;
 			left->size        = vec2(seam, 0.0f);
 			ui.add_child(left);
 
-			auto right = std::make_shared<GUI::Elements::colored_rect>();
+			auto right = std::make_shared<GUI::Elements::ColoredRect>();
 			right->color   = float4(0.0f, 0.0f, 1.0f, 1.0f);
-			right->docking = GUI::dock::FILL;
+			right->docking = GUI::Dock::Fill;
 			ui.add_child(right);
 		}
 
-		auto win = std::make_shared<GUI::Elements::window>();
-		win->width_size  = GUI::size_type::FIXED;
-		win->height_size = GUI::size_type::FIXED;
+		auto win = std::make_shared<GUI::Elements::Window>();
+		win->width_size  = GUI::SizeType::Fixed;
+		win->height_size = GUI::SizeType::Fixed;
 		win->size        = vec2(240.0f, 140.0f);
 		win->pos         = vec2(seam - 120.0f, 50.0f);
 		ui.add_child(win);
@@ -1279,7 +1279,7 @@ export namespace Test
 			auto& queue = device.get_queue(HAL::CommandListType::DIRECT);
 			auto pre_draw_list = queue->get_free_list();
 			pre_draw_list->begin(L"pre_draw");
-			GUI::user_interface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
+			GUI::UserInterface::run_pre_draw(predraw.pre_draw_infos, pre_draw_list);
 			pre_draw_list->end();
 			pre_draw_list->execute_and_wait();
 		}
@@ -1328,7 +1328,7 @@ export namespace Test
 			c.layer_slot    = e.layer_slot;
 			c.layer_opacity = e.layer_opacity;
 
-			GUI::draw_bounds_scope bounds_scope(e.elem, e.bounds);
+			GUI::DrawBoundsScope bounds_scope(e.elem, e.bounds);
 
 			if (e.before)
 				e.elem->draw_before(c);

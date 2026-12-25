@@ -97,16 +97,16 @@ public:
 
 	// ---- element stack ------------------------------------------------------
 
-	struct elem_info
+	struct ElemInfo
 	{
-		parsed_type* elem;
+		ParsedType* elem;
 		std::function<void()> on_end;
 	};
 
-	std::list<elem_info> elems;
+	std::list<ElemInfo> elems;
 
 	template <class T>
-	T& setup_map(my_container<T>& m)
+	T& setup_map(ItemList<T>& m)
 	{
 		auto& l = m.emplace_back();
 		setup_elem(l);
@@ -132,7 +132,7 @@ public:
 		// With the Parsed on top, `e` is a top-level declaration (a Namespace
 		// header included, which records its parent).
 		if (!elems.empty() && !ns_stack.empty() && dynamic_cast<Parsed*>(elems.back().elem))
-			if (auto* named = dynamic_cast<have_name*>(static_cast<parsed_type*>(&e)))
+			if (auto* named = dynamic_cast<HaveName*>(static_cast<ParsedType*>(&e)))
 				named->ns = ns_stack.back();
 		elems.emplace_back(&e, f);
 	}
@@ -411,7 +411,7 @@ public:
 
 	GENERATE(option)
 	{
-		setup_map(get_elem<have_options>().options);
+		setup_map(get_elem<HaveOptions>().options);
 	}
 
 	GENERATE(sampler_declaration)
@@ -480,7 +480,7 @@ public:
 
 	GENERATE(node_param)
 	{
-		setup_map(get_elem<param_holder>().params);
+		setup_map(get_elem<ParamHolder>().params);
 	}
 
 
@@ -498,19 +498,19 @@ public:
 
 	GENERATE(root_sig)
 	{
-		setup_elem(get_elem<root_holder>().root_sig);
+		setup_elem(get_elem<RootHolder>().root_sig);
 	}
 
 
 	GENERATE(shader)
 	{
-		setup_map(get_elem<shader_holder>().shaders);
+		setup_map(get_elem<ShaderHolder>().shaders);
 	}
 
 
 	GENERATE(options_assign)
 	{
-		auto& owner = get_elem<option>();
+		auto& owner = get_elem<Option>();
 		setup_elem(owner.value_atom);
 	}
 
@@ -536,18 +536,18 @@ public:
 
 	GENERATE(pso_param)
 	{
-		setup_map(get_elem<param_holder>().params);
+		setup_map(get_elem<ParamHolder>().params);
 	}
 
 
 	GENERATE(array_value_holder)
 	{
-		setup_list(get_elem<have_values>().values);
+		setup_list(get_elem<HaveValues>().values);
 	}
 
 	GENERATE(flag_value_holder)
 	{
-		setup_list(get_elem<have_values>().values);
+		setup_list(get_elem<HaveValues>().values);
 	}
 
 	GENERATE(view_definition)
@@ -584,7 +584,7 @@ public:
 
 	ENTER(name_id)
 	{
-		auto& elem = get_elem<have_name>();
+		auto& elem = get_elem<HaveName>();
 		elem.name = text_of(ctx);
 		elem.name_loc = loc_of(ctx);
 	}
@@ -621,33 +621,33 @@ public:
 
 	ENTER(inherit_id)
 	{
-		auto& elem = get_elem<inherited>();
+		auto& elem = get_elem<Inherited>();
 		elem.parent.emplace_back(text_of(ctx));
 	}
 
 	ENTER(class_no_template)
 	{
-		auto& elem = get_elem<have_type>();
+		auto& elem = get_elem<HaveType>();
 
 		elem.class_no_template = text_of(ctx);
-		elem.detect_type(find_elem<have_options>());
+		elem.detect_type(find_elem<HaveOptions>());
 	}
 
 	ENTER(owner_id)
 	{
-		auto& elem = get_elem<have_owner>();
+		auto& elem = get_elem<HaveOwner>();
 		elem.owner_name = text_of(ctx);
 	}
 
 	void add_template_arg(const Ast& ctx)
 	{
-		auto& elem = get_elem<have_type>();
+		auto& elem = get_elem<HaveType>();
 
 		if (!elem.template_arg.empty())
 			elem.template_arg += ' ';
 		elem.template_arg += text_of(ctx);
 
-		elem.detect_type(find_elem<have_options>());
+		elem.detect_type(find_elem<HaveOptions>());
 	}
 
 	ENTER(template_id)
@@ -663,7 +663,7 @@ public:
 
 	ENTER(value_id)
 	{
-		auto& elem = get_elem<have_expr>();
+		auto& elem = get_elem<HaveExpr>();
 		elem.expr = text_of(ctx);
 		elem.is_literal = child_of(ctx, "INT_SCALAR") || child_of(ctx, "FLOAT_SCALAR") || child_of(ctx, "bool_type")
 			|| child_of(ctx, "signed_number");
@@ -671,7 +671,7 @@ public:
 
 	ENTER(raw_value)
 	{
-		auto& elem = get_elem<have_expr>();
+		auto& elem = get_elem<HaveExpr>();
 		std::string text = text_of(ctx);
 		elem.expr = text.substr(1, text.size() - 2); // strip the enclosing backticks
 		elem.is_raw = true;
@@ -685,7 +685,7 @@ public:
 	// incapable of altering any existing option's generated output.
 	ENTER(cond_term)
 	{
-		auto& elem = get_elem<have_expr>();
+		auto& elem = get_elem<HaveExpr>();
 		auto& term = elem.terms.emplace_back();
 		term.text_loc = loc_of(ctx);
 
@@ -737,7 +737,7 @@ public:
 
 	void add_op_term(std::string text, SourceLocation loc)
 	{
-		auto& term = get_elem<have_expr>().terms.emplace_back();
+		auto& term = get_elem<HaveExpr>().terms.emplace_back();
 		term.kind = ExprTerm::Op;
 		term.text = std::move(text);
 		term.text_loc = std::move(loc);
@@ -767,57 +767,57 @@ public:
 
 	ENTER(pso_param_id)
 	{
-		auto& elem = get_elem<have_type>();
+		auto& elem = get_elem<HaveType>();
 
 		elem.class_no_template = text_of(ctx);
-		elem.detect_type(find_elem<have_options>());
+		elem.detect_type(find_elem<HaveOptions>());
 	}
 
 	ENTER(node_param_id)
 	{
-		auto& elem = get_elem<have_type>();
+		auto& elem = get_elem<HaveType>();
 
 		elem.class_no_template = text_of(ctx);
-		elem.detect_type(find_elem<have_options>());
+		elem.detect_type(find_elem<HaveOptions>());
 	}
 
 	ENTER(array)
 	{
 		{
-			auto& elem = get_elem<have_array>();
+			auto& elem = get_elem<HaveArray>();
 			elem.as_array = true;
 			elem.array_count = 0;
 		}
 		{
-			auto& elem = get_elem<have_type>();
+			auto& elem = get_elem<HaveType>();
 			elem.bindless = true;
 		}
 	}
 
 	ENTER(pointer)
 	{
-		auto& elem = get_elem<have_type>();
+		auto& elem = get_elem<HaveType>();
 		elem.pointer = true;
 
-		elem.detect_type(find_elem<have_options>());
+		elem.detect_type(find_elem<HaveOptions>());
 	}
 
 	ENTER(array_count_id)
 	{
 		{
-			auto& elem = get_elem<have_array>();
+			auto& elem = get_elem<HaveArray>();
 			// Hex needs its prefix honoured; base 10 otherwise, so 010 stays ten.
 			std::string count = text_of(ctx);
 			elem.array_count = static_cast<int>(std::strtol(count.c_str(), nullptr, count.starts_with("0x") || count.starts_with("0X") ? 16 : 10));
 		}
 		{
-			auto& elem = get_elem<have_type>();
+			auto& elem = get_elem<HaveType>();
 			elem.bindless = false;
 		}
 
 		{
-			auto& elem = get_elem<have_type>();
-			elem.detect_type(find_elem<have_options>());
+			auto& elem = get_elem<HaveType>();
+			elem.detect_type(find_elem<HaveOptions>());
 		}
 	}
 
@@ -825,7 +825,7 @@ public:
 	ENTER(insert_block)
 	{
 		auto str = text_of(ctx);
-		auto& elem = get_elem<have_hlsl>();
+		auto& elem = get_elem<HaveHLSL>();
 		elem.hlsl += str.substr(2, str.size() - 4);
 		elem.inserted = str.substr(2, str.size() - 4);
 		elem.hlsl_loc = loc_of(ctx);

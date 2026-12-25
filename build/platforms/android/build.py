@@ -593,7 +593,7 @@ PASS_MEMBER_SPLIT = {
         copy=re.compile(r"^static\s+uint32_t\s+ui_per_thread\([^)]*\)\s*\{", re.M),   # the definition, not the forward declaration
         out="GUI__UiPassMembers.cpp",
         prelude="using GUI::Renderer;   // the original sits in module GUI, where these are found unqualified\n"
-                "using GUI::draw_bounds_scope;"),
+                "using GUI::DrawBoundsScope;"),
     # Sky.cpp keeps SkyRender's constructor in Graphics:Sky; the generated-pass members it defines go to FrameGraph.
     "RenderSystem/Effects/Sky.cpp": dict(
         move=re.compile(r"^void\s+Pass(?:Setup)?Default<Passes::Environment::\w+>::\w+\(", re.M),
@@ -616,7 +616,7 @@ PASS_MEMBER_SPLIT = {
         prelude="using namespace FrameGraph;"),
     # All of SSS.cpp's passes, with the unnamed namespace of helpers they share.
     "RenderSystem/Effects/Subsurface/SSS.cpp": dict(
-        move=re.compile(r"^void\s+PassDefault<Passes::Subsurface::\w+>::render\(", re.M),
+        move=re.compile(r"^void\s+PassDefault<Passes::Subsurface::\w+>::(?:pre_setup|render)\(", re.M),
         copy=re.compile(r"^namespace\s*\{", re.M),
         out="Graphics__SubsurfacePassMembers.cpp",
         module_import="Graphics",

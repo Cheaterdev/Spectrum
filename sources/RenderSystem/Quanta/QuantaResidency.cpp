@@ -18,37 +18,37 @@ namespace
 	}
 
 	// New meshes keep only their root pages resident and load the rest as the draw asks for them.
-	Variable<bool> g_streaming = { false, "Streaming", &streaming_context() };
+	Variable<bool> streaming = { false, "Streaming", &streaming_context() };
 
 	// The pages buffer slots the streamed pages share, committed when the first streamed mesh arrives.
-	Variable<int> g_pool_pages = { 1024, "Pool pages", &streaming_context(), 2, 16000 };
+	Variable<int> pool_page_budget = { 1024, "Pool pages", &streaming_context(), 2, 16000 };
 
 	// Pages of a mesh loaded from an asset file are read straight into their pool slot by DirectStorage.
-	Variable<bool> g_direct_storage = { true, "Direct storage", &streaming_context() };
+	Variable<bool> direct_storage = { true, "Direct storage", &streaming_context() };
 }
 
 namespace Quanta
 {
 	bool streaming_enabled()
 	{
-		return g_streaming;
+		return streaming;
 	}
 
 	void set_streaming(bool enabled, uint32_t pool_pages)
 	{
-		g_streaming = enabled;
+		streaming = enabled;
 		if (pool_pages)
-			g_pool_pages = static_cast<int>(pool_pages);
+			pool_page_budget = static_cast<int>(pool_pages);
 	}
 
 	Residency::Residency()
-		: streamer(std::make_shared<Streaming::Streamer>(static_cast<Streaming::Backend&>(*this), static_cast<uint32_t>(MaxPageIds)))
+		: streamer(std::make_shared<Streaming::Streamer>(static_cast<Streaming::Backend&>(*this), static_cast<uint32_t>(max_page_ids)))
 		, m(streamer->mutex())
-		, gpu_feedback(std::make_unique<Streaming::GpuFeedback>(RenderSystem::get().device(), static_cast<uint32_t>(MaxPageIds), streamer))
-		, pages(RenderSystem::get().device(), MaxPageDwords)
-		, groups(RenderSystem::get().device(), MaxGroupDwords)
-		, nodes(RenderSystem::get().device(), MaxNodeDwords)
-		, page_slots(RenderSystem::get().device(), MaxPageIds)
+		, gpu_feedback(std::make_unique<Streaming::GpuFeedback>(RenderSystem::get().get_device(), static_cast<uint32_t>(max_page_ids), streamer))
+		, pages(RenderSystem::get().get_device(), max_page_dwords)
+		, groups(RenderSystem::get().get_device(), max_group_dwords)
+		, nodes(RenderSystem::get().get_device(), max_node_dwords)
+		, page_slots(RenderSystem::get().get_device(), max_page_ids)
 	{
 	}
 
@@ -88,8 +88,8 @@ namespace Quanta
 	uint32_t Residency::streaming_budget() const
 	{
 		const uint64_t held = uint64_t(pinned_pages) + streamer->root_slots();
-		const uint32_t room = held < MaxPoolPages ? static_cast<uint32_t>(MaxPoolPages - held) : 0;
-		const uint32_t wanted = static_cast<uint32_t>(std::max(2, int(g_pool_pages)));
+		const uint32_t room = held < max_pool_pages ? static_cast<uint32_t>(max_pool_pages - held) : 0;
+		const uint32_t wanted = static_cast<uint32_t>(std::max(2, int(pool_page_budget)));
 		return std::max(2u, std::min(wanted, room));
 	}
 
@@ -99,10 +99,10 @@ namespace Quanta
 			return;
 
 		PROFILE(L"quanta_allocate_pool");
-		pages.allocate(pool_ranges.emplace_back(), size_t(count) * PageDwords);
+		pages.allocate(pool_ranges.emplace_back(), size_t(count) * dwords_per_page);
 		const uint64_t first = pool_ranges.back().get_offset();
 		for (uint32_t i = 0; i < count; i++)
-			pool.push_back(first + uint64_t(i) * PageDwords);
+			pool.push_back(first + uint64_t(i) * dwords_per_page);
 	}
 
 	std::shared_ptr<Resident> Residency::acquire(const std::shared_ptr<Mesh>& mesh)
@@ -114,7 +114,7 @@ namespace Quanta
 			if (auto existing = it->second.lock())
 				return existing;
 
-		const bool stream = g_streaming;
+		const bool stream = streaming;
 
 		// Refused before anything changes, so the scene can go on without this mesh.
 		auto refuse = [&](const char* what, uint64_t need, uint64_t used, uint64_t cap, const char* hint)
@@ -122,14 +122,14 @@ namespace Quanta
 			throw std::runtime_error(std::string("Quanta: out of ") + what + ": the mesh needs " + std::to_string(need) + ", "
 				+ std::to_string(used) + " of " + std::to_string(cap) + " are in use. " + hint);
 		};
-		if (page_ids_in_use + mesh->pages.size() > MaxPageIds)
-			refuse("page ids", mesh->pages.size(), page_ids_in_use, MaxPageIds, "Raise MaxPageIds in QuantaResidency.ixx.");
-		if (groups_in_use + mesh->groups.size() > MaxGroups)
-			refuse("groups", mesh->groups.size(), groups_in_use, MaxGroups, "The family index packs 24 bits (FamilyCountShift).");
-		if (nodes_in_use + mesh->nodes.size() > MaxNodes)
-			refuse("nodes", mesh->nodes.size(), nodes_in_use, MaxNodes, "Raise MaxNodes in QuantaResidency.ixx.");
-		if (!stream && pinned_pages + mesh->pages.size() > MaxPoolPages)
-			refuse("pinned pages", mesh->pages.size(), pinned_pages, MaxPoolPages, "Turn Streaming on so only the pages in view are resident.");
+		if (page_ids_in_use + mesh->pages.size() > max_page_ids)
+			refuse("page ids", mesh->pages.size(), page_ids_in_use, max_page_ids, "Raise MaxPageIds in QuantaResidency.ixx.");
+		if (groups_in_use + mesh->groups.size() > max_groups)
+			refuse("groups", mesh->groups.size(), groups_in_use, max_groups, "The family index packs 24 bits (FamilyCountShift).");
+		if (nodes_in_use + mesh->nodes.size() > max_nodes)
+			refuse("nodes", mesh->nodes.size(), nodes_in_use, max_nodes, "Raise MaxNodes in QuantaResidency.ixx.");
+		if (!stream && pinned_pages + mesh->pages.size() > max_pool_pages)
+			refuse("pinned pages", mesh->pages.size(), pinned_pages, max_pool_pages, "Turn Streaming on so only the pages in view are resident.");
 
 		page_ids_in_use += mesh->pages.size();
 		groups_in_use += mesh->groups.size();
@@ -160,20 +160,20 @@ namespace Quanta
 		}
 
 		page_slots.allocate(resident->page_id_handle, mesh->pages.size());
-		groups.allocate(resident->group_handle, mesh->groups.size() * GroupDwords);
-		nodes.allocate(resident->node_handle, mesh->nodes.size() * NodeDwords);
+		groups.allocate(resident->group_handle, mesh->groups.size() * dwords_per_group);
+		nodes.allocate(resident->node_handle, mesh->nodes.size() * dwords_per_node);
 
-		const uint64_t group_base = resident->group_handle.get_offset() / GroupDwords;
-		ASSERT(resident->group_handle.get_offset() % GroupDwords == 0 && resident->node_handle.get_offset() % NodeDwords == 0);
+		const uint64_t group_base = resident->group_handle.get_offset() / dwords_per_group;
+		ASSERT(resident->group_handle.get_offset() % dwords_per_group == 0 && resident->node_handle.get_offset() % dwords_per_node == 0);
 
 		const uint64_t page_id_base = resident->page_id_handle.get_offset();
-		ASSERT(page_id_base + mesh->pages.size() <= MaxPageIds);
+		ASSERT(page_id_base + mesh->pages.size() <= max_page_ids);
 		max_page_id = std::max<uint32_t>(max_page_id, static_cast<uint32_t>(page_id_base + mesh->pages.size()));
 
 		// The ids may have belonged to another mesh: nothing is loading or evictable until the streamer says so.
 		gpu_feedback->clear_range(static_cast<uint32_t>(page_id_base), static_cast<uint32_t>(mesh->pages.size()));
 
-		std::vector<uint> slots(mesh->pages.size(), InvalidIndex);
+		std::vector<uint> slots(mesh->pages.size(), invalid_index);
 		resident->states.resize(mesh->pages.size());
 		if (stream)
 			find_parents(*resident);
@@ -188,22 +188,22 @@ namespace Quanta
 		}
 		page_slots.write(page_id_base, std::move(slots));
 
-		std::vector<uint> group_dwords(mesh->groups.size() * GroupDwords);
+		std::vector<uint> group_dwords(mesh->groups.size() * dwords_per_group);
 		for (size_t i = 0; i < mesh->groups.size(); i++)
 		{
 			Group record = mesh->groups[i];
 			record.page = static_cast<uint32_t>(page_id_base + record.page);
 			record.family = pack_family(static_cast<uint32_t>(group_base + family_first(record.family)), family_count(record.family));
-			std::memcpy(&group_dwords[i * GroupDwords], &record, sizeof(Group));
+			std::memcpy(&group_dwords[i * dwords_per_group], &record, sizeof(Group));
 		}
 		groups.write(resident->group_handle.get_offset(), std::move(group_dwords));
 
-		std::vector<uint> node_dwords(mesh->nodes.size() * NodeDwords);
+		std::vector<uint> node_dwords(mesh->nodes.size() * dwords_per_node);
 		for (size_t i = 0; i < mesh->nodes.size(); i++)
 		{
 			Node record = mesh->nodes[i];
 			record.first_group = static_cast<uint32_t>(group_base + record.first_group);
-			std::memcpy(&node_dwords[i * NodeDwords], &record, sizeof(Node));
+			std::memcpy(&node_dwords[i * dwords_per_node], &record, sizeof(Node));
 		}
 		nodes.write(resident->node_handle.get_offset(), std::move(node_dwords));
 
@@ -264,7 +264,7 @@ namespace Quanta
 
 			// A file's pages, in file order, are cut into contiguous chunks that are read by tasks of their own (each
 			// opens the file itself): one thread was reading the whole asset.
-			constexpr uint64_t MinChunkBytes = 8ull * 1024 * 1024;
+			constexpr uint64_t min_chunk_bytes = 8ull * 1024 * 1024;
 			const uint64_t max_chunks = std::max(1u, std::thread::hardware_concurrency());
 
 			struct Chunk
@@ -285,7 +285,7 @@ namespace Quanta
 				for (const PageFetch* fetch : list)
 					total += fetch->mesh->pages[fetch->page].file_size;
 
-				const uint64_t count = std::clamp<uint64_t>(total / MinChunkBytes, 1, std::min<uint64_t>(max_chunks, list.size()));
+				const uint64_t count = std::clamp<uint64_t>(total / min_chunk_bytes, 1, std::min<uint64_t>(max_chunks, list.size()));
 				const uint64_t target = (total + count - 1) / count;
 
 				size_t begin = 0;
@@ -447,7 +447,7 @@ namespace Quanta
 		std::shared_lock<std::shared_mutex> reading(FileDataStorage::relocation_mutex());
 
 		// The slots' memory must be ready before DirectStorage writes it: the mapping happens on the queue.
-		if (allow_file && g_direct_storage && streamer->pool_mapped() && !resident.mesh->file.empty() && source.file_size != 0)
+		if (allow_file && direct_storage && streamer->pool_mapped() && !resident.mesh->file.empty() && source.file_size != 0)
 		{
 			auto data = std::make_shared<PagePlan>();
 			data->mesh = resident.mesh;
@@ -534,7 +534,7 @@ namespace Quanta
 			}
 
 			// One signal and one submit for the batch: every page of it is done together.
-			const HAL::FenceWaiter waiter = RenderSystem::get().device().get_ds_queue().execute(std::span<const HAL::StorageRequest>(requests));
+			const HAL::FenceWaiter waiter = RenderSystem::get().get_device().get_ds_queue().execute(std::span<const HAL::StorageRequest>(requests));
 			for (auto* plan : direct)
 				plan->waiter = waiter;
 		}
@@ -561,7 +561,7 @@ namespace Quanta
 
 	void Residency::hide(Streaming::Resource& resource, uint32_t page)
 	{
-		const uint hidden = InvalidIndex;
+		const uint hidden = invalid_index;
 		page_slots.write(resource.page_id_base() + page, std::span<const uint>(&hidden, 1));
 	}
 
@@ -574,14 +574,14 @@ namespace Quanta
 	{
 		ASSERT(page < resident.mesh->pages.size());
 		ASSERT(!resident.streamed);
-		const uint slot = present ? static_cast<uint32_t>(page_dword_offset(resident, page)) : InvalidIndex;
+		const uint slot = present ? static_cast<uint32_t>(page_dword_offset(resident, page)) : invalid_index;
 		page_slots.write(resident.page_id_base() + page, std::span<const uint>(&slot, 1));
 	}
 
 	uint64_t Residency::page_dword_offset(const Resident& resident, uint32_t page)
 	{
 		std::lock_guard<std::mutex> g(m);
-		ASSERT(resident.states[page].slot != Streaming::InvalidSlot);
+		ASSERT(resident.states[page].slot != Streaming::invalid_slot);
 		return pool[resident.states[page].slot];
 	}
 

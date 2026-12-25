@@ -12,51 +12,51 @@ export namespace GUI
         namespace FlowGraph
         {
 
-            class manager;
-            enum class link_type : int
+            class Manager;
+            enum class LinkType : int
             {
-                LINK_IN, LINK_OUT
+                LinkIn, LinkOut
             };
-            class link_item: public check_box
+            class LinkItem: public CheckBox
             {
                 public:
-                    using ptr = s_ptr<link_item>;
-                    using wptr = w_ptr<link_item>;
+                    using ptr = s_ptr<LinkItem>;
+                    using wptr = w_ptr<LinkItem>;
 
                     bool inserted = false;
                     float beam_time = 0;
                     bool beaming = false;
-                    link_type type;
+                    LinkType type;
                     ::FlowGraph::Parameter* p;
-                    base::wptr line;
+                    Base::wptr line;
                     bool can_delete = false;
-                    link_item();
+                    LinkItem();
 
                     virtual bool need_drag_drop() override;
 
-                    virtual bool can_accept(drag_n_drop_package::ptr) override;
+                    virtual bool can_accept(DragNDropPackage::ptr) override;
 
-                    virtual bool on_drop(drag_n_drop_package::ptr, vec2) override;
+                    virtual bool on_drop(DragNDropPackage::ptr, vec2) override;
 
                     void update();
 
-                    virtual void on_dragdrop_start(drag_n_drop_package::ptr) override;
+                    virtual void on_dragdrop_start(DragNDropPackage::ptr) override;
 
                     virtual void on_dragdrop_end() override;
 
-                    virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                    virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
             };
 
-            struct link_spline : public selectable
+            struct LinkSpline : public Selectable
             {
 
-                using ptr = s_ptr<link_spline>;
-                using wptr = w_ptr<link_spline>;
+                using ptr = s_ptr<LinkSpline>;
+                using wptr = w_ptr<LinkSpline>;
 
 
-                link_item::ptr from;
-                link_item::ptr to;
+                LinkItem::ptr from;
+                LinkItem::ptr to;
 
                 vec4 color;
 
@@ -72,39 +72,39 @@ export namespace GUI
                 void update(float dt);
             };
 
-            class canvas : public scroll_container, public ::FlowGraph::GraphListener
+            class Canvas : public ScrollContainer, public ::FlowGraph::GraphListener
             {
-                    std::map<::FlowGraph::Node*, component_window::ptr > nodes;
-                    std::map<::FlowGraph::Parameter*, link_item::ptr > links;
-                    std::map<::FlowGraph::Parameter*, component_window::ptr> link_node;
-                    std::map<::FlowGraph::Window*, comment::ptr > windows;
+                    std::map<::FlowGraph::Node*, ComponentWindow::ptr > nodes;
+                    std::map<::FlowGraph::Parameter*, LinkItem::ptr > links;
+                    std::map<::FlowGraph::Parameter*, ComponentWindow::ptr> link_node;
+                    std::map<::FlowGraph::Window*, Comment::ptr > windows;
 
 
-                    std::vector<link_spline::ptr> linking;
+                    std::vector<LinkSpline::ptr> linking;
                     float scale_speed = 0;
                     vec2 wheel_pos;
 
 
-                    base::ptr selection;
-                    base::ptr toolbar;
+                    Base::ptr selection;
+                    Base::ptr toolbar;
 
-                    base::ptr comments;
+                    Base::ptr comments;
                     vec2 select_pos;
 
                 public:
-                    manager* main_manager;
+                    Manager* main_manager;
                     ::FlowGraph::Graph* g;
 
-                             component_window::ptr graph_in;
-                    component_window::ptr graph_out;
+                             ComponentWindow::ptr graph_in;
+                    ComponentWindow::ptr graph_out;
                     virtual void draw(Context& c) override;
 
-                    using ptr = s_ptr<canvas>;
-                    using wptr = w_ptr<canvas>;
-                    canvas(manager* main_manager);
-                    virtual ~canvas();
+                    using ptr = s_ptr<Canvas>;
+                    using wptr = w_ptr<Canvas>;
+                    Canvas(Manager* main_manager);
+                    virtual ~Canvas();
                     //virtual void set_skin(Renderer_ptr skin) override;
-                    virtual void on_add(base* parent) override;
+                    virtual void on_add(Base* parent) override;
                     virtual void on_remove() override;
 
                     // Fired once when a graph finishes opening into a canvas
@@ -114,10 +114,10 @@ export namespace GUI
                     // panel), not just react. Generic on purpose -- this is
                     // GUI-layer code with no knowledge of Materials -- so
                     // app-layer code (main.cpp) can react (e.g. attach/detach
-                    // a materials::MaterialPreviewSession, add a settings
+                    // a Materials::MaterialPreviewSession, add a settings
                     // panel) without a module cycle.
-                    static inline std::function<void(canvas*)> on_open;
-                    static inline std::function<void(canvas*)> on_close;
+                    static inline std::function<void(Canvas*)> on_open;
+                    static inline std::function<void(Canvas*)> on_close;
 
                     void init(::FlowGraph::Graph* g);
 
@@ -136,28 +136,28 @@ export namespace GUI
                     virtual void on_link(::FlowGraph::Parameter*,  ::FlowGraph::Parameter*) override;
                     virtual void on_unlink(::FlowGraph::Parameter*, ::FlowGraph::Parameter*) override;
 
-                    virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                    virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
-                    virtual void on_key_action(key_action action, KeyCode key, key_mods mods) override;
+                    virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override;
 
 
-                    virtual	bool on_wheel(mouse_wheel type, float value, vec2 pos) override;
+                    virtual	bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
                     virtual void think(float dt) override;
 
                     virtual bool on_mouse_move(vec2 pos) override;
 
-                    void on_move(component_window* w, vec2 dt);
+                    void on_move(ComponentWindow* w, vec2 dt);
 
-                    void on_start_drag(comment* w);
-                    void on_move(comment* w, vec2 dt);
-                    void on_select(component_window* w);
+                    void on_start_drag(Comment* w);
+                    void on_move(Comment* w, vec2 dt);
+                    void on_select(ComponentWindow* w);
 
                     void on_select();
 
-                    virtual bool can_accept(drag_n_drop_package::ptr) override;
+                    virtual bool can_accept(DragNDropPackage::ptr) override;
 
-                    virtual bool on_drop(drag_n_drop_package::ptr, vec2) override;
+                    virtual bool on_drop(DragNDropPackage::ptr, vec2) override;
             };
 
         }

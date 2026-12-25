@@ -13,7 +13,7 @@ import HAL;
 
 using namespace HAL;
 
-void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
+void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
 	if (!draw_meshes) return;
 
@@ -21,33 +21,33 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 	auto& compute = mesh_render_context->list->get_compute();
 	auto& copy = mesh_render_context->list->get_copy();
 	auto& list = *mesh_render_context->list;
-	GBuffer* gbuffer = mesh_render_context->g_buffer;
+	GBuffer* gbuffer = mesh_render_context->gbuffer;
 	PROFILE_GPU(L"mesh_renderer");
 
 	instances_count = 0;
 		
 	mesh_render_context->begin();
 
-	Slots::Frame::SceneData::Compiled& compiledScene = scene->compiledScene;
+	Slots::Frame::SceneData::Compiled& compiled_scene = scene->compiled_scene;
 
 	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 
 
-	std::map<size_t, materials::Pipeline::ptr> pipelines_local;
-	std::map<size_t, materials::Pipeline::ptr>* pipelines_ptr = &pipelines_local;
+	std::map<size_t, Materials::Pipeline::ptr> pipelines_local;
+	std::map<size_t, Materials::Pipeline::ptr>* pipelines_ptr = &pipelines_local;
 
 	pipelines_ptr = &scene->pipelines;
 
-	std::map<size_t, materials::Pipeline::ptr>& pipelines = *pipelines_ptr;
+	std::map<size_t, Materials::Pipeline::ptr>& pipelines = *pipelines_ptr;
 
 	if (meshes_count == 0) return;
 	// The GPU-driven draws below are mesh/amplification dispatches. Without mesh shaders the GBuffer pass
 	// draws its meshes directly through a vertex stage; the other passes (depth, voxelization) have no
 	// such path and their targets keep their clear, same as an empty scene.
-	if (!RenderSystem::get().device().is_mesh_shader_supported())
+	if (!RenderSystem::get().get_device().is_mesh_shader_supported())
 	{
-		if (gbuffer && mesh_render_context->render_type == RENDER_TYPE::PIXEL)
+		if (gbuffer && mesh_render_context->render_type == RenderType::Pixel)
 			render_vertex_front_end(mesh_render_context, scene);
 		return;
 	}
@@ -59,12 +59,12 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 	for (int i = 0; i < 8; i++)
 		commands_buffer[i]->reserve(list, meshes_count);
 
-	graphics.set(compiledScene);
-	compute.set(compiledScene);
+	graphics.set(compiled_scene);
+	compute.set(compiled_scene);
 
 	// Only the GBuffer draw is "what the main view rendered"; the same renderer
 	// also runs voxelization and depth-only passes.
-	bool capturing = capture && capture->capturing && gbuffer && mesh_render_context->render_type == RENDER_TYPE::PIXEL;
+	bool capturing = capture && capture->capturing && gbuffer && mesh_render_context->render_type == RenderType::Pixel;
 	if (capturing)
 	{
 		PROFILE_GPU(L"cull_capture_prepare");
@@ -75,19 +75,19 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 	// main view's own camera, and the gather must hand out the matching args.
 	// A depth pass opts in with a threshold of its own, and only for Quanta's cut (the legacy hierarchy keeps drawing
 	// full detail in the shadows).
-	bool lod = (cluster_lod && gbuffer && mesh_render_context->render_type == RENDER_TYPE::PIXEL)
-		|| (mesh_render_context->render_type == RENDER_TYPE::DEPTH && mesh_render_context->lod_threshold > 0 && Quanta::draw_enabled());
+	bool lod = (cluster_lod && gbuffer && mesh_render_context->render_type == RenderType::Pixel)
+		|| (mesh_render_context->render_type == RenderType::Depth && mesh_render_context->lod_threshold > 0 && Quanta::draw_enabled());
 
 	if (!gbuffer || !use_gpu_occlusion)
 	{
 		// No first stage to cull for it: the scene BVH narrows the scan to what the camera can see (voxelization is
 		// not culled by the camera at all).
-		bvh_used = use_scene_bvh && mesh_render_context->render_type != RENDER_TYPE::VOXEL && bvh_cull(mesh_render_context, scene);
+		bvh_used = use_scene_bvh && mesh_render_context->render_type != RenderType::Voxel && bvh_cull(mesh_render_context, scene);
 		if (bvh_used)
 			render_meshes(mesh_render_context, scene, pipelines, bvh_culler.gather, true, &bvh_culler.args, 0, false, capture_stage(CullCapture::First), lod);
 		else
 			// Scene mesh count is CPU-known — direct dispatch, no indirect args.
-			render_meshes(mesh_render_context, scene, pipelines, scene->compiledGather[(int)mesh_render_context->render_mesh], (mesh_render_context->render_type != RENDER_TYPE::VOXEL), nullptr, meshes_count, false, capture_stage(CullCapture::First), lod);
+			render_meshes(mesh_render_context, scene, pipelines, scene->compiled_gather[(int)mesh_render_context->render_mesh], (mesh_render_context->render_type != RenderType::Voxel), nullptr, meshes_count, false, capture_stage(CullCapture::First), lod);
 		return;
 	}
 
@@ -115,18 +115,18 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 		if (bvh_used)
 			generate_boxes(mesh_render_context, bvh_culler.gather, &bvh_culler.args, 0);
 		else
-			generate_boxes(mesh_render_context, scene->compiledGather[(int)mesh_render_context->render_mesh], nullptr, meshes_count);
+			generate_boxes(mesh_render_context, scene->compiled_gather[(int)mesh_render_context->render_mesh], nullptr, meshes_count);
 
 		draw_boxes(mesh_render_context, scene);
 		gather_rendered_boxes(mesh_render_context, scene, true);
 
 		render_meshes(mesh_render_context, scene, pipelines, gather_visible, false, &render_args, 0, false, capture_stage(CullCapture::First), lod);
-		MipMapGenerator::get().downsample_depth(compute, gbuffer->depth, gbuffer->HalfBuffer.hiZ_depth_uav);
+		MipMapGenerator::get().downsample_depth(compute, gbuffer->depth, gbuffer->half_buffer.hiz_depth_uav);
 		// Coarser mips on top of mip 0, for the AS's per-meshlet test below.
 		// Skipped with the toggle off so disabling it is a clean baseline.
 		if (use_meshlet_hiz_occlusion)
-			MipMapGenerator::get().build_hiz_pyramid(compute, gbuffer->HalfBuffer.hiZ_depth_uav);
-		MipMapGenerator::get().write_to_depth(graphics, gbuffer->HalfBuffer.hiZ_depth_uav, gbuffer->HalfBuffer.hiZ_depth);
+			MipMapGenerator::get().build_hiz_pyramid(compute, gbuffer->half_buffer.hiz_depth_uav);
+		MipMapGenerator::get().write_to_depth(graphics, gbuffer->half_buffer.hiz_depth_uav, gbuffer->half_buffer.hiz_depth);
 	}
 
 
@@ -134,7 +134,7 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 		PROFILE_GPU(L"second stage");
 		// Same as stage 1: stage 1 left the pyramid in UNORDERED_ACCESS.
 	//	if (use_meshlet_hiz_occlusion)
-	//		list.add_resource_usage(gbuffer->HalfBuffer.hiZ_depth_uav.resource, HAL::ResourceStates::SHADER_RESOURCE);
+	//		list.add_resource_usage(gbuffer->half_buffer.hiZ_depth_uav.resource, HAL::ResourceStates::SHADER_RESOURCE);
 		// Stage 2 retests the invisible list: sized by retest_args, written by
 		// stage 1's GatherMeshes.
 		generate_boxes(mesh_render_context, gather_invisible, &retest_args, 0);
@@ -144,26 +144,26 @@ void mesh_renderer::render(MeshRenderContext::ptr mesh_render_context, Scene::pt
 
 		render_meshes(mesh_render_context, scene, pipelines, gather_visible, false, &render_args, 0, use_meshlet_hiz_occlusion, capture_stage(CullCapture::Retest), lod);
 
-		MipMapGenerator::get().downsample_depth(compute, gbuffer->depth, gbuffer->HalfBuffer.hiZ_depth_uav);
+		MipMapGenerator::get().downsample_depth(compute, gbuffer->depth, gbuffer->half_buffer.hiz_depth_uav);
 		// Coarser mips on top of mip 0, for the AS's per-meshlet test below.
 		// Skipped with the toggle off so disabling it is a clean baseline.
 		if (use_meshlet_hiz_occlusion)
-			MipMapGenerator::get().build_hiz_pyramid(compute, gbuffer->HalfBuffer.hiZ_depth_uav);
-		MipMapGenerator::get().write_to_depth(graphics, gbuffer->HalfBuffer.hiZ_depth_uav, gbuffer->HalfBuffer.hiZ_depth);
+			MipMapGenerator::get().build_hiz_pyramid(compute, gbuffer->half_buffer.hiz_depth_uav);
+		MipMapGenerator::get().write_to_depth(graphics, gbuffer->half_buffer.hiz_depth_uav, gbuffer->half_buffer.hiz_depth);
 
 	}
 
 
 }
 
-void  mesh_renderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisibleToo)
+void  MeshRenderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisible_too)
 {
 	PROFILE_GPU(L"gather_rendered_boxes");
 
 	auto& graphics = mesh_render_context->list->get_graphics();
 	auto& compute = mesh_render_context->list->get_compute();
 
-	if (invisibleToo)
+	if (invisible_too)
 	{
 		// Counter only: stage 2 reads the list strictly counter-bounded (the
 		// GatherPipelineGlobal binding is gather_boxes_commands / list counters),
@@ -178,7 +178,7 @@ void  mesh_renderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_co
 
 	{
 
-		compute.set_pipeline<PSOS::Meshes::GatherMeshes>(PSOS::Meshes::GatherMeshes::Invisible.use(invisibleToo));
+		compute.set_pipeline<PSOS::Meshes::GatherMeshes>(PSOS::Meshes::GatherMeshes::Invisible.use(invisible_too));
 		// Bound check must be the commands_boxes counter (what the indirect
 		// dispatch was sized from) — binding the scene's total mesh count lets
 		// the tail threads of the last group read stale BoxInfo entries past
@@ -192,7 +192,7 @@ void  mesh_renderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_co
 }
 
 
-bool  mesh_renderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
+bool  MeshRenderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
 	if (!mesh_render_context->cam)
 		return false;
@@ -200,7 +200,7 @@ bool  mesh_renderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene:
 	return bvh_culler.cull(*mesh_render_context->list, *scene, mesh_render_context->render_mesh, mesh_render_context->cam->camera_cb.current.frustum);
 }
 
-void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count)
+void  MeshRenderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, Slots::Meshes::GatherPipelineGlobal::Compiled& gather_data, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count)
 {
 	PROFILE_GPU(L"generate_boxes");
 
@@ -225,7 +225,7 @@ void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, 
 
 		compute.set_pipeline<PSOS::Meshes::GatherBoxes>();
 		compute.set(gather_boxes_compiled);
-		compute.set(gatherData);
+		compute.set(gather_data);
 
 		{
 			PROFILE_GPU(L"dispatch");
@@ -242,14 +242,14 @@ void  mesh_renderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, 
 
 }
 
-void  mesh_renderer::draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
+void  MeshRenderer::draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
 	PROFILE_GPU(L"draw_boxes");
 
 	auto& graphics = mesh_render_context->list->get_graphics();
-	GBuffer* gbuffer = mesh_render_context->g_buffer;
+	GBuffer* gbuffer = mesh_render_context->gbuffer;
 
-	graphics.set_rtv(gbuffer->HalfBuffer.compiled);
+	graphics.set_rtv(gbuffer->half_buffer.compiled);
 
 	graphics.set_pipeline<PSOS::Meshes::RenderBoxes>();
 	graphics.set_index_buffer(index_buffer.get_index_buffer_view());
@@ -281,12 +281,12 @@ static void set_draw_feedback(HAL::GraphicsContext& graphics, bool quanta_draw, 
 	}
 
 	feedback.GetTextures() = stream_feedback ? TextureStreaming::Manager::get().feedback().rw_structured_buffer : feedback.GetPages();
-	feedback.GetStream_debug() = stream_feedback ? static_cast<uint32_t>(TextureStreaming::Manager::debug_view()) : 0u;
+	feedback.GetStream_debug() = stream_feedback ? static_cast<uint32_t>(TextureStreaming::Manager::get_debug_view()) : 0u;
 	feedback.GetTexture_epoch() = stream_feedback ? TextureStreaming::Manager::get().epoch() : 0u;
 	graphics.set(feedback);
 }
 
-void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gatherData, bool needCulling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage, bool walk_lod)
+void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, std::map<size_t, Materials::Pipeline::ptr>& pipelines, Slots::Meshes::GatherPipelineGlobal::Compiled& gather_data, bool need_culling, HAL::StructuredBufferView<DispatchArguments>* dispatch_args, uint direct_count, bool hiz_occlusion, std::optional<CullCapture::Stage> capture_stage, bool walk_lod)
 {
 	PROFILE_GPU(L"render_meshes");
 
@@ -295,7 +295,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 
 	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 
-	// Must agree with materials::PipelinePasses::set: the draws and the gather both need the Quanta permutation.
+	// Must agree with Materials::PipelinePasses::set: the draws and the gather both need the Quanta permutation.
 	const bool quanta_draw = walk_lod && Quanta::draw_enabled();
 
 	Slots::Meshes::GatherPipeline gather;
@@ -303,7 +303,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 	// Translucent pipelines are left out of every raster pass (GBuffer, depth,
 	// voxelization): the gather drops draws whose pipeline id isn't listed,
 	// and TranslucentRTX draws them instead.
-	std::vector<materials::Pipeline*> batch_pipelines;
+	std::vector<Materials::Pipeline*> batch_pipelines;
 	for (auto& [id, pip] : pipelines)
 		if (pip->get_transparency_mode() != Meshes::TransparencyMode::Translucent)
 			batch_pipelines.push_back(pip.get());
@@ -344,11 +344,11 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 			PROFILE_GPU(L"GatherMats");
 
 			compute.set_pipeline<PSOS::Meshes::GatherPipeline>(
-				PSOS::Meshes::GatherPipeline::CheckFrustum.use(needCulling) |
+				PSOS::Meshes::GatherPipeline::CheckFrustum.use(need_culling) |
 				PSOS::Meshes::GatherPipeline::CaptureVisibility.use(capture_stage.has_value()) |
 				PSOS::Meshes::GatherPipeline::ClusterLod.use(walk_lod) |
 				PSOS::Meshes::GatherPipeline::Quanta.use(quanta_draw));
-			compute.set(gatherData);
+			compute.set(gather_data);
 			compute.set(gather);
 			if (capture_stage)
 			{
@@ -377,18 +377,18 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 {
 					PROFILE_GPU(L"compile");
 
-					if (mesh_render_context->render_type == RENDER_TYPE::VOXEL)
+					if (mesh_render_context->render_type == RenderType::Voxel)
 						graphics.set(mesh_render_context->voxelization_compiled);
 
 					if (capture_stage)
 					{
 						Slots::Meshes::MeshletCaptureWrite write;
-						write.GetMasks() = universal_meshlet_mask_manager::get().buffer;
+						write.GetMasks() = UniversalMeshletMaskManager::get().buffer;
 						write.GetFrame()  = capture->frame;
 						graphics.set(write);
 					}
 
-					const bool stream_feedback = mesh_render_context->render_type == RENDER_TYPE::PIXEL && TextureStreaming::Manager::supported();
+					const bool stream_feedback = mesh_render_context->render_type == RenderType::Pixel && TextureStreaming::Manager::supported();
 					if (quanta_draw || stream_feedback)
 						set_draw_feedback(graphics, quanta_draw, stream_feedback);
 				}
@@ -402,7 +402,7 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 					auto* pipeline = batch_pipelines[batch_start + i];
 					// A material's PSO variants are created on first use: until the one this draw needs is built, its
 					// meshes are left out of this pass (the gathered commands are dropped).
-					if (auto* passes = dynamic_cast<materials::PipelinePasses*>(pipeline))
+					if (auto* passes = dynamic_cast<Materials::PipelinePasses*>(pipeline))
 						bound = passes->bind(mesh_render_context->render_type, mesh_render_context->render_mesh, graphics, hiz_occlusion, capture_stage.has_value(), walk_lod);
 					else
 						pipeline->set(mesh_render_context->render_type, mesh_render_context->render_mesh, graphics, hiz_occlusion, capture_stage.has_value(), walk_lod);
@@ -421,26 +421,26 @@ void  mesh_renderer::render_meshes(MeshRenderContext::ptr mesh_render_context, S
 		}
 	}
 }
-void mesh_renderer::iterate(MESH_TYPE mesh_type, std::function<void(scene_object::ptr&)> f)
+void MeshRenderer::iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f)
 {
 
 }
 
 
-mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
+MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 {
 	best_fit_normals = EngineAssets::best_fit_normals.get_asset();
 
 	uint max_meshes = 1024 * 1024;
 
-	commands_boxes = std::make_shared<VirtualGPUBuffer<Table::Meshes::BoxInfo>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	visible_boxes = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-	meshes_invisible_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	commands_boxes = std::make_shared<VirtualGPUBuffer<Table::Meshes::BoxInfo>>(RenderSystem::get().get_device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	visible_boxes = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().get_device(), max_meshes, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().get_device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	meshes_invisible_ids = std::make_shared<VirtualGPUBuffer<uint>>(RenderSystem::get().get_device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	for (int i = 0; i < 8; i++)
-		commands_buffer[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(RenderSystem::get().device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		commands_buffer[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(RenderSystem::get().get_device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
-		auto list = (RenderSystem::get().device().get_upload_list());
+		auto list = (RenderSystem::get().get_device().get_upload_list());
 			
 	//meshes_ids->buffer->get_native()->SetName(L"meshes_ids");
 	{
@@ -472,25 +472,25 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		verts[5] = vec4(1.0f, -1.0f, -1.0f, 0);
 		verts[6] = vec4(1.0f, -1.0f, 1.0f, 0);
 		verts[7] = vec4(-1.0f, -1.0f, 1.0f, 0);
-		index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().device(), data);
+		index_buffer = Helpers::make_buffer<unsigned int>(RenderSystem::get().get_device(), data);
 
 		index_buffer.resource->set_name("mesh_renderer::index_buffer");
-		vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().device(), 8);
+		vertex_buffer = HAL::StructuredBufferView<vec4>(RenderSystem::get().get_device(), 8);
 
 			vertex_buffer.resource->set_name("mesh_renderer::vertex_buffer");
 		list->get_copy().update(vertex_buffer, 0, verts);
 
 		// Written by CS_boxes (InterlockedMax on InstanceCount, IndexCount
 		// restored alongside), zeroed per stage via clear_uav — needs UAV.
-		draw_boxes_first = HAL::StructuredBufferView<DrawIndexedArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		draw_boxes_first = HAL::StructuredBufferView<DrawIndexedArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	}
 
 
 	{
-		gather_meshes_args = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		render_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-		retest_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		gather_meshes_args = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		render_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+		retest_args        = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	}
 	{
 		Slots::Meshes::GatherPipelineGlobal gather;
@@ -498,7 +498,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 
 		gather.GetMeshes_count() = meshes_ids->buffer.counter_view;
 
-		gather_visible = gather.compile(RenderSystem::get().device().get_static_gpu_data());
+		gather_visible = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
 		//	gather_visible = meshes_ids->buffer->help_buffer->get_resource_address();
 	}
 
@@ -506,7 +506,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		Slots::Meshes::GatherPipelineGlobal gather;
 		gather.GetCommands() = meshes_invisible_ids->buffer.structured_buffer;
 		gather.GetMeshes_count() = meshes_invisible_ids->buffer.counter_view;
-		gather_invisible = gather.compile(RenderSystem::get().device().get_static_gpu_data());
+		gather_invisible = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
 		//	gather_invisible = meshes_invisible_ids->buffer->help_buffer->get_resource_address();
 	}
 
@@ -515,7 +515,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		gather.GetMeshes_count() = commands_boxes->buffer.counter_view;
 
 		//gather.GetCommands() = // supposed to be null
-		gather_boxes_commands = gather.compile(RenderSystem::get().device().get_static_gpu_data());
+		gather_boxes_commands = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
 		//gather_boxes_commands = commands_boxes->buffer->help_buffer->get_resource_address();
 	}
 
@@ -532,7 +532,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		gather_neshes_boxes.GetInvisibleCount() = meshes_invisible_ids->buffer.counter_view;
 		gather_neshes_boxes.GetRetestArgs() = retest_args;
 
-		gather_neshes_boxes_compiled = gather_neshes_boxes.compile(RenderSystem::get().device().get_static_gpu_data());
+		gather_neshes_boxes_compiled = gather_neshes_boxes.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	}
 
 	{
@@ -541,7 +541,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		draw_boxes.GetVisible_meshes() = visible_boxes->buffer;
 		draw_boxes.GetVertices() = vertex_buffer;
 
-		draw_boxes_compiled = draw_boxes.compile(RenderSystem::get().device().get_static_gpu_data());
+		draw_boxes_compiled = draw_boxes.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	}
 	{
 		Slots::Meshes::GatherBoxes gather;
@@ -555,7 +555,7 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 		gather.GetVisibleCount() = meshes_ids->buffer.counter_view;
 		gather.GetRenderArgs() = render_args;
 
-		gather_boxes_compiled = gather.compile(RenderSystem::get().device().get_static_gpu_data());
+		gather_boxes_compiled = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	}
 
 
@@ -563,42 +563,42 @@ mesh_renderer::mesh_renderer() :VariableContext(L"mesh_renderer")
 
 }
 
-renderer::~renderer()
+SceneRenderer::~SceneRenderer()
 {
 }
 
-void main_renderer::register_renderer(renderer::ptr r)
+void MainRenderer::register_renderer(SceneRenderer::ptr r)
 {
     renderers.insert(r);
 }
 
-void main_renderer::render(MeshRenderContext::ptr c, Scene::ptr obj)
+void MainRenderer::render(MeshRenderContext::ptr c, Scene::ptr obj)
 {
     for (auto && r : renderers)
         r->render(c, obj);
 }
 
-void main_renderer::iterate(MESH_TYPE mesh_type, std::function<void(scene_object::ptr&)> f)
+void MainRenderer::iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f)
 {
     for (auto && r : renderers)
         r->iterate(mesh_type, f);
 }
 
-bool mesh_renderer::add_object(Graphics::renderable* obj)
+bool MeshRenderer::add_object(Graphics::Renderable* obj)
 {
     return true;
 }
 
 
 
-void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
+void MeshRenderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
 	PROFILE(L"mesh_vertex_front_end");
 	PROFILE_GPU(L"mesh_vertex_front_end");
 
 	auto& graphics = mesh_render_context->list->get_graphics();
 
-	graphics.set(scene->compiledScene);
+	graphics.set(scene->compiled_scene);
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 	if (TextureStreaming::Manager::supported())
 		set_draw_feedback(graphics, false, true);
@@ -606,7 +606,7 @@ void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_c
 	for (auto* instance : scene->mesh_objects)
 		for (auto& part : instance->rendering)
 		{
-			auto* material = dynamic_cast<materials::universal_material*>(part.material);
+			auto* material = dynamic_cast<Materials::UniversalMaterial*>(part.material);
 			if (!material)
 				continue;
 
@@ -619,7 +619,7 @@ void mesh_renderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_c
 				continue;
 
 			// Skipped until its vertex-stage GBuffer variant is built (created on first use).
-			auto* passes = dynamic_cast<materials::PipelinePasses*>(pipeline.get());
+			auto* passes = dynamic_cast<Materials::PipelinePasses*>(pipeline.get());
 			if (!passes || !passes->bind_vertex_front_end(graphics))
 				continue;
 

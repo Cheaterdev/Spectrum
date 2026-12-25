@@ -6,17 +6,17 @@ namespace GUI
 {
 	namespace Elements
 	{
-		bool dragger::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+		bool Dragger::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 		{
-			base::on_mouse_action(action, button, pos);
+			Base::on_mouse_action(action, button, pos);
 			auto real_target = target;
 
 			if (!real_target)
 				return false;
 
-			if (button == mouse_button::LEFT)
+			if (button == MouseButton::Left)
 			{
-				dragging = action == mouse_action::DOWN;
+				dragging = action == MouseAction::Down;
 				set_movable(dragging);
 				if (auto* shadow = real_target->find_effect<Shadow>())
 					shadow->lift_target = dragging ? 1.0f : 0.0f;
@@ -38,7 +38,7 @@ namespace GUI
 				}
 
 				// oops?
-				if (action == mouse_action::CANCEL)
+				if (action == MouseAction::Cancel)
 				{
 					//  target->pos = start_pos;
 				}
@@ -48,9 +48,9 @@ namespace GUI
 			return false;
 		}
 
-		bool dragger::on_mouse_move(vec2 pos)
+		bool Dragger::on_mouse_move(vec2 pos)
 		{
-			base::on_mouse_move(pos);
+			Base::on_mouse_move(pos);
 
 			// A visible handle keeps the hover while the mouse is over it (for
 			// its highlight); an invisible one lets the move pass on as before.
@@ -98,34 +98,34 @@ namespace GUI
 					//	});
 		}
 
-		dragger::dragger()
+		Dragger::Dragger()
 		{
 			target = this;
 			clickable = true;
 		}
 
 
-		void  dragger::draw(Context& c)
+		void  Dragger::draw(Context& c)
 		{
 			if (draw_color)
 				c.renderer->draw_color(c, dragging || is_hovered() ? active_color : idle_color, get_render_bounds());
 		}
 
-		void dragger::on_mouse_enter(vec2 pos)
+		void Dragger::on_mouse_enter(vec2 pos)
 		{
-			base::on_mouse_enter(pos);
+			Base::on_mouse_enter(pos);
 			if (!draw_color) return;
 
-			if (allow_x && !allow_y)      cursor = cursor_style::WE;
-			else if (allow_y && !allow_x) cursor = cursor_style::NS;
-			else                          cursor = cursor_style::ALL;
+			if (allow_x && !allow_y)      cursor = CursorStyle::WE;
+			else if (allow_y && !allow_x) cursor = CursorStyle::NS;
+			else                          cursor = CursorStyle::All;
 		}
 
-		void dragger::on_mouse_leave(vec2 pos)
+		void Dragger::on_mouse_leave(vec2 pos)
 		{
-			base::on_mouse_leave(pos);
+			Base::on_mouse_leave(pos);
 			if (draw_color)
-				cursor = cursor_style::ARROW;
+				cursor = CursorStyle::Arrow;
 		}
 
 	}

@@ -76,7 +76,7 @@ namespace GI
 					// other field is only pointed at its link. Each link is created by exactly
 					// one pass and nothing here reads another resource's desc, so passes can
 					// load in any order. A [Recreate] without [Size]/[Format] copies the
-					// previous link's desc, which LoadGraph does once every pass has loaded.
+					// previous link's desc, which load_graph does once every pass has loaded.
 					static void load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder);
 
 					// Resources this pass touches, in declaration order, each paired with
@@ -93,7 +93,7 @@ namespace GI
 				};
 
 
-				std::span<const FrameGraph::ResourceAccess> GetUsedResourcesList() const override
+				std::span<const FrameGraph::ResourceAccess> get_used_resources_list() const override
 				{
 					return std::span<const FrameGraph::ResourceAccess>(Context::resource_accesses, Context::resource_count);
 				}

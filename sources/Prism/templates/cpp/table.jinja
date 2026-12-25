@@ -21,7 +21,7 @@ export namespace Table
 		{{-declare_func(ValueType.SRV)}}
 		{{-declare_func(ValueType.UAV)}}
 		{{-declare_func(ValueType.SMP)}}
-		{{-declare_func(ValueType.STRUCT)}}
+		{{-declare_func(ValueType.Struct)}}
 
 {%- for v in (table.values) -%}
 {%if v.options.dynamic is defined %}
@@ -29,19 +29,19 @@ export namespace Table
 {%endif%}
 {%- endfor -%}
 
-{%- for v in (table.values|unique|selectattr('value_type','!=', ValueType.STRUCT)) -%}
+{%- for v in (table.values|unique|selectattr('value_type','!=', ValueType.Struct)) -%}
 {%-if v.options.dynamic is undefined %}
 		{{v.cpp_type}}{{v.cpp_array}} Get{{v.name|camel}}() { return {{v.name}}; }
 {%-endif-%}
 {%- endfor -%}
 
-{%- for v in (table.values|unique|selectattr('value_type','!=', ValueType.STRUCT)) -%}
+{%- for v in (table.values|unique|selectattr('value_type','!=', ValueType.Struct)) -%}
 {%-if v.options.dynamic is defined %}
 		DynamicData{{v.cpp_array}} Get{{v.name|camel}}() { return {{v.name}}; }
 {%-endif-%}
 {%- endfor -%}
 
-{%- for v in (table.values|unique|selectattr('value_type','==', ValueType.STRUCT)) %}
+{%- for v in (table.values|unique|selectattr('value_type','==', ValueType.Struct)) %}
 		{{v.cpp_type}}{{v.cpp_array if table.options.shader_only is defined else "&"}} Get{{v.name|camel}}() { return {{v.name}}; }
 {%- endfor -%}
 
@@ -69,13 +69,13 @@ export namespace Table
 			{{-compile_func(ValueType.SRV)}}
 			{{-compile_func(ValueType.UAV)}}
 			{{-compile_func(ValueType.SMP)}}
-			{{-compile_func(ValueType.STRUCT)}}
+			{{-compile_func(ValueType.Struct)}}
 		}
 {%- macro compile_func2(type) -%}
 {%- for v in (table.values|unique|selectattr('value_type','==', type)) %}
 {%if v.value_type == ValueType.CB -%}
 			{{v.qtype}} {{v.name}}{{v.array}}; // {{v.type}}
-{%-elif v.value_type == ValueType.STRUCT-%}
+{%-elif v.value_type == ValueType.Struct-%}
 			{{v.qtype}}::Compiled {{v.name}}{{v.array}}; // {{v.type}}
 {%-else-%}
 			uint {{v.name}}{{"" if v.bindless else v.array}}; // {{v.type}}
@@ -91,14 +91,14 @@ export namespace Table
 			{{-compile_func2(ValueType.SRV)}}
 			{{-compile_func2(ValueType.UAV)}}
 			{{-compile_func2(ValueType.SMP)}}
-			{{-compile_func2(ValueType.STRUCT)}}
+			{{-compile_func2(ValueType.Struct)}}
 
 			
 			private:
 			SERIALIZE()
 			{
 			{%- for v in table.values -%}
-			{%- if v.value_type == ValueType.CB or v.value_type== ValueType.STRUCT %}
+			{%- if v.value_type == ValueType.CB or v.value_type== ValueType.Struct %}
 				ar& NVP({{v.name}});
 			{%-endif-%}
 			{%- endfor %}
@@ -120,7 +120,7 @@ export namespace Table
 		SERIALIZE()
 		{
 {%- for v in table.values -%}
-{%- if v.value_type == ValueType.CB or v.value_type== ValueType.STRUCT %}
+{%- if v.value_type == ValueType.CB or v.value_type== ValueType.Struct %}
 			ar& NVP({{v.name}});
 {%-endif-%}
 {%- endfor %}

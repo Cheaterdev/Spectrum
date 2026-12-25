@@ -13,7 +13,7 @@ import HAL;
 
 using namespace FrameGraph;
 
-std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Frame::ResultCreation::Name.ptr,
@@ -46,7 +46,7 @@ std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::GetUsedPassNam
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"ResultTexture",
@@ -82,7 +82,7 @@ std::span<const wchar_t* const> Pipelines::Editor::AssetPipeline::GetUsedResourc
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Editor::AssetPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Editor::AssetPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef ResultTexture_c0_pass_refs[] = {
 		{ PassID::ResultCreation, 0 },
@@ -426,7 +426,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Editor::AssetPip
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::Editor::AssetPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::Editor::AssetPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef AssetGBuffer_0_prev[] = {
 		{ PassID::PreScene, 0 },
@@ -608,6 +608,7 @@ void Pipelines::Editor::AssetPipeline::run_pre_setups(FrameGraph::Graph& graph)
 {
 		PassDefault<Passes::Frame::PreScene>::pre_setup(graph);
 		PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(graph);
+		PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(graph);
 	}
 
 void Pipelines::Editor::AssetPipeline::add_passes(FrameGraph::Graph& graph)
@@ -672,7 +673,7 @@ void Pipelines::Editor::AssetPipeline::add_passes(FrameGraph::Graph& graph)
 			graph.add_library_pass<Passes::Editor::AssetMip>(PassSetupDefault<Passes::Editor::AssetMip>::setup, assetMip.render_func, (assetMip.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceRTV::Name.ptr,
@@ -681,7 +682,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -690,7 +691,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_GraphicsPipeline
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceRTV, 0 },
@@ -713,7 +714,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_GraphicsPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAToSink_0_prev[] = {
 		{ PassID::FGT_ProduceRTV, 0 },
@@ -743,7 +744,7 @@ void Pipelines::FrameGraphTests::FGT_GraphicsPipeline::add_passes(FrameGraph::Gr
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceUAV::Name.ptr,
@@ -752,7 +753,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -761,7 +762,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async1Pipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async1Pipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async1Pipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -784,7 +785,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async1Pipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async1Pipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAToSink_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -814,7 +815,7 @@ void Pipelines::FrameGraphTests::FGT_Async1Pipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceUAV::Name.ptr,
@@ -823,7 +824,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -832,7 +833,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async2Pipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async2Pipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async2Pipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -855,7 +856,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async2Pipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async2Pipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAToSink_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -885,7 +886,7 @@ void Pipelines::FrameGraphTests::FGT_Async2Pipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceUAV::Name.ptr,
@@ -894,7 +895,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -903,7 +904,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_Async3Pipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async3Pipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_Async3Pipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -926,7 +927,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async3Pipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_Async3Pipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAToSink_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -956,7 +957,7 @@ void Pipelines::FrameGraphTests::FGT_Async3Pipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceRTV::Name.ptr,
@@ -966,7 +967,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipelin
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -976,7 +977,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RoundTripPipelin
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceRTV, 0 },
@@ -1008,7 +1009,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RoundTripPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_ComputeCopyAToB_0_prev[] = {
 		{ PassID::FGT_ProduceRTV, 0 },
@@ -1046,7 +1047,7 @@ void Pipelines::FrameGraphTests::FGT_RoundTripPipeline::add_passes(FrameGraph::G
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyBToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyBToSink>::setup, fGT_CopyBToSink.render_func, (fGT_CopyBToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_Unused::Name.ptr,
@@ -1057,7 +1058,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline:
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_UnusedOut",
@@ -1068,7 +1069,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CullingPipeline:
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CullingPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CullingPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_UnusedOut_c0_pass_refs[] = {
 		{ PassID::FGT_Unused, 0 },
@@ -1105,7 +1106,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CullingPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CullingPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAToSink_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -1145,7 +1146,7 @@ void Pipelines::FrameGraphTests::FGT_CullingPipeline::add_passes(FrameGraph::Gra
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceUAV::Name.ptr,
@@ -1156,7 +1157,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipel
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -1165,7 +1166,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SetupResultPipel
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -1194,7 +1195,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_SetupResultPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_Disabled_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -1243,7 +1244,7 @@ void Pipelines::FrameGraphTests::FGT_SetupResultPipeline::add_passes(FrameGraph:
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceUAV::Name.ptr,
@@ -1253,7 +1254,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_A",
@@ -1263,7 +1264,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RecreatePipeline
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RecreatePipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RecreatePipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_A_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -1295,7 +1296,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RecreatePipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RecreatePipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_Recreate_0_prev[] = {
 		{ PassID::FGT_ProduceUAV, 0 },
@@ -1334,7 +1335,7 @@ void Pipelines::FrameGraphTests::FGT_RecreatePipeline::add_passes(FrameGraph::Gr
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAToSink>::setup, fGT_CopyAToSink.render_func, (fGT_CopyAToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_WriteStatic::Name.ptr,
@@ -1343,7 +1344,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Static",
@@ -1352,7 +1353,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_StaticPipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_StaticPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_StaticPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Static_c0_pass_refs[] = {
 		{ PassID::FGT_WriteStatic, 0 },
@@ -1375,7 +1376,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_StaticPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_StaticPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyStaticToSink_0_prev[] = {
 		{ PassID::FGT_WriteStatic, 0 },
@@ -1405,7 +1406,7 @@ void Pipelines::FrameGraphTests::FGT_StaticPipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyStaticToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyStaticToSink>::setup, fGT_CopyStaticToSink.render_func, (fGT_CopyStaticToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_WriteHist::Name.ptr,
@@ -1414,7 +1415,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline:
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Hist",
@@ -1424,7 +1425,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_HistoryPipeline:
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_HistoryPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_HistoryPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Hist_c0_pass_refs[] = {
 		{ PassID::FGT_WriteHist, 0 },
@@ -1453,7 +1454,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_HistoryPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_HistoryPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PrecompiledPass precompiled_passes[] = {
 		{ PassID::FGT_WriteHist, 0, false, {} },
@@ -1480,7 +1481,7 @@ void Pipelines::FrameGraphTests::FGT_HistoryPipeline::add_passes(FrameGraph::Gra
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyHistPrevToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyHistPrevToSink>::setup, fGT_CopyHistPrevToSink.render_func, (fGT_CopyHistPrevToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_WriteMip0::Name.ptr,
@@ -1490,7 +1491,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::Ge
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Mips",
@@ -1499,7 +1500,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipsPipeline::Ge
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_MipsPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_MipsPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Mips_c0_pass_refs[] = {
 		{ PassID::FGT_WriteMip0, 0 },
@@ -1524,7 +1525,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_MipsPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_MipsPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_WriteUpperMips_0_prev[] = {
 		{ PassID::FGT_WriteMip0, 0 },
@@ -1563,7 +1564,7 @@ void Pipelines::FrameGraphTests::FGT_MipsPipeline::add_passes(FrameGraph::Graph&
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyMipsToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyMipsToSink>::setup, fGT_CopyMipsToSink.render_func, (fGT_CopyMipsToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_WriteSlicesUAV::Name.ptr,
@@ -1573,7 +1574,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::G
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Array",
@@ -1582,7 +1583,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_ArrayPipeline::G
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_ArrayPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_ArrayPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Array_c0_pass_refs[] = {
 		{ PassID::FGT_WriteSlicesUAV, 0 },
@@ -1607,7 +1608,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_ArrayPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_ArrayPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_WriteSliceRTV_0_prev[] = {
 		{ PassID::FGT_WriteSlicesUAV, 0 },
@@ -1646,7 +1647,7 @@ void Pipelines::FrameGraphTests::FGT_ArrayPipeline::add_passes(FrameGraph::Graph
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyArrayToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyArrayToSink>::setup, fGT_CopyArrayToSink.render_func, (fGT_CopyArrayToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_WriteCubeFaces::Name.ptr,
@@ -1655,7 +1656,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::Ge
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Cube",
@@ -1664,7 +1665,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubePipeline::Ge
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CubePipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CubePipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Cube_c0_pass_refs[] = {
 		{ PassID::FGT_WriteCubeFaces, 0 },
@@ -1687,7 +1688,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CubePipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CubePipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyCubeToSink_0_prev[] = {
 		{ PassID::FGT_WriteCubeFaces, 0 },
@@ -1717,7 +1718,7 @@ void Pipelines::FrameGraphTests::FGT_CubePipeline::add_passes(FrameGraph::Graph&
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyCubeToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyCubeToSink>::setup, fGT_CopyCubeToSink.render_func, (fGT_CopyCubeToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_UploadBuffer::Name.ptr,
@@ -1726,7 +1727,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_BufA",
@@ -1735,7 +1736,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BufferPipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_BufferPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_BufferPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_BufA_c0_pass_refs[] = {
 		{ PassID::FGT_UploadBuffer, 0 },
@@ -1758,7 +1759,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_BufferPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_BufferPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyBuffer_0_prev[] = {
 		{ PassID::FGT_UploadBuffer, 0 },
@@ -1788,7 +1789,7 @@ void Pipelines::FrameGraphTests::FGT_BufferPipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyBuffer>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyBuffer>::setup, fGT_CopyBuffer.render_func, (fGT_CopyBuffer.flags));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_UploadMipPattern::Name.ptr,
@@ -1798,7 +1799,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_MipChain",
@@ -1807,7 +1808,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_MipGenPipeline::
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_MipGenPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_MipGenPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_MipChain_c0_pass_refs[] = {
 		{ PassID::FGT_UploadMipPattern, 0 },
@@ -1832,7 +1833,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_MipGenPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_MipGenPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_GenerateMips_0_prev[] = {
 		{ PassID::FGT_UploadMipPattern, 0 },
@@ -1871,7 +1872,7 @@ void Pipelines::FrameGraphTests::FGT_MipGenPipeline::add_passes(FrameGraph::Grap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyMipChainToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyMipChainToSink>::setup, fGT_CopyMipChainToSink.render_func, (fGT_CopyMipChainToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_UploadCubeMipPattern::Name.ptr,
@@ -1881,7 +1882,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeli
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_CubeMipChain",
@@ -1890,7 +1891,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeli
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_CubeMipChain_c0_pass_refs[] = {
 		{ PassID::FGT_UploadCubeMipPattern, 0 },
@@ -1915,7 +1916,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_GenerateCubeMips_0_prev[] = {
 		{ PassID::FGT_UploadCubeMipPattern, 0 },
@@ -1954,7 +1955,7 @@ void Pipelines::FrameGraphTests::FGT_CubeMipGenPipeline::add_passes(FrameGraph::
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyCubeMipChainToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyCubeMipChainToSink>::setup, fGT_CopyCubeMipChainToSink.render_func, (fGT_CopyCubeMipChainToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Environment::CubeSky::Name.ptr,
@@ -1965,7 +1966,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::Get
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"sky_cubemap",
@@ -1976,7 +1977,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_SkyPipeline::Get
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_SkyPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_SkyPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef sky_cubemap_c0_pass_refs[] = {
 		{ PassID::CubeSky, 0 },
@@ -2023,7 +2024,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_SkyPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_SkyPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef CubeMapDownsample_0_prev[] = {
 		{ PassID::CubeSky, 0 },
@@ -2066,7 +2067,7 @@ void Pipelines::FrameGraphTests::FGT_SkyPipeline::add_passes(FrameGraph::Graph& 
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopySkyToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopySkyToSink>::setup, fGT_CopySkyToSink.render_func, (fGT_CopySkyToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_UploadHDR::Name.ptr,
@@ -2076,7 +2077,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline:
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"ResultTexture",
@@ -2087,7 +2088,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TonemapPipeline:
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_TonemapPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_TonemapPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef ResultTexture_c0_pass_refs[] = {
 		{ PassID::FGT_UploadHDR, 0 },
@@ -2126,7 +2127,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_TonemapPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_TonemapPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef Tonemap_0_prev[] = {
 		{ PassID::FGT_UploadHDR, 0 },
@@ -2162,7 +2163,7 @@ void Pipelines::FrameGraphTests::FGT_TonemapPipeline::add_passes(FrameGraph::Gra
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyResultToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyResultToSink>::setup, fGT_CopyResultToSink.render_func, (fGT_CopyResultToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_UploadHDR::Name.ptr,
@@ -2175,7 +2176,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::G
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"ResultTexture",
@@ -2197,7 +2198,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_BloomPipeline::G
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_BloomPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_BloomPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef ResultTexture_c0_pass_refs[] = {
 		{ PassID::FGT_UploadHDR, 0 },
@@ -2326,7 +2327,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_BloomPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_BloomPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef BloomBuild_0_prev[] = {
 		{ PassID::FGT_ProduceBloomInputs, 0 },
@@ -2381,7 +2382,7 @@ void Pipelines::FrameGraphTests::FGT_BloomPipeline::add_passes(FrameGraph::Graph
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyResultToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyResultToSink>::setup, fGT_CopyResultToSink.render_func, (fGT_CopyResultToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceGBuffer::Name.ptr,
@@ -2391,7 +2392,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPip
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"GBuffer_Albedo",
@@ -2408,7 +2409,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPip
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef GBuffer_Albedo_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2501,7 +2502,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef VSM_Unshadowed_0_prev[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2540,7 +2541,7 @@ void Pipelines::FrameGraphTests::FGT_VSMUnshadowedPipeline::add_passes(FrameGrap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyResultToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyResultToSink>::setup, fGT_CopyResultToSink.render_func, (fGT_CopyResultToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceGBuffer::Name.ptr,
@@ -2551,7 +2552,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombine
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"GBuffer_Albedo",
@@ -2567,7 +2568,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_NRDShadowCombine
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef GBuffer_Albedo_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2655,7 +2656,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef NRD_ShadowCombine_0_prev[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2697,7 +2698,7 @@ void Pipelines::FrameGraphTests::FGT_NRDShadowCombinePipeline::add_passes(FrameG
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyResultToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyResultToSink>::setup, fGT_CopyResultToSink.render_func, (fGT_CopyResultToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceGBuffer::Name.ptr,
@@ -2706,7 +2707,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysis
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"GBuffer_Albedo",
@@ -2721,7 +2722,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysis
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef GBuffer_Albedo_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2794,7 +2795,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef VSM_DepthAnalysis_0_prev[] = {
 		{ PassID::FGT_ProduceGBuffer, 0 },
@@ -2824,7 +2825,7 @@ void Pipelines::FrameGraphTests::FGT_VSMDepthAnalysisPipeline::add_passes(FrameG
 			graph.add_library_pass<Passes::Shadows::VSM::VSM_DepthAnalysis>(PassSetupDefault<Passes::Shadows::VSM::VSM_DepthAnalysis>::setup, vSM_DepthAnalysis.render_func, (vSM_DepthAnalysis.flags));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Frame::PreScene::Name.ptr,
@@ -2844,7 +2845,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipe
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"scene",
@@ -2879,7 +2880,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_VSMFullChainPipe
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef scene_c0_pass_refs[] = {
 		{ PassID::PreScene, 0 },
@@ -3174,7 +3175,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef VSM_GatherDispatch_0_prev[] = {
 		{ PassID::PreScene, 0 },
@@ -3303,7 +3304,7 @@ void Pipelines::FrameGraphTests::FGT_VSMFullChainPipeline::add_passes(FrameGraph
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyResultToSink>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyResultToSink>::setup, fGT_CopyResultToSink.render_func, (fGT_CopyResultToSink.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_AppendTiles::Name.ptr,
@@ -3312,7 +3313,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_TileList",
@@ -3321,7 +3322,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_TileListPipeline
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_TileListPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_TileListPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_TileList_c0_pass_refs[] = {
 		{ PassID::FGT_AppendTiles, 0 },
@@ -3344,7 +3345,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_TileListPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_TileListPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyTileList_0_prev[] = {
 		{ PassID::FGT_AppendTiles, 0 },
@@ -3374,7 +3375,7 @@ void Pipelines::FrameGraphTests::FGT_TileListPipeline::add_passes(FrameGraph::Gr
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyTileList>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyTileList>::setup, fGT_CopyTileList.render_func, (fGT_CopyTileList.flags));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_ProduceAlias0::Name.ptr,
@@ -3387,7 +3388,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"FGT_Alias0",
@@ -3398,7 +3399,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_AliasingPipeline
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_AliasingPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_AliasingPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef FGT_Alias0_c0_pass_refs[] = {
 		{ PassID::FGT_ProduceAlias0, 0 },
@@ -3443,7 +3444,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_AliasingPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_AliasingPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef FGT_CopyAlias0_0_prev[] = {
 		{ PassID::FGT_ProduceAlias0, 0 },
@@ -3502,7 +3503,7 @@ void Pipelines::FrameGraphTests::FGT_AliasingPipeline::add_passes(FrameGraph::Gr
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CopyAlias2>(PassSetupDefault<Passes::FrameGraphTests::FGT_CopyAlias2>::setup, fGT_CopyAlias2.render_func, (fGT_CopyAlias2.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_CaptureAlbedo::Name.ptr,
@@ -3512,7 +3513,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePip
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"GBuffer_Albedo",
@@ -3522,7 +3523,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RasterCapturePip
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef GBuffer_Albedo_c0_pass_refs[] = {
 		{ PassID::FGT_CaptureAlbedo, 0 },
@@ -3550,7 +3551,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PrecompiledPass precompiled_passes[] = {
 		{ PassID::FGT_CaptureAlbedo, 0, false, {} },
@@ -3582,7 +3583,7 @@ void Pipelines::FrameGraphTests::FGT_RasterCapturePipeline::add_passes(FrameGrap
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CaptureResult>(PassSetupDefault<Passes::FrameGraphTests::FGT_CaptureResult>::setup, fGT_CaptureResult.render_func, (fGT_CaptureResult.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::FrameGraphTests::FGT_CaptureRTXReflectionNoiseHalf::Name.ptr,
@@ -3595,7 +3596,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipelin
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"RTXReflectionNoiseHalf",
@@ -3608,7 +3609,7 @@ std::span<const wchar_t* const> Pipelines::FrameGraphTests::FGT_RTCapturePipelin
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef RTXReflectionNoiseHalf_c0_pass_refs[] = {
 		{ PassID::FGT_CaptureRTXReflectionNoiseHalf, 0 },
@@ -3657,7 +3658,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::FrameGraphTests:
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::FrameGraphTests::FGT_RTCapturePipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PrecompiledPass precompiled_passes[] = {
 		{ PassID::FGT_CaptureRTXReflectionNoiseHalf, 0, false, {} },
@@ -3704,7 +3705,7 @@ void Pipelines::FrameGraphTests::FGT_RTCapturePipeline::add_passes(FrameGraph::G
 			graph.add_library_pass<Passes::FrameGraphTests::FGT_CaptureRTXReflectionDenoised>(PassSetupDefault<Passes::FrameGraphTests::FGT_CaptureRTXReflectionDenoised>::setup, fGT_CaptureRTXReflectionDenoised.render_func, (fGT_CaptureRTXReflectionDenoised.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Frame::PreScene::Name.ptr,
@@ -3735,7 +3736,7 @@ std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::GetUsed
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"scene",
@@ -3791,7 +3792,7 @@ std::span<const wchar_t* const> Pipelines::Environment::SkyViewPipeline::GetUsed
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Environment::SkyViewPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Environment::SkyViewPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef scene_c0_pass_refs[] = {
 		{ PassID::PreScene, 0 },
@@ -4297,7 +4298,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Environment::Sky
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::Environment::SkyViewPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::Environment::SkyViewPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef VSM_GatherDispatch_0_prev[] = {
 		{ PassID::PreScene, 0 },
@@ -4537,7 +4538,7 @@ void Pipelines::Environment::SkyViewPipeline::add_passes(FrameGraph::Graph& grap
 		graph.add_library_pass<Passes::Post::Tonemap>(PassDefault<Passes::Post::Tonemap>::setup, PassDefault<Passes::Post::Tonemap>::render, (PassDefault<Passes::Post::Tonemap>::flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Frame::PreScene::Name.ptr,
@@ -4632,7 +4633,7 @@ std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::GetUsedPassNames
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"scene",
@@ -4752,7 +4753,7 @@ std::span<const wchar_t* const> Pipelines::Frame::MainPipeline::GetUsedResources
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Frame::MainPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Frame::MainPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef scene_c0_pass_refs[] = {
 		{ PassID::PreScene, 0 },
@@ -6325,7 +6326,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::Frame::MainPipel
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::Frame::MainPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::Frame::MainPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef VSM_GatherDispatch_0_prev[] = {
 		{ PassID::PreScene, 0 },
@@ -7416,6 +7417,7 @@ void Pipelines::Frame::MainPipeline::run_pre_setups(FrameGraph::Graph& graph)
 		PassDefault<Passes::Frame::PreScene>::pre_setup(graph);
 		PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(graph);
 		PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::pre_setup(graph);
+		PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(graph);
 		PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(graph);
 	}
 
@@ -7584,7 +7586,7 @@ void Pipelines::Frame::MainPipeline::add_passes(FrameGraph::Graph& graph)
 			graph.add_library_pass<Passes::Dev::DebugView>(PassSetupDefault<Passes::Dev::DebugView>::setup, debugView.render_func, (debugView.flags & ~FrameGraph::PassFlags::Compute));
 	}
 
-std::span<const wchar_t* const> Pipelines::UI::UIPipeline::GetUsedPassNamesList() const
+std::span<const wchar_t* const> Pipelines::UI::UIPipeline::get_used_pass_names_list() const
 {
 	static const wchar_t* const pass_names[] = {
 		Passes::Dev::Profiler::Name.ptr,
@@ -7625,7 +7627,7 @@ std::span<const wchar_t* const> Pipelines::UI::UIPipeline::GetUsedPassNamesList(
 		return pass_names;
 	}
 
-std::span<const wchar_t* const> Pipelines::UI::UIPipeline::GetUsedResourcesList() const
+std::span<const wchar_t* const> Pipelines::UI::UIPipeline::get_used_resources_list() const
 {
 	static const wchar_t* const resource_names[] = {
 		L"swapchain",
@@ -7635,7 +7637,7 @@ std::span<const wchar_t* const> Pipelines::UI::UIPipeline::GetUsedResourcesList(
 		return resource_names;
 	}
 
-std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::UI::UIPipeline::GetResourceInfos() const
+std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::UI::UIPipeline::get_resource_infos() const
 {
 	static const FrameGraph::PassRef swapchain_c0_pass_refs[] = {
 		{ PassID::Profiler, 0 },
@@ -7727,7 +7729,7 @@ std::span<const FrameGraph::PrecompiledResourceInfo> Pipelines::UI::UIPipeline::
 		return resource_infos;
 	}
 
-std::span<const FrameGraph::PrecompiledPass> Pipelines::UI::UIPipeline::GetPrecompiledPasses() const
+std::span<const FrameGraph::PrecompiledPass> Pipelines::UI::UIPipeline::get_precompiled_passes() const
 {
 	static const FrameGraph::PassRef UI_Render_0_prev[] = {
 		{ PassID::Profiler, 0 },

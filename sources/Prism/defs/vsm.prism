@@ -43,7 +43,7 @@ namespace Shadows
 		# One mutually-exclusive debug-view selector, replacing three separate
 		# int flags (debug_page_grid/debug_rtx_reference/debug_hiz_classify) that
 		# were always meant to be single-select in the first place -- every
-		# consumer (VSM.hlsl's combine_result, VSM.cpp's m_debugoverlay_render)
+		# consumer (VSM.hlsl's combine_result, VSM.cpp's debugoverlay_render)
 		# already picked one via a priority-ordered if/else chain (page grid, then
 		# rtx reference, then hiz classify), never actually reading more than one
 		# at a time. Shared C++/HLSL type (SIG enum codegen) instead of a hand-kept
@@ -57,7 +57,7 @@ namespace Shadows
 			RtxReference;
 			HizClassify;
 			# Grayscale VSM_ContactShadow directly, same full-screen shape as
-			# RtxReference -- see m_debugoverlay_render's own comment.
+			# RtxReference -- see debugoverlay_render's own comment.
 			ContactShadow;
 			# Grayscale the real per-pixel shadow scalar each of stage 3's three PSOs
 			# already computes (1.0 flat for lit_tiles, 0.0 flat for dark_tiles, the
@@ -157,7 +157,7 @@ namespace Shadows
 			# this; the penumbra-on path's equivalent views live entirely in
 			# VSM_DebugClassifyOverlay/VSM_DebugTileOverlay.hlsl instead, selected
 			# by which dedicated PSO gets dispatched, not by this field -- see
-			# VSM.cpp's m_debugoverlay_render). PageGrid: colors every pixel by
+			# VSM.cpp's debugoverlay_render). PageGrid: colors every pixel by
 			# which clipmap level and which page WITHIN that level it resolved to,
 			# one flat color per level, darkened on a checkerboard by (page_x+
 			# page_y) parity so page SEAMS show up as a visible brightness step.
@@ -477,7 +477,7 @@ namespace Shadows
 			# march that uses this as its EarlyOutPixel signal, so a wavefront
 			# sitting entirely over tiles VSM already resolved confidently skips its
 			# whole cooperative march for free). Cleared to 0 once per frame at the
-			# top of this same pass (m_blockersearch_render), before the indirect
+			# top of this same pass (blockersearch_render), before the indirect
 			# dispatch -- tiles that resolve directly in stage 1 (lit_tiles/
 			# dark_tiles) never reach this pass at all, so they rely on that clear,
 			# not an explicit write here, to read back as "not ambiguous".
@@ -742,7 +742,7 @@ namespace Shadows
 		# above -- byte-identical otherwise. conservative is a rasterizer-state field
 		# baked into the PSO at creation, not settable per-draw, so a genuine runtime
 		# toggle needs two compiled PSOs selected at bind time (VSM.cpp's
-		# m_renderpages_render), not a shader #define permutation. Aimed at thin/
+		# renderpages_render), not a shader #define permutation. Aimed at thin/
 		# sparse geometry (chain-link, leaf edges) that can fall entirely between a
 		# triangle's rasterized samples and cast no shadow at all -- conservative
 		# rasterization guarantees any pixel the triangle even partially covers gets
@@ -782,7 +782,7 @@ namespace Shadows
 		# materials are opaque and shouldn't pay for one. This is the per-material
 		# variant: same mesh/amplification shaders (mesh_shader_vsm doesn't care
 		# which depth PSO ends up bound), but `pixel` is left for
-		# materials::PipelinePasses to override with the material's own compiled PS
+		# Materials::PipelinePasses to override with the material's own compiled PS
 		# entry point (UniversalMaterial.hlsl's PS -- the SAME entry point
 		# depth_draw/gbuffer already use; a GBuffer-returning PS bound to a PSO
 		# with no RTVs just has its color outputs discarded, exactly like DepthDraw
@@ -873,7 +873,7 @@ namespace Shadows
 			uint level_count;
 			float4x4 light_view;
 			# This batch's up to 8 distinct transparent-material pipeline ids
-			# (materials::Pipeline::get_id()), packed the same uint4[2] way
+			# (Materials::Pipeline::get_id()), packed the same uint4[2] way
 			# GatherPipeline.pip_ids is. A slot beyond this batch's real count is
 			# set to 0xFFFFFFFF (never a real pipeline id) so it can't spuriously
 			# match.
@@ -891,7 +891,7 @@ namespace Shadows
 
 		# GPU-driven replacement for VSM.cpp's old per-frame scene->iterate_meshes()
 		# walk (Phase 5.12) -- reuses the scene's own already-per-frame-built mesh
-		# list/count (Scene.cpp's compiledGather[MESH_TYPE::ALL], the same data the
+		# list/count (Scene.cpp's compiled_gather[MeshType::All], the same data the
 		# main camera's GatherMeshes pipeline already consumes every frame) and
 		# SceneData (already bound the same out-of-band way VSM_RenderPages binds
 		# it) rather than declaring either as FrameGraph resources here -- neither

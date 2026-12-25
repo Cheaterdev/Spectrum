@@ -8,9 +8,9 @@ import windows;
 namespace
 {
     // The dropdown's filter field. Counts as part of the menu, or the press
-    // that focuses it would close the dropdown (user_interface closes menus
+    // that focuses it would close the dropdown (UserInterface closes menus
     // on any press outside a menu component).
-    class combo_search : public GUI::Elements::edit_text
+    class ComboSearch : public GUI::Elements::EditText
     {
     public:
         std::function<void()> on_enter;
@@ -18,11 +18,11 @@ namespace
 
         bool is_menu_component() override { return true; }
 
-        void on_key_action(key_action action, KeyCode key, key_mods mods) override
+        void on_key_action(KeyAction action, KeyCode key, KeyMods mods) override
         {
-            if (action == key_action::DOWN && key == KeyCode::Return && on_enter)  { on_enter();  return; }
-            if (action == key_action::DOWN && key == KeyCode::Escape && on_escape) { on_escape(); return; }
-            edit_text::on_key_action(action, key, mods);
+            if (action == KeyAction::Down && key == KeyCode::Return && on_enter)  { on_enter();  return; }
+            if (action == KeyAction::Down && key == KeyCode::Escape && on_escape) { on_escape(); return; }
+            EditText::on_key_action(action, key, mods);
         }
     };
 
@@ -34,7 +34,7 @@ namespace
     }
 }
 
-void GUI::Elements::combo_box::set_searchable(bool value)
+void GUI::Elements::ComboBox::set_searchable(bool value)
 {
     if (value == is_searchable())
         return;
@@ -47,11 +47,11 @@ void GUI::Elements::combo_box::set_searchable(bool value)
         return;
     }
 
-    auto field = std::make_shared<combo_search>();
+    auto field = std::make_shared<ComboSearch>();
     field->placeholder = "Search...";
-    field->docking     = dock::TOP;
-    field->width_size  = size_type::MATCH_PARENT_CHILDREN;
-    field->height_size = size_type::FIXED;
+    field->docking     = Dock::Top;
+    field->width_size  = SizeType::MatchParentChildren;
+    field->height_size = SizeType::Fixed;
     field->size        = { 0, field->single_line_height() };
     field->on_enter    = [this]() { select_first_match(); };
     field->on_escape   = [this]() { close_menus(); };
@@ -66,13 +66,13 @@ void GUI::Elements::combo_box::set_searchable(bool value)
     menu->contents->add_child(search);
 }
 
-void GUI::Elements::combo_box::apply_filter(const std::string& text)
+void GUI::Elements::ComboBox::apply_filter(const std::string& text)
 {
     for (auto& item : items)
         item->visible = text.empty() || contains_ignore_case(item->text, text);
 }
 
-void GUI::Elements::combo_box::select_first_match()
+void GUI::Elements::ComboBox::select_first_match()
 {
     for (auto& item : items)
         if (item->visible.get())
@@ -83,17 +83,17 @@ void GUI::Elements::combo_box::select_first_match()
         }
 }
 
-bool GUI::Elements::combo_box::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool GUI::Elements::ComboBox::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-    button::on_mouse_action(action, button, pos);
+    Button::on_mouse_action(action, button, pos);
 
-    if (action == mouse_action::UP)
+    if (action == MouseAction::Up)
     { 
             menu->pos = vec2(render_bounds->pos) + vec2(0, render_bounds->h);
             menu->size = { render_bounds->size.x, menu->size->y };
             menu->make_fixed_width();
-            menu->docking = dock::NONE;
-            menu->width_size = size_type::FIXED;
+            menu->docking = Dock::None;
+            menu->width_size = SizeType::Fixed;
 
             // Fades in, or comes back if the press that reached this click
             // closed it a moment ago and it is still fading out.
@@ -109,35 +109,35 @@ bool GUI::Elements::combo_box::on_mouse_action(mouse_action action, mouse_button
 
     return true;
 }
-void GUI::Elements::combo_box::draw(Context& c)
+void GUI::Elements::ComboBox::draw(Context& c)
 {
-    GUI::Texture t = is_pressed() ? skin.Pressed : is_hovered() ? skin.Hover : skin.Normal;
+    GUI::Texture t = is_pressed() ? skin.pressed : is_hovered() ? skin.hover : skin.normal;
     t.mul_color.w *= control_opacity(c);
     c.renderer->draw(c, t, get_render_bounds());
 }
 
 
-void GUI::Elements::combo_box::close_menus()
+void GUI::Elements::ComboBox::close_menus()
 {
     // Before the menu leaves the tree: a detached field can't unfocus, and
     // would keep taking keys while hidden.
     if (search)
         search->unfocus();
 
-    base::close_menus();
+    Base::close_menus();
 
     // Fades out, then leaves the tree (immediately when fades are off).
     menu->self_close();
 }
 
-GUI::Elements::combo_box::combo_box()
+GUI::Elements::ComboBox::ComboBox()
 {
     size = { 25, 25 };
-    height_size = size_type::FIXED;
-    menu.reset(new menu_list());
+    height_size = SizeType::Fixed;
+    menu.reset(new MenuList());
     menu->draw_icon = false;
     padding = { 5, 2, 30, 2  };
-    skin = Skin::get().DefaultComboBox;
+    skin = Skin::get().default_combo_box;
 
   //  menu->clamp_to_parent = true;
     /*add_item("item 1");
@@ -145,16 +145,16 @@ GUI::Elements::combo_box::combo_box()
     add_item("item 3");*/
 }
 
-GUI::Elements::combo_element::combo_element(bool on_strip) : menu_list_element(on_strip)
+GUI::Elements::ComboElement::ComboElement(bool on_strip) : MenuListElement(on_strip)
 {
 }
 
-void GUI::Elements::combo_element::select()
+void GUI::Elements::ComboElement::select()
 {
-    if (on_click) on_click(get_ptr<menu_list_element>());
+    if (on_click) on_click(get_ptr<MenuListElement>());
 }
 
-void GUI::Elements::combo_box::remove_items()
+void GUI::Elements::ComboBox::remove_items()
 {
     menu->remove_all();
     items.clear();
@@ -164,19 +164,19 @@ void GUI::Elements::combo_box::remove_items()
         menu->contents->add_child(search);
 }
 
-bool GUI::Elements::combo_box::is_menu_open()
+bool GUI::Elements::ComboBox::is_menu_open()
 {
     return menu->get_parent() != nullptr;
 }
 
-GUI::Elements::combo_element::ptr GUI::Elements::combo_box::add_item(std::string str)
+GUI::Elements::ComboElement::ptr GUI::Elements::ComboBox::add_item(std::string str)
 {
-    combo_element::ptr elem = menu->add_item<combo_element>(str);
-    elem->on_click = [this](menu_list_element::ptr elem)
+    ComboElement::ptr elem = menu->add_item<ComboElement>(str);
+    elem->on_click = [this](MenuListElement::ptr elem)
         {
             if (search) search->unfocus();
             get_label()->text = elem->text;
-            static_cast<combo_element*>(elem.get())->on_select();
+            static_cast<ComboElement*>(elem.get())->on_select();
         };
     items.push_back(elem);
     return elem;

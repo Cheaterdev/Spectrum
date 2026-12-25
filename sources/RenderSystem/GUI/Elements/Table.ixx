@@ -17,23 +17,23 @@ export namespace GUI
     {
 
 
-		class Table :public GUI::Elements::scroll_container
+		class Table :public GUI::Elements::ScrollContainer
 		{
-			base::ptr top_row;
-			base::ptr left_column;
+			Base::ptr top_row;
+			Base::ptr left_column;
 
 
 
 		public:
 
-			class Header :public base
+			class Header :public Base
 			{
 				Table* table;
 				Skin::StatusBar skin;
 			public:
 				using ptr = std::shared_ptr<Header>;
-				//	Elements::label::ptr header;
-				Elements::resizer::ptr dragger;
+				//	Elements::Label::ptr header;
+				Elements::Resizer::ptr dragger;
 
 				void init_label(const std::string& name);
 
@@ -49,10 +49,10 @@ export namespace GUI
 
 			std::vector<Header::ptr> columns;
 			std::vector<Header::ptr> rows;
-			std::vector<base::ptr> cells;
+			std::vector<Base::ptr> cells;
 			using ptr = std::shared_ptr<Table>;
-			base::ptr layer2;
-			base::ptr layer3;
+			Base::ptr layer2;
+			Base::ptr layer3;
 
 
 			void recalculate();
@@ -60,13 +60,13 @@ export namespace GUI
 
 			Table();
 
-			void AddColumn(const std::string& name);
+			void add_column(const std::string& name);
 
-			uint AddRow(std::string name);
+			uint add_row(std::string name);
 
-			void SetCell(uint2 pos, base::ptr elem);
+			void set_cell(uint2 pos, Base::ptr elem);
 
-			void InitTest();
+			void init_test();
 
 		};
     }

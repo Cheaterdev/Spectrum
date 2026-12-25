@@ -13,30 +13,30 @@ export namespace GUI
 {
     namespace Elements
     {
-        class combo_element : public menu_list_element
+        class ComboElement : public MenuListElement
         {
             public:
-                using ptr = s_ptr<combo_element>;
+                using ptr = s_ptr<ComboElement>;
                 std::function<void()> on_select;
-                combo_element(bool on_strip);
+                ComboElement(bool on_strip);
 
                 void select();
         };
-        class combo_box : public button
+        class ComboBox : public Button
         {
             protected:
-                menu_list::ptr menu;
+                MenuList::ptr menu;
 
                 // Searchable: a filter field first in the dropdown.
-                edit_text::ptr                  search;
-                std::vector<combo_element::ptr> items;
+                EditText::ptr                  search;
+                std::vector<ComboElement::ptr> items;
                 void apply_filter(const std::string& text);
                 void select_first_match();
             public:
-                using ptr = s_ptr<combo_box>;
-                using wptr = w_ptr<combo_box>;
+                using ptr = s_ptr<ComboBox>;
+                using wptr = w_ptr<ComboBox>;
 
-                combo_box();
+                ComboBox();
                 Skin::ComboBox skin;
 
                 void remove_items();
@@ -48,13 +48,13 @@ export namespace GUI
                 // field has to be the dropdown's first entry.
                 void set_searchable(bool value);
                 bool is_searchable() const { return search != nullptr; }
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
                 virtual void close_menus() override;
 
 
               //  std::function<void(combo_box*)> on_open;
 
-                combo_element::ptr add_item(std::string str);
+                ComboElement::ptr add_item(std::string str);
 
                 virtual void draw(Context& c) override;
 

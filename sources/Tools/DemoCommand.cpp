@@ -39,7 +39,7 @@ namespace
 		return vec2((float)GET_X_LPARAM(lparam), (float)GET_Y_LPARAM(lparam));
 	}
 
-	// The mouse stands in for fingers, through the same touch path the phone uses (user_interface::on_touch_event):
+	// The mouse stands in for fingers, through the same touch path the phone uses (UserInterface::on_touch_event):
 	//   left button   finger 0: press, drag, release
 	//   right click   places a second finger that stays down where it was clicked (a click elsewhere moves it)
 	//   middle click  lifts that second finger
@@ -54,16 +54,16 @@ namespace
 
 	void send_touch(int flags, int id, vec2 pos)
 	{
-		GUI::touch_event event;
+		GUI::TouchEvent event;
 		event.flags = flags;
 		event.touches.push_back({ id, pos.x, pos.y });
-		demo::post_input([event](GUI::user_interface& ui) { ui.on_touch_event(event); });
+		demo::post_input([event](GUI::UserInterface& ui) { ui.on_touch_event(event); });
 	}
 
 	void lift_second_finger()
 	{
 		if (g_touch.second_down)
-			send_touch(GUI::touch_event::UP, 1, g_touch.second_pos);
+			send_touch(GUI::TouchEvent::up, 1, g_touch.second_pos);
 		g_touch.second_down = false;
 	}
 
@@ -73,19 +73,19 @@ namespace
 		{
 		case WM_MOUSEMOVE:
 			if (g_touch.left_down)
-				send_touch(GUI::touch_event::MOVE, 0, client_pos(lparam));
+				send_touch(GUI::TouchEvent::move, 0, client_pos(lparam));
 			return 0;
 
 		case WM_LBUTTONDOWN:
 			SetCapture(hwnd);
 			g_touch.left_down = true;
-			send_touch(GUI::touch_event::DOWN, 0, client_pos(lparam));
+			send_touch(GUI::TouchEvent::down, 0, client_pos(lparam));
 			return 0;
 
 		case WM_LBUTTONUP:
 			ReleaseCapture();
 			if (g_touch.left_down)
-				send_touch(GUI::touch_event::UP, 0, client_pos(lparam));
+				send_touch(GUI::TouchEvent::up, 0, client_pos(lparam));
 			g_touch.left_down = false;
 			return 0;
 
@@ -93,7 +93,7 @@ namespace
 			lift_second_finger();
 			g_touch.second_down = true;
 			g_touch.second_pos = client_pos(lparam);
-			send_touch(GUI::touch_event::DOWN, 1, g_touch.second_pos);
+			send_touch(GUI::TouchEvent::down, 1, g_touch.second_pos);
 			return 0;
 
 		case WM_MBUTTONDOWN:
@@ -106,7 +106,7 @@ namespace
 			ScreenToClient(hwnd, &p);
 			const float delta = (float)GET_WHEEL_DELTA_WPARAM(wparam) / WHEEL_DELTA;
 			const vec2 at((float)p.x, (float)p.y);
-			demo::post_input([delta, at](GUI::user_interface& ui) { ui.mouse_wheel_event_internal(mouse_wheel::VERTICAL, delta, at); });
+			demo::post_input([delta, at](GUI::UserInterface& ui) { ui.mouse_wheel_event_internal(MouseWheel::Vertical, delta, at); });
 			return 0;
 		}
 
@@ -233,7 +233,7 @@ int command_demo(const CommandArgs& args)
 				return 1;
 			}
 			const std::string k = kind;
-			touches.push_back({ frame, k == "down" ? GUI::touch_event::DOWN : k == "up" ? GUI::touch_event::UP : GUI::touch_event::MOVE, vec2(x, y), n == 6, vec2(x2, y2) });
+			touches.push_back({ frame, k == "down" ? GUI::TouchEvent::down : k == "up" ? GUI::TouchEvent::up : GUI::TouchEvent::move, vec2(x, y), n == 6, vec2(x2, y2) });
 		}
 		else if (args[i] == "--shot" && i + 1 < args.size())
 			shot_path = args[++i];
@@ -258,7 +258,7 @@ int command_demo(const CommandArgs& args)
 		std::printf("demo: no suitable GPU device\n");
 		return 2;
 	}
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 
 	Win32Window window;
 	if (!create_window(window, width, height))
@@ -316,12 +316,12 @@ int command_demo(const CommandArgs& args)
 		for (auto& t : touches)
 			if (t.frame == frame)
 			{
-				GUI::touch_event event;
+				GUI::TouchEvent event;
 				event.flags = t.flags;
 				event.touches.push_back({ 0, t.pos.x, t.pos.y });
 				if (t.two)
 					event.touches.push_back({ 1, t.pos2.x, t.pos2.y });
-				demo::post_input([event](GUI::user_interface& ui) { ui.on_touch_event(event); });
+				demo::post_input([event](GUI::UserInterface& ui) { ui.on_touch_event(event); });
 			}
 
 		demo::draw_frame(device, *swap, target, frame++);

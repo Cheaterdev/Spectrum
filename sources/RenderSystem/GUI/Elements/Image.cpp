@@ -6,12 +6,12 @@ namespace GUI
 {
     namespace Elements
     {
-        image::image()
+        Image::Image()
         {
             clickable = false;
         }
 
-        void image::draw(Context& c)
+        void Image::draw(Context& c)
         {
             c.renderer->draw(c, texture, get_render_bounds());
         }

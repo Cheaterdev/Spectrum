@@ -17,38 +17,38 @@ namespace
 		return *ctx;
 	}
 
-	Variable<int> g_mip_limit = { 0, "Mip limit (finest allowed)", &texture_streaming_context(), 0, 12 };
-	Variable<TextureStreaming::DebugView> g_debug_view = { TextureStreaming::DebugView::Off, "Debug view", &texture_streaming_context() };
+	Variable<int> mip_limit_setting = { 0, "Mip limit (finest allowed)", &texture_streaming_context(), 0, 12 };
+	Variable<TextureStreaming::DebugView> debug_view_setting = { TextureStreaming::DebugView::Off, "Debug view", &texture_streaming_context() };
 
 	// Textures made from now on keep every mip up to this size resident, so ray tracing never sees less than that.
-	Variable<int> g_resident_size = { 512, "Always-resident size (px)", &texture_streaming_context(), 0, 4096 };
+	Variable<int> resident_size_setting = { 512, "Always-resident size (px)", &texture_streaming_context(), 0, 4096 };
 
 	// Most video memory the streamed tiles may take, in 64 KB tiles, on top of the always-resident ones (the roots, which
 	// are never evicted). Heap memory is taken only as tiles load; lowering it evicts tiles down to the new budget and
 	// gives the freed heap memory back.
-	Variable<int> g_pool_tiles = { 1024, "Pool size (64 KB tiles)", &texture_streaming_context(), 64, 65536 };
+	Variable<int> pool_tiles_setting = { 1024, "Pool size (64 KB tiles)", &texture_streaming_context(), 64, 65536 };
 }
 
 namespace TextureStreaming
 {
 	int Manager::mip_limit()
 	{
-		return g_mip_limit;
+		return mip_limit_setting;
 	}
 
-	DebugView Manager::debug_view()
+	DebugView Manager::get_debug_view()
 	{
-		return g_debug_view;
+		return debug_view_setting;
 	}
 
 	int Manager::resident_size()
 	{
-		return g_resident_size;
+		return resident_size_setting;
 	}
 
 	void Manager::set_resident_size(int texels)
 	{
-		g_resident_size = texels;
+		resident_size_setting = texels;
 	}
 
 	uint32_t Streamed::shader_mip() const
@@ -89,21 +89,21 @@ namespace TextureStreaming
 	}
 
 	Manager::Manager()
-		: streamer(std::make_shared<Streaming::Streamer>(static_cast<Streaming::Backend&>(*this), MaxPageIds))
+		: streamer(std::make_shared<Streaming::Streamer>(static_cast<Streaming::Backend&>(*this), max_page_ids))
 		, m(streamer->mutex())
-		, mip_feedback(std::make_unique<Streaming::GpuFeedback>(RenderSystem::get().device(), MaxMipIds, streamer))
-		, mip_present(RenderSystem::get().device(), MaxMipIds, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
-		, stream_info(RenderSystem::get().device(), ViewCapacity * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
+		, mip_feedback(std::make_unique<Streaming::GpuFeedback>(RenderSystem::get().get_device(), max_mip_ids, streamer))
+		, mip_present(RenderSystem::get().get_device(), max_mip_ids, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
+		, stream_info(RenderSystem::get().get_device(), view_capacity * 2, HAL::CounterType::None, HAL::ResFlags::ShaderResource)
 	{
 		// Heap memory is taken as tiles load and given back as they go, up to the pool size.
 		streamer->use_demand_pool();
-		mip_refs.resize(MaxMipIds);
+		mip_refs.resize(max_mip_ids);
 
 		// Every shader may read it from the first draw on, so it holds defined values before anything is recorded.
-		auto list = RenderSystem::get().device().get_upload_list();
-		std::vector<uint> zeros(ViewCapacity * 2, 0);
+		auto list = RenderSystem::get().get_device().get_upload_list();
+		std::vector<uint> zeros(view_capacity * 2, 0);
 		list->get_copy().update(stream_info, 0, std::span<uint>(zeros));
-		list->get_copy().update(mip_present, 0, std::span<uint>(zeros.data(), MaxMipIds));
+		list->get_copy().update(mip_present, 0, std::span<uint>(zeros.data(), max_mip_ids));
 		list->execute_and_wait();
 	}
 
@@ -134,12 +134,12 @@ namespace TextureStreaming
 
 	bool Manager::supported()
 	{
-		return RenderSystem::is_good() && RenderSystem::get().device().get_properties().streamed_textures;
+		return RenderSystem::is_good() && RenderSystem::get().get_device().get_properties().streamed_textures;
 	}
 
 	void Manager::set_pool_tiles(uint32_t tiles)
 	{
-		g_pool_tiles = static_cast<int>(std::max(tiles, 2u));
+		pool_tiles_setting = static_cast<int>(std::max(tiles, 2u));
 		apply_pool_size();
 	}
 
@@ -148,7 +148,7 @@ namespace TextureStreaming
 	{
 		std::lock_guard<std::mutex> g(m);
 
-		const uint32_t wanted = static_cast<uint32_t>(std::max<int>(g_pool_tiles, 2));
+		const uint32_t wanted = static_cast<uint32_t>(std::max<int>(pool_tiles_setting, 2));
 		if (wanted == pool_tiles)
 			return;
 
@@ -168,7 +168,7 @@ namespace TextureStreaming
 
 	void Manager::restore_slot(uint32_t slot)
 	{
-		pool[slot] = RenderSystem::get().device().get_static_gpu_data().create_tile(HAL::HeapType::DEFAULT);
+		pool[slot] = RenderSystem::get().get_device().get_static_gpu_data().create_tile(HAL::HeapType::DEFAULT);
 	}
 
 	uint32_t Manager::allocate_from(std::vector<IdRange>& free_list, uint32_t& next, uint32_t limit, uint32_t count)
@@ -208,7 +208,7 @@ namespace TextureStreaming
 
 	uint32_t Manager::allocate_ids(uint32_t count)
 	{
-		return allocate_from(free_ids, next_id, MaxPageIds, count);
+		return allocate_from(free_ids, next_id, max_page_ids, count);
 	}
 
 	void Manager::free_id_range(uint32_t first, uint32_t count)
@@ -218,7 +218,7 @@ namespace TextureStreaming
 
 	void Manager::allocate_pool(uint32_t count)
 	{
-		auto& storage = RenderSystem::get().device().get_static_gpu_data();
+		auto& storage = RenderSystem::get().get_device().get_static_gpu_data();
 		for (uint32_t i = 0; i < count; i++)
 			pool.push_back(storage.create_tile(HAL::HeapType::DEFAULT));
 	}
@@ -232,21 +232,21 @@ namespace TextureStreaming
 	bool TileFile::read_tile(uint32_t mip, uint32_t x, uint32_t y, void* destination)
 	{
 		std::lock_guard<std::mutex> g(file_mutex);
-		return read_unlocked(mips[mip].offset + (uint64_t(y) * mips[mip].tiles_x + x) * TileBytes, destination, TileBytes);
+		return read_unlocked(mips[mip].offset + (uint64_t(y) * mips[mip].tiles_x + x) * bytes_per_tile, destination, bytes_per_tile);
 	}
 
 	void TileFile::locate_tile(uint32_t mip, uint32_t x, uint32_t y, std::filesystem::path& file, uint64_t& offset)
 	{
 		std::lock_guard<std::mutex> g(file_mutex);
 		file = path;
-		offset = mips[mip].offset + (uint64_t(y) * mips[mip].tiles_x + x) * TileBytes;
+		offset = mips[mip].offset + (uint64_t(y) * mips[mip].tiles_x + x) * bytes_per_tile;
 	}
 
 	void TileFile::relocate(const TileFile& fresh)
 	{
 		std::lock_guard<std::mutex> g(file_mutex);
 		if (RenderSystem::is_good() && !path.empty())
-			RenderSystem::get().device().get_ds_queue().close_file(path);
+			RenderSystem::get().get_device().get_ds_queue().close_file(path);
 		mips = fresh.mips;
 		packed = fresh.packed;
 		path = fresh.path;
@@ -263,7 +263,7 @@ namespace TextureStreaming
 	{
 		// DirectStorage keeps the files it reads open: the asset file may be deleted or written over once nothing reads it.
 		if (RenderSystem::is_good() && !path.empty())
-			RenderSystem::get().device().get_ds_queue().close_file(path);
+			RenderSystem::get().get_device().get_ds_queue().close_file(path);
 	}
 
 	bool TileFile::read_all()
@@ -273,7 +273,7 @@ namespace TextureStreaming
 		tile_bytes.resize(mips.size());
 		for (size_t i = 0; i < mips.size(); i++)
 		{
-			tile_bytes[i].resize(uint64_t(mips[i].tiles_x) * mips[i].tiles_y * TileBytes);
+			tile_bytes[i].resize(uint64_t(mips[i].tiles_x) * mips[i].tiles_y * bytes_per_tile);
 			if (!read_unlocked(mips[i].offset, tile_bytes[i].data(), tile_bytes[i].size()))
 				return false;
 		}
@@ -318,7 +318,7 @@ namespace TextureStreaming
 		ASSERT(supported());
 		ASSERT(data && data->array_size == 1 && data->depth <= 1);
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto desc = HAL::ResourceDesc::tex2d(data->format.to_typeless(), { data->width, data->height }, 1, data->mip_maps,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::Virtual | HAL::ResFlags::NoSamplerFeedback | HAL::ResFlags::RestInCommon);
@@ -381,7 +381,7 @@ namespace TextureStreaming
 		ASSERT(supported());
 		ASSERT(header.array_size == 1 && header.depth <= 1);
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 
 		auto desc = HAL::ResourceDesc::tex2d(header.format.to_typeless(), { header.width, header.height }, 1, header.mip_maps,
 			HAL::ResFlags::ShaderResource | HAL::ResFlags::Virtual | HAL::ResFlags::NoSamplerFeedback | HAL::ResFlags::RestInCommon);
@@ -483,7 +483,7 @@ namespace TextureStreaming
 					streamed->locate(p, mip, x, y);
 					RootRead& read = root_reads.emplace_back();
 					read.page = p;
-					read.bytes.resize(TileBytes);
+					read.bytes.resize(bytes_per_tile);
 					if (!file->read_tile(mip, x, y, read.bytes.data()))
 						throw std::runtime_error("texture asset file is shorter than its tile index says");
 				}
@@ -497,7 +497,7 @@ namespace TextureStreaming
 		PROFILE(L"texture_stream_add_locked");
 
 		streamed->base_id = allocate_ids(pages);
-		streamed->mip_id_base = allocate_from(free_mip_ids, next_mip_id, MaxMipIds, standard);
+		streamed->mip_id_base = allocate_from(free_mip_ids, next_mip_id, max_mip_ids, standard);
 		for (uint32_t mip = 0; mip < standard; mip++)
 			mip_refs[streamed->mip_id_base + mip] = { streamed.get(), mip };
 		if (standard)
@@ -516,7 +516,7 @@ namespace TextureStreaming
 			for (uint32_t p = 0; p < pages; p++)
 				roots += streamed->is_root(p);
 
-			pool_tiles = static_cast<uint32_t>(std::max<int>(g_pool_tiles, 2));
+			pool_tiles = static_cast<uint32_t>(std::max<int>(pool_tiles_setting, 2));
 			streamer->set_budget(pool_tiles);
 			streamer->ensure_free(roots);
 
@@ -541,7 +541,7 @@ namespace TextureStreaming
 
 		streamed->published_mip = streamed->complete_mip();
 		for (uint32_t mip = 0; mip < standard; mip++)
-			present_writes.push_back({ streamed->mip_id_base + mip, mip >= streamed->published_mip ? 0u : MipInvalid });
+			present_writes.push_back({ streamed->mip_id_base + mip, mip >= streamed->published_mip ? 0u : mip_invalid });
 		dirty.insert(streamed.get());
 		by_resource[streamed->texture->resource.get()] = streamed.get();
 		return streamed;
@@ -650,8 +650,8 @@ namespace TextureStreaming
 		HAL::StorageRequest& request = data->request;
 		request.resource = streamed.texture->resource;
 		streamed.file->locate_tile(op.mip, op.x, op.y, request.file, request.file_offset);
-		request.size = TileBytes;
-		request.uncompressed_size = TileBytes;
+		request.size = bytes_per_tile;
+		request.uncompressed_size = bytes_per_tile;
 		request.compressed = false;
 		request.operation = HAL::StorageRequest::Tiles{ op.mip, uint3(op.x, op.y, 0u), uint3(1u, 1u, 1u) };
 
@@ -680,7 +680,7 @@ namespace TextureStreaming
 			for (size_t i = 0; i < requests.size(); i++)
 				sources[i].file->locate_tile(sources[i].mip, sources[i].x, sources[i].y, requests[i].file, requests[i].file_offset);
 
-			done = RenderSystem::get().device().get_ds_queue().execute(std::span<const HAL::StorageRequest>(requests));
+			done = RenderSystem::get().get_device().get_ds_queue().execute(std::span<const HAL::StorageRequest>(requests));
 			requested = true;
 		}
 		return done.is_completed();
@@ -732,7 +732,7 @@ namespace TextureStreaming
 				}
 			}
 			if (!data->filled)
-				copy.data.resize(TileBytes);
+				copy.data.resize(bytes_per_tile);
 
 			Backend::LoadPlan plan;
 			plan.backend_data = std::move(data);
@@ -771,7 +771,7 @@ namespace TextureStreaming
 				if (!batch)
 				{
 					batch = std::make_shared<TileBatch>();
-					list = RenderSystem::get().device().get_queue(HAL::CommandListType::COPY)->get_free_list();
+					list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::COPY)->get_free_list();
 					list->begin(L"TextureStreaming tile map");
 				}
 				list->update_tilings(std::move(data->map));
@@ -892,7 +892,7 @@ namespace TextureStreaming
 			const uint32_t limit = static_cast<uint32_t>(std::max(mip_limit(), 0));
 			for (const Streaming::Want& want : found.wanted)
 			{
-				if (want.id >= MaxMipIds || !mip_refs[want.id].texture)
+				if (want.id >= max_mip_ids || !mip_refs[want.id].texture)
 					continue;
 
 				const Streamed& streamed = *mip_refs[want.id].texture;
@@ -908,7 +908,7 @@ namespace TextureStreaming
 
 			for (const Streaming::Victim& victim : found.victims)
 			{
-				if (victim.id >= MaxMipIds || !mip_refs[victim.id].texture)
+				if (victim.id >= max_mip_ids || !mip_refs[victim.id].texture)
 					continue;
 
 				const Streamed& streamed = *mip_refs[victim.id].texture;
@@ -1039,7 +1039,7 @@ namespace TextureStreaming
 
 			if (streamed->published_mip != before)
 				for (uint32_t mip = 0; mip < streamed->standard_mips(); mip++)
-					present_writes.push_back({ streamed->mip_id_base + mip, mip >= streamed->published_mip ? 0u : MipInvalid });
+					present_writes.push_back({ streamed->mip_id_base + mip, mip >= streamed->published_mip ? 0u : mip_invalid });
 		}
 
 		// A new limit applies to every streamed texture at once, not as their tiles change.
@@ -1097,9 +1097,9 @@ namespace TextureStreaming
 
 					uint32_t flags = 0;
 					if (loading && !missing)
-						flags |= Streaming::FlagLoading;
+						flags |= Streaming::flag_loading;
 					if (mip < streamed->root_mip && resident)
-						flags |= Streaming::FlagEvictable;
+						flags |= Streaming::flag_evictable;
 					mip_feedback->set_flags(streamed->mip_id_base + mip, flags, shown_epoch);
 				}
 			}

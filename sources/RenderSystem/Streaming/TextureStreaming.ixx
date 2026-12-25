@@ -25,7 +25,7 @@ import :Streaming;
 
 export namespace TextureStreaming
 {
-	constexpr uint32_t TileBytes = 64 * 1024;
+	constexpr uint32_t bytes_per_tile = 64 * 1024;
 
 	// What the material pixel shaders paint over the albedo, to see the streaming at work. The values are the ones
 	// QuantaFeedback::stream_debug carries to the shader.
@@ -139,7 +139,7 @@ export namespace TextureStreaming
 				for (auto& mip : mips)
 				{
 					mip.offset = at;
-					at += uint64_t(mip.tiles_x) * mip.tiles_y * TileBytes;
+					at += uint64_t(mip.tiles_x) * mip.tiles_y * bytes_per_tile;
 				}
 				for (auto& p : packed)
 				{
@@ -155,10 +155,10 @@ export namespace TextureStreaming
 				std::vector<uint8_t> piece;
 				auto copy = [&](uint64_t offset, uint64_t size)
 				{
-					constexpr uint64_t PieceBytes = 16 * TileBytes;
+					constexpr uint64_t piece_bytes = 16 * bytes_per_tile;
 					while (size)
 					{
-						const uint64_t count = std::min<uint64_t>(size, PieceBytes);
+						const uint64_t count = std::min<uint64_t>(size, piece_bytes);
 						piece.resize(count);
 						if (!read(offset, piece.data(), piece.size()))
 							throw std::runtime_error("texture tiles cannot be read back from " + path.string());
@@ -169,7 +169,7 @@ export namespace TextureStreaming
 				};
 
 				for (const Mip& mip : mips)
-					copy(mip.offset, uint64_t(mip.tiles_x) * mip.tiles_y * TileBytes);
+					copy(mip.offset, uint64_t(mip.tiles_x) * mip.tiles_y * bytes_per_tile);
 				for (const Packed& p : packed)
 					copy(p.offset, p.size);
 			}
@@ -177,7 +177,7 @@ export namespace TextureStreaming
 			{
 				for (size_t i = 0; i < mips.size(); i++)
 				{
-					ASSERT(tile_bytes[i].size() == uint64_t(mips[i].tiles_x) * mips[i].tiles_y * TileBytes);
+					ASSERT(tile_bytes[i].size() == uint64_t(mips[i].tiles_x) * mips[i].tiles_y * bytes_per_tile);
 					ar& NVP(cereal::binary_data(tile_bytes[i].data(), tile_bytes[i].size()));
 				}
 				for (size_t i = 0; i < packed.size(); i++)
@@ -252,12 +252,12 @@ export namespace TextureStreaming
 	{
 		friend class Streamed;
 
-		static constexpr uint32_t MaxPageIds = 1u << 18;
+		static constexpr uint32_t max_page_ids = 1u << 18;
 		// The draws report per mip of a texture, not per tile: one id for each standard mip (Streamed::mip_id_base).
-		static constexpr uint32_t MaxMipIds = 1u << 17;
-		static constexpr uint32_t MipInvalid = 0xFFFFFFFFu;   // mip_present of a mip that is not complete (stream_compact.hlsl's INVALID)
+		static constexpr uint32_t max_mip_ids = 1u << 17;
+		static constexpr uint32_t mip_invalid = 0xFFFFFFFFu;   // mip_present of a mip that is not complete (stream_compact.hlsl's INVALID)
 		// One entry per descriptor of the shader-visible heap (HAL.DescriptorHeap.cpp).
-		static constexpr uint32_t ViewCapacity = 65536 * 8;
+		static constexpr uint32_t view_capacity = 65536 * 8;
 
 		// Everything one prepare() records for one change of one texture, in the order the streamer made the changes.
 		struct Copy
@@ -430,7 +430,7 @@ export namespace TextureStreaming
 		// it stops the finer tiles being asked for and makes the shaders sample no finer at once, to see how the system
 		// reacts. A texture with fewer mips than the limit stays at its coarsest standard mip.
 		static int mip_limit();
-		static DebugView debug_view();
+		static DebugView get_debug_view();
 
 		// The largest side, in texels, of the mips every streamed texture keeps resident (at least its coarsest standard
 		// mip). Read when a texture is created, so it applies to textures made afterwards.

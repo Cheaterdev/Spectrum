@@ -3,7 +3,7 @@ import :Renderer;
 
 
 
-void GUI::Elements::menu_list::draw(Context& c)
+void GUI::Elements::MenuList::draw(Context& c)
 {
     // The blurred backdrop (drawn by draw_before) replaces the skinned
     // container; without a target the container stays.
@@ -13,7 +13,7 @@ void GUI::Elements::menu_list::draw(Context& c)
     c.renderer->draw_container(get_ptr(), c);
 }
 
-GUI::Elements::menu_list::menu_list(bool vertical)
+GUI::Elements::MenuList::MenuList(bool vertical)
 {
     this->vertical = vertical;
     // Popups blur what is behind them and sit slightly recessed; the menu strip is a flat bar.
@@ -26,76 +26,76 @@ GUI::Elements::menu_list::menu_list(bool vertical)
         light.radius = 0.0f;
     }
     padding = { 1, 1, 1, 1 };
-    docking = GUI::dock::NONE;
+    docking = GUI::Dock::None;
     if (!vertical)
     {
-        docking = dock::TOP;
+        docking = Dock::Top;
         size = { 25, 25 };
     }
     else
     {
 
        // max_size = { 0, 300 };
-        width_size = size_type::MATCH_CHILDREN;
+        width_size = SizeType::MatchChildren;
         // Height is NOT MATCH_CHILDREN here: it's driven by auto_size (below),
         // which reads contents->scaled_size directly. filled->clamp_to_parent
         // clamps filled's height to *this* element's (possibly window-clamped,
         // see clamp_to_parent below) bounds, so filled's height can't also be
-        // the source menu_list derives its own height from -- that'd be
-        // circular (filled clamped to menu_list, menu_list sized from filled)
+        // the source MenuList derives its own height from -- that'd be
+        // circular (filled clamped to MenuList, MenuList sized from filled)
         // and get stuck at whatever tiny size happened to seed the loop.
-        contents->width_size = size_type::MATCH_CHILDREN;
-        contents->height_size = size_type::MATCH_CHILDREN;
+        contents->width_size = SizeType::MatchChildren;
+        contents->height_size = SizeType::MatchChildren;
 
-        filled->width_size = size_type::MATCH_CHILDREN;
-        filled->height_size = size_type::MATCH_CHILDREN;
-          filled->docking= dock::NONE;
-        filled->clamp_to_parent = ParentClamp::HEIGHT;
+        filled->width_size = SizeType::MatchChildren;
+        filled->height_size = SizeType::MatchChildren;
+          filled->docking= Dock::None;
+        filled->clamp_to_parent = ParentClamp::Height;
         auto_size = true;
 
-        filled->x_type = pos_x_type::LEFT;
-        if (hor) base::remove_child(hor);
-       // filled->docking = GUI::dock::TOP;
-      //  contents->docking = GUI::dock::NONE;
+        filled->x_type = PosXType::Left;
+        if (hor) Base::remove_child(hor);
+       // filled->docking = GUI::Dock::Top;
+      //  contents->docking = GUI::Dock::None;
     }
 	
-    clamp_to_parent = ParentClamp::ALL;
+    clamp_to_parent = ParentClamp::All;
     // size = { padding->left + padding->right, padding->top + padding->bottom };
 }
 
-void GUI::Elements::menu_list::close_menus()
+void GUI::Elements::MenuList::close_menus()
 {
     if (vertical)self_close();
 }
 
-bool GUI::Elements::menu_list::need_open_on_hover()
+bool GUI::Elements::MenuList::need_open_on_hover()
 {
     return true;
 }
 
-void GUI::Elements::menu_list::make_fixed_width()
+void GUI::Elements::MenuList::make_fixed_width()
 {
-    width_size = size_type::MATCH_CHILDREN;
+    width_size = SizeType::MatchChildren;
     // See the vertical-menu constructor for why height isn't MATCH_CHILDREN here.
-    contents->width_size = size_type::MATCH_PARENT_CHILDREN;
-    contents->height_size = size_type::MATCH_CHILDREN;
+    contents->width_size = SizeType::MatchParentChildren;
+    contents->height_size = SizeType::MatchChildren;
 
-    filled->width_size = size_type::MATCH_PARENT_CHILDREN;
-    filled->height_size = size_type::MATCH_CHILDREN;
+    filled->width_size = SizeType::MatchParentChildren;
+    filled->height_size = SizeType::MatchChildren;
 
-    filled->clamp_to_parent = ParentClamp::HEIGHT;
+    filled->clamp_to_parent = ParentClamp::Height;
     auto_size = true;
-    filled->docking = dock::NONE;
-    filled->x_type = pos_x_type::LEFT;
-    if (hor) base::remove_child(hor);
+    filled->docking = Dock::None;
+    filled->x_type = PosXType::Left;
+    if (hor) Base::remove_child(hor);
 }
 
-bool GUI::Elements::menu_list::is_menu_component()
+bool GUI::Elements::MenuList::is_menu_component()
 {
     return true;
 }
 
-bool GUI::Elements::menu_list::is_menu_open()
+bool GUI::Elements::MenuList::is_menu_open()
 {
     for (auto c : elements)
     {
@@ -106,12 +106,12 @@ bool GUI::Elements::menu_list::is_menu_open()
     return false;
 }
 
-bool GUI::Elements::menu_list::is_self_open()
+bool GUI::Elements::MenuList::is_self_open()
 {
     return get_parent() != nullptr;
 }
 
-void GUI::Elements::menu_list::self_open(user_interface* ui)
+void GUI::Elements::MenuList::self_open(UserInterface* ui)
 {
     // Closed a moment ago and still fading out: bring the same popup back
     // instead of adding it a second time.
@@ -129,7 +129,7 @@ void GUI::Elements::menu_list::self_open(user_interface* ui)
     fade_to(1.0f, ui->fade_in_duration);
 }
 
-void GUI::Elements::menu_list::self_close()
+void GUI::Elements::MenuList::self_close()
 {
     // Without fades (or a tree to draw it in) the popup just goes.
     if (!user_ui || !user_ui->fade_enabled || !get_parent())
@@ -145,7 +145,7 @@ void GUI::Elements::menu_list::self_close()
     fade_to(0.0f, user_ui->fade_out_duration);
 
     // fade_to dropped any earlier callback; set ours after it.
-    on_fade_end = [self = get_ptr<menu_list>()]()
+    on_fade_end = [self = get_ptr<MenuList>()]()
     {
         self->fading_out = false;
         self->remove_from_parent();
@@ -153,30 +153,30 @@ void GUI::Elements::menu_list::self_close()
     };
 }
 
-void GUI::Elements::menu_list::cancel_close()
+void GUI::Elements::MenuList::cancel_close()
 {
     fading_out = false;
     fade_to(1.0f, user_ui ? float(user_ui->fade_in_duration) : 0.1f);
 }
 
-GUI::Elements::menu_list_element::ptr GUI::Elements::menu_list::add_command(command::ptr cmd)
+GUI::Elements::MenuListElement::ptr GUI::Elements::MenuList::add_command(Command::ptr cmd)
 {
     if (!cmd)
         return nullptr;
 
     auto item = add_item(cmd->get_title());
-    item->on_click = [cmd](menu_list_element::ptr) { cmd->execute(); };
+    item->on_click = [cmd](MenuListElement::ptr) { cmd->execute(); };
     return item;
 }
 
-void GUI::Elements::menu_list::remove_all()
+void GUI::Elements::MenuList::remove_all()
 {
     contents->remove_all();
     elements.clear();
 
     if (!vertical)
     {
-        docking = dock::TOP;
+        docking = Dock::Top;
         size = { 25, 25 };
     }
 
@@ -184,7 +184,7 @@ void GUI::Elements::menu_list::remove_all()
         size = { padding->left + padding->right, padding->top + padding->bottom };
 }
 
-GUI::Elements::menu_list_element::menu_list_element(bool on_strip)
+GUI::Elements::MenuListElement::MenuListElement(bool on_strip)
 {
     auto& light = add_effect<LightOverlay>();
     light.reveal = true;
@@ -194,12 +194,12 @@ GUI::Elements::menu_list_element::menu_list_element(bool on_strip)
     this->on_strip = on_strip;
 }
 
-GUI::Elements::menu_strip::menu_strip() : menu_list(false)
+GUI::Elements::MenuStrip::MenuStrip() : MenuList(false)
 {
     draw_icon = false;
 }
 
-bool GUI::Elements::menu_strip::need_open_on_hover()
+bool GUI::Elements::MenuStrip::need_open_on_hover()
 {
     return is_menu_open();
 }
@@ -208,7 +208,7 @@ bool GUI::Elements::menu_strip::need_open_on_hover()
 namespace GUI
 {
 
-    void Elements::menu_list_element::draw(Context& c)
+    void Elements::MenuListElement::draw(Context& c)
     {
             if (is_hovered())
 				c.renderer->draw_color(c, float4(53, 114, 202, 255) / 255.0f, get_render_bounds());
@@ -217,13 +217,13 @@ namespace GUI
 
     }
 
-    bool Elements::menu_list_element::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+    bool Elements::MenuListElement::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
     {
-        base::on_mouse_action(action, button, pos);
+        Base::on_mouse_action(action, button, pos);
 
         //		if (on_select)
-        //		on_select(std::static_pointer_cast<menu_list_element>(get_ptr()));
-        if (button == mouse_button::LEFT && action == mouse_action::DOWN)
+        //		on_select(std::static_pointer_cast<MenuListElement>(get_ptr()));
+        if (button == MouseButton::Left && action == MouseAction::Down)
         {
             if (menu)
             {
@@ -239,28 +239,28 @@ namespace GUI
                     user_ui->close_menus();
 
                 if (on_click)
-                    on_click(get_ptr<menu_list_element>());
+                    on_click(get_ptr<MenuListElement>());
             }
         }
 
         return true;
     }
 
-    std::shared_ptr<Elements::menu_list> Elements::menu_list_element::get_menu()
+    std::shared_ptr<Elements::MenuList> Elements::MenuListElement::get_menu()
     {
         if (!menu)
-            menu.reset(new Elements::menu_list());
+            menu.reset(new Elements::MenuList());
 
         return menu;
     }
 
-    void Elements::menu_list_element::close_menus()
+    void Elements::MenuListElement::close_menus()
     {
-        base::close_menus();
+        Base::close_menus();
         close_menu();
     }
 
-    bool Elements::menu_list_element::is_menu_open()
+    bool Elements::MenuListElement::is_menu_open()
     {
         if (!menu)
             return false;
@@ -268,7 +268,7 @@ namespace GUI
         return menu->get_parent() != nullptr;
     }
 
-    void Elements::menu_list_element::open_menu()
+    void Elements::MenuListElement::open_menu()
     {
         if (menu)
       
@@ -288,7 +288,7 @@ namespace GUI
         }
     }
 
-    void Elements::menu_list_element::close_menu()
+    void Elements::MenuListElement::close_menu()
     {
         if (menu)
 
@@ -303,10 +303,10 @@ namespace GUI
 
     }
 	
-    void Elements::menu_list_element::on_mouse_enter(vec2 pos)
+    void Elements::MenuListElement::on_mouse_enter(vec2 pos)
     {
         if (on_hover)
-            on_hover(get_ptr<menu_list_element>());
+            on_hover(get_ptr<MenuListElement>());
     }
 
 }

@@ -37,14 +37,14 @@ void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::pre_setup(FrameGraph
 	// placeholder 1920x1080 the old one-shot smoke test used -- idempotent,
 	// a no-op once already sized for this resolution.
 	auto& frame = graph.get_context<ViewportInfo>();
-	Nvidia::NRD::get().ensure_pools(RenderSystem::get().device(), frame.frame_size);
+	Nvidia::NRD::get().ensure_pools(RenderSystem::get().get_device(), frame.frame_size);
 }
 
 void PassDefault<Passes::Denoise::NRD::NRD_REBLUR_Execute>::render(
 	Passes::Denoise::NRD::NRD_REBLUR_Execute::Context& data, FrameContext& context)
 {
 	auto& cam_info = context.graph->get_context<CameraInfo>();
-	camera* cam = cam_info.cam;
+	Camera* cam = cam_info.cam;
 
 	Nvidia::NRDFrameInputs inputs;
 	inputs.view_z            = *data.NRD_ViewZ;

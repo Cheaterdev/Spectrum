@@ -9,7 +9,7 @@ import :Context;
 import :Asset;
 
 export class MaterialAsset;   // defined below as exported; every declaration must agree (Clang)
-export namespace materials
+export namespace Materials
 {
 
 	// A material always builds its mesh-shader pipelines; the vertex-stage GBuffer pipeline (for GPUs without
@@ -34,7 +34,7 @@ export namespace materials
 		// the debug view (GBufferDraw's CaptureMeshlets permutation).
 		// cluster_lod: the GBuffer draw walks the cluster LOD hierarchy; the
 		// gather must have handed out lod_draw_commands (GBufferDraw ClusterLod).
-		virtual void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) = 0;
+		virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) = 0;
 
 		// Per pipeline, not per material: the GPU gather routes draws by
 		// pipeline id, so this is what decides which passes a mesh reaches
@@ -65,15 +65,15 @@ export namespace materials
     };
 
 
-    class material
+    class Material
     {
         protected:
             size_t pipeline_id = 0;
         public:
-            using ptr = s_ptr<material>;
-            virtual void set(MESH_TYPE type, MeshRenderContext::ptr&);
-            virtual void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion);
-            virtual ~material() = default;
+            using ptr = s_ptr<Material>;
+            virtual void set(MeshType type, MeshRenderContext::ptr&);
+            virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion);
+            virtual ~Material() = default;
             virtual void compile();
             virtual void update();
 
@@ -92,16 +92,16 @@ export namespace materials
 
 }
 
-// REGISTER_TYPE(materials::material);
-export class MaterialAsset : public Asset, public materials::material
+// REGISTER_TYPE(Materials::Material);
+export class MaterialAsset : public Asset, public Materials::Material
 {
     public:
         using ptr = s_ptr<MaterialAsset>;
         using ref = AssetReference<MaterialAsset>;
 
-        MaterialAsset(materials::material::ptr);
+        MaterialAsset(Materials::Material::ptr);
 
-        virtual Asset_Type get_type() override;
+        virtual AssetType get_type() override;
         virtual void update_preview(HAL::Texture::ptr preview);
         virtual ~MaterialAsset() = default;
     protected:

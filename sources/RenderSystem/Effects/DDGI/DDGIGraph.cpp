@@ -15,22 +15,22 @@ namespace
 {
 	// No owning DDGI instance exists yet (see DDGISelectors' own comment,
 	// ddgi.prism), so this is a free-standing Meyer's-singleton VariableContext,
-	// same pattern GBufferDownsampler's own g_roughness_threshold/
-	// g_metallic_threshold use (VoxelGIGraph.cpp).
+	// same pattern GBufferDownsampler's own roughness_threshold/
+	// metallic_threshold use (VoxelGIGraph.cpp).
 	VariableContext& ddgi_debug_context()
 	{
 		static auto ctx = VariableContext::create(L"DDGI");
 		return *ctx;
 	}
 
-	Variable<bool>  g_ddgi_show_probes   = { false, "Show probes", &ddgi_debug_context() };
+	Variable<bool>  ddgi_show_probes   = { false, "Show probes", &ddgi_debug_context() };
 	// Cascade 0's spacing -- each further cascade doubles it (5 levels
 	// total, DDGI_CascadeCount), same clipmap-style doubling AC Shadows'
 	// own 5 cascades use, so there are more, denser probes near the camera
 	// and progressively coarser/wider coverage further out instead of one
 	// fixed-density grid that's either too coarse nearby or too small
 	// overall.
-	Variable<float> g_ddgi_probe_spacing = { 4.0f, "Probe spacing (cascade 0)", &ddgi_debug_context(), 0.5f, 20.0f };
+	Variable<float> ddgi_probe_spacing = { 4.0f, "Probe spacing (cascade 0)", &ddgi_debug_context(), 0.5f, 20.0f };
 	// Master on/off for whether the probe-volume term actually gets added
 	// anywhere it's sampled (DDGIProbeTrace's own self-feedback AND
 	// TraceIndirectDiffuse's per-pixel term) -- see DDGIInfo::flags' own
@@ -38,7 +38,7 @@ namespace
 	// toggling this back on doesn't need to reconverge from cold; it just
 	// excludes/includes the contribution from actual lighting, for an A/B
 	// comparison against plain 1-bounce RTX.
-	Variable<bool> g_ddgi_use_fallback = { true, "Use probe fallback", &ddgi_debug_context() };
+	Variable<bool> ddgi_use_fallback = { true, "Use probe fallback", &ddgi_debug_context() };
 	// A/B toggle: real GPU-driven ExecuteIndirect(DISPATCH_RAYS) (raytracing.prism's
 	// DispatchRaysArguments/DispatchRaysArgsBuild) vs. the original CPU-recorded
 	// fixed-size dispatch_rays. v1 wiring makes both launch the identical
@@ -47,11 +47,11 @@ namespace
 	// correct before Width/Height get wired to a real residency-compacted
 	// count (stream compaction, not yet implemented -- see [[project-ddgi]]
 	// planning notes).
-	Variable<bool> g_ddgi_use_indirect_dispatch = { true, "Use indirect DispatchRays", &ddgi_debug_context() };
+	Variable<bool> ddgi_use_indirect_dispatch = { true, "Use indirect DispatchRays", &ddgi_debug_context() };
 	// Skips DDGIProbeTrace and DDGIProbeConvolve entirely -- no probe ray
 	// dispatch at all, atlases keep whatever they last held. Isolates whether
 	// a GPU hang comes from probe tracing or from something else in the frame.
-	Variable<bool> g_ddgi_freeze_probes = { false, "Freeze probe updates", &ddgi_debug_context() };	// Off by default: the coarsest cascade (DDGI_CascadeCount-1) is normally
+	Variable<bool> ddgi_freeze_probes = { false, "Freeze probe updates", &ddgi_debug_context() };	// Off by default: the coarsest cascade (DDGI_CascadeCount-1) is normally
 	// exempt from residency culling -- always fully resident, since it's the
 	// floor everything else falls back to and there's nowhere further for
 	// IT to fall back to. Since the 4x/dimension probe density bump it's the
@@ -64,37 +64,37 @@ namespace
 	// wherever nothing else in the scene is marking it -- watch for that
 	// with DDGI's own "Show probes" debug view before trusting this in a
 	// real scene.
-	Variable<bool> g_ddgi_cull_coarsest_cascade = { true, "Cull coarsest cascade", &ddgi_debug_context() };
+	Variable<bool> ddgi_cull_coarsest_cascade = { true, "Cull coarsest cascade", &ddgi_debug_context() };
 	// How many CONSECUTIVE frames a resident probe can go unhit before
 	// DDGIProbeResidencyMark actually evicts it (DDGI_ProbeMissStreak) --
 	// see that shader's own comment. At 0, a single frame's worth of
 	// screen-ray noise/occlusion flicker was enough to visibly flip probes
 	// in and out of residency even with no real change in what's needed.
-	Variable<int> g_ddgi_eviction_grace_frames = { 6, "Eviction grace (frames)", &ddgi_debug_context(), 0, 60 };
+	Variable<int> ddgi_eviction_grace_frames = { 6, "Eviction grace (frames)", &ddgi_debug_context(), 0, 60 };
 	// Master on/off for residency culling as a whole, independent of the
 	// coarsest-cascade toggle above -- off means every probe traces/
 	// convolves every frame regardless of pending marks (the original
 	// pre-culling behavior), for an A/B comparison of full density against
 	// culled.
-	Variable<bool> g_ddgi_enable_residency_culling = { true, "Enable residency culling", &ddgi_debug_context() };
+	Variable<bool> ddgi_enable_residency_culling = { true, "Enable residency culling", &ddgi_debug_context() };
 	// See ddgi_probe_trace.hlsl's own comment: without this, a probe's
 	// traced directions are byte-for-byte identical every frame it's
 	// resident, so a single ray grazing past geometry into the sky is a
 	// permanent bias rather than noise the multi-bounce feedback loop can
 	// average away over time.
-	Variable<bool> g_ddgi_jitter_rays = { true, "Jitter probe rays", &ddgi_debug_context() };
+	Variable<bool> ddgi_jitter_rays = { true, "Jitter probe rays", &ddgi_debug_context() };
 	// Diagnostic: independent of "Use probe fallback" above (which also
 	// gates TraceIndirectDiffuse's own final per-pixel screen term), this
 	// one only stops DDGIProbeTrace's own multi-bounce self-feedback sample
 	// while probes are actually being (re)traced -- isolates whether a leak
 	// comes from direct-lit shading alone or is introduced/amplified by the
 	// recursive probe-to-probe feedback loop across frames.
-	Variable<bool> g_ddgi_fallback_while_generating = { false, "Use fallback while generating probes", &ddgi_debug_context() };
+	Variable<bool> ddgi_fallback_while_generating = { false, "Use fallback while generating probes", &ddgi_debug_context() };
 	// See ddgi_sky_fallback_disabled's own comment (DDGI.ixx) -- affects
 	// every RayPayload-based ColorPass consumer in the engine, not just
 	// DDGI, since they all share one miss shader (MyMissShader,
 	// raytracing.hlsl).
-	Variable<bool> g_ddgi_disable_sky_fallback = { false, "Disable sky fallback (all RTX)", &ddgi_debug_context() };
+	Variable<bool> ddgi_disable_sky_fallback = { false, "Disable sky fallback (all RTX)", &ddgi_debug_context() };
 	// Scales DDGIProbeTrace's own multi-bounce self-feedback term (see
 	// DDGIInfo::probe_spacing.w's own comment, ddgi.prism) -- turns two probes
 	// feeding each other's irradiance back across frames into a dial rather
@@ -104,7 +104,7 @@ namespace
 	// existing albedo attenuation. Only affects DDGIProbeTrace's own read --
 	// TraceIndirectDiffuse/TraceReflection's final per-pixel screen term is
 	// untouched.
-	Variable<float> g_ddgi_feedback_strength = { 1.0f, "Feedback strength", &ddgi_debug_context(), 0.0f, 2.0f };
+	Variable<float> ddgi_feedback_strength = { 1.0f, "Feedback strength", &ddgi_debug_context(), 0.0f, 2.0f };
 	// Which occlusion test ddgi_sample_irradiance (ddgi_sample.hlsl) uses per
 	// trilinear probe corner -- see GI::DDGI::DDGIOcclusionMode's own comment (ddgi.prism)
 	// for what each value does. Enum-typed Variable renders as a combo box
@@ -113,7 +113,7 @@ namespace
 	// RTXRay default matches this session's own prior behavior (every real
 	// call site always used a traced visibility ray before this toggle
 	// existed).
-	Variable<GI::DDGI::DDGIOcclusionMode> g_ddgi_occlusion_mode = { GI::DDGI::DDGIOcclusionMode::RTXRay, "Occlusion test", &ddgi_debug_context() };
+	Variable<GI::DDGI::DDGIOcclusionMode> ddgi_occlusion_mode = { GI::DDGI::DDGIOcclusionMode::RTXRay, "Occlusion test", &ddgi_debug_context() };
 	// See DDGIInfo::grid_min.w's own comment (ddgi.prism) -- fraction of this
 	// cascade's own probe spacing added on top of a probe's stored hit
 	// distance before ddgi_probe_depth_test (ddgi_sample.hlsl,
@@ -122,7 +122,7 @@ namespace
 	// probe itself measured (the classic shadow-acne failure mode); too
 	// large and it stops rejecting real occluders. 0.05 is a starting point,
 	// not a measured value -- tune visually.
-	Variable<float> g_ddgi_depth_test_bias = { 0.05f, "Depth test bias (x spacing)", &ddgi_debug_context(), 0.0f, 1.0f };
+	Variable<float> ddgi_depth_test_bias = { 0.05f, "Depth test bias (x spacing)", &ddgi_debug_context(), 0.0f, 1.0f };
 
 	// Amortize probe refresh over time instead of retracing every cascade
 	// every frame: cascade N refreshes over base^N frames, so cascade 0 stays
@@ -146,13 +146,13 @@ namespace
 	// sampled, kept alive) but not `due` this exact frame, in which case it
 	// keeps contributing its last traced value and simply waits its turn
 	// instead of being evicted or read as stale.
-	Variable<bool> g_ddgi_stagger_updates = { true, "Stagger cascade updates", &ddgi_debug_context() };
+	Variable<bool> ddgi_stagger_updates = { true, "Stagger cascade updates", &ddgi_debug_context() };
 	// Interval base: 2 gives 1, 2, 4, 8, 16 buckets (frames to fully cycle)
 	// for cascades 0..4. 1 is every probe every frame, i.e. the toggle off.
 	// Cascade 0 is exempt from this (always k=1 here) regardless of the
-	// setting -- see g_ddgi_stagger_cascade0's own comment for why it gets a
+	// setting -- see ddgi_stagger_cascade0's own comment for why it gets a
 	// separate control instead of just folding it into base^0.
-	Variable<int>  g_ddgi_stagger_base = { 8, "Stagger interval base", &ddgi_debug_context(), 1, 8 };
+	Variable<int>  ddgi_stagger_base = { 8, "Stagger interval base", &ddgi_debug_context(), 1, 8 };
 
 	// Cascade 0 (finest spacing, densest and most frequently relevant probe
 	// set) is the single most expensive cascade to retrace -- 3-4ms/frame
@@ -165,18 +165,18 @@ namespace
 	// base^0 means (which would force it to inherit the same cycle length as
 	// whatever's tuned for the coarse cascades, which have very different
 	// cost/relevance characteristics).
-	Variable<bool> g_ddgi_stagger_cascade0 = { false, "Stagger level 0 too", &ddgi_debug_context() };
+	Variable<bool> ddgi_stagger_cascade0 = { false, "Stagger level 0 too", &ddgi_debug_context() };
 	// Cycle length in frames -- e.g. 4 means 1/4 of cascade 0's probes
 	// retrace each frame, cycling through all of them every 4 frames.
-	Variable<int>  g_ddgi_cascade0_stagger_k = { 4, "Level 0 stagger interval (frames)", &ddgi_debug_context(), 1, 32 };
+	Variable<int>  ddgi_cascade0_stagger_k = { 4, "Level 0 stagger interval (frames)", &ddgi_debug_context(), 1, 32 };
 
 	// This frame's per-cascade (stagger_k, stagger_bucket) -- computed once
 	// in ddgi_update_selectors (before any pass runs) rather than per render
 	// call, so every pass of one cascade agrees on it. Mirrored into
 	// DDGIInfo::rays_per_probe.yz (ddgi_make_info) -- see that field's own
 	// comment (ddgi.prism) for why those two lanes were free to reuse.
-	uint32_t g_ddgi_stagger_k[Constants::GI::DDGI::DDGI_CascadeCount]      = { 1, 1, 1, 1, 1 };
-	uint32_t g_ddgi_stagger_bucket[Constants::GI::DDGI::DDGI_CascadeCount] = { 0, 0, 0, 0, 0 };
+	uint32_t ddgi_stagger_k[Constants::GI::DDGI::DDGI_CascadeCount]      = { 1, 1, 1, 1, 1 };
+	uint32_t ddgi_stagger_bucket[Constants::GI::DDGI::DDGI_CascadeCount] = { 0, 0, 0, 0, 0 };
 
 	// Toroidal-scroll tracking (see [[project-ddgi]] planning notes and
 	// DDGIProbeResidencyMarkData's own comment, ddgi.prism): the grid's window
@@ -190,39 +190,39 @@ namespace
 	// ResidencyMark, ArgsBuild, Trace, Convolve, IndirectRTX, ReflectionRTX
 	// all call it), so tracking "the previous frame's origin" inside it would
 	// treat each of those calls as its own frame.
-	ivec3 g_ddgi_prev_window_origin[Constants::GI::DDGI::DDGI_CascadeCount];
-	bool  g_ddgi_scroll_initialized[Constants::GI::DDGI::DDGI_CascadeCount] = { false, false, false, false, false };
+	ivec3 ddgi_prev_window_origin[Constants::GI::DDGI::DDGI_CascadeCount];
+	bool  ddgi_scroll_initialized[Constants::GI::DDGI::DDGI_CascadeCount] = { false, false, false, false, false };
 	// TimeInfo::frame of the last ddgi_update_selectors, to detect a new graph.
-	uint64_t g_ddgi_last_frame = ~0ull;
+	uint64_t ddgi_last_frame = ~0ull;
 	// This frame's per-cascade eviction range, in the same (lo, count) shape
 	// DDGIProbeResidencyMarkData carries to the shader -- see that struct's
 	// own comment for the wrap-test derivation. count=0 on every axis when
 	// the window didn't move on that axis (or hasn't been established yet).
-	ivec3 g_ddgi_scroll_lo[Constants::GI::DDGI::DDGI_CascadeCount];
-	uint3 g_ddgi_scroll_count[Constants::GI::DDGI::DDGI_CascadeCount];
+	ivec3 ddgi_scroll_lo[Constants::GI::DDGI::DDGI_CascadeCount];
+	uint3 ddgi_scroll_count[Constants::GI::DDGI::DDGI_CascadeCount];
 }
 
 void ddgi_update_selectors(FrameGraph::Graph& graph)
 {
-	graph.get_context<Table::GI::DDGI::DDGISelectors>().show_probes = g_ddgi_show_probes;
+	graph.get_context<Table::GI::DDGI::DDGISelectors>().show_probes = ddgi_show_probes;
 
 	// Runs once per frame, before setup. The graph's frame number, not a
 	// counter of DDGI's own: a new graph restarts the stagger buckets, and its
 	// probe atlases are new, so the scroll tracking (the previous window
 	// origin) of whatever graph ran before is dropped.
 	const uint64_t frame = graph.get_context<TimeInfo>().frame;
-	if (g_ddgi_last_frame + 1 != frame)
-		for (bool& initialized : g_ddgi_scroll_initialized)
+	if (ddgi_last_frame + 1 != frame)
+		for (bool& initialized : ddgi_scroll_initialized)
 			initialized = false;
-	g_ddgi_last_frame = frame;
+	ddgi_last_frame = frame;
 
-	const uint32_t base = (uint32_t)std::max(1, (int)g_ddgi_stagger_base);
-	const bool stagger_upper = g_ddgi_stagger_updates && base > 1;
+	const uint32_t base = (uint32_t)std::max(1, (int)ddgi_stagger_base);
+	const bool stagger_upper = ddgi_stagger_updates && base > 1;
 
 	// k tracks base^cascade as the loop advances (1, base, base^2, ...) --
 	// same exponential scaling the old due-mask used for cascades 1-4.
 	// Cascade 0 is computed from its own independent toggle/interval instead
-	// (see g_ddgi_stagger_cascade0's own comment), so k's value at cascade 0
+	// (see ddgi_stagger_cascade0's own comment), so k's value at cascade 0
 	// is never actually used for it, only carried forward so cascade 1 still
 	// starts its own progression at base^1.
 	uint64_t k = 1;
@@ -231,16 +231,16 @@ void ddgi_update_selectors(FrameGraph::Graph& graph)
 		uint64_t cascade_k = 1;
 		if (cascade == 0)
 		{
-			if (g_ddgi_stagger_cascade0)
-				cascade_k = (uint64_t)std::max(1, (int)g_ddgi_cascade0_stagger_k);
+			if (ddgi_stagger_cascade0)
+				cascade_k = (uint64_t)std::max(1, (int)ddgi_cascade0_stagger_k);
 		}
 		else if (stagger_upper)
 		{
 			cascade_k = k;
 		}
 
-		g_ddgi_stagger_k[cascade]      = (uint32_t)cascade_k;
-		g_ddgi_stagger_bucket[cascade] = (uint32_t)(frame % cascade_k);
+		ddgi_stagger_k[cascade]      = (uint32_t)cascade_k;
+		ddgi_stagger_bucket[cascade] = (uint32_t)(frame % cascade_k);
 
 		k *= base;
 	}
@@ -248,7 +248,7 @@ void ddgi_update_selectors(FrameGraph::Graph& graph)
 
 bool ddgi_sky_fallback_disabled()
 {
-	return g_ddgi_disable_sky_fallback;
+	return ddgi_disable_sky_fallback;
 }
 
 namespace
@@ -270,7 +270,7 @@ namespace
 // grid moves. ddgi_probe_select_render (below) tracks the per-cascade scroll
 // delta and forces only the newly-scrolled-in slice to evict/retrace fresh
 // -- see its own comment for the eviction-range derivation.
-// cascade_index's spacing is g_ddgi_probe_spacing * 2^cascade_index (0 =
+// cascade_index's spacing is ddgi_probe_spacing * 2^cascade_index (0 =
 // finest). Exported (DDGI.ixx) so IndirectRTX.cpp's per-pixel feedback
 // sample uses the exact same grids every frame that DDGIProbeTrace/
 // DDGIProbeConvolve wrote into. Recomputed per call rather than compiled
@@ -281,7 +281,7 @@ Slots::GI::DDGI::DDGIInfo ddgi_make_info(float3 camera_pos, uint32_t cascade_ind
 {
 	Slots::GI::DDGI::DDGIInfo info;
 
-	float spacing = g_ddgi_probe_spacing * (float)(1u << cascade_index);
+	float spacing = ddgi_probe_spacing * (float)(1u << cascade_index);
 	uint3 counts = uint3(Constants::GI::DDGI::DDGI_ProbeCountX, Constants::GI::DDGI::DDGI_ProbeCountY, Constants::GI::DDGI::DDGI_ProbeCountZ);
 	uint32_t probe_count = counts.x * counts.y * counts.z;
 
@@ -293,9 +293,9 @@ Slots::GI::DDGI::DDGIInfo ddgi_make_info(float3 camera_pos, uint32_t cascade_ind
 	};
 
 	info.GetGrid_min().xyz      = snapped_center - half_extent;
-	info.GetGrid_min().w       = g_ddgi_depth_test_bias;
+	info.GetGrid_min().w       = ddgi_depth_test_bias;
 	info.GetProbe_spacing().xyz = float3(spacing, spacing, spacing);
-	info.GetProbe_spacing().w   = g_ddgi_feedback_strength;
+	info.GetProbe_spacing().w   = ddgi_feedback_strength;
 	info.GetProbe_counts().xyz  = counts;
 	// The real per-probe ray budget now -- DDGIProbeTrace dispatches exactly
 	// this many spherical-fibonacci rays per probe, independent of the
@@ -303,26 +303,26 @@ Slots::GI::DDGI::DDGIInfo ddgi_make_info(float3 camera_pos, uint32_t cascade_ind
 	// comment, ddgi.prism, for why that decoupling replaced the old 1-ray-
 	// per-texel scheme).
 	info.GetRays_per_probe().x = Constants::GI::DDGI::DDGI_ProbeRayCount;
-	// This cascade's rotating retrace subset -- see g_ddgi_stagger_k/
-	// g_ddgi_stagger_bucket's own comment and rays_per_probe's field comment
+	// This cascade's rotating retrace subset -- see ddgi_stagger_k/
+	// ddgi_stagger_bucket's own comment and rays_per_probe's field comment
 	// (ddgi.prism) for what these drive (DDGIProbeResidencyMark's compaction
 	// gate).
-	info.GetRays_per_probe().y = g_ddgi_stagger_k[cascade_index];
-	info.GetRays_per_probe().z = g_ddgi_stagger_bucket[cascade_index];	info.GetAtlas_info().x     = Constants::GI::DDGI::DDGI_ProbeTexelSize;
+	info.GetRays_per_probe().y = ddgi_stagger_k[cascade_index];
+	info.GetRays_per_probe().z = ddgi_stagger_bucket[cascade_index];	info.GetAtlas_info().x     = Constants::GI::DDGI::DDGI_ProbeTexelSize;
 	// See DDGIInfo's own comment (ddgi.prism) for what these offsets are.
 	info.GetCascade_info().x = cascade_index * probe_count;
 	info.GetCascade_info().y = cascade_index * Constants::GI::DDGI::DDGI_ProbeCountY;
 	info.GetCascade_info().z = cascade_index;
 	info.GetCascade_info().w = (cascade_index == Constants::GI::DDGI::DDGI_CascadeCount - 1) ? 1 : 0;
-	info.GetFlags().x = g_ddgi_use_fallback ? 1 : 0;
-	info.GetFlags().y = g_ddgi_use_indirect_dispatch ? 1 : 0;
+	info.GetFlags().x = ddgi_use_fallback ? 1 : 0;
+	info.GetFlags().y = ddgi_use_indirect_dispatch ? 1 : 0;
 	// See DDGIInfo::flags' own comment (ddgi.prism) for the bit layout.
-	info.GetFlags().z = (g_ddgi_cull_coarsest_cascade ? (uint32_t)GI::DDGI::DDGIControlFlags::CullCoarsestCascade : 0u)
-		| (g_ddgi_enable_residency_culling ? 0u : (uint32_t)GI::DDGI::DDGIControlFlags::DisableResidencyCulling)
-		| (g_ddgi_jitter_rays ? (uint32_t)GI::DDGI::DDGIControlFlags::JitterRays : 0u)
-		| (g_ddgi_fallback_while_generating ? 0u : (uint32_t)GI::DDGI::DDGIControlFlags::DisableTraceFeedback)
-		| (static_cast<uint32_t>((GI::DDGI::DDGIOcclusionMode)g_ddgi_occlusion_mode) << 4);
-	info.GetFlags().w = static_cast<uint32_t>(g_ddgi_eviction_grace_frames);
+	info.GetFlags().z = (ddgi_cull_coarsest_cascade ? (uint32_t)GI::DDGI::DDGIControlFlags::CullCoarsestCascade : 0u)
+		| (ddgi_enable_residency_culling ? 0u : (uint32_t)GI::DDGI::DDGIControlFlags::DisableResidencyCulling)
+		| (ddgi_jitter_rays ? (uint32_t)GI::DDGI::DDGIControlFlags::JitterRays : 0u)
+		| (ddgi_fallback_while_generating ? 0u : (uint32_t)GI::DDGI::DDGIControlFlags::DisableTraceFeedback)
+		| (static_cast<uint32_t>((GI::DDGI::DDGIOcclusionMode)ddgi_occlusion_mode) << 4);
+	info.GetFlags().w = static_cast<uint32_t>(ddgi_eviction_grace_frames);
 
 	return info;
 }
@@ -364,7 +364,7 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 	Slots::GI::DDGI::DDGIInfo info = ddgi_make_info(ddgi_camera_pos(context), cascade);
 
 	// Toroidal-scroll delta, computed exactly once per cascade per frame
-	// here (see g_ddgi_prev_window_origin's own comment) -- grid_min is
+	// here (see ddgi_prev_window_origin's own comment) -- grid_min is
 	// always an exact multiple of spacing (ddgi_make_info's own snapping),
 	// so dividing back out and rounding recovers the window's origin in
 	// whole probe-cell units.
@@ -380,9 +380,9 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 		ivec3 lo(0, 0, 0);
 		uint3 count(0, 0, 0);
 
-		if (g_ddgi_scroll_initialized[cascade])
+		if (ddgi_scroll_initialized[cascade])
 		{
-			ivec3 prev = g_ddgi_prev_window_origin[cascade];
+			ivec3 prev = ddgi_prev_window_origin[cascade];
 			int delta_x = window_origin.x - prev.x;
 			int delta_y = window_origin.y - prev.y;
 			int delta_z = window_origin.z - prev.z;
@@ -401,10 +401,10 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 		// else: first frame this cascade has ever run -- nothing to evict
 		// yet (count stays 0 on every axis), just establish the baseline.
 
-		g_ddgi_scroll_lo[cascade] = lo;
-		g_ddgi_scroll_count[cascade] = count;
-		g_ddgi_prev_window_origin[cascade] = window_origin;
-		g_ddgi_scroll_initialized[cascade] = true;
+		ddgi_scroll_lo[cascade] = lo;
+		ddgi_scroll_count[cascade] = count;
+		ddgi_prev_window_origin[cascade] = window_origin;
+		ddgi_scroll_initialized[cascade] = true;
 	}
 
 	{
@@ -447,8 +447,8 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rw_structured_buffer;
 		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rw_texture_2d_array;
 		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rw_texture_2d_array;
-		params.GetScroll_lo()    = g_ddgi_scroll_lo[cascade];
-		params.GetScroll_count() = g_ddgi_scroll_count[cascade];
+		params.GetScroll_lo()    = ddgi_scroll_lo[cascade];
+		params.GetScroll_count() = ddgi_scroll_count[cascade];
 		params.GetReset_only() = 1;
 		compute.set(params);
 		compute.dispatch(1, 1, 1);
@@ -467,8 +467,8 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 		params.GetMiss_streak()      = data.DDGI_ProbeMissStreak->rw_structured_buffer;
 		params.GetProbe_irradiance() = data.DDGI_ProbeIrradiance->rw_texture_2d_array;
 		params.GetProbe_visibility() = data.DDGI_ProbeVisibility->rw_texture_2d_array;
-		params.GetScroll_lo()    = g_ddgi_scroll_lo[cascade];
-		params.GetScroll_count() = g_ddgi_scroll_count[cascade];
+		params.GetScroll_lo()    = ddgi_scroll_lo[cascade];
+		params.GetScroll_count() = ddgi_scroll_count[cascade];
 		params.GetReset_only() = 0;
 		compute.set(params);
 		compute.dispatch(uint3(Constants::GI::DDGI::DDGI_ProbeCount, 1, 1), uint3(64, 1, 1));
@@ -479,7 +479,7 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 // raytracing.prism) from the RTXPSO's own shader-table addresses plus this
 // cascade's dispatch size, so DDGIProbeTrace's own render() (below) can
 // optionally issue a real ExecuteIndirect(DISPATCH_RAYS) instead of a fixed
-// dispatch_rays call -- see g_ddgi_use_indirect_dispatch's own comment for
+// dispatch_rays call -- see ddgi_use_indirect_dispatch's own comment for
 // why both still launch identically for now. Shader-table addresses are
 // re-read every frame (cheap: a few resource-address lookups, no upload)
 // rather than cached, since materials can hot-reload and rebuild them.
@@ -512,7 +512,7 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 	// Width = DDGI_CompactedProbeCount[cascade] * rays/probe -- a real
 	// GPU-computed launch size (DDGIProbeResidencyMark's own stream
 	// compaction). Unconditional: staggering no longer zeroes a whole
-	// cascade's width on its off frames (see g_ddgi_stagger_k's own
+	// cascade's width on its off frames (see ddgi_stagger_k's own
 	// comment) -- the compacted count itself already shrinks to only the
 	// probes that are both needed AND due this frame, via the same
 	// compaction gate that residency culling uses. rays/probe is
@@ -542,7 +542,7 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 // free function -- see ddgi_probe_select_render's own comment on why.
 void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, FrameContext& context, const VSM& vsm)
 {
-	if (g_ddgi_freeze_probes)
+	if (ddgi_freeze_probes)
 		return;
 
 	uint32_t cascade = data.pass_index;
@@ -607,7 +607,7 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 	bool is_coarsest_and_exempt = info.GetCascade_info().w != 0
 		&& (info.GetFlags().z & (uint32_t)GI::DDGI::DDGIControlFlags::CullCoarsestCascade) == 0;
 
-	if (g_ddgi_use_indirect_dispatch && !is_coarsest_and_exempt)
+	if (ddgi_use_indirect_dispatch && !is_coarsest_and_exempt)
 	{
 		// Real GPU-driven ExecuteIndirect(DISPATCH_RAYS) -- DDGIProbeDispatchArgsBuild
 		// (above) already packed this cascade's DDGI_DispatchRaysArgs record
@@ -652,10 +652,10 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 // see ddgi_probe_select_render's own comment on why.
 void ddgi_probe_convolve_render(Passes::GI::DDGI::DDGIProbeConvolve::Context& data, FrameContext& context)
 {
-	if (g_ddgi_freeze_probes)
+	if (ddgi_freeze_probes)
 		return;
 
-	// No more cascade-level skip here (see g_ddgi_stagger_k's own comment)
+	// No more cascade-level skip here (see ddgi_stagger_k's own comment)
 	// -- the dispatch always runs at full size, and each thread's own
 	// per-probe due-check (ddgi_probe_convolve.hlsl, alongside its existing
 	// residency early-out) decides whether that probe's texels get

@@ -14,7 +14,7 @@ namespace
 {
 	// ResultTextureNew is R16G16B16A16_FLOAT (see setup() below) — full HDR,
 	// not the roughly-sRGB range SL's non-HDR path assumes.
-	constexpr bool kHDR = true;
+	constexpr bool hdr = true;
 }
 
 // setup() is fully generated (UpscalingDLSS.prism's own [SetupCondition]).
@@ -64,14 +64,14 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	// No transitions here: DLSS::upscale declares the states its tagged
 	// resources need, in an operation that wraps the call itself.
 
-	const Nvidia::DLSSMode mode = g_upscaling_dlss_mode;
+	const Nvidia::DLSSMode mode = upscaling_dlss_mode;
 
 	// A mode change invalidates DLSS's temporal history.
 	static Nvidia::DLSSMode last_mode = mode;
 	constants.reset = (mode != last_mode);
 	last_mode = mode;
 
-	Nvidia::DLSS::get().upscale(*context.get_list(), frame_token, constants, mode, kHDR,
+	Nvidia::DLSS::get().upscale(*context.get_list(), frame_token, constants, mode, hdr,
 	                             context.graph->get_upscaler_viewport(),
 	                             result_texture, gbuffer_depth, gbuffer_speed, result_texture_new);
 }

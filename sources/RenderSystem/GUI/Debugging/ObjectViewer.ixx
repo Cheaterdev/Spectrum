@@ -10,10 +10,10 @@ using namespace GUI;
 
 using namespace GUI::Elements;
 
-export  class object_tree_creator
+export  class ObjectTreeCreator
 {
 public:
-	using ptr = s_ptr<object_tree_creator>;
-	virtual void init_element(tree_element<member_item, object_tree_creator>* tree, member_item* elem);
+	using ptr = s_ptr<ObjectTreeCreator>;
+	virtual void init_element(TreeElement<member_item, ObjectTreeCreator>* tree, member_item* elem);
 };
 

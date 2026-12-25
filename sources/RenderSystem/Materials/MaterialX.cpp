@@ -33,14 +33,12 @@ namespace
 {
     bool map_type(const std::string& mx_type, ShaderParamType& out)
     {
-        auto& p = ShaderParams::get();
-
-        if (mx_type == "float")                         out = p.FLOAT1;
-        else if (mx_type == "integer")                  out = p.INT;
-        else if (mx_type == "boolean")                  out = p.BOOL;
-        else if (mx_type == "vector2")                  out = p.FLOAT2;
-        else if (mx_type == "vector3" || mx_type == "color3") out = p.FLOAT3;
-        else if (mx_type == "vector4" || mx_type == "color4") out = p.FLOAT4;
+        if (mx_type == "float")                         out = types::float1;
+        else if (mx_type == "integer")                  out = types::int1;
+        else if (mx_type == "boolean")                  out = types::bool1;
+        else if (mx_type == "vector2")                  out = types::float2;
+        else if (mx_type == "vector3" || mx_type == "color3") out = types::float3;
+        else if (mx_type == "vector4" || mx_type == "color4") out = types::float4;
         else return false;
 
         return true;
@@ -126,13 +124,13 @@ namespace
     // An absent value becomes zero of that type.
     std::string default_literal(const ShaderParamType& type, const std::string& value)
     {
-        if (type.M == 3)  // INT
+        if (type.m == 3)  // int1
             return trim(value).empty() ? "0" : trim(value);
 
-        if (type.M == 4)  // BOOL
+        if (type.m == 4)  // bool1
             return trim(value) == "true" ? "true" : "false";
 
-        if (type.N == 1)
+        if (type.n == 1)
             return float_literal(value);
 
         std::vector<std::string> comps;
@@ -144,12 +142,12 @@ namespace
 
         // Missing or short values pad with zero rather than emit a call
         // with the wrong component count.
-        while ((int)comps.size() < type.N)
+        while ((int)comps.size() < type.n)
             comps.push_back("0.0");
 
         std::string res = type.name + "(";
 
-        for (int i = 0; i < type.N; i++)
+        for (int i = 0; i < type.n; i++)
             res += (i ? ", " : "") + comps[i];
 
         return res + ")";
@@ -289,7 +287,7 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
 
                     if (port.mx_type == "filename")
                     {
-                        port.type = ShaderParams::get().TEXTURE;
+                        port.type = types::texture;
                         def.inputs.push_back(port);
                         continue;
                     }
@@ -305,12 +303,12 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
                     port.default_hlsl = geometry_global(port.geomprop);
 
                 // int and bool inputs are editable constants too, held as floats.
-                if (supported && (port.type.M == 3 || port.type.M == 4))
+                if (supported && (port.type.m == 3 || port.type.m == 4))
                 {
                     std::string text = in->getValueString();
                     port.default_values = { text == "true" ? 1.0f : text == "false" ? 0.0f : (parse_floats(text).empty() ? 0.0f : parse_floats(text)[0]) };
 
-                    if (port.type.M == 3)
+                    if (port.type.m == 3)
                     {
                         auto hi = parse_floats(in->getAttribute("uisoftmax"));
                         port.soft_min = 0.0f;
@@ -335,10 +333,10 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
                     }
                 }
 
-                if (supported && port.type.M == 1)
+                if (supported && port.type.m == 1)
                 {
                     port.default_values = parse_floats(in->getValueString());
-                    port.default_values.resize(port.type.N, 0.0f);
+                    port.default_values.resize(port.type.n, 0.0f);
 
                     // Slider range: MaterialX's own soft limits when given,
                     // otherwise [0,1] widened to cover the default.
@@ -454,15 +452,15 @@ void MaterialXNode::ensure_uniforms()
     {
         auto& in = def->inputs[i];
 
-        if (uniforms[i] || in.type.M == 2 || !in.geomprop.empty())
+        if (uniforms[i] || in.type.m == 2 || !in.geomprop.empty())
             continue;
 
         auto u = std::make_shared<Uniform>();
         u->name = in.name;
         // int and bool are stored as float and cast where used.
-        u->type = (in.type.M == 3 || in.type.M == 4) ? ShaderParams::get().FLOAT1 : in.type;
+        u->type = (in.type.m == 3 || in.type.m == 4) ? types::float1 : in.type;
 
-        for (int c = 0; c < u->type.N && c < (int)in.default_values.size(); c++)
+        for (int c = 0; c < u->type.n && c < (int)in.default_values.size(); c++)
             std::memcpy(&u->value.raw_data[c], &in.default_values[c], sizeof(float));
 
         uniforms[i] = u;
@@ -494,15 +492,15 @@ void MaterialXNode::on_add(::FlowGraph::Graph* g)
     }
 }
 
-GUI::base::ptr MaterialXNode::create_editor_window()
+GUI::Base::ptr MaterialXNode::create_editor_window()
 {
     auto* def = MaterialXLibrary::get().find(nodedef);
-    auto panel = std::make_shared<GUI::Elements::layouts::vertical>();
-    panel->docking     = GUI::dock::TOP;
+    auto panel = std::make_shared<GUI::Elements::BoxLayouts::Vertical>();
+    panel->docking     = GUI::Dock::Top;
     // The node body sizes itself from its children, so rows docked TOP have
     // no parent width to stretch to unless the panel fixes one.
-    panel->width_size  = GUI::size_type::FIXED;
-    panel->height_size = GUI::size_type::MATCH_CHILDREN;
+    panel->width_size  = GUI::SizeType::Fixed;
+    panel->height_size = GUI::SizeType::MatchChildren;
     bool any_slider = false;
 
     // The color picker is wider than a slider row needs to be.
@@ -528,32 +526,32 @@ GUI::base::ptr MaterialXNode::create_editor_window()
         {
             auto make_gap = []
             {
-                auto gap = std::make_shared<GUI::base>();
-                gap->docking     = GUI::dock::TOP;
-                gap->height_size = GUI::size_type::FIXED;
+                auto gap = std::make_shared<GUI::Base>();
+                gap->docking     = GUI::Dock::Top;
+                gap->height_size = GUI::SizeType::Fixed;
                 gap->size        = { 0, 8 };
                 return gap;
             };
 
             panel->add_child(make_gap());
 
-            auto title = std::make_shared<GUI::Elements::label>();
+            auto title = std::make_shared<GUI::Elements::Label>();
             title->text        = port.name;
-            title->docking     = GUI::dock::TOP;
-            title->height_size = GUI::size_type::FIXED;
+            title->docking     = GUI::Dock::Top;
+            title->height_size = GUI::SizeType::Fixed;
             title->size        = { 0, 18 };
             title->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
             panel->add_child(title);
 
             float rgba[4] = { 0, 0, 0, 1 };
 
-            for (int c = 0; c < port.type.N; c++)
+            for (int c = 0; c < port.type.n; c++)
                 std::memcpy(&rgba[c], &uniform->value.raw_data[c], sizeof(float));
 
-            const int components = port.type.N;
-            auto picker = std::make_shared<GUI::Elements::color_picker>();
-            picker->docking = GUI::dock::TOP;
-            picker->set_channels(components == 3 ? GUI::Elements::color_channels::RGB : GUI::Elements::color_channels::RGBA);
+            const int components = port.type.n;
+            auto picker = std::make_shared<GUI::Elements::ColorPicker>();
+            picker->docking = GUI::Dock::Top;
+            picker->set_channels(components == 3 ? GUI::Elements::ColorChannels::RGB : GUI::Elements::ColorChannels::RGBA);
             picker->set_color(float4(rgba[0], rgba[1], rgba[2], rgba[3]));
             picker->on_change.register_handler(nullptr, [uniform, components](float4 color)
             {
@@ -574,13 +572,13 @@ GUI::base::ptr MaterialXNode::create_editor_window()
         // bool: a checkbox. int: a drop-down when MaterialX lists an enum,
         // otherwise a slider that snaps to whole numbers. Both edit the float
         // uniform the value is stored in.
-        if (port.type.M == 4)
+        if (port.type.m == 4)
         {
             float current;
             std::memcpy(&current, &uniform->value.raw_data[0], sizeof(float));
 
-            auto box = std::make_shared<GUI::Elements::check_box_text>();
-            box->docking = GUI::dock::TOP;
+            auto box = std::make_shared<GUI::Elements::CheckBoxText>();
+            box->docking = GUI::Dock::Top;
             box->get_label()->text = port.name;
             box->get_check()->set_checked(current != 0.0f);
             box->on_check = [uniform](bool checked)
@@ -595,20 +593,20 @@ GUI::base::ptr MaterialXNode::create_editor_window()
             continue;
         }
 
-        if (port.type.M == 3 && !port.enum_names.empty())
+        if (port.type.m == 3 && !port.enum_names.empty())
         {
             float current;
             std::memcpy(&current, &uniform->value.raw_data[0], sizeof(float));
 
-            auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-            row->docking = GUI::dock::TOP;
-            row->x_type  = GUI::pos_x_type::LEFT;
+            auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+            row->docking = GUI::Dock::Top;
+            row->x_type  = GUI::PosXType::Left;
 
-            auto label = std::make_shared<GUI::Elements::label>();
+            auto label = std::make_shared<GUI::Elements::Label>();
             label->text = port.name;
             row->add_child(label);
 
-            auto combo = std::make_shared<GUI::Elements::combo_box>();
+            auto combo = std::make_shared<GUI::Elements::ComboBox>();
 
             for (size_t e = 0; e < port.enum_names.size(); e++)
             {
@@ -637,33 +635,33 @@ GUI::base::ptr MaterialXNode::create_editor_window()
             continue;
         }
 
-        for (int c = 0; c < port.type.N; c++)
+        for (int c = 0; c < port.type.n; c++)
         {
             float current;
             std::memcpy(&current, &uniform->value.raw_data[c], sizeof(float));
 
-            auto row = std::make_shared<GUI::base>();
-            row->docking     = GUI::dock::TOP;
-            row->height_size = GUI::size_type::FIXED;
+            auto row = std::make_shared<GUI::Base>();
+            row->docking     = GUI::Dock::Top;
+            row->height_size = GUI::SizeType::Fixed;
             row->size        = { 0, 22 };
 
-            auto label = std::make_shared<GUI::Elements::label>();
-            label->text        = port.type.N == 1 ? port.name : port.name + "." + "xyzw"[c];
-            label->docking     = GUI::dock::LEFT;
-            label->width_size  = GUI::size_type::FIXED;
+            auto label = std::make_shared<GUI::Elements::Label>();
+            label->text        = port.type.n == 1 ? port.name : port.name + "." + "xyzw"[c];
+            label->docking     = GUI::Dock::Left;
+            label->width_size  = GUI::SizeType::Fixed;
             label->size        = { 70, 0 };
             label->magnet_text = FW1_LEFT | FW1_VCENTER | FW1_NOWORDWRAP;
             row->add_child(label);
 
-            auto slider = std::make_shared<GUI::Elements::float_slider>();
+            auto slider = std::make_shared<GUI::Elements::FloatSlider>();
             slider->min         = port.soft_min;
             slider->max         = port.soft_max;
             slider->value       = current;
-            slider->docking     = GUI::dock::FILL;
-            slider->height_size = GUI::size_type::FIXED;
+            slider->docking     = GUI::Dock::Fill;
+            slider->height_size = GUI::SizeType::Fixed;
             slider->size        = { 0, 14 };
-            slider->y_type      = GUI::pos_y_type::CENTER;
-            const bool whole = port.type.M == 3;
+            slider->y_type      = GUI::PosYType::Center;
+            const bool whole = port.type.m == 3;
             slider->on_change   = [uniform, c, whole](float v)
             {
                 if (whole)
@@ -701,7 +699,7 @@ void MaterialXNode::reset_for()
     // exactly as if a constant node were wired in.
     for (size_t i = 0; i < input_parametres.size() && i < def->inputs.size(); i++)
         if (!input_parametres[i]->has_input())
-            input_parametres[i]->put(shader_parameter(def->inputs[i].default_hlsl, def->inputs[i].type));
+            input_parametres[i]->put(ShaderParameter(def->inputs[i].default_hlsl, def->inputs[i].type));
 }
 
 void MaterialXNode::operator()(MaterialContext* c)
@@ -719,7 +717,7 @@ void MaterialXNode::operator()(MaterialContext* c)
     auto mat_graph = static_cast<MaterialFunction*>(owner);
 
     std::string args;
-    std::vector<shader_parameter> values;
+    std::vector<ShaderParameter> values;
 
     for (size_t i = 0; i < def->inputs.size(); i++)
     {
@@ -729,11 +727,11 @@ void MaterialXNode::operator()(MaterialContext* c)
         // (and the int/bool baked defaults) use the value that arrived.
         auto value = (!port->has_input() && i < uniforms.size() && uniforms[i])
             ? c->create_value(uniforms[i])
-            : port->get<shader_parameter>();
+            : port->get<ShaderParameter>();
 
         values.push_back(value);
 
-        if (def->inputs[i].type != ShaderParams::get().TEXTURE)
+        if (def->inputs[i].type != types::texture)
             args += (i ? ", " : "") + coerce(value, def->inputs[i].type);
     }
 
@@ -764,10 +762,10 @@ void MaterialXNode::operator()(MaterialContext* c)
             static const char* files[] = { "filex", "filey", "filez" };
             static const char* axis_name[] = { "x", "y", "z" };
 
-            const auto position = get("position", ShaderParams::get().FLOAT3);
-            const auto up       = get("upaxis", ShaderParams::get().INT);
-            auto weights = mat_graph->add_value(ShaderParams::get().FLOAT3,
-                "mx_triplanar_weights(" + get("normal", ShaderParams::get().FLOAT3) + ", " + get("blend", ShaderParams::get().FLOAT1) + ")");
+            const auto position = get("position", types::float3);
+            const auto up       = get("upaxis", types::int1);
+            auto weights = mat_graph->add_value(types::float3,
+                "mx_triplanar_weights(" + get("normal", types::float3) + ", " + get("blend", types::float1) + ")");
 
             std::string sum;
 
@@ -778,9 +776,9 @@ void MaterialXNode::operator()(MaterialContext* c)
 
                 if (slot >= 0 && input_parametres[slot]->has_input())
                 {
-                    auto sampled = mat_graph->add_value(ShaderParams::get().FLOAT4,
+                    auto sampled = mat_graph->add_value(types::float4,
                         "sample(" + values[slot].name + ", Sampler, mx_triplanar_uv(" + std::to_string(axis) + ", " + position + ", " + up + "), lod)");
-                    color = sampled.name + swizzle[out_type.N];
+                    color = sampled.name + swizzle[out_type.n];
                 }
                 else
                     color = get("default", out_type);
@@ -802,19 +800,19 @@ void MaterialXNode::operator()(MaterialContext* c)
             return;
         }
 
-        std::string uv = get("texcoord", ShaderParams::get().FLOAT2);
+        std::string uv = get("texcoord", types::float2);
 
         // tiledimage's nodegraph: ((uv * tiling - offset) / imagesize) * tilesize.
         if (def->category == "tiledimage")
-            uv = "(((" + uv + " * " + get("uvtiling", ShaderParams::get().FLOAT2) + " - " + get("uvoffset", ShaderParams::get().FLOAT2)
-                + ") / " + get("realworldimagesize", ShaderParams::get().FLOAT2) + ") * " + get("realworldtilesize", ShaderParams::get().FLOAT2) + ")";
+            uv = "(((" + uv + " * " + get("uvtiling", types::float2) + " - " + get("uvoffset", types::float2)
+                + ") / " + get("realworldimagesize", types::float2) + ") * " + get("realworldtilesize", types::float2) + ")";
 
         // Same call SamplingNode emits; `Sampler` and `lod` are the shader's own.
-        auto sampled = mat_graph->add_value(ShaderParams::get().FLOAT4,
+        auto sampled = mat_graph->add_value(types::float4,
             "sample(" + values[file].name + ", Sampler, " + uv + ", lod)");
 
         static const char* swizzle[] = { "", ".x", ".xy", ".xyz", "" };
-        output_parametres[0]->put(mat_graph->add_value(out_type, sampled.name + swizzle[out_type.N]));
+        output_parametres[0]->put(mat_graph->add_value(out_type, sampled.name + swizzle[out_type.n]));
         return;
     }
 
@@ -826,7 +824,7 @@ void MaterialXNode::operator()(MaterialContext* c)
     }
 
     // Several outputs: declare each, then pass them as trailing out-parameters.
-    std::vector<shader_parameter> outs;
+    std::vector<ShaderParameter> outs;
     std::string call = def->function + "(" + args;
 
     for (auto& out : def->outputs)
@@ -853,7 +851,7 @@ bool MaterialXNode::set_constant(const std::string& input, const std::vector<flo
         if (def->inputs[i].name != input || !uniforms[i])
             continue;
 
-        for (int c = 0; c < def->inputs[i].type.N && c < (int)values.size(); c++)
+        for (int c = 0; c < def->inputs[i].type.n && c < (int)values.size(); c++)
             std::memcpy(&uniforms[i]->value.raw_data[c], &values[c], sizeof(float));
 
         return true;
@@ -875,7 +873,7 @@ std::vector<float> MaterialXNode::get_constant(const std::string& input) const
         if (def->inputs[i].name != input || !uniforms[i])
             continue;
 
-        res.resize(def->inputs[i].type.N);
+        res.resize(def->inputs[i].type.n);
         std::memcpy(res.data(), &uniforms[i]->value.raw_data[0], res.size() * sizeof(float));
     }
 
@@ -1078,7 +1076,7 @@ namespace
             auto port = mx.get_input((int)i);
             auto& pd = def.inputs[i];
 
-            if (pd.type == ShaderParams::get().TEXTURE)
+            if (pd.type == types::texture)
             {
                 std::string file = value_string(in);
 
@@ -1102,7 +1100,7 @@ namespace
             if (text.empty())
                 return;
 
-            if (pd.type.M == 1)
+            if (pd.type.m == 1)
             {
                 mx.set_constant(pd.name, parse_floats(text));
                 return;
@@ -1403,7 +1401,7 @@ namespace
             emit(base_color, graph->get_base_color(), 4);
 
             // Transmission: the weight being wired is what makes the material
-            // translucent (universal_material::resolve_transparency_mode). A
+            // translucent (UniversalMaterial::resolve_transparency_mode). A
             // solid (not thin-walled) surface gets a positive thickness, which is
             // how the graph tells it from a thin one.
             auto transmission = channel(shader, map->transmission, d);
@@ -1586,7 +1584,7 @@ size_t MaterialXLibrary::import_file(const std::filesystem::path& file)
 
     for (auto& [name, graph] : build_graphs(file))
     {
-        auto* material = new materials::universal_material(graph);
+        auto* material = new Materials::UniversalMaterial(graph);
         material->register_new(std::wstring(name.begin(), name.end()));
         count++;
     }

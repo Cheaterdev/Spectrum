@@ -5,18 +5,18 @@ namespace GUI
 {
     namespace Elements
     {
-        progress_bar::progress_bar()
+        ProgressBar::ProgressBar()
             : value([this](const float& v){ on_change(v); })
         {
             clickable   = false;
-            docking     = dock::TOP;
-            height_size = size_type::FIXED;
+            docking     = Dock::Top;
+            height_size = SizeType::Fixed;
             size        = {0, 8};
         }
 
-        void progress_bar::on_pre_render(Context& c)
+        void ProgressBar::on_pre_render(Context& c)
         {
-            base::on_pre_render(c);
+            Base::on_pre_render(c);
 
             const float raw    = value;
             const float target = std::clamp(raw, 0.0f, 1.0f);
@@ -37,7 +37,7 @@ namespace GUI
             sweep = std::fmod(sweep + c.delta_time / 1.6f, 1.0f);
         }
 
-        void progress_bar::draw(Context& c)
+        void ProgressBar::draw(Context& c)
         {
             rect b = get_render_bounds();
 

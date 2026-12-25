@@ -190,7 +190,7 @@ namespace Dev
 		cull = None;
 	}
 
-	# Mirrors whether the debug view window is on screen (debug_view::update_frame).
+	# Mirrors whether the debug view window is on screen (DebugView::update_frame).
 	struct DebugViewState
 	{
 		bool enabled = false;

@@ -5,48 +5,48 @@ namespace GUI
 {
     namespace Elements
     {
-        static constexpr float PREVIEW_SIZE  = 64.0f;
-        static constexpr float SLIDER_HEIGHT = 14.0f;
-        static constexpr float SLIDER_GAP    = 6.0f;
-        static constexpr float LABEL_HEIGHT  = 18.0f;
-        static constexpr float LABEL_GAP     = 4.0f;
+        static constexpr float preview_size  = 64.0f;
+        static constexpr float slider_height = 14.0f;
+        static constexpr float slider_gap    = 6.0f;
+        static constexpr float label_height  = 18.0f;
+        static constexpr float label_gap     = 4.0f;
 
-        color_picker::color_picker()
+        ColorPicker::ColorPicker()
         {
             // Preview square
-            preview.reset(new colored_rect());
+            preview.reset(new ColoredRect());
             preview->color       = {0, 0, 0, 1};
-            preview->docking     = dock::NONE;
-            preview->x_type      = pos_x_type::LEFT;
-            preview->y_type      = pos_y_type::TOP;
-            preview->width_size  = size_type::FIXED;
-            preview->height_size = size_type::FIXED;
-            preview->size        = {PREVIEW_SIZE, PREVIEW_SIZE};
+            preview->docking     = Dock::None;
+            preview->x_type      = PosXType::Left;
+            preview->y_type      = PosYType::Top;
+            preview->width_size  = SizeType::Fixed;
+            preview->height_size = SizeType::Fixed;
+            preview->size        = {preview_size, preview_size};
             add_child(preview);
 
             // R slider
-            slider_r.reset(new float_slider());
+            slider_r.reset(new FloatSlider());
             slider_r->left_color  = {0, 0, 0, 1};
             slider_r->right_color = {1, 0, 0, 1};
             slider_r->on_change   = [this](float) { on_slider_changed(); };
             add_child(slider_r);
 
             // G slider
-            slider_g.reset(new float_slider());
+            slider_g.reset(new FloatSlider());
             slider_g->left_color  = {0, 0, 0, 1};
             slider_g->right_color = {0, 1, 0, 1};
             slider_g->on_change   = [this](float) { on_slider_changed(); };
             add_child(slider_g);
 
             // B slider
-            slider_b.reset(new float_slider());
+            slider_b.reset(new FloatSlider());
             slider_b->left_color  = {0, 0, 0, 1};
             slider_b->right_color = {0, 0, 1, 1};
             slider_b->on_change   = [this](float) { on_slider_changed(); };
             add_child(slider_b);
 
             // A slider
-            slider_a.reset(new float_slider());
+            slider_a.reset(new FloatSlider());
             slider_a->left_color  = {0, 0, 0, 1};
             slider_a->right_color = {1, 1, 1, 1};
             slider_a->value       = 1.0f;
@@ -54,42 +54,42 @@ namespace GUI
             add_child(slider_a);
 
             // Hex label
-            hex_label.reset(new label());
+            hex_label.reset(new Label());
             hex_label->text        = "#000000";
             hex_label->color       = float4(1, 1, 1, 1);
-            hex_label->docking     = dock::NONE;
-            hex_label->x_type      = pos_x_type::LEFT;
-            hex_label->y_type      = pos_y_type::TOP;
-            hex_label->width_size  = size_type::FIXED;
-            hex_label->height_size = size_type::FIXED;
+            hex_label->docking     = Dock::None;
+            hex_label->x_type      = PosXType::Left;
+            hex_label->y_type      = PosYType::Top;
+            hex_label->width_size  = SizeType::Fixed;
+            hex_label->height_size = SizeType::Fixed;
             add_child(hex_label);
 
             // RGB label
-            rgb_label.reset(new label());
+            rgb_label.reset(new Label());
             rgb_label->text        = "rgb(0 0 0)";
             rgb_label->color       = float4(1, 1, 1, 1);
-            rgb_label->docking     = dock::NONE;
-            rgb_label->x_type      = pos_x_type::LEFT;
-            rgb_label->y_type      = pos_y_type::TOP;
-            rgb_label->width_size  = size_type::FIXED;
-            rgb_label->height_size = size_type::FIXED;
+            rgb_label->docking     = Dock::None;
+            rgb_label->x_type      = PosXType::Left;
+            rgb_label->y_type      = PosYType::Top;
+            rgb_label->width_size  = SizeType::Fixed;
+            rgb_label->height_size = SizeType::Fixed;
             add_child(rgb_label);
 
-            width_size  = size_type::FIXED;
-            height_size = size_type::FIXED;
+            width_size  = SizeType::Fixed;
+            height_size = SizeType::Fixed;
             size = {300, 0};
 
             relayout();
         }
 
-        void color_picker::set_channels(color_channels value)
+        void ColorPicker::set_channels(ColorChannels value)
         {
             channels = value;
             relayout();
             update_display();
         }
 
-        void color_picker::set_display(color_display value)
+        void ColorPicker::set_display(ColorDisplay value)
         {
             display = value;
             relayout();
@@ -99,19 +99,19 @@ namespace GUI
         // flag sets: sliders stack from the top for each enabled channel, the
         // swatch sits to their left when shown, and the read-out labels go on
         // one row underneath. The picker's height follows its content.
-        void color_picker::relayout()
+        void ColorPicker::relayout()
         {
-            const bool show_preview = check(display & color_display::Preview);
-            const bool show_hex     = check(display & color_display::Hex);
-            const bool show_rgb     = check(display & color_display::Rgb);
+            const bool show_preview = check(display & ColorDisplay::Preview);
+            const bool show_hex     = check(display & ColorDisplay::Hex);
+            const bool show_rgb     = check(display & ColorDisplay::Rgb);
 
-            float_slider* sliders[4]   = {slider_r.get(), slider_g.get(), slider_b.get(), slider_a.get()};
-            const color_channels bits[4] = {color_channels::R, color_channels::G, color_channels::B, color_channels::A};
+            FloatSlider* sliders[4]   = {slider_r.get(), slider_g.get(), slider_b.get(), slider_a.get()};
+            const ColorChannels bits[4] = {ColorChannels::R, ColorChannels::G, ColorChannels::B, ColorChannels::A};
 
             const float w          = size->x;
-            const float slider_x   = show_preview ? PREVIEW_SIZE + 8.0f : 0.0f;
+            const float slider_x   = show_preview ? preview_size + 8.0f : 0.0f;
             const float slider_w   = w - slider_x - 4.0f;
-            const float row_stride = SLIDER_HEIGHT + SLIDER_GAP;
+            const float row_stride = slider_height + slider_gap;
 
             int rows = 0;
 
@@ -124,17 +124,17 @@ namespace GUI
                     continue;
 
                 sliders[i]->pos  = {slider_x, rows * row_stride};
-                sliders[i]->size = {slider_w, SLIDER_HEIGHT};
+                sliders[i]->size = {slider_w, slider_height};
                 rows++;
             }
 
             preview->visible = show_preview;
             preview->pos     = {0, 0};
 
-            float content_h = rows ? rows * row_stride - SLIDER_GAP : 0.0f;
+            float content_h = rows ? rows * row_stride - slider_gap : 0.0f;
 
             if (show_preview)
-                content_h = std::max(content_h, PREVIEW_SIZE);
+                content_h = std::max(content_h, preview_size);
 
             hex_label->visible = show_hex;
             rgb_label->visible = show_rgb;
@@ -143,35 +143,35 @@ namespace GUI
 
             if (show_hex || show_rgb)
             {
-                float label_y = content_h > 0 ? content_h + LABEL_GAP : 0.0f;
-                height = label_y + LABEL_HEIGHT;
+                float label_y = content_h > 0 ? content_h + label_gap : 0.0f;
+                height = label_y + label_height;
 
                 if (show_hex && show_rgb)
                 {
                     float label_w = w / 2.0f - 4.0f;
 
                     hex_label->pos  = {0, label_y};
-                    hex_label->size = {label_w, LABEL_HEIGHT};
+                    hex_label->size = {label_w, label_height};
                     rgb_label->pos  = {label_w + 8.0f, label_y};
-                    rgb_label->size = {w - label_w - 8.0f, LABEL_HEIGHT};
+                    rgb_label->size = {w - label_w - 8.0f, label_height};
                 }
                 else
                 {
                     auto* only = show_hex ? hex_label.get() : rgb_label.get();
                     only->pos  = {0, label_y};
-                    only->size = {w, LABEL_HEIGHT};
+                    only->size = {w, label_height};
                 }
             }
 
             size = {w, height};
         }
 
-        float4 color_picker::get_color() const
+        float4 ColorPicker::get_color() const
         {
             return current_color;
         }
 
-        void color_picker::set_color(float4 color)
+        void ColorPicker::set_color(float4 color)
         {
             setting_color = true;
             current_color = color;
@@ -185,7 +185,7 @@ namespace GUI
             preview->color = float4(color.x, color.y, color.z, 1);
         }
 
-        void color_picker::on_slider_changed()
+        void ColorPicker::on_slider_changed()
         {
             if (setting_color) return;
             current_color = float4(
@@ -200,7 +200,7 @@ namespace GUI
             on_change(current_color);
         }
 
-        void color_picker::update_slider_gradients()
+        void ColorPicker::update_slider_gradients()
         {
             float r = current_color.x;
             float g = current_color.y;
@@ -219,14 +219,14 @@ namespace GUI
             slider_a->right_color = {r, g, b, 1};
         }
 
-        void color_picker::update_display()
+        void ColorPicker::update_display()
         {
             int ri = static_cast<int>(current_color.x * 255.0f + 0.5f);
             int gi = static_cast<int>(current_color.y * 255.0f + 0.5f);
             int bi = static_cast<int>(current_color.z * 255.0f + 0.5f);
 
             int ai = static_cast<int>(current_color.w * 255.0f + 0.5f);
-            const bool alpha = check(channels & color_channels::A);
+            const bool alpha = check(channels & ColorChannels::A);
 
             char hex[16];
 
@@ -243,7 +243,7 @@ namespace GUI
             std::string values;
             const int component[4] = {ri, gi, bi, ai};
             const char letters[4]  = {'r', 'g', 'b', 'a'};
-            const color_channels bits[4] = {color_channels::R, color_channels::G, color_channels::B, color_channels::A};
+            const ColorChannels bits[4] = {ColorChannels::R, ColorChannels::G, ColorChannels::B, ColorChannels::A};
 
             for (int i = 0; i < 4; i++)
             {

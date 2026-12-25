@@ -30,7 +30,7 @@ SMAA::SMAA()
 
 	// setup() is fully generated (smaa.prism's own [SetupCondition]).
 
-	m_smaa_render = [this](Passes::Post::AA::SMAA::Context& data, FrameGraph::FrameContext& context)
+	smaa_render = [this](Passes::Post::AA::SMAA::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& frame   = context.graph->get_context<ViewportInfo>();
 		auto& compute = context.get_list()->get_compute();

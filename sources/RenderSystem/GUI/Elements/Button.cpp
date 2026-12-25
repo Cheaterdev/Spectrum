@@ -7,17 +7,17 @@ namespace GUI
     namespace Elements
     {
 
-        void button::draw(Context& c)
+        void Button::draw(Context& c)
         {
-            if (background_style == view_style::DEFAULT)
+            if (background_style == ViewStyle::Default)
             {
                 //skin->draw(this, c);
-                GUI::Texture t = is_pressed() ? skin.Pressed : is_hovered() ? skin.Hover : skin.Normal;
+                GUI::Texture t = is_pressed() ? skin.pressed : is_hovered() ? skin.hover : skin.normal;
                 t.mul_color.w *= control_opacity(c);
                 c.renderer->draw(c, t, get_render_bounds());
             }
 
-            if (background_style == view_style::FLAT)
+            if (background_style == ViewStyle::Flat)
             {
                 //skin->draw(this, c);
                 if (is_pressed())
@@ -33,7 +33,7 @@ namespace GUI
         }
 
 
-        button::button()
+        Button::Button()
         {
             auto& light = add_effect<LightOverlay>();
             light.reveal = true;
@@ -42,75 +42,75 @@ namespace GUI
             light.radius = 3.0f;
             clickable = true;
             clip_child = true;
-            label_text.reset(new label());
+            label_text.reset(new Label());
             label_text->text = "click me!";
-            label_text->docking = dock::FILL;
+            label_text->docking = Dock::Fill;
             label_text->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
             add_child(label_text);
             padding = {3, 3, 3, 3};
-            im.reset(new image());
+            im.reset(new Image());
             im->size = {25, 25};
-            im->docking = dock::LEFT;
+            im->docking = Dock::Left;
             im->visible = false;
             add_child(im);
-            skin = Skin::get().DefaultButton;
+            skin = Skin::get().default_button;
         }
 
-        bool button::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+        bool Button::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
         {
-            base::on_mouse_action(action, button,  pos);
+            Base::on_mouse_action(action, button,  pos);
 
-            if (button != mouse_button::LEFT)
+            if (button != MouseButton::Left)
                 return true;
 
             label_text->pos = pressed ? vec2(1, 1) : vec2(0, 0);
 
-            if (click_style == click_styles::DEFAULT)
+            if (click_style == ClickStyles::Default)
             {
-                if (action == mouse_action::UP)
+                if (action == MouseAction::Up)
                 {
-                    on_click(get_ptr<GUI::Elements::button>());
+                    on_click(get_ptr<GUI::Elements::Button>());
                 }
             }
 
-            else if (click_style == click_styles::IMMEDIATELY)
+            else if (click_style == ClickStyles::Immediately)
             {
-                if (action == mouse_action::DOWN)
+                if (action == MouseAction::Down)
                 {
-                    on_click(get_ptr<GUI::Elements::button>());
+                    on_click(get_ptr<GUI::Elements::Button>());
                 }
             }
 
             return true;
         }
 
-        void button::on_bounds_changed(const rect& r)
+        void Button::on_bounds_changed(const rect& r)
         {
-            base::on_bounds_changed(r);
+            Base::on_bounds_changed(r);
             //label_text->size = vec2(label_text->size->x,80);
         }
 
 
 
-        label::ptr button::get_label()
+        Label::ptr Button::get_label()
         {
             return label_text;
         }
 
-        image::ptr button::get_image()
+        Image::ptr Button::get_image()
         {
             return im;
         }
 
-        void button::set_icon(std::string name)
+        void Button::set_icon(std::string name)
         {
             label_text->visible = false;
             im->visible = false;
 
             if (!vec_icon)
             {
-                vec_icon = std::make_shared<vector_icon>();
-                vec_icon->docking = dock::FILL;
+                vec_icon = std::make_shared<VectorIcon>();
+                vec_icon->docking = Dock::Fill;
                 add_child(vec_icon);
             }
             vec_icon->set_icon(std::move(name));

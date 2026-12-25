@@ -7,15 +7,15 @@ import :MeshAsset;
 import HAL;
 using namespace HAL;
 
-void Scene::iterate_meshes(MESH_TYPE mesh_type, std::function<void(scene_object::ptr)> f)
+void Scene::iterate_meshes(MeshType mesh_type, std::function<void(SceneObject::ptr)> f)
 {
-    if (mesh_type & MESH_TYPE::STATIC)
+    if (mesh_type & MeshType::Static)
         for (auto& instance : static_objects)
-            f(instance->get_ptr<scene_object>());
+            f(instance->get_ptr<SceneObject>());
 
-    if (mesh_type & MESH_TYPE::DYNAMIC)
+    if (mesh_type & MeshType::Dynamic)
         for (auto& instance : dynamic_objects)
-            f(instance->get_ptr<scene_object>());
+            f(instance->get_ptr<SceneObject>());
 }
 
 Scene::~Scene()
@@ -27,57 +27,57 @@ Scene::Scene()
 {
 	scene = this;
 	// controller = this;
-	on_element_add.register_handler(this, [this](scene_object* object) {
+	on_element_add.register_handler(this, [this](SceneObject* object) {
 		PROFILE(L"scene_on_element_add");
 
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
 
-		if (render_object->type == MESH_TYPE::STATIC)
+		if (render_object->type == MeshType::Static)
 			static_objects.insert(render_object);
 
-		if (render_object->type == MESH_TYPE::DYNAMIC)
+		if (render_object->type == MeshType::Dynamic)
 			dynamic_objects.insert(render_object);
 
 		invalidate_scene_caches();
 		});
 
-	on_element_remove.register_handler(this, [this](scene_object* object) {
+	on_element_remove.register_handler(this, [this](SceneObject* object) {
 
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
 
-		if (render_object->type == MESH_TYPE::STATIC)
+		if (render_object->type == MeshType::Static)
 			static_objects.erase(render_object);
 
-		if (render_object->type == MESH_TYPE::DYNAMIC)
+		if (render_object->type == MeshType::Dynamic)
 			dynamic_objects.erase(render_object);
 
 		invalidate_scene_caches();
 		});
 
-	on_moved.register_handler(this, [this](scene_object* object) {
+	on_moved.register_handler(this, [this](SceneObject* object) {
 
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
 
-		if (render_object->type == MESH_TYPE::STATIC)
+		if (render_object->type == MeshType::Static)
 			bvh_static_dirty = true;
 		else
 			bvh_dynamic_dirty = true;
 		});
 
-	mesh_infos = std::make_shared< VirtualGPUBuffer<Table::Meshes::MeshCommandData>>(RenderSystem::get().device(), 1024 * 1024);
-	raytrace = std::make_shared<VirtualGPUBuffer<HAL::InstanceDesc>>(RenderSystem::get().device(), 1024 * 1024);
+	mesh_infos = std::make_shared< VirtualGPUBuffer<Table::Meshes::MeshCommandData>>(RenderSystem::get().get_device(), 1024 * 1024);
+	raytrace = std::make_shared<VirtualGPUBuffer<HAL::InstanceDesc>>(RenderSystem::get().get_device(), 1024 * 1024);
 
 
-	if (RenderSystem::get().device().is_ray_query_supported())
+	if (RenderSystem::get().get_device().is_ray_query_supported())
 	{
 		std::vector<InstanceDesc>  desc;
-		raytrace_scene = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().device(), desc);
+		raytrace_scene = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().get_device(), desc);
 	}
 }
 
@@ -157,7 +157,7 @@ namespace
 		if (end <= begin)
 			return;
 
-		if (end - begin <= Scene::Bvh::TreeletLeaves)
+		if (end - begin <= Scene::Bvh::treelet_leaves)
 		{
 			treelets.push_back(emit_bvh_node(items, begin, end, nodes));
 			return;
@@ -201,7 +201,7 @@ void Scene::update_bvh()
 	if (scene_caches_dirty)
 		rebuild_scene_caches();
 
-	auto rebuild = [&](MESH_TYPE type, BvhPart& part)
+	auto rebuild = [&](MeshType type, BvhPart& part)
 	{
 		std::vector<BvhItem> items;
 		for (auto object : mesh_objects)
@@ -229,9 +229,9 @@ void Scene::update_bvh()
 	};
 
 	if (bvh_static_dirty)
-		rebuild(MESH_TYPE::STATIC, bvh_static);
+		rebuild(MeshType::Static, bvh_static);
 	if (bvh_dynamic_dirty)
-		rebuild(MESH_TYPE::DYNAMIC, bvh_dynamic);
+		rebuild(MeshType::Dynamic, bvh_dynamic);
 	bvh_static_dirty = false;
 	bvh_dynamic_dirty = false;
 
@@ -257,17 +257,17 @@ void Scene::update_bvh()
 namespace
 {
 	// Capacity of a SceneBvhCuller's GPU buffers: nodes are 8 dwords, at most 2 per mesh part.
-	constexpr size_t BvhNodeDwords = 8 * 1024 * 1024;
-	constexpr size_t BvhTreeletCapacity = 1024 * 1024;
-	constexpr uint BvhMaxParts = 1024 * 1024;
+	constexpr size_t bvh_node_dwords = 8 * 1024 * 1024;
+	constexpr size_t bvh_treelet_capacity = 1024 * 1024;
+	constexpr uint bvh_max_parts = 1024 * 1024;
 }
 
 SceneBvhCuller::SceneBvhCuller()
 {
-	auto& device = RenderSystem::get().device();
-	nodes    = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhNodeDwords, CounterType::None, HAL::ResFlags::ShaderResource);
-	treelets = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhTreeletCapacity, CounterType::None, HAL::ResFlags::ShaderResource);
-	ids      = std::make_shared<VirtualGPUBuffer<uint>>(device, BvhMaxParts, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
+	auto& device = RenderSystem::get().get_device();
+	nodes    = std::make_shared<VirtualGPUBuffer<uint>>(device, bvh_node_dwords, CounterType::None, HAL::ResFlags::ShaderResource);
+	treelets = std::make_shared<VirtualGPUBuffer<uint>>(device, bvh_treelet_capacity, CounterType::None, HAL::ResFlags::ShaderResource);
+	ids      = std::make_shared<VirtualGPUBuffer<uint>>(device, bvh_max_parts, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 	args     = HAL::StructuredBufferView<DispatchArguments>(device, 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 	Slots::Meshes::GatherPipelineGlobal global;
@@ -276,25 +276,25 @@ SceneBvhCuller::SceneBvhCuller()
 	gather = global.compile(device.get_static_gpu_data());
 }
 
-bool SceneBvhCuller::cull(HAL::CommandList& list, Scene& scene, MESH_TYPE type, const Table::Frame::Frustum& volume)
+bool SceneBvhCuller::cull(HAL::CommandList& list, Scene& scene, MeshType type, const Table::Frame::Frustum& volume)
 {
 	scene.update_bvh();
 	auto& bvh = scene.bvh;
 
 	// The buffers are fixed in size; a scene beyond them scans the whole list.
-	if (bvh.treelets.empty() || bvh.nodes.size() > BvhNodeDwords || bvh.treelets.size() > BvhTreeletCapacity)
+	if (bvh.treelets.empty() || bvh.nodes.size() > bvh_node_dwords || bvh.treelets.size() > bvh_treelet_capacity)
 		return false;
 
 	uint first = 0;
 	uint count = (uint)bvh.treelets.size();
-	if (type == MESH_TYPE::STATIC)
+	if (type == MeshType::Static)
 		count = bvh.static_treelets;
-	else if (type == MESH_TYPE::DYNAMIC)
+	else if (type == MeshType::Dynamic)
 	{
 		first = bvh.static_treelets;
 		count -= first;
 	}
-	else if (type != MESH_TYPE::ALL)
+	else if (type != MeshType::All)
 		return false;
 
 	PROFILE_GPU(L"scene_bvh_cull");
@@ -312,9 +312,9 @@ bool SceneBvhCuller::cull(HAL::CommandList& list, Scene& scene, MESH_TYPE type, 
 		uploaded = bvh.version;
 	}
 
-	ids->reserve(list, scene.command_ids[(int)MESH_TYPE::ALL].size());
+	ids->reserve(list, scene.command_ids[(int)MeshType::All].size());
 
-	// Same reset as the other producers of an indirect dispatch (mesh_renderer::generate_boxes).
+	// Same reset as the other producers of an indirect dispatch (MeshRenderer::generate_boxes).
 	compute.clear_counter(ids->buffer);
 	compute.clear(args);
 
@@ -371,13 +371,13 @@ void Scene::rebuild_scene_caches()
 		PROFILE(L"scene_collect_pipelines");
 		for (auto mat : mats)
 		{
-			auto um = static_cast<materials::universal_material*>(mat);
+			auto um = static_cast<Materials::UniversalMaterial*>(mat);
 			pipelines[um->get_id()] = um->get_pipeline();
 		}
 	}
 
 	scene_caches_dirty    = false;
-	cached_material_epoch = materials::universal_material::pipeline_epoch.load();
+	cached_material_epoch = Materials::UniversalMaterial::pipeline_epoch.load();
 }
 
 bool Scene::init_ras(HAL::CommandList::ptr& list)
@@ -402,7 +402,7 @@ void Scene::update(HAL::FrameResources& frame)
 		PROFILE(L"scene_collect");
 
 		if (scene_caches_dirty
-			|| cached_material_epoch != materials::universal_material::pipeline_epoch.load())
+			|| cached_material_epoch != Materials::UniversalMaterial::pipeline_epoch.load())
 		{
 			rebuild_scene_caches();
 		}
@@ -419,12 +419,12 @@ void Scene::update(HAL::FrameResources& frame)
 
 	{
 		PROFILE(L"SceneData");
-		Slots::Frame::SceneData sceneData;
-		sceneData.GetNodes() = universal_nodes_manager::get().buffer;
-		sceneData.GetMaterials() = universal_material_info_part_manager::get().buffer;
-		sceneData.GetMeshes() = scene->mesh_infos->buffer;
-sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
-		compiledScene = sceneData.compile(frame);
+		Slots::Frame::SceneData scene_data;
+		scene_data.GetNodes() = UniversalNodesManager::get().buffer;
+		scene_data.GetMaterials() = UniversalMaterialInfoPartManager::get().buffer;
+		scene_data.GetMeshes() = scene->mesh_infos->buffer;
+scene_data.GetRaytraceInstanceInfo() = UniversalRTXManager::get().buffer;
+		compiled_scene = scene_data.compile(frame);
 	}
 
 
@@ -465,15 +465,15 @@ sceneData.GetRaytraceInstanceInfo() = universal_rtx_manager::get().buffer;
 
 	{
 		PROFILE(L"scene_gather_static");
-		build(command_ids[(int)MESH_TYPE::STATIC], compiledGather[(int)MESH_TYPE::STATIC]);
+		build(command_ids[(int)MeshType::Static], compiled_gather[(int)MeshType::Static]);
 	}
 	{
 		PROFILE(L"scene_gather_dynamic");
-		build(command_ids[(int)MESH_TYPE::DYNAMIC], compiledGather[(int)MESH_TYPE::DYNAMIC]);
+		build(command_ids[(int)MeshType::Dynamic], compiled_gather[(int)MeshType::Dynamic]);
 	}
 	{
 		PROFILE(L"scene_gather_all");
-		build(command_ids[(int)MESH_TYPE::ALL], compiledGather[(int)MESH_TYPE::ALL]);
+		build(command_ids[(int)MeshType::All], compiled_gather[(int)MeshType::All]);
 	}
 
 

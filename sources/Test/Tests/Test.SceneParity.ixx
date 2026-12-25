@@ -24,7 +24,7 @@ SETUP_CATEGORY(RenderSystem.SceneParity, []() {
 		return;
 	}
 	// The frame shadows through VSM, whose atlas is a tiled depth texture.
-	if (!RenderSystem::get().device().is_tiled_depth_supported())
+	if (!RenderSystem::get().get_device().is_tiled_depth_supported())
 		Test::TestRegistry::Instance().SkipCategory("RenderSystem.SceneParity", "no sparse depth textures for the VSM atlas");
 });
 
@@ -40,12 +40,12 @@ namespace
 	constexpr int   W = Test::kReferenceWidth, H = Test::kReferenceHeight;
 	constexpr float kFrameTime = 1.0f / 60.0f;
 
-	// The app's default scene (triangle_drawer): the material tester on a
+	// The app's default scene (SceneViewport): the material tester on a
 	// plane, seen from a fixed camera under a fixed sun.
 	struct SceneFrame
 	{
 		Scene::ptr scene = std::make_shared<Scene>();
-		camera     cam;
+		Camera     cam;
 		std::unique_ptr<SceneFrameRenderer> renderer;
 		Graph      graph;
 		int        frame = 0;
@@ -72,7 +72,7 @@ namespace
 		{
 			graph.start_new_frame();
 			scene->update_transforms();
-			if (RenderSystem::get().device().is_rtx_supported())
+			if (RenderSystem::get().get_device().is_rtx_supported())
 				RTX::get().update();
 
 			SceneFrameParams params;
@@ -93,7 +93,7 @@ namespace
 			graph.commit_command_lists().wait();
 			graph.reset();
 
-			if (RenderSystem::get().device().is_lost())
+			if (RenderSystem::get().get_device().is_lost())
 				throw Test::TestFailure("device lost at scene frame " + std::to_string(frame));
 		}
 
@@ -297,7 +297,7 @@ export namespace Test
 	// bloom and tonemap.
 	TEST(RenderSystem.SceneParity, DefaultFrame)
 	{
-		check_frame("default", {}, RenderSystem::get().device().is_rtx_supported());
+		check_frame("default", {}, RenderSystem::get().get_device().is_rtx_supported());
 	}
 
 	// Quanta's debug splat (quanta.prism) draws the LOD cut of a freshly imported mesh into the frame. It is
@@ -478,13 +478,13 @@ export namespace Test
 			if (bvh)
 			{
 				// What the last cull left for the box gather: the counter bvh_cull's dispatch appended to.
-				auto list = RenderSystem::get().device().get_upload_list();
+				auto list = RenderSystem::get().get_device().get_upload_list();
 				auto done = list->get_copy().read_buffer(frame.renderer->main_view_mesh_renderer()->bvh_candidate_counter().get(), 0, sizeof(uint),
 					[&](std::span<std::byte> bytes) { std::memcpy(&out.candidates, bytes.data(), sizeof(uint)); });
 				list->execute_and_wait();
 				done.wait();
 			}
-			out.parts = frame.scene->command_ids[(int)MESH_TYPE::ALL].size();
+			out.parts = frame.scene->command_ids[(int)MeshType::All].size();
 			out.treelets = tree.treelets.size();
 			return out;
 		};
@@ -580,7 +580,7 @@ export namespace Test
 
 			// The feedback of the last frame, for the mesh's page ids.
 			const uint32_t epoch = residency.epoch();
-			auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+			auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 			list->begin(L"QuantaFeedbackReadback");
 			std::vector<std::future<bool>> pending;
 			std::vector<std::vector<uint>> feedback(residents.size());
@@ -784,7 +784,7 @@ export namespace Test
 		bool settled = true;
 		auto resident = render(false, &resident_stats, &settled);
 		auto streamed = render(true, &streamed_stats, &settled);
-		RenderSystem::get().device().get_ds_queue().close_file(path);   // DirectStorage keeps the files it read open
+		RenderSystem::get().get_device().get_ds_queue().close_file(path);   // DirectStorage keeps the files it read open
 		std::filesystem::remove(path);
 
 		Log::get() << "Quanta streaming from file: " << streamed_stats.loads << " loads, " << streamed_stats.file_loads
@@ -896,7 +896,7 @@ export namespace Test
 		bool settled = true;
 		auto resident = render(false, &resident_stats, &settled);
 		auto streamed = render(true, &streamed_stats, &settled);
-		RenderSystem::get().device().get_ds_queue().close_file(path);   // DirectStorage keeps the files it read open
+		RenderSystem::get().get_device().get_ds_queue().close_file(path);   // DirectStorage keeps the files it read open
 		std::filesystem::remove(path);
 
 		Log::get() << "Quanta stress: " << total << " pages (" << roots << " roots), pool " << streamed_stats.pool_pages << ", "

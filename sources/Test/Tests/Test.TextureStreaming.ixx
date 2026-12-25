@@ -56,7 +56,7 @@ namespace
 		{
 			manager.request(demands);
 
-			auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+			auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 			list->begin(L"TextureStreaming");
 			manager.prepare(list);
 			list->execute_and_wait();
@@ -79,7 +79,7 @@ namespace
 		const auto desc = texture.get_desc().as_texture();
 		auto data = std::make_shared<HAL::TextureData>(1, desc.mip_levels, desc.dimensions.x, desc.dimensions.y, 1, desc.format);
 
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming readback");
 
 		std::vector<std::future<bool>> pending;
@@ -131,7 +131,7 @@ TEST(TextureStreaming, MipsStreamInAndMatchTheSource)
 
 	// Prepared once, the roots and the packed tail are on the GPU.
 	{
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming");
 		manager.prepare(list);
 		list->execute_and_wait();
@@ -161,7 +161,7 @@ TEST(TextureStreaming, KeepsTheResidentSizeLoaded)
 	ASSERT_EQ(2u, texture->min_mip());
 
 	{
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming");
 		manager.prepare(list);
 		list->execute_and_wait();
@@ -214,7 +214,7 @@ TEST(TextureStreaming, ShrinkingThePoolEvictsWantedTiles)
 		std::vector<Demand> demands = { { texture.get(), 1 } };
 		manager.request(demands);
 
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming");
 		manager.prepare(list);
 		list->execute_and_wait();
@@ -259,7 +259,7 @@ TEST(TextureStreaming, ShaderClampsToTheResidentMip)
 	ASSERT_TRUE(settle(manager, { { texture.get(), resident_mip } }));
 	ASSERT_EQ(resident_mip, texture->min_mip());
 
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	HAL::StructuredBufferView<uint> result(device, 32, HAL::CounterType::None,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
@@ -323,7 +323,7 @@ TEST(TextureStreaming, AssetGivesMaterialsAStreamedCopy)
 
 	// The roots and the packed tail reach the GPU with the first prepare.
 	{
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming");
 		manager.prepare(list);
 		list->execute_and_wait();
@@ -355,7 +355,7 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 	auto texture = manager.create(make_pattern(2048, 12), L"pattern");
 	ASSERT_EQ(texture->standard_mips() - 1, texture->min_mip());
 
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	HAL::StructuredBufferView<uint> result(device, 32, HAL::CounterType::None,
 		HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
@@ -473,7 +473,7 @@ TEST(TextureStreaming, TilesStreamFromAnAssetFile)
 	ASSERT_EQ(texture->standard_mips() - 1, texture->min_mip());
 
 	{
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming");
 		manager.prepare(list);
 		list->execute_and_wait();
@@ -515,14 +515,14 @@ TEST(TextureStreaming, StreamableAssetSavesAsTiles)
 
 			// What AssetStorage::save does around the replacement.
 			std::unique_lock<std::shared_mutex> moving(FileDataStorage::relocation_mutex());
-			RenderSystem::get().device().get_ds_queue().close_file(path);
+			RenderSystem::get().get_device().get_ds_queue().close_file(path);
 			asset->before_replace();
 			ASSERT_TRUE(storage.save());
 			asset->after_save(storage);
 		}
 
 		universal_context context;
-		context.get_context<HAL::Device*>() = &RenderSystem::get().device();
+		context.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
 
 		FileDataStorage storage(path);
 		Asset::ptr loaded;
@@ -543,7 +543,7 @@ TEST(TextureStreaming, StreamableAssetSavesAsTiles)
 		ASSERT_TRUE(render->get_desc().is_virtual());
 
 		{
-			auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+			auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 			list->begin(L"TextureStreaming");
 			manager.prepare(list);
 			list->execute_and_wait();
@@ -618,14 +618,14 @@ TEST(TextureStreaming, TileFileLoadsThroughDirectStorage)
 	// Read the tile of the source.
 	std::vector<std::byte> tile_bytes;
 	{
-		auto list = RenderSystem::get().device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
+		auto list = RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->get_free_list();
 		list->begin(L"TextureStreaming tile read");
 		auto done = list->get_copy().read_tiles(source->texture->resource.get(), uint3(tile_x, tile_y, 0), uint3(1, 1, 1), 0,
 			[&tile_bytes](std::span<std::byte> memory) { tile_bytes.assign(memory.begin(), memory.end()); });
 		list->execute_and_wait();
 		done.wait();
 	}
-	ASSERT_EQ(size_t(TextureStreaming::TileBytes), tile_bytes.size());
+	ASSERT_EQ(size_t(TextureStreaming::bytes_per_tile), tile_bytes.size());
 
 	const auto path = std::filesystem::temp_directory_path() / "spectrum_tile_test.temp";
 	{
@@ -639,12 +639,12 @@ TEST(TextureStreaming, TileFileLoadsThroughDirectStorage)
 		request.resource = target->texture->resource;
 		request.file = path;
 		request.file_offset = 0;
-		request.size = TextureStreaming::TileBytes;
-		request.uncompressed_size = TextureStreaming::TileBytes;
+		request.size = TextureStreaming::bytes_per_tile;
+		request.uncompressed_size = TextureStreaming::bytes_per_tile;
 		request.compressed = false;
 		request.operation = HAL::StorageRequest::Tiles{ 0, uint3(tile_x, tile_y, 0), uint3(1, 1, 1) };
 
-		auto& queue = RenderSystem::get().device().get_ds_queue();
+		auto& queue = RenderSystem::get().get_device().get_ds_queue();
 		auto waiter = queue.execute(request);
 		queue.flush();
 		waiter.wait();

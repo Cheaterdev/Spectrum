@@ -10,10 +10,10 @@ import HAL;
 import Core;
 
 using namespace HAL;
-export namespace materials
+export namespace Materials
 {
 
-	struct render_pass
+	struct RenderPass
 	{
 		HAL::PixelShader::ptr ps_shader;
 		HAL::DomainShader::ptr ds_shader;
@@ -31,13 +31,13 @@ export namespace materials
 		SERIALIZE_DECL();
 	};
 
-	enum PASS_TYPE
+	enum PassType
 	{
-		DEFERRED,
-		DEPTH,
-		VOXEL_DYNAMIC,
-		VOXEL_STATIC,
-		COUNTER
+		Deferred,
+		Depth,
+		VoxelDynamic,
+		VoxelStatic,
+		Counter
 	};
 
 
@@ -49,7 +49,7 @@ export namespace materials
 		PipelineSimple(uint id, PixelShader::ptr pixel = nullptr);
 		PipelineSimple() = default;
 
-		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
+		void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
 
 	private:
 
@@ -89,15 +89,15 @@ export namespace materials
 
 		HAL::LibraryShader::ptr  raytrace_lib;
 
-		void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
+		void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod) override;
 		// set() that says whether it bound anything: false while the variant this draw needs is not built (its
 		// creation is started), and the caller then skips the draw.
-		bool bind(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod);
+		bool bind(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod);
 		bool bind_vertex_front_end(HAL::GraphicsContext& graphics);
 
 		// Process-wide, per pass kind: bind() returned false here. A pass that caches what it draws (static
 		// voxelization) asks take_redo() on it to know when to draw again.
-		static PSOSkipRecord& skip_record(RENDER_TYPE render_type, MESH_TYPE type);
+		static PSOSkipRecord& skip_record(RenderType render_type, MeshType type);
 
 		// Starts creating, in the background, the variants a draw will certainly ask for: the default keys of the
 		// GBuffer, depth and vertex-stage GBuffer sets, every voxelization and VSM variant, and every key any
@@ -130,13 +130,13 @@ export namespace materials
 
 	};
 	
-	class command_data
+	class CommandData
 	{
 		uint index;
 
 	};
 
-	class universal_material : public MaterialAsset, ::FlowGraph::GraphListener, public Raytrace::MainRTX::Material
+	class UniversalMaterial : public MaterialAsset, ::FlowGraph::GraphListener, public Raytrace::MainRTX::Material
 	{
 			/*----------------------------------------------------------*/
 			virtual	void on_register(::FlowGraph::Window*)override;
@@ -179,10 +179,10 @@ export namespace materials
 		// material compiles and stored with it, so a device build, which has no graph, still knows.
 		int opacity_texture_slot = -1;
 
-		std::mutex m;
+		std::mutex generated_mutex;   // what generate_material() makes, against a save reading it
 		virtual void on_asset_change(std::shared_ptr<Asset> asset) override;
 		virtual void compile() override;
-		universal_material();
+		UniversalMaterial();
 		bool need_regenerate_material = false;
 
 		// Header (shader include) reload versions this material was last generated
@@ -220,14 +220,14 @@ export namespace materials
 		Pipeline::ptr pipeline;
 
 	public:
-		using ptr = s_ptr<universal_material>;
+		using ptr = s_ptr<UniversalMaterial>;
 		std::vector<Uniform::ptr> ps_uniforms;
 		//	events::event<void> on_change;
 	//		const std::wstring wshader_name;
 
 	//		HAL::LibraryShader::ptr raytracing_lib;
-		universal_material(MaterialGraph::ptr graph);
-		~universal_material() override;
+		UniversalMaterial(MaterialGraph::ptr graph);
+		~UniversalMaterial() override;
 		Slots::Meshes::MaterialInfo::Compiled compiled_material_info;
 
 		bool is_ready_to_draw() const override { return pipeline && pipeline->is_built(); }
@@ -278,7 +278,7 @@ export namespace materials
 
 		// Per-node preview capture (editor-only; see material_preview.prism).
 		// Just the raw ingredients -- building/compiling/dispatching the
-		// actual preview PSO and results texture is materials::
+		// actual preview PSO and results texture is Materials::
 		// MaterialPreviewSession's job (owned by the graph editor's canvas
 		// while it's open), not this material's.
 		//
@@ -321,8 +321,8 @@ export namespace materials
 		// job, this only binds MaterialPreviewInfo onto the graphics context.
 		void render_preview_3d(HAL::GraphicsContext& graphics, PSOS::Editor::MaterialPreview3D::ptr preview_pso, HLSL::RWTexture2DArray<float4> results);
 
-		virtual void set(MESH_TYPE type, MeshRenderContext::ptr&) override;
-		virtual void set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion) override;
+		virtual void set(MeshType type, MeshRenderContext::ptr&) override;
+		virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion) override;
 	private:
 		SERIALIZE_DECL();
 
@@ -331,6 +331,6 @@ export namespace materials
 }
 //CEREAL_FORCE_DYNAMIC_INIT(myclasses)
 
-// REGISTER_TYPE(materials::Pipeline);
-// REGISTER_TYPE(materials::PipelinePasses);
-// REGISTER_TYPE(materials::PipelineSimple);
+// REGISTER_TYPE(Materials::Pipeline);
+// REGISTER_TYPE(Materials::PipelinePasses);
+// REGISTER_TYPE(Materials::PipelineSimple);

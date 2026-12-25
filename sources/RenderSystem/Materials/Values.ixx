@@ -13,13 +13,13 @@ class VectorType;
 
 struct ShaderParamType:public ::FlowGraph::ParameterType
 {
-	 int M;
-     int N;
+	 int m;
+     int n;
      std::string    name;
 
      bool can_cast(ParameterType* other) override;
      ShaderParamType() = default;
-     constexpr  ShaderParamType(int M, int N, std::string name):M(M),N(N), name(name)
+     constexpr  ShaderParamType(int m, int n, std::string name):m(m),n(n), name(name)
     {
         
     }
@@ -47,16 +47,16 @@ private:
     SERIALIZE_DECL();
 };
 
-struct shader_parameter
+struct ShaderParameter
 {
 	std::string name;
     ShaderParamType type;
    
     std::string to_string();
 
-        shader_parameter() = default;
-        shader_parameter(std::string str, ShaderParamType type);
-	//	shader_parameter(ShaderParamType type);
+        ShaderParameter() = default;
+        ShaderParameter(std::string str, ShaderParamType type);
+	//	ShaderParameter(ShaderParamType type);
 
 
     private:
@@ -64,31 +64,31 @@ struct shader_parameter
 };
 
 
-struct ShaderParams:public singleton<ShaderParams>
+// The port types nodes declare.
+namespace types
 {
-    // TODO: make const
-    const  VectorType VECTOR;
-    const ShaderParamType FLOAT1= ShaderParamType(1,1,"float");
-    const ShaderParamType FLOAT2 = ShaderParamType(1,2,"float2");
-    const ShaderParamType FLOAT3 = ShaderParamType(1,3,"float3");
-    const ShaderParamType FLOAT4 = ShaderParamType(1,4,"float4");
+    inline const VectorType vector;
+    inline const ShaderParamType float1 = ShaderParamType(1,1,"float");
+    inline const ShaderParamType float2 = ShaderParamType(1,2,"float2");
+    inline const ShaderParamType float3 = ShaderParamType(1,3,"float3");
+    inline const ShaderParamType float4 = ShaderParamType(1,4,"float4");
     // A texture reference (TextureAssetNode's output, SamplingNode's input)
-    // -- not a numeric value, so M=2 deliberately doesn't match any FLOATn
-    // (all M=1) or VectorType::can_cast's M==1 check, so the GUI won't let
+    // -- not a numeric value, so m=2 deliberately doesn't match any floatN
+    // (all m=1) or VectorType::can_cast's m==1 check, so the GUI won't let
     // it link to a plain float/vector port.
-    const ShaderParamType TEXTURE = ShaderParamType(2,1,"uint");
-    // MaterialX integer/boolean. Distinct M values (not M=1) so operator==
-    // and uniform packing never confuse them with FLOAT1, which shares N=1.
-    const ShaderParamType INT  = ShaderParamType(3,1,"int");
-    const ShaderParamType BOOL = ShaderParamType(4,1,"bool");
-};
+    inline const ShaderParamType texture = ShaderParamType(2,1,"uint");
+    // MaterialX integer/boolean. Distinct m values (not m=1) so operator==
+    // and uniform packing never confuse them with float1, which shares n=1.
+    inline const ShaderParamType int1  = ShaderParamType(3,1,"int");
+    inline const ShaderParamType bool1 = ShaderParamType(4,1,"bool");
+}
 
 // Converts `src` to an HLSL expression of type `dst`: splats a scalar,
 // truncates with a swizzle, extends with 0/1 (w=1 for a 4th component, 0
 // for the rest), and casts between float/int/bool. Same-type values pass
-// through unchanged. Only numeric types (M=1 float, INT, BOOL) convert;
-// anything else (TEXTURE) is returned as-is.
-std::string coerce(const shader_parameter& src, const ShaderParamType& dst);
+// through unchanged. Only numeric types (m=1 float, int1, bool1) convert;
+// anything else (texture) is returned as-is.
+std::string coerce(const ShaderParameter& src, const ShaderParamType& dst);
 template <class T, class N>
 class TemplatedParameter: public T
 {
@@ -107,19 +107,19 @@ class MaterialTNode : public T, public  GUI::Elements::FlowGraph::VisualGraph
 
         int get_N(FlowGraph::data_types v)
         {
-            if (v == ShaderParams::get().FLOAT1)
+            if (v == types::float1)
                 return 1;
 
-            if (v == ShaderParams::get().FLOAT2)
+            if (v == types::float2)
                 return 2;
 
-            if (v == ShaderParams::get().FLOAT3)
+            if (v == types::float3)
                 return 3;
 
-            if (v == ShaderParams::get().FLOAT4)
+            if (v == types::float4)
                 return 4;
 
-            if (v == ShaderParams::get().VECTOR)
+            if (v == types::vector)
                 return 4;
 
             return 0;
@@ -135,7 +135,7 @@ class MaterialTNode : public T, public  GUI::Elements::FlowGraph::VisualGraph
         {
             if (is_vector(a) && is_vector(b))
             {
-                if (a == ShaderParams::get().VECTOR || b == ShaderParams::get().VECTOR)
+                if (a == types::vector || b == types::vector)
                     return true;
 
                 return get_N(a) <= get_N(b);
@@ -165,12 +165,12 @@ class MaterialTNode : public T, public  GUI::Elements::FlowGraph::VisualGraph
         // this default -- but can still call build_live_preview_widget()
         // directly (see TextureAssetNode::create_editor_window) to embed the same
         // live thumbnail alongside their own content.
-        virtual GUI::base::ptr create_editor_window() override;
+        virtual GUI::Base::ptr create_editor_window() override;
 
         // Null if there's no hook registered yet, this node has no
         // preview_material reachable via its owning graph, or this is a
         // graph/function container node (those never get a preview slice).
-        GUI::base::ptr build_live_preview_widget();
+        GUI::Base::ptr build_live_preview_widget();
 
     private:
         SERIALIZE()
@@ -210,7 +210,7 @@ struct Uniform
 
 	//FlowGraph::data_types type;
 
-	struct _value
+	struct Value
 	{
 		union
 		{
@@ -222,7 +222,7 @@ struct Uniform
 
 			int raw_data[4];
 		};
-		_value();
+		Value();
 	
 	} value;
 
@@ -288,7 +288,7 @@ class MaterialContext : public FlowGraph::GraphContext
         std::map<FlowGraph::Node*, int> node_preview_slot;
     public:
         FlowGraph::Node* capturing_node = nullptr;
-        void capture_value(MaterialFunction* owner_func, const shader_parameter& val);
+        void capture_value(MaterialFunction* owner_func, const ShaderParameter& val);
     private:
 
         std::map < MaterialFunction*, std::string > functions;
@@ -300,7 +300,7 @@ class MaterialContext : public FlowGraph::GraphContext
 		std::map<TextureSRVParams::ptr, std::string> shader_parameter_srv;
 
 		// TODO: tiled
-		// std::map < { TextureSRVParams::ptr, shader_parameter},  shader_parameter  > shader_parameter_srv_tiled;
+		// std::map < { TextureSRVParams::ptr, ShaderParameter},  ShaderParameter  > shader_parameter_srv_tiled;
 
 
 		
@@ -316,7 +316,7 @@ class MaterialContext : public FlowGraph::GraphContext
 		ShaderSource hit_shader;
 
         // Set during start(): true when the graph's opacity output is driven.
-        // Informational only -- how opacity is used is universal_material's
+        // Informational only -- how opacity is used is UniversalMaterial's
         // TransparencySettings::mode, not this.
         bool transparent = false;
 
@@ -337,8 +337,8 @@ class MaterialContext : public FlowGraph::GraphContext
         std::vector<TextureSRVParams::ptr> get_textures();
 
         std::string get_texture(TextureSRVParams::ptr &p);
-        shader_parameter get_texture(TextureSRVParams::ptr& p, shader_parameter tc);
-        shader_parameter create_value(Uniform::ptr f);
+        ShaderParameter get_texture(TextureSRVParams::ptr& p, ShaderParameter tc);
+        ShaderParameter create_value(Uniform::ptr f);
 
 		ShaderSource get_pixel_result();
 		ShaderSource get_voxel_result();
@@ -362,7 +362,7 @@ class MaterialContext : public FlowGraph::GraphContext
 class MaterialFunction : public MaterialGraphNode
 {
         std::string func_call;
-        std::vector<shader_parameter> outputs;
+        std::vector<ShaderParameter> outputs;
         std::vector<std::string > orig_names;
         std::vector<std::string > f_output_names;
 
@@ -394,9 +394,9 @@ class MaterialFunction : public MaterialGraphNode
 			return std::shared_ptr<MaterialFunction>(new MaterialFunction());
 		}
         virtual ~MaterialFunction();
-        shader_parameter add_value(const ShaderParamType& type, std::string s);
+        ShaderParameter add_value(const ShaderParamType& type, std::string s);
 
-        shader_parameter add_value(const ShaderParamType& type);
+        ShaderParameter add_value(const ShaderParamType& type);
 
         void add_function(std::string s);
 
@@ -460,7 +460,7 @@ class MaterialGraph : public MaterialFunction
         // Where opacity cuts out (UsdPreviewSurface's opacityThreshold, glTF's
         // alpha cutoff). Left unwired it is 0.5, the old fixed cutout. Wired to a
         // constant 0 the material is blended instead: see
-        // universal_material::resolve_transparency_mode.
+        // UniversalMaterial::resolve_transparency_mode.
         FlowGraph::Output::ptr i_opacity_threshold;
         // Thin-film interference on the specular layer (shading model THINFILM):
         // film thickness in nanometres (0 = none) and its index of refraction.
@@ -473,20 +473,20 @@ class MaterialGraph : public MaterialFunction
     public:
         using ptr = s_ptr<MaterialGraph>;
 
-        // The owning material (set by universal_material); used to build a live
+        // The owning material (set by UniversalMaterial); used to build a live
         // preview on the graph-output node.
         Asset* preview_material = nullptr;
         // Filled by the app layer (which can build a preview widget above the
         // Materials module — Materials can't import the renderer without a cycle).
-        static inline std::function<GUI::base::ptr(std::shared_ptr<Asset>)> create_preview_hook;
+        static inline std::function<GUI::Base::ptr(std::shared_ptr<Asset>)> create_preview_hook;
         // Same idea, per node: builds the small live-value thumbnail shown on
         // graph nodes that don't already have a custom editor window (see
         // MaterialTNode<T>::create_editor_window below).
-        static inline std::function<GUI::base::ptr(std::shared_ptr<Asset>, ::FlowGraph::Node*)> create_node_preview_hook;
+        static inline std::function<GUI::Base::ptr(std::shared_ptr<Asset>, ::FlowGraph::Node*)> create_node_preview_hook;
 
         MaterialGraph();
         virtual ~MaterialGraph();
-        virtual GUI::base::ptr create_editor_window() override;
+        virtual GUI::Base::ptr create_editor_window() override;
         FlowGraph::Input::ptr get_texcoord();
         FlowGraph::Input::ptr get_position();
 
@@ -526,7 +526,7 @@ class MaterialGraph : public MaterialFunction
 
 };
 
-// Holds a texture asset reference and exposes it (as a ShaderParams::TEXTURE
+// Holds a texture asset reference and exposes it (as a types::texture
 // value) for SamplingNode to sample. Split out from what used to be a single
 // TextureNode so a texture can be referenced once and sampled multiple ways
 // (different tc, different sampling nodes) without re-picking the asset each
@@ -541,20 +541,20 @@ class TextureAssetNode : public MaterialNode, public AssetHolder
     public:
         using ptr = s_ptr<TextureAssetNode>;
 
-        TextureAssetNode(TextureAsset::ptr _Asset, bool to_linear = false);
+        TextureAssetNode(TextureAsset::ptr _asset, bool to_linear = false);
         virtual ~TextureAssetNode();
         void operator()(MaterialContext* context) override;
 
         // Phase 5.19 (RTX blocker search): lets a caller that already knows
         // this is the texture feeding some output (see
-        // universal_material::find_opacity_texture) ask MaterialContext for
+        // UniversalMaterial::find_opacity_texture) ask MaterialContext for
         // its already-assigned bindless index, without re-walking the graph.
         TextureSRVParams::ptr get_texture_info() const { return texture_info; }
 
         // Raw 2D texture preview -- unlike a sampled node's live
         // computed-value preview, this asset has no "value" of its own to
         // run through the shader/preview PSO.
-        virtual GUI::base::ptr create_editor_window();
+        virtual GUI::Base::ptr create_editor_window();
     private:
         SERIALIZE_DECL();
 
@@ -578,7 +578,7 @@ class SamplingNode : public MaterialNode
         // Phase 5.19 (RTX blocker search): the "texture" input, so a caller
         // walking the graph backward from e.g. get_opacity() can follow one
         // more hop to find the TextureAssetNode actually driving it (see
-        // universal_material::find_opacity_texture).
+        // UniversalMaterial::find_opacity_texture).
         FlowGraph::Input::ptr get_texture_input() const { return i_texture; }
 
              	static ptr create_default() {
@@ -632,7 +632,7 @@ class VectorNode : public MaterialNode
 		}
         void operator()(MaterialContext* c) override;
 
-        virtual GUI::base::ptr create_editor_window()override;
+        virtual GUI::Base::ptr create_editor_window()override;
     private:
         SERIALIZE_DECL();
 
@@ -654,7 +654,7 @@ class ScalarNode : public MaterialNode
 		}
         void operator()(MaterialContext* c) override;
 
-        virtual GUI::base::ptr create_editor_window()override;
+        virtual GUI::Base::ptr create_editor_window()override;
     private:
         SERIALIZE_DECL();
 
@@ -737,13 +737,13 @@ void MaterialTNode<T>::operator()(::FlowGraph::GraphContext* c)
 }
 
 template <class T>
-GUI::base::ptr MaterialTNode<T>::create_editor_window()
+GUI::Base::ptr MaterialTNode<T>::create_editor_window()
 {
     return build_live_preview_widget();
 }
 
 template <class T>
-GUI::base::ptr MaterialTNode<T>::build_live_preview_widget()
+GUI::Base::ptr MaterialTNode<T>::build_live_preview_widget()
 {
     // Graph/function container nodes (MaterialGraph, MaterialFunction) never
     // get a preview slice -- capture_value() skips them (see
@@ -802,7 +802,7 @@ public:
 
 	void operator()(MaterialContext* c) override;
 
-	//virtual GUI::base::ptr create_editor_window()override;
+	//virtual GUI::Base::ptr create_editor_window()override;
 private:
     SERIALIZE_DECL();
 
@@ -824,9 +824,9 @@ class TiledTextureNode : public MaterialNode, public AssetHolder
         {
         if (!i_tc->has_input() && !i_tc->has_value())
         {
-        shader_parameter input;
+        ShaderParameter input;
         input.name = "input.tc";
-        input.type = ShaderParams::get().FLOAT2;
+        input.type = types::float2;
         i_tc->put(input);
         return false;
         }

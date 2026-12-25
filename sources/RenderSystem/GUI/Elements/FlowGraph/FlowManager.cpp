@@ -5,17 +5,17 @@ import :Renderer;
 
 namespace GUI::Elements::FlowGraph
 {
-	manager::manager()
+	Manager::Manager()
 	{
 		visible = false;
 	}
 
-	std::map<::FlowGraph::Graph::ptr, tab_button::ptr> manager::get_all()
+	std::map<::FlowGraph::Graph::ptr, TabButton::ptr> Manager::get_all()
 	{
 		return canvases;
 	}
 
-	void manager::on_edit(link_item::ptr item)
+	void Manager::on_edit(LinkItem::ptr item)
 	{
 		if (edit)
 		{
@@ -31,12 +31,12 @@ namespace GUI::Elements::FlowGraph
 		edit = item;
 	}
 
-	void manager::add_graph(::FlowGraph::Graph::ptr from, ::FlowGraph::Graph::ptr g)
+	void Manager::add_graph(::FlowGraph::Graph::ptr from, ::FlowGraph::Graph::ptr g)
 	{
 		auto owner_tab = canvases[from];
 		if (!owner_tab) return;
 
-		tab_control::ptr tabs = owner_tab->owner.lock();
+		TabControl::ptr tabs = owner_tab->owner.lock();
 		if (!tabs) return;
 
 		auto canva = create_canvas(g);
@@ -45,17 +45,17 @@ namespace GUI::Elements::FlowGraph
 		canvases[g] = tabs->add_page(g->name, canva);
 	}
 
-	canvas::ptr manager::create_canvas(::FlowGraph::Graph::ptr g)
+	Canvas::ptr Manager::create_canvas(::FlowGraph::Graph::ptr g)
 	{
 		if (!g) return nullptr;
 
-		canvas::ptr canva(new canvas(this));
+		Canvas::ptr canva(new Canvas(this));
 		canva->init(g.get());
 		g->name = "some graph";
 		return canva;
 	}
 
-	void manager::register_tab(::FlowGraph::Graph::ptr g, tab_button::ptr tab)
+	void Manager::register_tab(::FlowGraph::Graph::ptr g, TabButton::ptr tab)
 	{
 		canvases[g] = tab;
 	}

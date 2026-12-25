@@ -55,6 +55,7 @@ export import  :Debug.TaskViewer;
 export import  :Debug.TimerGraph;
 export import  :Debug.TimerWatcher;
 export import  :Debug.ObjectViewer;
+export import  :Debug.CodeEditor;
 
 export import :FlowGraph.Canvas;
 export import :FlowGraph.Comment;

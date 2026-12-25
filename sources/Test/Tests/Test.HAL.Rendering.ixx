@@ -67,7 +67,7 @@ namespace {
 	std::shared_ptr<HAL::TextureResource> render_debug_view_mesh(Dev::DebugViewColor color_mode, float lod_threshold,
 	                                                             float camera_distance, LiteralWStr label)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto color_tex = std::make_shared<HAL::TextureResource>(device,
@@ -102,7 +102,7 @@ namespace {
 		float base_dist = (mx - mn).length();
 		if (base_dist < 0.001f) base_dist = 1.0f;
 
-		camera cam;
+		Camera cam;
 		vec3 dir = vec3(0.577f, 0.577f, 0.577f);
 		cam.target   = (mn + mx) / 2;
 		cam.position = cam.target + dir * (base_dist * camera_distance);
@@ -134,7 +134,7 @@ namespace {
 		gfx.set_pipeline<PSOS::Dev::DebugViewMesh>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 
-		gfx.set(scene->compiledScene);
+		gfx.set(scene->compiled_scene);
 		{
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera()         = cam.camera_cb.current;
@@ -152,7 +152,7 @@ namespace {
 		{
 			Slots::Dev::DebugViewDraw draw;
 			draw.GetTint()               = float4(0, 0, 0, 0);
-			draw.GetMeshlet_masks()      = universal_meshlet_mask_manager::get().buffer;
+			draw.GetMeshlet_masks()      = UniversalMeshletMaskManager::get().buffer;
 			draw.GetRead_meshlet_masks() = 0;
 			draw.GetCapture_frame()      = 0;
 			draw.GetMeshlet_filter()     = 0;
@@ -177,7 +177,7 @@ export namespace Test
 {
 	TEST(Core.HAL, RenderTriangle)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = kReferenceWidth;
 		constexpr uint HEIGHT = kReferenceHeight;
 
@@ -211,7 +211,7 @@ export namespace Test
 
 	TEST(Core.HAL, RenderInstancing)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH = kReferenceWidth, HEIGHT = kReferenceHeight;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,
@@ -245,7 +245,7 @@ export namespace Test
 
 	TEST(Core.HAL, RenderCube)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint WIDTH  = kReferenceWidth;
 		constexpr uint HEIGHT = kReferenceHeight;
 
@@ -291,21 +291,21 @@ export namespace Test
 	// NoCull: both triangles visible.
 	TEST(Core.HAL, RenderCull_None)
 	{
-		auto rt = run_cull_test(RenderSystem::get().device(), HAL::CullMode::None, L"RenderCull_None"_cs);
+		auto rt = run_cull_test(RenderSystem::get().get_device(), HAL::CullMode::None, L"RenderCull_None"_cs);
 		ASSERT_TEXTURE(rt.get(), "cull_none");
 	}
 
 	// BackCull: back face (CW in NDC, RED right triangle) discarded — only GREEN left triangle visible.
 	TEST(Core.HAL, RenderCull_Back)
 	{
-		auto rt = run_cull_test(RenderSystem::get().device(), HAL::CullMode::Back, L"RenderCull_Back"_cs);
+		auto rt = run_cull_test(RenderSystem::get().get_device(), HAL::CullMode::Back, L"RenderCull_Back"_cs);
 		ASSERT_TEXTURE(rt.get(), "cull_back");
 	}
 
 	// FrontCull: front face (CCW in NDC, GREEN left triangle) discarded — only RED right triangle visible.
 	TEST(Core.HAL, RenderCull_Front)
 	{
-		auto rt = run_cull_test(RenderSystem::get().device(), HAL::CullMode::Front, L"RenderCull_Front"_cs);
+		auto rt = run_cull_test(RenderSystem::get().get_device(), HAL::CullMode::Front, L"RenderCull_Front"_cs);
 		ASSERT_TEXTURE(rt.get(), "cull_front");
 	}
 
@@ -320,10 +320,10 @@ export namespace Test
 	// PreScene pass) and is easy to forget when bypassing the FrameGraph.
 	TEST(Core.HAL, RenderMeshDirect)
 	{
-		if (!RenderSystem::get().device().is_mesh_shader_supported())
+		if (!RenderSystem::get().get_device().is_mesh_shader_supported())
 			throw ::Test::TestSkipped("mesh shaders not supported");
 
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto color_tex = std::make_shared<HAL::TextureResource>(device,
@@ -350,7 +350,7 @@ export namespace Test
 		float base_dist = (mx - mn).length();
 		if (base_dist < 0.001f) base_dist = 1.0f;
 
-		camera cam;
+		Camera cam;
 		vec3 dir = vec3(0.577f, 0.577f, 0.577f);
 		cam.target   = (mn + mx) / 2;
 		cam.position = cam.target + dir * (base_dist * 1.5f);
@@ -393,7 +393,7 @@ export namespace Test
 		gfx.set_pipeline<PSOS::Tests::TestMeshDirect>();
 		gfx.set_topology(HAL::PrimitiveTopologyType::TRIANGLE);
 
-		gfx.set(scene->compiledScene);
+		gfx.set(scene->compiled_scene);
 		{
 			Slots::Frame::FrameInfo frameInfo;
 			frameInfo.GetCamera() = cam.camera_cb.current;
@@ -417,7 +417,7 @@ export namespace Test
 	// Every original meshlet in its own colour (debug view, Meshlet mode, LOD off).
 	TEST(Core.HAL, RenderMeshlets_PerMeshletColors)
 	{
-		if (!RenderSystem::get().device().is_mesh_shader_supported())
+		if (!RenderSystem::get().get_device().is_mesh_shader_supported())
 			throw ::Test::TestSkipped("mesh shaders not supported");
 
 		auto tex = render_debug_view_mesh(Dev::DebugViewColor::Meshlet, 0.0f, 1.5f, L"RenderMeshlets_PerMeshletColors");
@@ -429,7 +429,7 @@ export namespace Test
 	// and the LOD walk in the amplification shader is exercised, not bypassed.
 	TEST(Core.HAL, RenderMeshlets_LodLevels)
 	{
-		if (!RenderSystem::get().device().is_mesh_shader_supported())
+		if (!RenderSystem::get().get_device().is_mesh_shader_supported())
 			throw ::Test::TestSkipped("mesh shaders not supported");
 
 		auto tex = render_debug_view_mesh(Dev::DebugViewColor::LodLevel, 0.002f, 2.0f, L"RenderMeshlets_LodLevels");
@@ -441,7 +441,7 @@ export namespace Test
 	// visible output — a regression target for geometry shader pipeline breakage.
 	TEST(Core.HAL, RenderGeometryShader)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;
 
 		auto tex = std::make_shared<HAL::TextureResource>(device,

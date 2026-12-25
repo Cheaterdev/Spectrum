@@ -6,78 +6,78 @@ export struct Skin: public singleton<Skin>
 {
     struct Button
     {
-        GUI::Texture Normal;
-        GUI::Texture Hover;
-        GUI::Texture Pressed;
-    } DefaultButton, TabButton;
+        GUI::Texture normal;
+        GUI::Texture hover;
+        GUI::Texture pressed;
+    } default_button, tab_button;
 
     struct Window
     {
-        GUI::Texture Active;
-        GUI::Texture Inactive;
+        GUI::Texture active;
+        GUI::Texture inactive;
 
-    } DefaultWindow, FlowWindow, FlowComment;
+    } default_window, flow_window, flow_comment;
 
 
     struct TabStrip
     {
-        GUI::Texture Normal;
+        GUI::Texture normal;
 
-    } DefaultTabStrip;
+    } default_tab_strip;
 
     struct ImagePanel
     {
-        GUI::Texture Normal;
-		GUI::Texture Hover;
+        GUI::Texture normal;
+		GUI::Texture hover;
 
-    } DefaultImagePanel;
+    } default_image_panel;
 
     struct ComboBox
     {
-        GUI::Texture Normal;
-        GUI::Texture Hover;
-        GUI::Texture Pressed;
-    } DefaultComboBox;
+        GUI::Texture normal;
+        GUI::Texture hover;
+        GUI::Texture pressed;
+    } default_combo_box;
 
     struct StatusBar
     {
-        GUI::Texture Normal;
+        GUI::Texture normal;
 
-    } DefaultStatusBar;
+    } default_status_bar;
 
     struct CheckBox
     {
-        GUI::Texture Normal;
-        GUI::Texture Checked;
+        GUI::Texture normal;
+        GUI::Texture checked;
 
-    } DefaultCheckBox, DefaultOptionBox;
+    } default_check_box, default_option_box;
 
     struct EditBox
     {
-        GUI::Texture Normal;
-        GUI::Texture Cursor;
+        GUI::Texture normal;
+        GUI::Texture cursor;
 
 
-    } DefaultEditBox;
+    } default_edit_box;
 
   struct CircleSelector
     {
-        GUI::Texture Main;
-        GUI::Texture Inner;
+        GUI::Texture main;
+        GUI::Texture inner;
    
-    } DefaultCircleSelector;
+    } default_circle_selector;
 
 
-  GUI::Texture WindowCloseButton;
-  GUI::Texture Background;
-  GUI::Texture TreeOpened;
-  GUI::Texture TreeClosed;
-  GUI::Texture DebugBack;
-  GUI::Texture Down;
-  GUI::Texture Shadow;
-  GUI::Texture Virtual;
-  GUI::Texture Edit;
-  GUI::Texture Fill;
+  GUI::Texture window_close_button;
+  GUI::Texture background;
+  GUI::Texture tree_opened;
+  GUI::Texture tree_closed;
+  GUI::Texture debug_back;
+  GUI::Texture down;
+  GUI::Texture shadow;
+  GUI::Texture virtual_texture;
+  GUI::Texture edit;
+  GUI::Texture fill;
 
 
     Skin();

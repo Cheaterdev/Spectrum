@@ -27,9 +27,9 @@ namespace
 	};
 }
 
-debug_view::debug_view() : VariableContext(L"Debug View")
+DebugView::DebugView() : VariableContext(L"Debug View")
 {
-	docking   = GUI::dock::FILL;
+	docking   = GUI::Dock::Fill;
 	thinkable = true;
 	clickable = true;
 
@@ -38,7 +38,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 	texture.add_color     = { 0, 0, 0, 1 };
 	texture.linear_source = true;
 
-	auto& device = RenderSystem::get().device();
+	auto& device = RenderSystem::get().get_device();
 	for (int i = 0; i < bucket_count * 2; i++)
 	{
 		commands[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(device, max_debug_meshes, CounterType::HelpBuffer,
@@ -51,7 +51,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 
 	capture = std::make_shared<CullCapture>();
 
-	m_render = [this](Passes::Dev::DebugView::Context& data, FrameGraph::FrameContext& context)
+	render = [this](Passes::Dev::DebugView::Context& data, FrameGraph::FrameContext& context)
 	{
 		if (!color_target || !scene)
 			return;
@@ -64,7 +64,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 		graphics.set_signature(Layouts::DefaultLayout);
 		compute.set_signature(Layouts::DefaultLayout);
 
-		uint mesh_count = draw_scene ? (uint)scene->command_ids[(int)MESH_TYPE::ALL].size() : 0;
+		uint mesh_count = draw_scene ? (uint)scene->command_ids[(int)MeshType::All].size() : 0;
 
 		if (mesh_count)
 		{
@@ -86,8 +86,8 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 					gather.GetQuanta()        = Quanta::draw_enabled();
 				compute.set(gather);
 			}
-			compute.set(scene->compiledGather[(int)MESH_TYPE::ALL]);
-			compute.set(scene->compiledScene);
+			compute.set(scene->compiled_gather[(int)MeshType::All]);
+			compute.set(scene->compiled_scene);
 			compute.set_pipeline<PSOS::Dev::DebugViewGather>();
 			compute.dispatch((int)math::divide_by_multiple(mesh_count, 64), 1, 1);
 		}
@@ -120,26 +120,26 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 		}
 
 		{
-			Slots::Frame::FrameInfo frameInfo;
-			frameInfo.GetCamera()     = frame_camera;
-			frameInfo.GetPrevCamera() = frame_camera;
-			frameInfo.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
-			frameInfo.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
+			Slots::Frame::FrameInfo frame_info;
+			frame_info.GetCamera()     = frame_camera;
+			frame_info.GetPrevCamera() = frame_camera;
+			frame_info.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
+			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 			// The main view's threshold, so the mesh AS covers the same cluster
 			// range the captured masks were written for; buckets without masks
 			// then pick their LOD cut from the debug camera.
-			frameInfo.GetLodThreshold() = captured_lod_threshold;
-			graphics.set(frameInfo);
+			frame_info.GetLodThreshold() = captured_lod_threshold;
+			graphics.set(frame_info);
 		}
 
-		if (mesh_count && RenderSystem::get().device().is_mesh_shader_supported())
+		if (mesh_count && RenderSystem::get().get_device().is_mesh_shader_supported())
 		{
 			PROFILE(L"debug_view_meshes");
 			graphics.set_pipeline<PSOS::Dev::DebugViewMesh>();
 			bind_targets();
 			graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
 			graphics.set_index_buffer(HAL::Views::IndexBuffer());
-			graphics.set(scene->compiledScene);
+			graphics.set(scene->compiled_scene);
 			{
 				Slots::Dev::DebugViewFrustum frustum;
 				frustum.GetFrustum() = captured_frustum;
@@ -156,7 +156,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 				draw.GetTint() = bucket_tints[i];
 				// Buckets 0/1 are the parts the main view drew on the captured
 				// frame -- the only ones whose masks were written that frame.
-				draw.GetMeshlet_masks()      = universal_meshlet_mask_manager::get().buffer;
+				draw.GetMeshlet_masks()      = UniversalMeshletMaskManager::get().buffer;
 				draw.GetRead_meshlet_masks() = frame_source != Dev::DebugViewSource::All && i <= 1;
 				draw.GetCapture_frame()      = frame_capture;
 				draw.GetMeshlet_filter()     = meshlet_filter;
@@ -213,7 +213,7 @@ debug_view::debug_view() : VariableContext(L"Debug View")
 	};
 }
 
-void debug_view::update_frame(FrameGraph::Graph& graph)
+void DebugView::update_frame(FrameGraph::Graph& graph)
 {
 	uint64_t drawn = draw_count.load();
 	bool on_screen = drawn != seen_draw_count;
@@ -254,7 +254,7 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 	ivec2 size = ivec2::max(ivec2(get_render_bounds().size), ivec2(64, 64));
 	if (!color_target || size != target_size)
 	{
-		auto& device = RenderSystem::get().device();
+		auto& device = RenderSystem::get().get_device();
 		color_target = std::make_shared<HAL::Texture>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::R8G8B8A8_UNORM, { size }, 1, 1,
 				HAL::ResFlags::ShaderResource | HAL::ResFlags::RenderTarget));
@@ -288,7 +288,7 @@ void debug_view::update_frame(FrameGraph::Graph& graph)
 	frame_camera = cam.camera_cb.current;
 }
 
-void debug_view::submit_main_camera()
+void DebugView::submit_main_camera()
 {
 	if (!has_captured_camera)
 		return;
@@ -327,7 +327,7 @@ void debug_view::submit_main_camera()
 	dd.sphere(eye, 0.25f, color, 2.0f, 16);
 }
 
-void debug_view::submit_bvh()
+void DebugView::submit_bvh()
 {
 	if (!scene || !has_captured_camera)
 		return;
@@ -388,7 +388,7 @@ void debug_view::submit_bvh()
 	}
 }
 
-void debug_view::place_behind_main_camera()
+void DebugView::place_behind_main_camera()
 {
 	if (!main_cam)
 		return;
@@ -400,13 +400,13 @@ void debug_view::place_behind_main_camera()
 	cam.look_at(eye + dir * 20.0f);
 }
 
-void debug_view::draw(GUI::base::Context& c)
+void DebugView::draw(GUI::Base::Context& c)
 {
 	draw_count.fetch_add(1);
-	image::draw(c);
+	Image::draw(c);
 }
 
-void debug_view::think(float dt)
+void DebugView::think(float dt)
 {
 	if (!is_focused())
 	{
@@ -417,14 +417,14 @@ void debug_view::think(float dt)
 	cam.frame_move(dt);
 }
 
-bool debug_view::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool DebugView::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-	if (action == mouse_action::DOWN)
+	if (action == MouseAction::Down)
 		focus();
 
-	if (button == mouse_button::RIGHT)
+	if (button == MouseButton::Right)
 	{
-		looking   = action == mouse_action::DOWN;
+		looking   = action == MouseAction::Down;
 		look_last = pos;
 		set_movable(looking);
 	}
@@ -432,7 +432,7 @@ bool debug_view::on_mouse_action(mouse_action action, mouse_button button, vec2 
 	return true;
 }
 
-bool debug_view::on_mouse_move(vec2 pos)
+bool DebugView::on_mouse_move(vec2 pos)
 {
 	if (looking)
 	{
@@ -442,26 +442,26 @@ bool debug_view::on_mouse_move(vec2 pos)
 	return true;
 }
 
-void debug_view::on_key_action(key_action action, KeyCode key, key_mods mods)
+void DebugView::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
 {
 	const int code = std::to_underlying(key);
 	if (code < 0 || code >= 256)
 		return;
 
-	keys[code] = action == key_action::DOWN;
-	if (key == KeyCode('F') && action == key_action::DOWN)
+	keys[code] = action == KeyAction::Down;
+	if (key == KeyCode('F') && action == KeyAction::Down)
 		place_behind_main_camera();
 
 	update_move_input();
 }
 
-bool debug_view::on_wheel(mouse_wheel type, float value, vec2 pos)
+bool DebugView::on_wheel(MouseWheel type, float value, vec2 pos)
 {
 	cam.move_speed = math::clamp(cam.move_speed * (1.0f + value * 0.1f), 0.5f, 500.0f);
 	return true;
 }
 
-void debug_view::update_move_input()
+void DebugView::update_move_input()
 {
 	auto k = [this](int vk) { return keys[vk] ? 1.0f : 0.0f; };
 	cam.move_input = {

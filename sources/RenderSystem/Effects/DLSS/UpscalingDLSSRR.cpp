@@ -13,7 +13,7 @@ using namespace FrameGraph;
 
 namespace
 {
-	constexpr bool kHDR = true;
+	constexpr bool hdr = true;
 }
 
 // setup() is fully generated (UpscalingDLSSRR.prism's own [SetupCondition]).
@@ -58,14 +58,14 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	HAL::Resource* specular_hit_dist   = data.RTXReflectionNoise->get_resource();
 	HAL::Resource* result_texture_new  = data.ResultTextureNew->get_resource();
 
-	const Nvidia::DLSSMode mode = g_upscaling_dlss_mode;
+	const Nvidia::DLSSMode mode = upscaling_dlss_mode;
 
 	static Nvidia::DLSSMode last_mode = mode;
 	constants.reset = (mode != last_mode);
 	last_mode = mode;
 
 	Nvidia::DLSSRR::get().denoise(*context.get_list(), frame_token, constants,
-	                               cam.get_view(), mode, kHDR, context.graph->get_upscaler_viewport(),
+	                               cam.get_view(), mode, hdr, context.graph->get_upscaler_viewport(),
 	                               result_texture, gbuffer_depth, gbuffer_speed, result_texture_new,
 	                               gbuffer_albedo, normal_roughness, specular_hit_dist, specular_albedo);
 }

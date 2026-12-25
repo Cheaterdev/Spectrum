@@ -17,7 +17,7 @@ static constexpr uint MESHLET_LOD_NODE_GROUPS = 32;
 // Builds the cluster LOD DAG. output holds the clusters in group order, which
 // puts the original full-detail ones first (their count is returned); groups
 // and nodes are the two hierarchy levels (see MeshletGroup in meshrender.prism).
-uint BuildMeshlets(
+uint build_meshlets(
     const uint* indices, uint index_count,
     const Table::Meshes::mesh_vertex_input::Compiled* vertices, uint vertex_count,
     std::vector<InlineMeshlet<uint>>& output,

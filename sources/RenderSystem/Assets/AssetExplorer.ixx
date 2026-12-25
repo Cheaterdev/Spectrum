@@ -9,57 +9,57 @@ import :MeshAsset;
 export class UILoadingContext : public AssetLoadingContext
 {
 public:
-	GUI::user_interface::ptr ui;
+	GUI::UserInterface::ptr ui;
 };
 
 export namespace GUI
 {
     namespace Elements
     {
-        class asset_item: public base
+        class AssetItem: public Base
         {
-			image::ptr back_im;
+			Image::ptr back_im;
 
-                image::ptr im;
-                label::ptr name;
+                Image::ptr im;
+                Label::ptr name;
 				Texture back;
 				Texture hover;
 
             public:
-                using ptr = s_ptr<asset_item>;
-                using wptr = w_ptr<asset_item>;
-                asset_item(AssetStorage::ptr asset);
+                using ptr = s_ptr<AssetItem>;
+                using wptr = w_ptr<AssetItem>;
+                AssetItem(AssetStorage::ptr asset);
 
                 AssetStorage::ptr asset;
 
-                // Set by a higher layer (which can build a resource_preview window,
+                // Set by a higher layer (which can build a ResourcePreview window,
                 // above the Graphics module) to open a preview for the given loaded
-                // asset. asset_item only invokes it.
+                // asset. AssetItem only invokes it.
                 static inline std::function<void(std::shared_ptr<Asset>)> on_open_preview;
 
                 void draw(Context& c);
 
                 virtual bool need_drag_drop() override;
-                virtual bool on_mouse_action(mouse_action action, mouse_button button, vec2 pos) override;
+                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
 
         };
 
 
-        class asset_explorer: public base, public AssetListener
+        class AssetExplorer: public Base, public AssetListener
         {
                 //class renderer;
                 //friend class renderer;
-                status_bar::ptr stat_bar;
-                container::ptr table;
-                folder_item* current_folder = nullptr;
+                StatusBar::ptr stat_bar;
+                Container::ptr table;
+                FolderItem* current_folder = nullptr;
 				void draw(Context& c);
 
             public:
-                using ptr = s_ptr<asset_explorer>;
-                using wptr = w_ptr<asset_explorer>;
+                using ptr = s_ptr<AssetExplorer>;
+                using wptr = w_ptr<AssetExplorer>;
 
-                asset_explorer();
+                AssetExplorer();
 
                 virtual void on_add_asset(AssetStorage*) override;
 

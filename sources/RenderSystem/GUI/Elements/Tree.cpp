@@ -2,32 +2,32 @@ module GUI:Tree;
 import :Renderer;
 
 
-bool GUI::Elements::toogle_icon::on_mouse_action(mouse_action action, mouse_button button, vec2 pos)
+bool GUI::Elements::ToggleIcon::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-    if (button == mouse_button::LEFT)
-        if (action == mouse_action::UP)
+    if (button == MouseButton::Left)
+        if (action == MouseAction::Up)
 			on_toogle();
 
 	
     return true;
 }
 
-GUI::Elements::toogle_icon::toogle_icon() : vector_icon("chevron_right")
+GUI::Elements::ToggleIcon::ToggleIcon() : VectorIcon("chevron_right")
 {
 	size = { 16,16 };
-	width_size = size_type::FIXED;
-	height_size = size_type::FIXED;
+	width_size = SizeType::Fixed;
+	height_size = SizeType::Fixed;
 
     clickable = true;
 	thinkable = true;   // turns the arrow
 }
 
-void GUI::Elements::toogle_icon::toogle(bool v)
+void GUI::Elements::ToggleIcon::toogle(bool v)
 {
 	set_expanded(!v);
 }
 
-void GUI::Elements::toogle_icon::show()
+void GUI::Elements::ToggleIcon::show()
 {
 	const float eased = turn * turn * (3.0f - 2.0f * turn);
 	const int step = int(std::round(eased * 9.0f));
@@ -39,7 +39,7 @@ void GUI::Elements::toogle_icon::show()
 	set_icon("chevron_" + std::to_string(step * 10));
 }
 
-void GUI::Elements::toogle_icon::set_expanded(bool expanded)
+void GUI::Elements::ToggleIcon::set_expanded(bool expanded)
 {
 	turn_target = expanded ? 1.0f : 0.0f;
 
@@ -50,7 +50,7 @@ void GUI::Elements::toogle_icon::set_expanded(bool expanded)
 	}
 }
 
-void GUI::Elements::toogle_icon::think(float dt)
+void GUI::Elements::ToggleIcon::think(float dt)
 {
 	if (turn == turn_target)
 		return;
@@ -60,7 +60,7 @@ void GUI::Elements::toogle_icon::think(float dt)
 	show();
 }
 
-void GUI::Elements::draw_selection_bar(base::Context& c, const rect& box, float content_y, const SlidingHighlight& bar, float x, float w, float strength)
+void GUI::Elements::draw_selection_bar(Base::Context& c, const rect& box, float content_y, const SlidingHighlight& bar, float x, float w, float strength)
 {
 	if (bar.alpha <= 0.0f)
 		return;
@@ -75,7 +75,7 @@ void GUI::Elements::draw_selection_bar(base::Context& c, const rect& box, float 
 	c.renderer->draw_color(c, color, rect(x, top, w, bottom - top));
 }
 
-void GUI::Elements::line_base::draw(Context& c)
+void GUI::Elements::LineBase::draw(Context& c)
 {
 	 if (dropping)
 		 c.renderer->draw_color(c, float4(153, 114, 202, 255) / 255.0f, get_render_bounds());

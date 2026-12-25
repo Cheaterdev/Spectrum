@@ -19,7 +19,7 @@ static const std::string cpp_path_render = "../../sources/RenderSystem/FrameGrap
 // Mirrors FrameGraph::WRITEABLE_FLAGS (sources/RenderSystem/FrameGraph/FrameGraph.Base.ixx).
 // Prism can't include that C++ module, so keep these two lists in sync by hand -
 // used to derive [Always=X] fields' write-ness for resource_accesses[].
-static const std::set<std::string> WRITEABLE_FLAG_NAMES = {
+static const std::set<std::string> writeable_flag_names = {
 	"CopyDest", "UnorderedAccess", "RenderTarget", "DepthStencil"
 };
 
@@ -27,7 +27,7 @@ static const std::set<std::string> WRITEABLE_FLAG_NAMES = {
 // an index a [Multiple] instance's own setup lambda writes for a later
 // [Optional=...] guard to read), not a FrameGraph resource -- no Handlers::/
 // ResourceID::, not part of resource_accesses[]/get_all_resources().
-static const std::set<std::string> PRIMITIVE_SCALAR_TYPES = {
+static const std::set<std::string> primitive_scalar_types = {
 	"int", "uint", "bool", "float"
 };
 
@@ -125,7 +125,7 @@ public:
 // single name or flag set. Only these get rendered from ExprTerm; every other
 // option keeps its existing single-atom code path (resolve_size_expr,
 // resolve_flags_expr, ...) untouched, so this cannot regress them.
-static const std::set<std::string> CONDITION_OPTIONS = {
+static const std::set<std::string> condition_options = {
 	"SetupCondition", "RenderCondition", "Optional"
 };
 
@@ -138,7 +138,7 @@ static const std::set<std::string> CONDITION_OPTIONS = {
 // Empty right now: [NeedDynamic] was the only member and UI_Render, its only
 // user, moved to a declared field plus Graph::override_resource (ui.prism). Kept
 // so that reintroducing such an option cannot quietly produce a lying mask.
-static const std::set<std::string> UNPROVABLE_STRUCTURAL_OPTIONS = {
+static const std::set<std::string> unprovable_structural_options = {
 };
 
 // Full C++ names of the declarations generated code refers to by name, filled by
@@ -179,7 +179,7 @@ static std::string qualify_cpp_type(const std::string& type)
 // hand-written backtick conditions produced. That is what makes "the generated
 // pass_defaults.cpp is unchanged" a usable acceptance test for the migration --
 // any difference in the output is a real difference in meaning, not whitespace.
-static void render_expr(const Parsed& parsed, have_expr& e)
+static void render_expr(const Parsed& parsed, HaveExpr& e)
 {
 	// A backtick span is opaque C++: it may read contexts this function cannot
 	// see, so the dependency set stops being provable. Say so rather than
@@ -275,10 +275,10 @@ static void render_expr(const Parsed& parsed, have_expr& e)
 // files -- a condition may name a context declared in a file parsed later.
 static void render_condition_options(Parsed& parsed)
 {
-	auto do_options = [&](have_options& holder)
+	auto do_options = [&](HaveOptions& holder)
 	{
 		for (auto& opt : holder.options)
-			if (CONDITION_OPTIONS.count(opt.name))
+			if (condition_options.count(opt.name))
 				render_expr(parsed, opt.value_atom);
 	};
 
@@ -300,7 +300,7 @@ static void render_condition_options(Parsed& parsed)
 // Whether a [Size] is one number (N -> an N x N texture) or a 2D vector. Vectors
 // come from ivec2(...) and from vector-typed struct fields (int2 frame_size);
 // tiles() keeps its argument's shape and area() collapses it back to a number.
-static bool size_is_scalar(const Parsed& parsed, const have_expr& e)
+static bool size_is_scalar(const Parsed& parsed, const HaveExpr& e)
 {
 	if (e.is_raw)
 		return false;
@@ -355,7 +355,7 @@ static bool size_is_scalar(const Parsed& parsed, const have_expr& e)
 // here so templates and resolve_size_expr take the rendered expression as-is.
 static void render_size_options(Parsed& parsed)
 {
-	auto do_params = [&](std::list<View_Param>& params)
+	auto do_params = [&](std::list<ViewParam>& params)
 	{
 		for (auto& param : params)
 			for (auto& opt : param.options)
@@ -380,12 +380,12 @@ static void render_size_options(Parsed& parsed)
 // only by that full name. HLSL gets UI::Text::Name plus a flat
 // `using UI::Text::Name;`, so shaders can keep the short name -- which is also
 // why names stay unique across namespaces. The ns_* fields are markers, not the
-// final text: my_stream expands them into one namespace per line and indents
+// final text: GeneratedFile expands them into one namespace per line and indents
 // what's between (layout_namespaces, Parsed.cpp), which a template can't do for
 // a body it doesn't know the extent of.
 static void set_namespace_text(Parsed& parsed)
 {
-	auto set = [](have_name& d)
+	auto set = [](HaveName& d)
 	{
 		d.qn = d.ns.empty() ? d.name : d.ns + "::" + d.name;
 		d.dqn = d.name;
@@ -477,7 +477,7 @@ static void resolve_payloads(Parsed& parsed)
 		for (const auto& v : t.values)
 			if (!v.expr.empty())
 				any = true;
-			else if (v.value_type == ValueType::STRUCT && !v.as_array)
+			else if (v.value_type == ValueType::Struct && !v.as_array)
 				if (const Table* inner = parsed.tables.find(v.get_type()); inner && needs_create(*inner))
 					any = true;
 		return has_create[t.name] = any;
@@ -487,7 +487,7 @@ static void resolve_payloads(Parsed& parsed)
 	{
 		if (t.find_option("raypayload"))
 			for (auto& v : t.values)
-				if (v.value_type != ValueType::STRUCT)
+				if (v.value_type != ValueType::Struct)
 				{
 					v.stage_read = stages(payload_access(t, v, false));
 					v.stage_write = stages(payload_access(t, v, true));
@@ -503,7 +503,7 @@ static void resolve_payloads(Parsed& parsed)
 				bool is_enum = parsed.enums.find(v.get_type()) != nullptr && v.expr.find("::") == std::string::npos;
 				body += "\tresult." + v.name + " = " + (is_enum ? v.get_type() + "::" : "") + v.expr + ";\n";
 			}
-			else if (v.value_type == ValueType::STRUCT && !v.as_array)
+			else if (v.value_type == ValueType::Struct && !v.as_array)
 				if (const Table* inner = parsed.tables.find(v.get_type()); inner && needs_create(*inner))
 					body += "\tresult." + v.name + " = Create" + inner->name + "();\n";
 		}
@@ -522,7 +522,7 @@ static void assign_rtx_ids(Parsed& parsed)
 	{
 		std::map<std::string, int> next;
 		for (auto& item : container)
-			if (const option* bind = item.find_option("Bind"))
+			if (const Option* bind = item.find_option("Bind"))
 				item.index = next[bind->value_atom.expr]++;
 	};
 
@@ -631,7 +631,7 @@ int main(int argc, char** argv)
 		global.AddGlobal("parsed", parsed_map);
 		global.AddGlobal("ValueType", ValuesMap{
 			                 {"CB", ValueType::CB}, {"SRV", ValueType::SRV}, {"UAV", ValueType::UAV},
-			                 {"SMP", ValueType::SMP}, {"STRUCT", ValueType::STRUCT}
+			                 {"SMP", ValueType::SMP}, {"Struct", ValueType::Struct}
 		                 });
 
 		global.AddGlobal("recursive_slots", jinja2::MakeCallable(
@@ -832,15 +832,15 @@ int main(int argc, char** argv)
 				std::set<std::string> seen;
 				ValuesList result;
 
-				std::function<void(const std::list<View_Param>&)> collect;
-				collect = [&](const std::list<View_Param>& params)
+				std::function<void(const std::list<ViewParam>&)> collect;
+				collect = [&](const std::list<ViewParam>& params)
 				{
 					for (const auto& p : params)
 					{
 						View* view = parsed.views.find(p.class_no_template);
 						if (view)
 							collect(view->params);
-						else if (PRIMITIVE_SCALAR_TYPES.count(p.class_no_template) == 0)
+						else if (primitive_scalar_types.count(p.class_no_template) == 0)
 						{
 							if (seen.insert(p.name).second)
 								result.emplace_back(p.name);
@@ -878,15 +878,15 @@ int main(int argc, char** argv)
 
 				// Same traversal resource_ids.jinja uses, so the two stay in step.
 				std::set<std::string> seen;
-				std::function<void(const std::list<View_Param>&)> collect;
-				collect = [&](const std::list<View_Param>& params)
+				std::function<void(const std::list<ViewParam>&)> collect;
+				collect = [&](const std::list<ViewParam>& params)
 				{
 					for (const auto& prm : params)
 					{
 						View* view = parsed.views.find(prm.class_no_template);
 						if (view)
 							collect(view->params);
-						else if (PRIMITIVE_SCALAR_TYPES.count(prm.class_no_template) == 0)
+						else if (primitive_scalar_types.count(prm.class_no_template) == 0)
 						{
 							if (seen.insert(prm.name).second)
 								mix(prm.name);
@@ -907,8 +907,8 @@ int main(int argc, char** argv)
 		// same id.
 		auto compute_pass_accesses = [&](Pass* pass, std::vector<std::pair<std::string, bool>>& out)
 		{
-			std::function<void(const std::list<View_Param>&, bool, const std::function<bool(const std::string&)>&)> rec;
-			rec = [&](const std::list<View_Param>& params, bool inside_view, const std::function<bool(const std::string&)>& parent_is_write)
+			std::function<void(const std::list<ViewParam>&, bool, const std::function<bool(const std::string&)>&)> rec;
+			rec = [&](const std::list<ViewParam>& params, bool inside_view, const std::function<bool(const std::string&)>& parent_is_write)
 			{
 				for (const auto& p : params)
 				{
@@ -918,7 +918,7 @@ int main(int argc, char** argv)
 						// Build the write predicate for this view usage from its
 						// [Write] option: a list -> membership; bare [Write] ->
 						// whole view; absent -> nothing.
-						const option* w = p.find_option("Write");
+						const Option* w = p.find_option("Write");
 						std::function<bool(const std::string&)> pred;
 						if (!w)
 						{
@@ -937,7 +937,7 @@ int main(int argc, char** argv)
 						}
 						rec(view->params, true, pred);
 					}
-					else if (PRIMITIVE_SCALAR_TYPES.count(p.class_no_template) > 0)
+					else if (primitive_scalar_types.count(p.class_no_template) > 0)
 					{
 						// Plain CPU-side state (e.g. a [Multiple] instance index) --
 						// not a FrameGraph resource, not part of resource_accesses[].
@@ -958,16 +958,16 @@ int main(int argc, char** argv)
 						// access (FrameGraph.cpp) then ASSERTs the mismatch at
 						// runtime.
 						bool always_write = false;
-						if (const option* always = p.find_option("Always"))
+						if (const Option* always = p.find_option("Always"))
 						{
 							// [Always = A | B]: write if ANY of the OR'd flags is
 							// writeable, matching FrameGraph::ResourceFlags's own
 							// bitwise-OR semantics.
 							if (!always->value_atom.values.empty())
 								always_write = std::any_of(always->value_atom.values.begin(), always->value_atom.values.end(),
-									[](const have_expr& v) { return WRITEABLE_FLAG_NAMES.count(v.expr) > 0; });
+									[](const HaveExpr& v) { return writeable_flag_names.count(v.expr) > 0; });
 							else
-								always_write = WRITEABLE_FLAG_NAMES.count(always->value_atom.expr) > 0;
+								always_write = writeable_flag_names.count(always->value_atom.expr) > 0;
 						}
 
 						bool own_write = inside_view ? parent_is_write(p.name)
@@ -1024,11 +1024,11 @@ int main(int argc, char** argv)
 		auto context_field_list = [&]() -> std::vector<std::pair<std::string, std::string>>
 		{
 			std::set<std::string> owners;
-			auto scan = [&](const have_options& holder)
+			auto scan = [&](const HaveOptions& holder)
 			{
 				for (const auto& opt : holder.options)
 				{
-					if (CONDITION_OPTIONS.count(opt.name))
+					if (condition_options.count(opt.name))
 					{
 						for (const auto& r : opt.value_atom.field_refs)
 						{
@@ -1134,11 +1134,11 @@ int main(int argc, char** argv)
 				std::set<int> cond, opt_fields;
 				bool cond_complete = true, opt_complete = true;
 
-				auto take = [&](const have_options& holder, std::set<int>& into, bool& complete)
+				auto take = [&](const HaveOptions& holder, std::set<int>& into, bool& complete)
 				{
 					for (const auto& o : holder.options)
 					{
-						if (!CONDITION_OPTIONS.count(o.name)) continue;
+						if (!condition_options.count(o.name)) continue;
 						if (!o.value_atom.deps_complete) complete = false;
 						for (const auto& r : o.value_atom.field_refs)
 						{
@@ -1154,7 +1154,7 @@ int main(int argc, char** argv)
 					take(param, opt_fields, opt_complete);
 
 				for (const auto& o : pass->options)
-					if (UNPROVABLE_STRUCTURAL_OPTIONS.count(o.name))
+					if (unprovable_structural_options.count(o.name))
 						cond_complete = false;
 
 				// Emits the field NAMES, not indices: the generated table then
@@ -1196,7 +1196,7 @@ int main(int argc, char** argv)
 				{
 					if (p.name != field_name) continue;
 
-					const option* always = p.find_option("Always");
+					const Option* always = p.find_option("Always");
 					if (!always) return "";
 
 					// [SkipEnablement]: an access flag rather than a usage, so it is
@@ -1239,7 +1239,7 @@ int main(int argc, char** argv)
 				{
 					if (p.name != field_name) continue;
 
-					const option* recreate_flags = p.find_option("RecreateFlags");
+					const Option* recreate_flags = p.find_option("RecreateFlags");
 					if (!recreate_flags) return "";
 
 					if (recreate_flags->value_atom.values.empty())
@@ -1286,7 +1286,7 @@ int main(int argc, char** argv)
 
 					std::set<std::string> write_set;
 					bool write_all = false;
-					if (const option* w = p.find_option("Write"))
+					if (const Option* w = p.find_option("Write"))
 					{
 						if (!w->value_atom.values.empty())
 							for (const auto& v : w->value_atom.values) write_set.insert(v.expr);
@@ -1300,7 +1300,7 @@ int main(int argc, char** argv)
 					{
 						if (write_all || write_set.count(leaf.name)) continue;
 
-						const option* always = leaf.find_option("Always");
+						const Option* always = leaf.find_option("Always");
 						if (!always) continue;
 
 						std::string flags;
@@ -1332,7 +1332,7 @@ int main(int argc, char** argv)
 		// [Size = 128] (a literal) resolves to "128" as-is. [Size =
 		// ViewportContext::frame_size] (owner_name set, not a literal)
 		// resolves to a get_context<Table::Owner>().field call -- the exact
-		// call context_type_for's static-upcast redirect (Core:Holdable) makes
+		// call ContextTypeFor's static-upcast redirect (Core:Holdable) makes
 		// correct regardless of which real C++ type actually implements
 		// Table::Owner. A bare identifier with no owner (no known use yet)
 		// passes through as-is, on the assumption it names something
@@ -1347,7 +1347,7 @@ int main(int argc, char** argv)
 				{
 					if (p.name != field_name) continue;
 
-					const option* size = p.find_option("Size");
+					const Option* size = p.find_option("Size");
 					if (!size) return "";
 
 					// Raw (backtick) text is pasted verbatim -- the .prism author
@@ -1372,7 +1372,7 @@ int main(int argc, char** argv)
 				if (Pass* pass = parsed.passes.find(pass_name))
 					for (const auto& p : pass->params)
 						if (p.name == field_name)
-							if (const option* size = p.find_option("Size"))
+							if (const Option* size = p.find_option("Size"))
 								return size_is_scalar(parsed, size->value_atom);
 				return false;
 			},
@@ -1388,8 +1388,8 @@ int main(int argc, char** argv)
 				std::set<std::string> seen;
 				ValuesList result;
 
-				std::function<void(const std::list<View_Param>&)> collect;
-				collect = [&](const std::list<View_Param>& params)
+				std::function<void(const std::list<ViewParam>&)> collect;
+				collect = [&](const std::list<ViewParam>& params)
 				{
 					for (const auto& p : params)
 					{
@@ -1403,7 +1403,7 @@ int main(int argc, char** argv)
 							if (seen.insert(p.name).second)
 								result.emplace_back(p.name);
 
-							const option* recreate = p.find_option("Recreate");
+							const Option* recreate = p.find_option("Recreate");
 							if (recreate)
 							{
 								if (seen.insert(recreate->value_atom.expr).second)
@@ -1459,7 +1459,7 @@ int main(int argc, char** argv)
 					if (!pass) continue;
 
 					uint32_t count = 1;
-					if (const option* m = pass->find_option("Multiple"))
+					if (const Option* m = pass->find_option("Multiple"))
 						count = (uint32_t)std::max(1, atoi(m->value_atom.expr.c_str()));
 
 					std::vector<std::pair<std::string, bool>> accesses;
@@ -1569,7 +1569,7 @@ int main(int argc, char** argv)
 					if (!pass) continue;
 
 					uint32_t count = 1;
-					if (const option* m = pass->find_option("Multiple"))
+					if (const Option* m = pass->find_option("Multiple"))
 						count = (uint32_t)std::max(1, atoi(m->value_atom.expr.c_str()));
 					// [Compute] on the PassNode says the pass CAN run on the compute
 					// queue; [Async] on this pipeline entry says it SHOULD. Async is
@@ -1658,7 +1658,7 @@ int main(int argc, char** argv)
 		// Generated C++ goes into a subfolder per namespace (tables/UI/Text/), so
 		// two declarations of the same name in different namespaces can't share
 		// a file. HLSL stays flat: shaders #include it by path.
-		auto ns_folder = [](const std::string& base, const have_name& d)
+		auto ns_folder = [](const std::string& base, const HaveName& d)
 		{
 			return d.ns_dir.empty() ? base : base + "/" + d.ns_dir.substr(0, d.ns_dir.size() - 1);
 		};
@@ -1666,13 +1666,13 @@ int main(int argc, char** argv)
 		// Tables, slots and PSOs are written as a few module partitions, not one per declaration. Importing HAL's
 		// SIG/HLSL/PSO partitions costs a compile ~0.8 s whatever it declares: 235 tables take 1.3 s as one
 		// partition, against 0.8 s each. PSOs carry real code (~0.08 s each), so they are split to build in parallel.
-		constexpr size_t MaxPsoPerPartition = 12;
+		constexpr size_t max_pso_per_partition = 12;
 
 		auto write_partition = [&](const std::string& dir, const std::string& partition, const std::vector<std::string>& imports, const std::string& body)
 		{
 			ValuesList import_list;
 			for (const auto& i : imports) import_list.emplace_back(i);
-			my_stream(dir, "autogen." + partition + ".ixx") << cpp_templates.generate(L"group", ValuesMap{
+			GeneratedFile(dir, "autogen." + partition + ".ixx") << cpp_templates.generate(L"group", ValuesMap{
 				{ "partition", partition },
 				{ "imports", import_list },
 				{ "body", body },
@@ -1692,7 +1692,7 @@ int main(int argc, char** argv)
 
 		// Namespace -> (PSO name, its generated definition). Sorted, so the output does not depend on file order.
 		std::map<std::string, std::map<std::string, std::string>> pso_bodies;
-		auto add_pso = [&](const have_name& pso, const std::string& name, std::string body)
+		auto add_pso = [&](const HaveName& pso, const std::string& name, std::string body)
 		{
 			const std::string ns = pso.dqn.substr(0, pso.dqn.size() - pso.name.size());
 			pso_bodies[ns.empty() ? "Global" : ns.substr(0, ns.size() - 1)][name] = std::move(body);
@@ -1702,16 +1702,16 @@ int main(int argc, char** argv)
 		for (auto& table : parsed.tables)
 		{
 			if (table.find_option("nobind"))
-				my_stream(hlsl_path + "/tables", table.name + ".h") << hlsl_templates.generate2(
+				GeneratedFile(hlsl_path + "/tables", table.name + ".h") << hlsl_templates.generate2(
 					L"nobind_table", "table", table);
 			else
 			{
-				my_stream(hlsl_path + "/tables", table.name + ".h") << hlsl_templates.generate2(
+				GeneratedFile(hlsl_path + "/tables", table.name + ".h") << hlsl_templates.generate2(
 					L"table", "table", table);
 
 				if (table.slot)
 				{
-					my_stream(hlsl_path, table.name + ".h") << hlsl_templates.generate2(L"slot", "table", table);
+					GeneratedFile(hlsl_path, table.name + ".h") << hlsl_templates.generate2(L"slot", "table", table);
 				}
 			}
 
@@ -1725,8 +1725,8 @@ int main(int argc, char** argv)
 
 			if (table.find_option("RenderTarget"))
 			{
-				my_stream(hlsl_path + "/rt", table.name + ".h") << hlsl_templates.generate2(L"rt", "rt", table);
-				my_stream(ns_folder(cpp_path + "/rt", table), table.name + ".rt.ixx") << cpp_templates.generate2(L"rt", "rt", table);
+				GeneratedFile(hlsl_path + "/rt", table.name + ".h") << hlsl_templates.generate2(L"rt", "rt", table);
+				GeneratedFile(ns_folder(cpp_path + "/rt", table), table.name + ".rt.ixx") << cpp_templates.generate2(L"rt", "rt", table);
 				std::filesystem::remove(cpp_path + "/rt/" + table.name + ".h");
 				std::filesystem::remove(cpp_path + "/rt/" + table.name + ".ixx");
 			}
@@ -1742,9 +1742,9 @@ int main(int argc, char** argv)
 		// Layout
 		for (auto& layout : parsed.layouts)
 		{
-			my_stream(hlsl_path + "/layout", layout.name + ".h") << hlsl_templates.generate2(
+			GeneratedFile(hlsl_path + "/layout", layout.name + ".h") << hlsl_templates.generate2(
 				L"layout", "layout", layout);
-			my_stream(ns_folder(cpp_path + "/layout", layout), layout.name + ".layout.ixx") << cpp_templates.generate2(
+			GeneratedFile(ns_folder(cpp_path + "/layout", layout), layout.name + ".layout.ixx") << cpp_templates.generate2(
 				L"layout", "layout", layout);
 		}
 
@@ -1764,7 +1764,7 @@ int main(int argc, char** argv)
 			// still emits both branches of WG_* HLSL macros (toggled by the
 			// WORKGRAPH_EMULATION compile define, see workgraph_node_pso.jinja),
 			// since dev/workgraph_test.hlsl is shared source either way.
-			my_stream(hlsl_path + "/workgraph", pso.name + ".h") << hlsl_templates.generate2(L"workgraph_nodes", "pso", pso);
+			GeneratedFile(hlsl_path + "/workgraph", pso.name + ".h") << hlsl_templates.generate2(L"workgraph_nodes", "pso", pso);
 
 			for (auto& node : pso.nodes)
 			{
@@ -1781,7 +1781,7 @@ int main(int argc, char** argv)
 		ValuesList pso_groups;
 		for (const auto& [ns, bodies] : pso_bodies)
 		{
-			const size_t parts = (bodies.size() + MaxPsoPerPartition - 1) / MaxPsoPerPartition;
+			const size_t parts = (bodies.size() + max_pso_per_partition - 1) / max_pso_per_partition;
 			auto it = bodies.begin();
 			for (size_t part = 0; part < parts; ++part)
 			{
@@ -1800,7 +1800,7 @@ int main(int argc, char** argv)
 			auto bind = pso.find_option("Bind");
 			parsed.find_rtx(bind->value_atom.expr)->gens.emplace_back(pso);
 
-			my_stream(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raygen_pass", "pso", pso);
+			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raygen_pass", "pso", pso);
 		}
 
 		for (auto& pso : parsed.raytrace_pass)
@@ -1809,13 +1809,13 @@ int main(int argc, char** argv)
 			parsed.find_rtx(bind->value_atom.expr)->passes.emplace_back(pso);
 
 
-			my_stream(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raytrace_pass", "pso", pso);
-			my_stream(hlsl_path + "/rtx", pso.name + ".h") << hlsl_templates.generate2(L"pass", "pso", pso);
+			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raytrace_pass", "pso", pso);
+			GeneratedFile(hlsl_path + "/rtx", pso.name + ".h") << hlsl_templates.generate2(L"pass", "pso", pso);
 		}
 
 		for (auto& pso : parsed.raytrace_pso)
 		{
-			my_stream(ns_folder(cpp_path + "/rtx", pso), pso.name + ".rtx.ixx") << cpp_templates.generate2(L"rtx_pso", "pso", pso);
+			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".rtx.ixx") << cpp_templates.generate2(L"rtx_pso", "pso", pso);
 			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".h");
 			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".ixx");
 		}
@@ -1825,16 +1825,16 @@ int main(int argc, char** argv)
 		// declaration and `bodies` gets the definition, qualified with Class.
 		auto move_bodies = [](const std::string& text, std::string& bodies)
 		{
-			static constexpr std::string_view Begin = "//@impl ", End = "//@end";
+			static constexpr std::string_view begin_mark = "//@impl ", end_mark = "//@end";
 			std::string header;
 			size_t pos = 0;
-			for (size_t at; (at = text.find(Begin, pos)) != std::string::npos;)
+			for (size_t at; (at = text.find(begin_mark, pos)) != std::string::npos;)
 			{
 				const size_t class_end = text.find_first_of("\r\n", at);
-				const size_t end = text.find(End, at);
+				const size_t end = text.find(end_mark, at);
 				const size_t open = text.find('{', class_end);
 				if (end == std::string::npos || open > end) throw std::runtime_error("unterminated //@impl in a template");
-				const std::string cls = text.substr(at + Begin.size(), class_end - at - Begin.size());
+				const std::string cls = text.substr(at + begin_mark.size(), class_end - at - begin_mark.size());
 
 				auto trim = [](std::string s)
 				{
@@ -1849,7 +1849,7 @@ int main(int argc, char** argv)
 				if (signature.ends_with(" override")) signature.resize(signature.size() - 9);
 				signature.insert(signature.rfind(' ', signature.find('(')) + 1, cls + "::");
 				bodies += signature + "\n" + trim(text.substr(open, end - open)) + "\n\n";
-				pos = end + End.size();
+				pos = end + end_mark.size();
 			}
 			return header + text.substr(pos);
 		};
@@ -1857,31 +1857,31 @@ int main(int argc, char** argv)
 		std::string pass_bodies, pipeline_bodies;
 		for (auto& pass : parsed.passes)
 		{
-			my_stream(ns_folder(cpp_path_render + "/pass", pass), pass.name + ".h") << move_bodies(cpp_templates.generate2(L"pass", "pass", pass), pass_bodies);
+			GeneratedFile(ns_folder(cpp_path_render + "/pass", pass), pass.name + ".h") << move_bodies(cpp_templates.generate2(L"pass", "pass", pass), pass_bodies);
 		}
 		for (auto& view : parsed.views)
 		{
-			my_stream(ns_folder(cpp_path_render + "/pass", view), view.name + ".h") << cpp_templates.generate2(L"pass_view", "view", view);
+			GeneratedFile(ns_folder(cpp_path_render + "/pass", view), view.name + ".h") << cpp_templates.generate2(L"pass_view", "view", view);
 		}
 		for (auto& pipeline : parsed.pipelines)
 		{
-			my_stream(ns_folder(cpp_path_render + "/pass", pipeline), pipeline.name + ".pipeline.h") << move_bodies(cpp_templates.generate2(L"pipeline", "pipeline", pipeline), pipeline_bodies);
+			GeneratedFile(ns_folder(cpp_path_render + "/pass", pipeline), pipeline.name + ".pipeline.h") << move_bodies(cpp_templates.generate2(L"pipeline", "pipeline", pipeline), pipeline_bodies);
 		}
-		my_stream(cpp_path_render, "passes.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pass_bodies } });
-		my_stream(cpp_path_render, "pipelines.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pipeline_bodies } });
+		GeneratedFile(cpp_path_render, "passes.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pass_bodies } });
+		GeneratedFile(cpp_path_render, "pipelines.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pipeline_bodies } });
 
-		my_stream(cpp_path_render, "pass_defaults.h") << cpp_templates.generate(L"pass_defaults");
-		my_stream(cpp_path_render, "pass_defaults.cpp") << cpp_templates.generate(L"pass_defaults_cpp");
-		my_stream(cpp_path_render, "resource_ids.h") << cpp_templates.generate(L"resource_ids");
-		my_stream(cpp_path_render, "pass_ids.h") << cpp_templates.generate(L"pass_ids");
-		my_stream(cpp_path_render, "context_deps.h") << cpp_templates.generate(L"context_deps");
-		my_stream(cpp_path_render, "context_snapshot.cpp") << cpp_templates.generate(L"context_snapshot_cpp");
+		GeneratedFile(cpp_path_render, "pass_defaults.h") << cpp_templates.generate(L"pass_defaults");
+		GeneratedFile(cpp_path_render, "pass_defaults.cpp") << cpp_templates.generate(L"pass_defaults_cpp");
+		GeneratedFile(cpp_path_render, "resource_ids.h") << cpp_templates.generate(L"resource_ids");
+		GeneratedFile(cpp_path_render, "pass_ids.h") << cpp_templates.generate(L"pass_ids");
+		GeneratedFile(cpp_path_render, "context_deps.h") << cpp_templates.generate(L"context_deps");
+		GeneratedFile(cpp_path_render, "context_snapshot.cpp") << cpp_templates.generate(L"context_snapshot_cpp");
 
-		my_stream(cpp_path, "Constants.ixx") << cpp_templates.generate(L"constants");
+		GeneratedFile(cpp_path, "Constants.ixx") << cpp_templates.generate(L"constants");
 
 		// includes
-		my_stream(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups } });
-		my_stream(cpp_path, "autogen.cpp") << cpp_templates.generate(L"autogen_impl");
+		GeneratedFile(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups } });
+		GeneratedFile(cpp_path, "autogen.cpp") << cpp_templates.generate(L"autogen_impl");
 		// Every table used as the element of a structured buffer, for the debug buffer viewer.
 		std::set<std::string> element_tables;
 		for (auto& table : parsed.tables)
@@ -1889,18 +1889,18 @@ int main(int argc, char** argv)
 				if (v.class_no_template.find("StructuredBuffer") != std::string::npos)
 					if (auto element = parsed.tables.find(v.template_arg); element && !element->find_option("shader_only"))
 						element_tables.insert("Table::" + element->qn);
-		my_stream(cpp_path, "buffer_elements.cpp") << cpp_templates.generate(L"buffer_elements",
+		GeneratedFile(cpp_path, "buffer_elements.cpp") << cpp_templates.generate(L"buffer_elements",
 			ValuesMap{ { "types", ValuesList(element_tables.begin(), element_tables.end()) } });
 
-		my_stream(cpp_path, "enums.ixx") << cpp_templates.generate(L"enums");
+		GeneratedFile(cpp_path, "enums.ixx") << cpp_templates.generate(L"enums");
 		// Lives at the shader root (next to sig_hlsl.hlsl), not under autogen/,
 		// and is included by bare filename everywhere -- see the comment on
 		// those #include lines for why.
-		my_stream(shaders_path, "enums.h") << hlsl_templates.generate(L"enums");
-		my_stream(cpp_path, "pso.cpp") << cpp_templates.generate(L"psos");
+		GeneratedFile(shaders_path, "enums.h") << hlsl_templates.generate(L"enums");
+		GeneratedFile(cpp_path, "pso.cpp") << cpp_templates.generate(L"psos");
 
-		my_stream(cpp_path_render, "enums.h") << cpp_templates.generate(L"pass_enums");
-		my_stream(cpp_path_render, "passes.ixx") << cpp_templates.generate(L"passes");
+		GeneratedFile(cpp_path_render, "enums.h") << cpp_templates.generate(L"pass_enums");
+		GeneratedFile(cpp_path_render, "passes.ixx") << cpp_templates.generate(L"passes");
 
 		// shaders_path itself is not swept: it holds hand-written shaders, and
 		// its one generated file (enums.h) is always written.

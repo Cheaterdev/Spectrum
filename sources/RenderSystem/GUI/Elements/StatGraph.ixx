@@ -3,16 +3,16 @@ import :Base;
 import :Label;
 
 // GPU resources held in pimpl (defined in .cpp; keeps HAL out of this interface)
-namespace GUI { namespace Elements { struct stat_graph_gpu; } }
+namespace GUI { namespace Elements { struct StatGraphGPU; } }
 
 export namespace GUI
 {
     namespace Elements
     {
-        class stat_graph : public base
+        class StatGraph : public Base
         {
         public:
-            enum class draw_mode { cs, lines };
+            enum class DrawMode { Compute, Lines };
         private:
             std::vector<float> buffer;
             size_t head  = 0;
@@ -27,13 +27,13 @@ export namespace GUI
 
             // Each readout is its own label in a slot that only ever grows, so a
             // digit-count change cannot move its neighbours or resize its box.
-            struct readout
+            struct Readout
             {
-                label::ptr lbl;
+                Label::ptr lbl;
                 float      slot_w = 0.0f;
             };
-            label::ptr header_label; // title, left
-            readout    _cur, _avg, _max, _min;
+            Label::ptr header_label; // title, left
+            Readout    _cur, _avg, _max, _min;
             float      _label_accum = 1.0f; // seconds since the texts were last rewritten
             void update_label(float dt);
             void layout_labels(float w, float h);
@@ -43,14 +43,14 @@ export namespace GUI
             void  get_range(float& vmin, float& vmax) const;
 
             // GPU resources (pimpl — HAL types live in .cpp only)
-            std::unique_ptr<stat_graph_gpu> gpu;
+            std::unique_ptr<StatGraphGPU> gpu;
             GUI::Texture draw_tex;
 
         public:
-            using ptr  = s_ptr<stat_graph>;
-            using wptr = w_ptr<stat_graph>;
+            using ptr  = s_ptr<StatGraph>;
+            using wptr = w_ptr<StatGraph>;
 
-            ~stat_graph();
+            ~StatGraph();
 
             size_t capacity   = 128;
             bool   auto_scale = true;
@@ -68,9 +68,9 @@ export namespace GUI
             float sample_interval = 0.0f;
             float range_smooth    = 3.0f; // exp-decay speed toward target range; 0 = instant
             float min_range       = 0.0f; // minimum span of the auto-scale display range
-            draw_mode mode = draw_mode::cs;
+            DrawMode mode = DrawMode::Compute;
 
-            stat_graph();
+            StatGraph();
 
             void push(float v, float dt = 0.0f);
             void push_timed(float v, float dt);
@@ -80,7 +80,7 @@ export namespace GUI
             float min_stored()    const;
             float max_stored()    const;
 
-            label::ptr get_header_label() { return header_label; }
+            Label::ptr get_header_label() { return header_label; }
 
             virtual void draw(Context& c) override;
             virtual void on_pre_render(Context& c) override;

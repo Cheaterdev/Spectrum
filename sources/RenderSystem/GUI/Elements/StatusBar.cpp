@@ -2,20 +2,20 @@ module GUI:StatusBar;
 import :Renderer;
 
 
-GUI::Elements::status_bar::status_bar()
+GUI::Elements::StatusBar::StatusBar()
 {
     size = { 25, 25 };
-    docking = dock::BOTTOM;
-    skin = Skin::get().DefaultStatusBar;
+    docking = Dock::Bottom;
+    skin = Skin::get().default_status_bar;
 }
 
-void GUI::Elements::status_bar::draw(Context& c)
+void GUI::Elements::StatusBar::draw(Context& c)
 {
-    c.renderer->draw(c, skin.Normal, get_render_bounds());
+    c.renderer->draw(c, skin.normal, get_render_bounds());
 }
 
-void GUI::Elements::status_bar::add_child(base::ptr obj)
+void GUI::Elements::StatusBar::add_child(Base::ptr obj)
 {
-    base::add_child(obj);
-    obj->docking = dock::LEFT;
+    Base::add_child(obj);
+    obj->docking = Dock::Left;
 }

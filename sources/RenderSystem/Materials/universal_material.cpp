@@ -20,14 +20,19 @@ void removeme() // TODO: VS issue - make dummy unused func to compile entire cpp
 	auto res = serializer::deserialize<std::string>("");
 }
 
-SERIALIZE_IMPL(materials::universal_material::BuildInfo)
+SERIALIZE_IMPL(Materials::UniversalMaterial::BuildInfo)
 {
 	ar& NVP(ps_header_hash);
 	ar& NVP(rt_header_hash);
 }
 
-SERIALIZE_IMPL(materials::universal_material)
+SERIALIZE_IMPL(Materials::UniversalMaterial)
 {
+	// A save runs on another thread than generate_material(), which replaces most of what is written here.
+	std::unique_lock<std::mutex> generated(generated_mutex, std::defer_lock);
+	if constexpr (Archive::is_saving::value)
+		generated.lock();
+
 	SAVE_PARENT(MaterialAsset);
 	{
 		PROFILE(L"material_ser_textures");
@@ -78,14 +83,14 @@ SERIALIZE_IMPL(materials::universal_material)
 	}
 }
 
-REGISTER_TYPE(materials::universal_material);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialAsset, materials::universal_material);
-CEREAL_REGISTER_DYNAMIC_INIT(universal_material);
-CEREAL_FORCE_REGISTER(materials::universal_material);
+REGISTER_TYPE_AS(Materials::UniversalMaterial, "materials::universal_material");
+CEREAL_REGISTER_POLYMORPHIC_RELATION(MaterialAsset, Materials::UniversalMaterial);
+CEREAL_REGISTER_DYNAMIC_INIT(UniversalMaterial);
+CEREAL_FORCE_REGISTER(Materials::UniversalMaterial);
 // Register Asset→MaterialAsset first so the BFS in PolymorphicVirtualCaster
-// can immediately build the transitive path Asset→universal_material.
+// can immediately build the transitive path Asset→UniversalMaterial.
 CEREAL_FORCE_REGISTER_RELATION(Asset, MaterialAsset);
-CEREAL_FORCE_REGISTER_RELATION(MaterialAsset, materials::universal_material);
+CEREAL_FORCE_REGISTER_RELATION(MaterialAsset, Materials::UniversalMaterial);
 
 																						 
 // ---------------------------------------------------------------------------
@@ -111,22 +116,22 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 		std::byte* ptr = nullptr;
 
 
-		if (u->type == ShaderParams::get().FLOAT1)
+		if (u->type == types::float1)
 		{
 			ptr = reinterpret_cast<std::byte*>(&u->value.f_value);
 		}
 
-		if (u->type == ShaderParams::get().FLOAT2)
+		if (u->type == types::float2)
 		{
 			ptr = reinterpret_cast<std::byte*>(&u->value.f2_value);
 		}
 
-		if (u->type == ShaderParams::get().FLOAT3)
+		if (u->type == types::float3)
 		{
 			ptr = reinterpret_cast<std::byte*>(&u->value.f3_value);
 		}
 
-		if (u->type == ShaderParams::get().FLOAT4)
+		if (u->type == types::float4)
 		{
 			ptr = reinterpret_cast<std::byte*>(&u->value.f4_value);
 		}
@@ -153,7 +158,7 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 
 
 // ---------------------------------------------------------------------------
-// universal_material — heavy rendering logic
+// UniversalMaterial — heavy rendering logic
 // ---------------------------------------------------------------------------
 
 namespace
@@ -171,7 +176,7 @@ namespace
 	}
 }
 
-void materials::universal_material::save_partitions(FileDataStorage& storage)
+void Materials::UniversalMaterial::save_partitions(FileDataStorage& storage)
 {
 	if (!ps_header_hash && !rt_header_hash)
 		return;
@@ -182,7 +187,7 @@ void materials::universal_material::save_partitions(FileDataStorage& storage)
 	storage.put("material_build", info);
 }
 
-void materials::universal_material::load_partitions(FileDataStorage& storage, universal_context* context)
+void Materials::UniversalMaterial::load_partitions(FileDataStorage& storage, universal_context* context)
 {
 	// A device file has no graph or headers to regenerate from: its pipeline stands as saved.
 	const bool can_regenerate = graph.get() && include_file && include_file_raytacing;
@@ -226,7 +231,7 @@ void materials::universal_material::load_partitions(FileDataStorage& storage, un
 		passes->warm_variants();
 }
 
-void materials::universal_material::update()
+void Materials::UniversalMaterial::update()
 {
 	//std::lock_guard<std::mutex> g(m);
 	PROFILE(L"universal_material");
@@ -270,12 +275,12 @@ void materials::universal_material::update()
 		material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structured_buffer;
 		material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
 		material_info.GetData() = pixel_data;
-		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
+		compiled_material_info = material_info.compile(RenderSystem::get().get_device().get_static_gpu_data());
 		local_addr = compiled_material_info.compiled().get_offset();
 
 		//local_addr_ids = to_native(compiled_material_info.offsets_cb);
 		{
-			auto elem = info_handle.map();// universal_material_info_part_manager::get().map_elements(info_handle.get_offset(), 1);
+			auto elem = info_handle.map();// UniversalMaterialInfoPartManager::get().map_elements(info_handle.get_offset(), 1);
 			elem[0].pipeline_id = pipeline->get_id();
 			elem[0].material_cb = compiled_material_info.compiled().get_offset();
 			elem[0].transparency_mode = transparency_mode;
@@ -343,7 +348,7 @@ static TextureSRVParams::ptr find_opacity_texture(MaterialGraph* graph)
 	return tex_node->get_texture_info();
 }
 
-void materials::universal_material::compile()
+void Materials::UniversalMaterial::compile()
 {
 	PROFILE(L"material_compile");
 	start_changing_contents();
@@ -407,7 +412,7 @@ void materials::universal_material::compile()
 	material_info.GetData() = pixel_data;
 	{
 		PROFILE(L"material_compile_info");
-		compiled_material_info = material_info.compile(RenderSystem::get().device().get_static_gpu_data());
+		compiled_material_info = material_info.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	}
 
 	local_addr = compiled_material_info.compiled().get_offset();
@@ -415,7 +420,7 @@ void materials::universal_material::compile()
 
 	if (!info_handle)
 	{
-		info_handle = universal_material_info_part_manager::get().allocate(1);
+		info_handle = UniversalMaterialInfoPartManager::get().allocate(1);
 	}
 
 	auto elem = info_handle.map();
@@ -457,7 +462,7 @@ void materials::universal_material::compile()
 	need_update_compiled = false;
 	need_update_uniforms = false;
 
-	if (RenderSystem::get().device().is_rtx_supported())
+	if (RenderSystem::get().get_device().is_rtx_supported())
 	{
 		PROFILE(L"material_compile_rtx_init");
 		RTX::get().rtx.init_material(this);
@@ -467,7 +472,7 @@ void materials::universal_material::compile()
 	end_changing_contents(false);
 }
 
-void materials::universal_material::generate_texture_handles()
+void Materials::UniversalMaterial::generate_texture_handles()
 {
 
 }
@@ -491,7 +496,7 @@ static bool opacity_is_blended(MaterialGraph* g)
 
 // IOR or transmission weight wired, or a blended opacity -> Translucent; else
 // opacity wired -> Masked; else Opaque.
-void materials::universal_material::resolve_transparency_mode()
+void Materials::UniversalMaterial::resolve_transparency_mode()
 {
 	auto g = graph.get();
 	if (!g)
@@ -507,15 +512,15 @@ void materials::universal_material::resolve_transparency_mode()
 		transparency_mode = Meshes::TransparencyMode::Opaque;
 }
 
-void materials::universal_material::generate_material()
+void Materials::UniversalMaterial::generate_material()
 {
-	//   std::lock_guard<std::mutex> g(m);
+	std::unique_lock<std::mutex> generated(generated_mutex);
 	if (!context)
 		context.reset(new MaterialContext);
 
 	if (!info_handle)
 	{
-		info_handle = universal_material_info_part_manager::get().allocate(1);
+		info_handle = UniversalMaterialInfoPartManager::get().allocate(1);
 	}
 
 
@@ -552,7 +557,7 @@ void materials::universal_material::generate_material()
 
 	raytracing_lib = HAL::LibraryShader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
 	pipeline = PipelineManager::get().get_pipeline(ps_str, tess_str, voxel_str, raytracing_str, context, transparency_mode);
-	++universal_material::pipeline_epoch;
+	++UniversalMaterial::pipeline_epoch;
 	ps_uniforms = context->uniforms_ps;
 
 	// Remember which header revisions this generation baked in.
@@ -594,6 +599,8 @@ void materials::universal_material::generate_material()
 		preview_generation++;
 	}
 
+	generated.unlock();
+
 	//  if ((textures_changed || shaders_changed))
 	mark_contents_changed();
 
@@ -602,7 +609,7 @@ void materials::universal_material::generate_material()
 	on_change();
 }
 
-materials::universal_material::universal_material(MaterialGraph::ptr graph) : include_file(this), include_file_raytacing(this)
+Materials::UniversalMaterial::UniversalMaterial(MaterialGraph::ptr graph) : include_file(this), include_file_raytacing(this)
 {
 	include_file = EngineAssets::material_header.get_asset();
 	include_file_raytacing = EngineAssets::material_raytracing_header.get_asset();
@@ -614,23 +621,23 @@ materials::universal_material::universal_material(MaterialGraph::ptr graph) : in
 	generate_material();
 }
 
-materials::universal_material::~universal_material()
+Materials::UniversalMaterial::~UniversalMaterial()
 {
 	// At shutdown RTX can be gone already, and with it every pointer RTXPSO held to this material.
 	if (RTX::is_good())
 		RTX::get().rtx.remove_material(this);
 }
 
-void materials::universal_material::update_rtx()
+void Materials::UniversalMaterial::update_rtx()
 {
-	if (!RenderSystem::get().device().is_rtx_supported()) return;
+	if (!RenderSystem::get().get_device().is_rtx_supported()) return;
 	RTX::get().rtx.update_material(this);
 
 
 
 }
 
-size_t materials::render_pass::get_pipeline_id()
+size_t Materials::RenderPass::get_pipeline_id()
 {
 	return pipeline_id;
 }
@@ -638,7 +645,7 @@ size_t materials::render_pass::get_pipeline_id()
 
 //CEREAL_REGISTER_DYNAMIC_INIT(myclasses)
 
-void materials::render_pass::init_pipeline_id()
+void Materials::RenderPass::init_pipeline_id()
 {
 	pipeline_id = 2166136261U;
 	pipeline_id = hash_iterate(ps_shader ? ps_shader->id : 0, pipeline_id);
@@ -646,39 +653,39 @@ void materials::render_pass::init_pipeline_id()
 	pipeline_id = hash_iterate(hs_shader ? hs_shader->id : 0, pipeline_id);
 }
 
-uint materials::universal_material::get_material_id()
+uint Materials::UniversalMaterial::get_material_id()
 {
 	return (uint)info_handle.get_offset();
 }
 
-std::atomic<uint64_t> materials::universal_material::pipeline_epoch{ 1 };
+std::atomic<uint64_t> Materials::UniversalMaterial::pipeline_epoch{ 1 };
 
-materials::Pipeline::ptr materials::universal_material::get_pipeline()
+Materials::Pipeline::ptr Materials::UniversalMaterial::get_pipeline()
 {
 	return pipeline;
 }
 
-int materials::universal_material::get_preview_slot(::FlowGraph::Node* node)
+int Materials::UniversalMaterial::get_preview_slot(::FlowGraph::Node* node)
 {
 	return context ? context->get_preview_slot(node) : -1;
 }
 
-int materials::universal_material::get_preview_slot_count()
+int Materials::UniversalMaterial::get_preview_slot_count()
 {
 	return context ? context->get_preview_slot_count() : 0;
 }
 
-ShaderSource materials::universal_material::get_preview_shader_source()
+ShaderSource Materials::UniversalMaterial::get_preview_shader_source()
 {
 	return context ? context->get_preview_result() : ShaderSource();
 }
 
-ShaderSource materials::universal_material::get_pixel_shader_source()
+ShaderSource Materials::UniversalMaterial::get_pixel_shader_source()
 {
 	return context ? context->get_pixel_result() : ShaderSource();
 }
 
-void materials::universal_material::render_preview(HAL::ComputeContext& compute, PSOS::Editor::MaterialPreview::ptr preview_pso, HLSL::RWTexture2DArray<float4> results, ivec2 res)
+void Materials::UniversalMaterial::render_preview(HAL::ComputeContext& compute, PSOS::Editor::MaterialPreview::ptr preview_pso, HLSL::RWTexture2DArray<float4> results, ivec2 res)
 {
 	if (!preview_pso)
 		return;
@@ -695,7 +702,7 @@ void materials::universal_material::render_preview(HAL::ComputeContext& compute,
 	compute.dispatch(res, ivec2(8, 8));
 }
 
-void materials::universal_material::render_preview_3d(HAL::GraphicsContext& graphics, PSOS::Editor::MaterialPreview3D::ptr preview_pso, HLSL::RWTexture2DArray<float4> results)
+void Materials::UniversalMaterial::render_preview_3d(HAL::GraphicsContext& graphics, PSOS::Editor::MaterialPreview3D::ptr preview_pso, HLSL::RWTexture2DArray<float4> results)
 {
 	if (!preview_pso)
 		return;
@@ -710,15 +717,15 @@ void materials::universal_material::render_preview_3d(HAL::GraphicsContext& grap
 	graphics.set(data);
 }
 
-Slots::Meshes::MaterialInfo& materials::universal_material::get_render_info()
+Slots::Meshes::MaterialInfo& Materials::UniversalMaterial::get_render_info()
 {
 	return material_info;
 }
 
-void materials::universal_material::set(MESH_TYPE type, MeshRenderContext::ptr&)
+void Materials::UniversalMaterial::set(MeshType type, MeshRenderContext::ptr&)
 {
 }
 
-void materials::universal_material::set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion)
+void Materials::UniversalMaterial::set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion)
 {
 }

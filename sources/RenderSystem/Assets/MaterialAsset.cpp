@@ -3,13 +3,13 @@ module Graphics:MaterialAsset;
 
 import :AssetRenderer;
 
-SERIALIZE_IMPL(materials::Pipeline)
+SERIALIZE_IMPL(Materials::Pipeline)
 {
     ar& NVP(hash);
     ar& NVP(id);
 }
 
-SERIALIZE_IMPL(materials::material)
+SERIALIZE_IMPL(Materials::Material)
 {
     ar& NVP(pipeline_id);
 }
@@ -17,7 +17,7 @@ SERIALIZE_IMPL(materials::material)
 SERIALIZE_IMPL(MaterialAsset)
 {
     SAVE_PARENT(Asset);
-    SAVE_PARENT(materials::material);
+    SAVE_PARENT(Materials::Material);
 }
 
 REGISTER_TYPE(MaterialAsset);
@@ -26,15 +26,15 @@ CEREAL_REGISTER_DYNAMIC_INIT(MaterialAsset);
 CEREAL_FORCE_REGISTER(MaterialAsset);
 CEREAL_FORCE_REGISTER_RELATION(Asset, MaterialAsset);
 
-CEREAL_FORCE_DYNAMIC_INIT(universal_material);
+CEREAL_FORCE_DYNAMIC_INIT(UniversalMaterial);
 
 //////////////////////////////////////////////////////////////////////////
-Asset_Type MaterialAsset::get_type()
+AssetType MaterialAsset::get_type()
 {
-    return Asset_Type::MATERIAL;
+    return AssetType::Material;
 }
 
-MaterialAsset::MaterialAsset(materials::material::ptr m)
+MaterialAsset::MaterialAsset(Materials::Material::ptr m)
 {
 
     mark_changed();
@@ -62,7 +62,7 @@ void MaterialAsset::update_preview(HAL::Texture::ptr preview)
     AssetRenderer::get().draw(self, preview);
 }
 
-namespace materials
+namespace Materials
 {
 
 Pipeline::Pipeline(uint id) : id(id)
@@ -74,23 +74,23 @@ uint Pipeline::get_id()
     return id;
 }
 
-void material::set(MESH_TYPE type, MeshRenderContext::ptr&)
+void Material::set(MeshType type, MeshRenderContext::ptr&)
 {
 }
 
-void material::set(RENDER_TYPE render_type, MESH_TYPE type, HAL::GraphicsContext& graphics, bool hiz_occlusion)
+void Material::set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion)
 {
 }
 
-void material::compile()
+void Material::compile()
 {
 }
 
-void material::update()
+void Material::update()
 {
 }
 
-size_t material::get_pipeline_id()
+size_t Material::get_pipeline_id()
 {
     return pipeline_id;
 }

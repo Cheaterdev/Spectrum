@@ -34,6 +34,7 @@ export import :FlowGraph;
 export import :Trackable;
 export import :Singleton;
 export import :Log;
+export import :ErrorDialogLog;
 
 export import :Events;
 

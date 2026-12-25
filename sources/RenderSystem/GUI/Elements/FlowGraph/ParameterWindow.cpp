@@ -19,25 +19,25 @@ namespace GUI
 		// back to the value it was constructed with. Takes VariableBase&, not
 		// a concrete Variable<T>&, so the same helper covers the enum row in
 		// create_property() below too, where the concrete T isn't known.
-		static void add_revert_button(layouts::horizontal::ptr row, VariableBase& elem)
+		static void add_revert_button(BoxLayouts::Horizontal::ptr row, VariableBase& elem)
 		{
-			auto revert = std::make_shared<GUI::Elements::button>();
+			auto revert = std::make_shared<GUI::Elements::Button>();
 			revert->size = { 45, 0 };
 			revert->get_label()->text = "Reset";
-			revert->on_click = [&elem](button::ptr) { elem.reset_to_default(); };
+			revert->on_click = [&elem](Button::ptr) { elem.reset_to_default(); };
 			row->add_child(revert);
 		}
 
-		static base::ptr create_property_internal(Variable<bool>& elem)
+		static Base::ptr create_property_internal(Variable<bool>& elem)
 		{
-			auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-			row->docking = GUI::dock::TOP;
-			row->x_type = GUI::pos_x_type::LEFT;
+			auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+			row->docking = GUI::Dock::Top;
+			row->x_type = GUI::PosXType::Left;
 
-			auto check = std::make_shared<GUI::Elements::check_box_text>(elem);
+			auto check = std::make_shared<GUI::Elements::CheckBoxText>(elem);
 			row->add_child(check);
 
-			// check_box_text(Variable<bool>&) only seeds the checkbox's displayed
+			// CheckBoxText(Variable<bool>&) only seeds the checkbox's displayed
 			// state once, at construction time -- if elem changes from elsewhere
 			// (the revert button below, or any other code path touching this
 			// same Variable), the checkbox would otherwise go stale silently.
@@ -52,19 +52,19 @@ namespace GUI
 		// unconstrained has no range to hand that widget, so it gets a free-form
 		// numeric text box instead -- either way a Variable<float> is editable,
 		// unlike the plain read-only label other not-specifically-handled types get.
-		static base::ptr create_property_internal(Variable<float>& elem)
+		static Base::ptr create_property_internal(Variable<float>& elem)
 		{
-			auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-			row->docking = GUI::dock::TOP;
-			row->x_type = GUI::pos_x_type::LEFT;
+			auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+			row->docking = GUI::Dock::Top;
+			row->x_type = GUI::PosXType::Left;
 
-			auto label = std::make_shared<GUI::Elements::label>();
+			auto label = std::make_shared<GUI::Elements::Label>();
 			label->text = elem.get_name();
 			row->add_child(label);
 
 			if (elem.has_range())
 			{
-				auto slider = std::make_shared<GUI::Elements::float_slider>();
+				auto slider = std::make_shared<GUI::Elements::FloatSlider>();
 				slider->min = elem.get_min();
 				slider->max = elem.get_max();
 				slider->value = (float)elem;
@@ -82,7 +82,7 @@ namespace GUI
 			}
 			else
 			{
-				auto box = std::make_shared<GUI::Elements::float_box>();
+				auto box = std::make_shared<GUI::Elements::FloatBox>();
 				box->set_value((float)elem);
 				box->on_value_change = [&elem](float value) { elem = value; };
 				// Skipped while focused: the text being typed isn't committed yet
@@ -97,22 +97,22 @@ namespace GUI
 		}
 
 
-		// Same shape as Variable<float>'s row -- reuses float_slider (there's
+		// Same shape as Variable<float>'s row -- reuses FloatSlider (there's
 		// no dedicated integer slider widget) or a float_box with 0 decimals,
 		// and rounds at the float<->int boundary on both read and write.
-		static base::ptr create_property_internal(Variable<int>& elem)
+		static Base::ptr create_property_internal(Variable<int>& elem)
 		{
-			auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-			row->docking = GUI::dock::TOP;
-			row->x_type = GUI::pos_x_type::LEFT;
+			auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+			row->docking = GUI::Dock::Top;
+			row->x_type = GUI::PosXType::Left;
 
-			auto label = std::make_shared<GUI::Elements::label>();
+			auto label = std::make_shared<GUI::Elements::Label>();
 			label->text = elem.get_name();
 			row->add_child(label);
 
 			if (elem.has_range())
 			{
-				auto slider = std::make_shared<GUI::Elements::float_slider>();
+				auto slider = std::make_shared<GUI::Elements::FloatSlider>();
 				slider->min = (float)elem.get_min();
 				slider->max = (float)elem.get_max();
 				slider->value = (float)(int)elem;
@@ -143,7 +143,7 @@ namespace GUI
 			}
 			else
 			{
-				auto box = std::make_shared<GUI::Elements::float_box>();
+				auto box = std::make_shared<GUI::Elements::FloatBox>();
 				box->precision = 0;
 				box->step      = 1;
 				box->min       = (float)std::numeric_limits<int>::min();
@@ -160,7 +160,7 @@ namespace GUI
 		}
 
 #define CHECK_PROPERTY(x) {  auto e = dynamic_cast<Variable<x>*>(&elem);    if (e) return create_property_internal(*e);}
-		base::ptr create_property(VariableBase& elem)
+		Base::ptr create_property(VariableBase& elem)
 		{
 
 			CHECK_PROPERTY(bool);
@@ -174,15 +174,15 @@ namespace GUI
 			auto enum_names = elem.get_enum_names();
 			if (!enum_names.empty())
 			{
-				auto row = std::make_shared<GUI::Elements::layouts::horizontal>();
-				row->docking = GUI::dock::TOP;
-				row->x_type = GUI::pos_x_type::LEFT;
+				auto row = std::make_shared<GUI::Elements::BoxLayouts::Horizontal>();
+				row->docking = GUI::Dock::Top;
+				row->x_type = GUI::PosXType::Left;
 
-				auto label = std::make_shared<GUI::Elements::label>();
+				auto label = std::make_shared<GUI::Elements::Label>();
 				label->text = elem.get_name();
 				row->add_child(label);
 
-				auto combo = std::make_shared<GUI::Elements::combo_box>();
+				auto combo = std::make_shared<GUI::Elements::ComboBox>();
 				int current = elem.get_enum_index();
 				for (size_t i = 0; i < enum_names.size(); i++)
 				{
@@ -228,9 +228,9 @@ namespace GUI
 			}
 
 
-			auto label = std::make_shared<GUI::Elements::label>();
+			auto label = std::make_shared<GUI::Elements::Label>();
 			label->text = elem.get_name();
-			label->docking = GUI::dock::TOP;
+			label->docking = GUI::Dock::Top;
 			return label;
 		}
 #undef CHECK_PROPERTY

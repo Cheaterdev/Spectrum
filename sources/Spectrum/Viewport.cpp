@@ -1,11 +1,11 @@
 ﻿#include "Viewport.h"
 
-triangle_drawer::~triangle_drawer()
+SceneViewport::~SceneViewport()
 		 {
- RenderSystem::get().device().wait_idle();
+ RenderSystem::get().get_device().wait_idle();
 		 }
 
-triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
+SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 {
 	// Pushed for the rest of this constructor: any VariableContext-derived
 	// object constructed from here on (the scene renderer, stenciler, ...)
@@ -18,7 +18,7 @@ triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
 	texture.linear_source = true;
 
 
-	auto t = CounterManager::get().start_count<triangle_drawer>();
+	auto t = CounterManager::get().start_count<SceneViewport>();
 	thinkable = true;
 	clickable = true;
 
@@ -29,43 +29,43 @@ triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
 
 	cam.position = vec3(0, 0, 0);
 
-	stenciler.reset(new stencil_renderer(renderer->pipeline()));
+	stenciler.reset(new StencilRenderer(renderer->get_pipeline()));
 	stenciler->player_cam = &cam;
 	stenciler->scene = scene;
-	base::add_child(stenciler);
+	Base::add_child(stenciler);
 
 	// Its own window (GraphRender puts it in the right dock), not a child of
 	// this viewport; it only borrows this pipeline, scene and camera. It
 	// records the draws of the renderer the Scene pass draws the GBuffer with.
-	debug_window = std::make_shared<debug_view>(renderer->pipeline());
+	debug_window = std::make_shared<DebugView>(renderer->get_pipeline());
 	debug_window->scene    = scene;
 	debug_window->main_cam = &cam;
 	renderer->main_view_mesh_renderer()->capture = debug_window->capture;
 
 
-	info.reset(new GUI::Elements::label);
-	info->docking = GUI::dock::TOP;
-	info->x_type = GUI::pos_x_type::LEFT;
+	info.reset(new GUI::Elements::Label);
+	info->docking = GUI::Dock::Top;
+	info->x_type = GUI::PosXType::Left;
 	info->magnet_text = FW1_LEFT;
-	base::add_child(info);
+	Base::add_child(info);
 
-	base::ptr props(new base);
-	props->docking = GUI::dock::FILL;
-	props->x_type = GUI::pos_x_type::LEFT;
-	props->y_type = GUI::pos_y_type::TOP;
-	props->width_size = GUI::size_type::MATCH_CHILDREN;
-	props->height_size = GUI::size_type::MATCH_CHILDREN;
-	base::add_child(props);
-
-
-
-	sun_direction_circle.reset(new GUI::Elements::circle_selector);
-	sun_direction_circle->docking = GUI::dock::FILL;
-	sun_direction_circle->x_type = GUI::pos_x_type::RIGHT;
-	sun_direction_circle->y_type = GUI::pos_y_type::TOP;
+	Base::ptr props(new Base);
+	props->docking = GUI::Dock::Fill;
+	props->x_type = GUI::PosXType::Left;
+	props->y_type = GUI::PosYType::Top;
+	props->width_size = GUI::SizeType::MatchChildren;
+	props->height_size = GUI::SizeType::MatchChildren;
+	Base::add_child(props);
 
 
-	base::add_child(sun_direction_circle);
+
+	sun_direction_circle.reset(new GUI::Elements::CircleSelector);
+	sun_direction_circle->docking = GUI::Dock::Fill;
+	sun_direction_circle->x_type = GUI::PosXType::Right;
+	sun_direction_circle->y_type = GUI::PosYType::Top;
+
+
+	Base::add_child(sun_direction_circle);
 	//	lighting = std::make_shared<LightingNode>();
 
 	sun_direction_circle->on_change.register_handler(this, [this](const float2& value)
@@ -79,7 +79,7 @@ triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
 
 	// auto_rotate_sun and VSM's toggles are Variable<bool>s now -- they show
 	// up automatically in the Properties debug panel (Properties -> triangle_drawer
-	// / VSM) instead of needing a hand-wired check_box_text row here per toggle.
+	// / VSM) instead of needing a hand-wired CheckBoxText row here per toggle.
 
 	MeshAsset::ptr asset_ptr = EngineAssets::material_tester.get_asset();
 
@@ -109,7 +109,7 @@ triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
 			}
 
 
-			auto m = (new materials::universal_material(graph));
+			auto m = (new Materials::UniversalMaterial(graph));
 			//m->generate_material();
 			m->register_new();
 			return m->get_ptr<MaterialAsset>();
@@ -160,16 +160,16 @@ triangle_drawer::triangle_drawer() : VariableContext(L"triangle_drawer")
 	}
 }
 
-bool triangle_drawer::on_wheel(mouse_wheel type, float value, vec2 pos)
+bool SceneViewport::on_wheel(MouseWheel type, float value, vec2 pos)
 {
 	scale_speed += value * 0.1f;
 	wheel_pos = pos;
 	return true;
 }
 
-void triangle_drawer::think(float dt)
+void SceneViewport::think(float dt)
 {
-	//	if (!g_buffer.size.has_value())
+	//	if (!gbuffer.size.has_value())
 	//	return;
 
 	scene->update_transforms();
@@ -203,7 +203,7 @@ void triangle_drawer::think(float dt)
 	cam.frame_move(dt);
 }
 
-void triangle_drawer::generate(Graph& graph)
+void SceneViewport::generate(Graph& graph)
 {
 	PROFILE(L"triangle_drawer");
 	last_graph = &graph;
@@ -218,24 +218,24 @@ void triangle_drawer::generate(Graph& graph)
 	// The editor's own per-frame work: it must see this frame's selectors
 	// and run before the passes are added (end_frame).
 	stenciler->update_frame(graph);
-	debug_window->lod_threshold = renderer->lod_threshold();
+	debug_window->lod_threshold = renderer->get_lod_threshold();
 	// After begin_frame's camera update: draws this frame's main-camera frustum.
 	debug_window->update_frame(graph);
 
 	renderer->end_frame(graph);
 }
 
-void triangle_drawer::draw(base::Context& t)
+void SceneViewport::draw(Base::Context& t)
 {
 	auto saved_srv = texture.texture.texture_2d;
 	if (t.result_texture_srv) texture.texture.texture_2d = t.result_texture_srv;
-	image::draw(t);
+	Image::draw(t);
 	texture.texture.texture_2d = saved_srv;
 }
 
-void triangle_drawer::on_bounds_changed(const rect& r)
+void SceneViewport::on_bounds_changed(const rect& r)
 {
-	base::on_bounds_changed(r);
+	Base::on_bounds_changed(r);
 	if (r.w <= 64 || r.h <= 64) return;
 	ivec2 size = r.size;
 	cam.set_projection_params(math::pi / 4, float(r.w) / r.h, 1, 1500);
@@ -243,26 +243,26 @@ void triangle_drawer::on_bounds_changed(const rect& r)
 
 // Floating panel (shadow + dark background), styled like the FlowGraph canvas
 // toolbar. Used to overlay the viewport with the debug-view selector.
-class debug_toolbar_panel : public GUI::base
+class DebugToolbarPanel : public GUI::Base
 {
 public:
-	debug_toolbar_panel()
+	DebugToolbarPanel()
 	{
 		// The combo boxes cover all but the 4 px padding, so they go glass too.
 		add_effect<GUI::BackdropBlur>().glass_children = true;
 		add_effect<GUI::Shadow>();
 	}
 
-	void draw(GUI::base::Context& c) override
+	void draw(GUI::Base::Context& c) override
 	{
 		// Translucent over the blurred backdrop, so it reads as frosted glass.
-		GUI::Texture bg = Skin::get().FlowWindow.Inactive;
+		GUI::Texture bg = Skin::get().flow_window.inactive;
 		bg.mul_color = float4(22, 28, 38, backdrop_active(c) ? 150 : 255) / 255.0f;
 		c.renderer->draw(c, bg, get_render_bounds());
 	}
 };
 
-GUI::base::ptr create_viewport_toolbar(Graph& graph)
+GUI::Base::ptr create_viewport_toolbar(Graph& graph)
 {
 	// force_non_dlssrr: NRD_REBLUR_Execute/NRD_GBufferPack (and
 	// so RTXIndirectDenoised/Preview, NRD_ViewZ,
@@ -293,15 +293,15 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 		{ "DDGI Indirect",         FrameGraph::DebugMode::DDGIIndirect },
 	};
 
-	auto toolbar = std::make_shared<debug_toolbar_panel>();
-	toolbar->docking     = GUI::dock::NONE;
+	auto toolbar = std::make_shared<DebugToolbarPanel>();
+	toolbar->docking     = GUI::Dock::None;
 	toolbar->pos         = vec2(8, 8);
-	toolbar->height_size = GUI::size_type::MATCH_CHILDREN;
-	toolbar->width_size  = GUI::size_type::MATCH_CHILDREN;
+	toolbar->height_size = GUI::SizeType::MatchChildren;
+	toolbar->width_size  = GUI::SizeType::MatchChildren;
 	toolbar->padding     = { 4, 4, 4, 4 };
 
-	auto debug_combo = std::make_shared<GUI::Elements::combo_box>();
-	debug_combo->docking = GUI::dock::TOP;
+	auto debug_combo = std::make_shared<GUI::Elements::ComboBox>();
+	debug_combo->docking = GUI::Dock::Top;
 	debug_combo->size = { 140, 24 };
 	for (auto& o : dbg_opts)
 	{
@@ -311,16 +311,16 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			[&graph, mode, force_non_dlssrr]()
 			{
 				graph.get_context<FrameGraph::DebugContext>().mode = mode;
-				if (force_non_dlssrr && g_upscaler_type == Post::Upscale::UpscalerType::DLSSRR)
+				if (force_non_dlssrr && upscaler_type == Post::Upscale::UpscalerType::DLSSRR)
 					set_upscaler_type(Post::Upscale::UpscalerType::FSR);
 			};
 	}
 	toolbar->add_child(debug_combo);
 
-	// Upscaler selector, writes g_upscaler_type. Only lists
+	// Upscaler selector, writes upscaler_type. Only lists
 	// options actually available on this hardware (FSR is
 	// always valid); on/off is still via the separate
-	// "downsampled" toggle (g_upscaling_enabled), not an
+	// "downsampled" toggle (upscaling_enabled), not an
 	// option here.
 	{
 		struct UpscalerOpt { const char* name; Post::Upscale::UpscalerType type; };
@@ -332,8 +332,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 		if (upscaler_is_available(Post::Upscale::UpscalerType::DLSSRR))
 			upscaler_opts.push_back({ "DLSS-RR", Post::Upscale::UpscalerType::DLSSRR });
 
-		auto upscaler_combo = std::make_shared<GUI::Elements::combo_box>();
-		upscaler_combo->docking = GUI::dock::TOP;
+		auto upscaler_combo = std::make_shared<GUI::Elements::ComboBox>();
+		upscaler_combo->docking = GUI::Dock::Top;
 		upscaler_combo->size = { 140, 24 };
 		for (auto& o : upscaler_opts)
 		{
@@ -342,11 +342,11 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			upscaler_combo->add_item(o.name)->on_select =
 				[type, type_name]()
 				{
-					Log::get() << "[Upscaler] type changed " << (int)g_upscaler_type
+					Log::get() << "[Upscaler] type changed " << (int)upscaler_type
 						<< " -> " << (int)type << " (" << type_name << ")" << Log::endl;
 					set_upscaler_type(type);
 				};
-			if (type == g_upscaler_type)
+			if (type == upscaler_type)
 				upscaler_combo->get_label()->text = o.name;
 		}
 		toolbar->add_child(upscaler_combo);
@@ -368,12 +368,12 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			{ "RTX Ref",  GI::IndirectSource::RTXReference },
 		};
 
-		auto indirect_src_combo = std::make_shared<GUI::Elements::combo_box>();
-		indirect_src_combo->docking = GUI::dock::TOP;
+		auto indirect_src_combo = std::make_shared<GUI::Elements::ComboBox>();
+		indirect_src_combo->docking = GUI::Dock::Top;
 		indirect_src_combo->size = { 140, 24 };
 		// The voxel sources need VoxelGI (see its creation above).
-		const bool has_voxel_gi = RenderSystem::get().device().is_tiled_3d_supported()
-			&& RenderSystem::get().device().is_tiled_depth_supported();
+		const bool has_voxel_gi = RenderSystem::get().get_device().is_tiled_3d_supported()
+			&& RenderSystem::get().get_device().is_tiled_depth_supported();
 		for (auto& o : indirect_src_opts)
 		{
 			auto src = o.src;
@@ -394,8 +394,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			{ "RTX Ref",       Reflections::ReflectionSource::RTXReference },
 		};
 
-		auto reflection_src_combo = std::make_shared<GUI::Elements::combo_box>();
-		reflection_src_combo->docking = GUI::dock::TOP;
+		auto reflection_src_combo = std::make_shared<GUI::Elements::ComboBox>();
+		reflection_src_combo->docking = GUI::Dock::Top;
 		reflection_src_combo->size = { 140, 24 };
 		for (auto& o : reflection_src_opts)
 		{
@@ -421,8 +421,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			{ "RTX Ref", Shadows::VSM::ShadowSource::RTXReference },
 		};
 
-		auto shadow_src_combo = std::make_shared<GUI::Elements::combo_box>();
-		shadow_src_combo->docking = GUI::dock::TOP;
+		auto shadow_src_combo = std::make_shared<GUI::Elements::ComboBox>();
+		shadow_src_combo->docking = GUI::Dock::Top;
 		shadow_src_combo->size = { 140, 24 };
 		for (auto& o : shadow_src_opts)
 		{
@@ -438,7 +438,7 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 		toolbar->add_child(shadow_src_combo);
 	}
 
-	// DLSS-quality selector, writes g_upscaling_dlss_mode.
+	// DLSS-quality selector, writes upscaling_dlss_mode.
 	// "Off" isn't offered — DLSS on/off is via FSR/DLSS
 	// mutual exclusion elsewhere, not DLSSMode::Off.
 	if (Nvidia::DLSS::get().available())
@@ -453,8 +453,8 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			{ "DLAA",              Nvidia::DLSSMode::DLAA },
 		};
 
-		auto dlss_combo = std::make_shared<GUI::Elements::combo_box>();
-		dlss_combo->docking = GUI::dock::TOP;
+		auto dlss_combo = std::make_shared<GUI::Elements::ComboBox>();
+		dlss_combo->docking = GUI::Dock::Top;
 		dlss_combo->size = { 140, 24 };
 		for (auto& o : dlss_opts)
 		{
@@ -469,11 +469,11 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 			dlss_combo->add_item(o.name)->on_select =
 				[mode, mode_name]()
 				{
-					Log::get() << "[DLSS] mode changed " << (int)g_upscaling_dlss_mode
+					Log::get() << "[DLSS] mode changed " << (int)upscaling_dlss_mode
 						<< " -> " << (int)mode << " (" << mode_name << ")" << Log::endl;
-					g_upscaling_dlss_mode = mode;
+					upscaling_dlss_mode = mode;
 				};
-			if (mode == g_upscaling_dlss_mode)
+			if (mode == upscaling_dlss_mode)
 				dlss_combo->get_label()->text = o.name;
 		}
 		toolbar->add_child(dlss_combo);
@@ -481,62 +481,62 @@ GUI::base::ptr create_viewport_toolbar(Graph& graph)
 		// Manual render-scale override: percent between DLSS's
 		// reported render_size_min/max for the current mode.
 		// "Recommended" resets to DLSS's own optimal size.
-		auto scale_row = std::make_shared<GUI::base>();
-		scale_row->docking     = GUI::dock::TOP;
-		scale_row->height_size = GUI::size_type::FIXED;
+		auto scale_row = std::make_shared<GUI::Base>();
+		scale_row->docking     = GUI::Dock::Top;
+		scale_row->height_size = GUI::SizeType::Fixed;
 		scale_row->size        = { 140, 22 };
 		toolbar->add_child(scale_row);
 
-		auto scale_value_label = std::make_shared<GUI::Elements::label>();
-		scale_value_label->docking     = GUI::dock::RIGHT;
-		scale_value_label->width_size  = GUI::size_type::FIXED;
+		auto scale_value_label = std::make_shared<GUI::Elements::Label>();
+		scale_value_label->docking     = GUI::Dock::Right;
+		scale_value_label->width_size  = GUI::SizeType::Fixed;
 		scale_value_label->size        = { 44, 0 };
 		scale_value_label->magnet_text = FW1_RIGHT | FW1_VCENTER | FW1_NOWORDWRAP;
 		scale_row->add_child(scale_value_label);
 
-		auto scale_slider = std::make_shared<GUI::Elements::float_slider>();
+		auto scale_slider = std::make_shared<GUI::Elements::FloatSlider>();
 		scale_slider->min         = 0.0f;
 		scale_slider->max         = 100.0f;
-		scale_slider->value       = g_upscaling_dlss_scale_override >= 0.0f ? g_upscaling_dlss_scale_override : 50.0f;
-		scale_slider->docking     = GUI::dock::FILL;
-		scale_slider->height_size = GUI::size_type::FIXED;
+		scale_slider->value       = upscaling_dlss_scale_override >= 0.0f ? upscaling_dlss_scale_override : 50.0f;
+		scale_slider->docking     = GUI::Dock::Fill;
+		scale_slider->height_size = GUI::SizeType::Fixed;
 		scale_slider->size        = { 0, 14 };
-		scale_slider->y_type      = GUI::pos_y_type::CENTER;
+		scale_slider->y_type      = GUI::PosYType::Center;
 		scale_row->add_child(scale_slider);
 
 		auto update_scale_label = [scale_value_label]()
 		{
-			scale_value_label->text = g_upscaling_dlss_scale_override >= 0.0f
-				? std::to_string(int(g_upscaling_dlss_scale_override)) + "%"
+			scale_value_label->text = upscaling_dlss_scale_override >= 0.0f
+				? std::to_string(int(upscaling_dlss_scale_override)) + "%"
 				: "Rec.";
 		};
 		update_scale_label();
 
 		scale_slider->on_change = [update_scale_label](float v)
 		{
-			Log::get() << "[DLSS] scale override changed " << g_upscaling_dlss_scale_override
+			Log::get() << "[DLSS] scale override changed " << upscaling_dlss_scale_override
 				<< " -> " << v << Log::endl;
-			g_upscaling_dlss_scale_override = v;
+			upscaling_dlss_scale_override = v;
 			update_scale_label();
 		};
 
-		auto recommended_but = std::make_shared<GUI::Elements::button>();
+		auto recommended_but = std::make_shared<GUI::Elements::Button>();
 		recommended_but->get_label()->text = "Recommended";
-		recommended_but->docking     = GUI::dock::TOP;
-		recommended_but->height_size = GUI::size_type::FIXED;
+		recommended_but->docking     = GUI::Dock::Top;
+		recommended_but->height_size = GUI::SizeType::Fixed;
 		recommended_but->size        = { 140, 22 };
-		recommended_but->on_click = [scale_slider, update_scale_label](GUI::Elements::button::ptr)
+		recommended_but->on_click = [scale_slider, update_scale_label](GUI::Elements::Button::ptr)
 		{
 			Log::get() << "[DLSS] scale override reset to Recommended (was "
-				<< g_upscaling_dlss_scale_override << ")" << Log::endl;
-			g_upscaling_dlss_scale_override = -1.0f;
+				<< upscaling_dlss_scale_override << ")" << Log::endl;
+			upscaling_dlss_scale_override = -1.0f;
 
 			// Move the slider handle to reflect where "recommended"
 			// sits, for display only — 1920x1080 is a representative
 			// probe (the real window size isn't known this early;
 			// same limitation as the DLSS-quality combobox above).
 			Nvidia::DLSSOptimalSettings settings{};
-			if (Nvidia::DLSS::get().get_optimal_settings(g_upscaling_dlss_mode, { 1920, 1080 }, true, settings) &&
+			if (Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, { 1920, 1080 }, true, settings) &&
 			    settings.render_size_max.x > settings.render_size_min.x)
 			{
 				float t = float(settings.render_size.x - settings.render_size_min.x) /

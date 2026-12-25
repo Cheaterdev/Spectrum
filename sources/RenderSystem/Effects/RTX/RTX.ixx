@@ -24,7 +24,7 @@ public:
 	// -- a ground truth to compare VSM's own PCSS approximation against.
 	// Set from VSM's own debug-view checkbox (VSM.ixx's
 	// use_vsm_debug_rtx_reference, propagated here once per frame in
-	// VSM.cpp's m_combine_render) rather than a toggle of its own, since the
+	// VSM.cpp's combine_render) rather than a toggle of its own, since the
 	// two are the same user-facing switch: "show me the RTX reference".
 	// Lives on this singleton (not a VSM member) because RTXShadow runs
 	// earlier in the frame than VSM_Combine and has no direct reference to
@@ -34,7 +34,7 @@ public:
 	// each frame) is harmless for a debug comparison feature.
 	bool debug_full_reference_shadow = false;
 
-	Raytrace::MainRTX rtx{RenderSystem::get().device()};
+	Raytrace::MainRTX rtx{RenderSystem::get().get_device()};
 
 	void prepare(HAL::CommandList::ptr& list);
    	void update();
@@ -51,7 +51,7 @@ public:
 	void render(HAL::ComputeContext& compute, HAL::RaytracingAccelerationStructure::ptr scene_as, ivec3 size)
 	{
 
-		if (!RenderSystem::get().device().is_rtx_supported()) return;
+		if (!RenderSystem::get().get_device().is_rtx_supported()) return;
 		
 		{
 			Slots::Raytrace::Raytracing rtx;

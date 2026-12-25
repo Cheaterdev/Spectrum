@@ -15,11 +15,11 @@ namespace _1spp
 
 struct
 {
-	std::span<std::int32_t> sobolBuffer;
-	std::span<std::int32_t> rankingTileBuffer;
-	std::span<std::int32_t> scramblingTileBuffer;
+	std::span<std::int32_t> sobol_buffer;
+	std::span<std::int32_t> ranking_tile_buffer;
+	std::span<std::int32_t> scrambling_tile_buffer;
 }
-const g_blueNoiseSamplerState =
+const blue_noise_sampler_state =
 {
 	const_cast<std::remove_const<decltype(_1spp::sobol_256spp_256d)>::type&>(_1spp::sobol_256spp_256d),
 	const_cast<std::remove_const<decltype(_1spp::rankingTile)>::type&>(_1spp::rankingTile),
@@ -31,14 +31,14 @@ BlueNoise::BlueNoise()
 {
 	linear_allocator allocator;
 
-	auto sobol_handle     = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.sobolBuffer.size_bytes());
-	auto ranking_handle   = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.rankingTileBuffer.size_bytes());
-	auto scrambling_handle = allocator.allocate<std::int32_t>(g_blueNoiseSamplerState.scramblingTileBuffer.size_bytes());
+	auto sobol_handle     = allocator.allocate<std::int32_t>(blue_noise_sampler_state.sobol_buffer.size_bytes());
+	auto ranking_handle   = allocator.allocate<std::int32_t>(blue_noise_sampler_state.ranking_tile_buffer.size_bytes());
+	auto scrambling_handle = allocator.allocate<std::int32_t>(blue_noise_sampler_state.scrambling_tile_buffer.size_bytes());
 
-	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().device(), HAL::ResourceDesc::buffer(allocator.get_max_usage()), HAL::HeapType::DEFAULT);
+	buffer = std::make_shared<HAL::Buffer>(RenderSystem::get().get_device(), HAL::ResourceDesc::buffer(allocator.get_max_usage()), HAL::HeapType::DEFAULT);
 
 	sobol_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		HAL::StructuredBufferViewDesc{
 			sobol_handle.get_offset(),
 			sobol_handle.get_size(),
@@ -46,7 +46,7 @@ BlueNoise::BlueNoise()
 		});
 
 	ranking_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		HAL::StructuredBufferViewDesc{
 			ranking_handle.get_offset(),
 			ranking_handle.get_size(),
@@ -54,17 +54,17 @@ BlueNoise::BlueNoise()
 		});
 
 	scrambling_buffer_view = buffer->create_view<HAL::StructuredBufferView<int32_t>>(
-		RenderSystem::get().device().get_static_gpu_data(),
+		RenderSystem::get().get_device().get_static_gpu_data(),
 		HAL::StructuredBufferViewDesc{
 			scrambling_handle.get_offset(),
 			scrambling_handle.get_size(),
 			CounterType::None
 		});
 
-	auto list = RenderSystem::get().device().get_upload_list();
-	list->get_copy().update(sobol_buffer_view,     0, g_blueNoiseSamplerState.sobolBuffer);
-	list->get_copy().update(ranking_buffer_view,   0, g_blueNoiseSamplerState.rankingTileBuffer);
-	list->get_copy().update(scrambling_buffer_view, 0, g_blueNoiseSamplerState.scramblingTileBuffer);
+	auto list = RenderSystem::get().get_device().get_upload_list();
+	list->get_copy().update(sobol_buffer_view,     0, blue_noise_sampler_state.sobol_buffer);
+	list->get_copy().update(ranking_buffer_view,   0, blue_noise_sampler_state.ranking_tile_buffer);
+	list->get_copy().update(scrambling_buffer_view, 0, blue_noise_sampler_state.scrambling_tile_buffer);
 
 	list->execute_and_wait();
 
@@ -72,7 +72,7 @@ BlueNoise::BlueNoise()
 
 	// setup() is fully generated (BlueNoise.prism's own [RunAlways]).
 
-	m_bluenoise_render = [this](Passes::Utility::BlueNoise::Context& data, FrameGraph::FrameContext& context)
+	bluenoise_render = [this](Passes::Utility::BlueNoise::Context& data, FrameGraph::FrameContext& context)
 	{
 		auto& compute = context.get_list()->get_compute();
 		compute.set_pipeline<PSOS::Utility::BlueNoise>();

@@ -89,9 +89,9 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 	// never calls GetVoxels()/GetTex_cube(), and SlotID::VoxelInfo is never
 	// bound at all -- this pass touches no voxel data whatsoever.
 	{
-		Slots::GI::Voxel::VoxelScreen voxelScreen;
-		gbuffer.SetTable(voxelScreen.GetGbuffer());
-		compute.set(voxelScreen);
+		Slots::GI::Voxel::VoxelScreen voxel_screen;
+		gbuffer.set_table(voxel_screen.GetGbuffer());
+		compute.set(voxel_screen);
 	}
 
 	{

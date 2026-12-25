@@ -8,23 +8,23 @@ export namespace GUI
     namespace Elements
     {
 
-        class scroll_bar : public base
+        class ScrollBar : public Base
         {
-                dragger::ptr drag;
+                Dragger::ptr drag;
                 float track_length();   // room the thumb moves in, inside the padding, logical units
 
             public:
 
-                using ptr = s_ptr<scroll_bar>;
-                using wptr = w_ptr<scroll_bar>;
-                enum class scroll_type : int
+                using ptr = s_ptr<ScrollBar>;
+                using wptr = w_ptr<ScrollBar>;
+                enum class ScrollType : int
                 {
-                    HORIZONTAL,
-                    VERTICAL
+                    Horizontal,
+                    Vertical
                 } type;
                 std::function<void(float)> on_move;
 
-                scroll_bar(scroll_type type);
+                ScrollBar(ScrollType type);
                 Skin::Button drag_skin;
                 virtual void draw(Context& c) override;
                 void set_sizes(float filled_size, float container_size, float container_pos);

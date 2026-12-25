@@ -50,11 +50,11 @@ export namespace Test
 		r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().supported = false;
 		r.graph.get_context<ViewportInfo>().frame_size   = { w, h };
 		r.graph.get_context<ViewportInfo>().upscale_size = { w, h };
-		r.graph.get_context<SkyInfo>().sunDir = sun;
+		r.graph.get_context<SkyInfo>().sun_dir = sun;
 		// A defined camera: metallic pixels' sun highlight depends on the view vector, and
 		// an unset one leaves it to whatever the constant buffer held (Debug zero-fills
 		// it with 0xCC, Profile does not), so the golden would differ between builds.
-		camera cam;
+		Camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
 		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
@@ -62,7 +62,7 @@ export namespace Test
 		r.on_frame = [&](Graph& g) {
 			g.add_slot_generator([&](Graph& g) {
 				Slots::Frame::FrameInfo fi;
-				fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sunDir;
+				fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sun_dir;
 				fi.GetCamera()         = cam.camera_cb.current;
 				fi.GetPrevCamera()     = cam.camera_cb.current;
 				fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
@@ -111,7 +111,7 @@ export namespace Test
 				gbuffer.depth[(size_t)y * w + x] = y < h / 5 ? 0.0f : 0.02f;
 			}
 
-		camera cam;
+		Camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
 		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
@@ -129,7 +129,7 @@ export namespace Test
 			GraphRunner r;
 			r.graph.get_context<ViewportInfo>().frame_size   = { w, h };
 			r.graph.get_context<ViewportInfo>().upscale_size = { w, h };
-			r.graph.get_context<SkyInfo>().sunDir = sun;
+			r.graph.get_context<SkyInfo>().sun_dir = sun;
 			r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().supported = false;
 			r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().shadow_source = rtx_reference ? Shadows::VSM::ShadowSource::RTXReference : Shadows::VSM::ShadowSource::VSM;
 			r.graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported = rtx_reference;
@@ -203,7 +203,7 @@ export namespace Test
 				gbuffer.depth[(size_t)y * w + x] = box ? 0.05f : 0.002f + 0.018f * y / h;   // reversed-Z: larger = nearer
 			}
 
-		camera cam;
+		Camera cam;
 		cam.position = vec3(0.0f, 5.0f, -10.0f);
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
 		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
@@ -293,7 +293,7 @@ namespace
 		// atlas is drawn from the scene meshes -- but stays out of the GBuffer:
 		// its own surface self-shadows from its atlas depth, a noisy biased
 		// region that differs across vendors and frame timing.
-		void fill(SyntheticGBuffer& g, const camera& cam, vec3 sun)
+		void fill(SyntheticGBuffer& g, const Camera& cam, vec3 sun)
 		{
 			expect.assign((size_t)g.w * g.h, Expect::None);
 			const vec3 o = cam.position;
@@ -332,9 +332,9 @@ namespace
 	// is the unshadowed N.L * albedo, clearly shadowed ground is black.
 	void run_vsm_full_chain(bool move_camera, const char* golden, bool quanta = false)
 	{
-		if (!RenderSystem::get().device().is_tiled_depth_supported())
+		if (!RenderSystem::get().get_device().is_tiled_depth_supported())
 			throw Test::TestSkipped("no sparse depth textures for the VSM atlas");
-		if (quanta && !RenderSystem::get().device().is_mesh_shader_supported())
+		if (quanta && !RenderSystem::get().get_device().is_mesh_shader_supported())
 			throw Test::TestSkipped("the Quanta shadow draw needs mesh shaders");
 
 		// The GBuffer here is synthetic, so this only changes how VSM_RenderPages draws the occluder.
@@ -349,7 +349,7 @@ namespace
 		SyntheticGBuffer gbuffer(w, h);
 		VSMShadowScene world;
 
-		camera cam;
+		Camera cam;
 		auto place_camera = [&](int frame) {
 			const float a = move_camera ? 0.05f * frame : 0.0f;
 			cam.position = vec3(-9.0f * std::sin(a), 7.0f, -9.0f * std::cos(a));
@@ -372,7 +372,7 @@ namespace
 		GraphRunner r;
 		r.graph.get_context<ViewportInfo>().frame_size   = { w, h };
 		r.graph.get_context<ViewportInfo>().upscale_size = { w, h };
-		r.graph.get_context<SkyInfo>().sunDir            = sun;
+		r.graph.get_context<SkyInfo>().sun_dir            = sun;
 		r.graph.get_context<SceneInfo>().scene           = world.scene;
 		r.graph.get_context<CameraInfo>().cam            = &cam;
 		int frame = 0;
@@ -380,7 +380,7 @@ namespace
 			place_camera(frame++);
 			world.fill(gbuffer, cam, sun);
 			world.scene->update(*g.builder.current_frame);
-			if (RenderSystem::get().device().is_rtx_supported())
+			if (RenderSystem::get().get_device().is_rtx_supported())
 				RTX::get().update();
 		};
 		r.on_frame = [&](Graph& g) {
@@ -396,7 +396,7 @@ namespace
 				fi.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d().texture_2d;
 				g.register_slot_setter(fi.compile(*g.builder.current_frame));
 			});
-			g.add_slot_generator([&](Graph& g) { g.register_slot_setter(world.scene->compiledScene); });
+			g.add_slot_generator([&](Graph& g) { g.register_slot_setter(world.scene->compiled_scene); });
 		};
 		r.run_frames(p, sink, ivec2(w, h));
 
@@ -489,7 +489,7 @@ export namespace Test
 				if ((x * 7 + y * 3) % 5 == 0)   // fgt_append_tiles.hlsl
 					expected.insert({ x, y });
 
-		const uint64 prefix = RenderSystem::get().device().counter_prefix(sizeof(uint2));
+		const uint64 prefix = RenderSystem::get().get_device().counter_prefix(sizeof(uint2));
 		HAL::Resource::ptr result;
 		uint64 bytes = 0;
 
@@ -517,7 +517,7 @@ export namespace Test
 		ASSERT_TRUE(bytes >= prefix + expected.size() * sizeof(uint2));
 
 		std::vector<std::byte> raw(bytes);
-		auto list = RenderSystem::get().device().get_upload_list();
+		auto list = RenderSystem::get().get_device().get_upload_list();
 		auto done = list->get_copy().read_buffer(result.get(), 0, bytes, [&](std::span<std::byte> data) {
 			std::memcpy(raw.data(), data.data(), std::min(data.size(), raw.size()));
 		});
