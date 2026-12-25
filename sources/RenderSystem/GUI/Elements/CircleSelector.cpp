@@ -2,7 +2,6 @@ module GUI:CircleSelector;
 import :Image;
 import :Skin;
 
-
 namespace GUI
 {
 	namespace Elements
@@ -15,14 +14,12 @@ namespace GUI
 
 			center->size = {7,7 };
 			center->pos = { 10,10 };
-		//	center->draw_helper = true;
 			center->clickable = false;
 
 			center->texture = Skin::get().default_circle_selector.inner;
 			texture = Skin::get().default_circle_selector.main;
 			add_child(center);
 			clickable = true;
-			//catch_clicks = true;
 			size = { 64,64 };
 			width_size = GUI::SizeType::Fixed;
 			height_size = GUI::SizeType::Fixed;
@@ -69,6 +66,5 @@ namespace GUI
 			center->pos = value*size.get() + size.get() / 2 - center->size.get() / 2;
 			on_change(value);
 		}
-
 	}
 }

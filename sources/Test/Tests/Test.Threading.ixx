@@ -34,7 +34,8 @@ export namespace Test
 	TEST(Core.Threading, ThreadPoolVoidTask)
 	{
 		std::atomic<int> counter(0);
-		auto task = thread_pool::get().enqueue([&counter]() {
+		auto task = thread_pool::get().enqueue([&counter]()
+		{
 			counter.fetch_add(1, std::memory_order_relaxed);
 		});
 		task.get();
@@ -43,7 +44,8 @@ export namespace Test
 
 	TEST(Core.Threading, ThreadPoolStringTask)
 	{
-		auto result = thread_pool::get().enqueue([]() {
+		auto result = thread_pool::get().enqueue([]()
+		{
 			return std::string("ThreadPool");
 		});
 		std::string value = result.get();
@@ -52,7 +54,8 @@ export namespace Test
 
 	TEST(Core.Threading, ThreadPoolFloatTask)
 	{
-		auto result = thread_pool::get().enqueue([]() {
+		auto result = thread_pool::get().enqueue([]()
+		{
 			return 3.14159f;
 		});
 		float value = result.get();
@@ -61,7 +64,8 @@ export namespace Test
 
 	TEST(Core.Threading, ThreadPoolVec3Task)
 	{
-		auto result = thread_pool::get().enqueue([]() {
+		auto result = thread_pool::get().enqueue([]()
+		{
 			return vec3(1.0f, 2.0f, 3.0f);
 		});
 		vec3 value = result.get();
@@ -77,7 +81,8 @@ export namespace Test
 
 		for (int i = 0; i < 10; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([i, &completed]() {
+			futures.push_back(thread_pool::get().enqueue([i, &completed]()
+			{
 				std::this_thread::sleep_for(std::chrono::milliseconds(10));
 				completed.fetch_add(1, std::memory_order_relaxed);
 				return i;
@@ -96,7 +101,8 @@ export namespace Test
 	TEST(Core.Threading, SchedulerImmediateExecution)
 	{
 		std::atomic<int> executed(0);
-		auto result = scheduler::get().enqueue_now([&executed]() {
+		auto result = scheduler::get().enqueue_now([&executed]()
+		{
 			executed.store(1, std::memory_order_relaxed);
 		});
 		result.get();
@@ -109,7 +115,8 @@ export namespace Test
 		auto now = std::chrono::steady_clock::now();
 		auto future_time = now + std::chrono::milliseconds(100);
 
-		auto result = scheduler::get().enqueue([&executed]() {
+		auto result = scheduler::get().enqueue([&executed]()
+		{
 			executed.store(1, std::memory_order_relaxed);
 		}, future_time);
 
@@ -125,7 +132,8 @@ export namespace Test
 		const auto now = std::chrono::steady_clock::now();
 
 		for (int delay : { 200, 600, 400 })
-			futures.push_back(scheduler::get().enqueue([&, delay]() {
+			futures.push_back(scheduler::get().enqueue([&, delay]()
+			{
 				std::lock_guard<std::mutex> g(m);
 				order.push_back(delay);
 			}, now + std::chrono::milliseconds(delay)));
@@ -157,7 +165,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			futures.push_back(scheduler::get().enqueue_now([&count]() {
+			futures.push_back(scheduler::get().enqueue_now([&count]()
+			{
 				count.fetch_add(1, std::memory_order_relaxed);
 			}));
 		}
@@ -203,7 +212,8 @@ export namespace Test
 
 		for (int i = 0; i < 10; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&lock, &counter]() {
+			futures.push_back(thread_pool::get().enqueue([&lock, &counter]()
+			{
 				for (int j = 0; j < 10; ++j)
 				{
 					std::lock_guard<spin_lock> guard(lock);
@@ -242,14 +252,16 @@ export namespace Test
 	{
 		std::atomic<int> value(0);
 
-		auto result1 = thread_pool::get().enqueue([&value]() {
+		auto result1 = thread_pool::get().enqueue([&value]()
+		{
 			for (int i = 0; i < 100; ++i)
 			{
 				value.fetch_add(1, std::memory_order_relaxed);
 			}
 		});
 
-		auto result2 = thread_pool::get().enqueue([&value]() {
+		auto result2 = thread_pool::get().enqueue([&value]()
+		{
 			for (int i = 0; i < 100; ++i)
 			{
 				value.fetch_add(1, std::memory_order_relaxed);
@@ -266,12 +278,14 @@ export namespace Test
 	{
 		static thread_local int tls_value = 0;
 
-		auto result1 = thread_pool::get().enqueue([&]() {
+		auto result1 = thread_pool::get().enqueue([&]()
+		{
 			tls_value = 42;
 			return tls_value;
 		});
 
-		auto result2 = thread_pool::get().enqueue([&]() {
+		auto result2 = thread_pool::get().enqueue([&]()
+		{
 			tls_value = 100;
 			return tls_value;
 		});
@@ -310,7 +324,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([i, &results, &results_mutex]() {
+			futures.push_back(thread_pool::get().enqueue([i, &results, &results_mutex]()
+			{
 				std::lock_guard<std::mutex> lock(results_mutex);
 				results.push_back(i);
 			}));
@@ -327,14 +342,14 @@ export namespace Test
 	TEST(Core.Threading, ExceptionHandling)
 	{
 		bool caught_exception = false;
-		auto result = thread_pool::get().enqueue([]() -> int {
+		auto result = thread_pool::get().enqueue([]() -> int
+			{
 			throw std::runtime_error("test error");
 			return 0;
 			});
 
 		try
 		{
-
 			result.get();
 		}
 		catch (const std::exception&)

@@ -123,7 +123,6 @@ namespace Streaming
 		free_slots.erase(free_slots.begin(), free_slots.begin() + surplus);
 	}
 
-
 	void Streamer::add(Resource& resource)
 	{
 		const uint32_t base = static_cast<uint32_t>(resource.page_id_base());

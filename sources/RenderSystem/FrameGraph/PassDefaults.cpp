@@ -1,5 +1,4 @@
 module Graphics:FrameGraphContext;
-import RenderSystem;
 
 import :RTX;
 import :Scene;
@@ -25,8 +24,8 @@ struct WGContext : FlowGraph::GraphContext
 	Handlers::ByteAdressBuffer& wg_buffer;
 
 	WGContext(FrameContext& fc, ComputeContext& c, const Bend::DispatchData& e,
-	          int yzb, int yzc, Handlers::ByteAdressBuffer& buf)
-	    : frame_ctx(fc), compute(c), entry(e), yz_base(yzb), yz_count(yzc), wg_buffer(buf)
+			  int yzb, int yzc, Handlers::ByteAdressBuffer& buf)
+		: frame_ctx(fc), compute(c), entry(e), yz_base(yzb), yz_count(yzc), wg_buffer(buf)
 	{}
 };
 
@@ -37,8 +36,8 @@ struct ClassifyFlowNode : FlowGraph::GraphNode<WGContext>
 	void operator()(WGContext* ctx) override
 	{
 		auto tile_buf = ctx->wg_buffer->resource->create_view<TileBufView>(
-		    *ctx->frame_ctx.frame,
-		    HAL::StructuredBufferViewDesc{ 0, Constants::Dev::WG_TileSection, CounterType::Self });
+			*ctx->frame_ctx.frame,
+			HAL::StructuredBufferViewDesc{ 0, Constants::Dev::WG_TileSection, CounterType::Self });
 
 		ctx->compute.clear_counter(tile_buf);
 
@@ -66,8 +65,8 @@ struct ShadowsFlowNode : FlowGraph::GraphNode<WGContext>
 		auto& disp_args = ctx->frame_ctx.get_indirect_dispatch_args();
 
 		ctx->frame_ctx.get_list()->get_copy().copy_buffer(
-		    disp_args.resource.get(), 0,
-		    tile_buf.get_counter_buffer().get(), tile_buf.get_counter_offset(), 4);
+			disp_args.resource.get(), 0,
+			tile_buf.get_counter_buffer().get(), tile_buf.get_counter_offset(), 4);
 
 		Slots::Dev::WorkGR_Shadows_NodeEmulation slot;
 		slot.GetInput() = tile_buf.consume_structured_buffer;
@@ -76,7 +75,8 @@ struct ShadowsFlowNode : FlowGraph::GraphNode<WGContext>
 		ctx->compute.set(slot);
 		ctx->compute.exec_indirect(disp_args, 1);
 
-		ctx->frame_ctx.get_list()->get_copy().read_counter(tile_buf, [](uint remaining) {
+		ctx->frame_ctx.get_list()->get_copy().read_counter(tile_buf, [](uint remaining)
+		{
 			ASSERT(remaining == 0);
 		});
 	}
@@ -93,7 +93,6 @@ void PassDefault<Passes::Frame::ResultCreation>::render(Passes::Frame::ResultCre
 	context.get_list()->get_graphics().set_rtv(rt, HAL::RTOptions::Default | HAL::RTOptions::ClearColor);
 }
 
-
 // ---- Profiler ---------------------------------------------------------------
 // setup() is fully generated (scene.prism's [RenderCondition = `false`]) --
 // this pass never actually renders itself (some other UI/overlay pass owns
@@ -102,12 +101,11 @@ void PassDefault<Passes::Frame::ResultCreation>::render(Passes::Frame::ResultCre
 void PassDefault<Passes::Dev::Profiler>::render(
 	Passes::Dev::Profiler::Context&, FrameGraph::FrameContext&) {}
 
-
 // ---- RTXShadow --------------------------------------------------------------
 // setup() is fully generated (raytracing.prism's own [RenderCondition]).
 
 void PassDefault<Passes::Shadows::RTXShadow>::render(
-    Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context)
+	Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& scene_ctx  = context.graph->get_context<SceneInfo>();
 	auto& camera_ctx = context.graph->get_context<CameraInfo>();
@@ -119,7 +117,6 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	if (data.ShadowMask.is_new())
 		context.get_list()->clear_uav(data.ShadowMask->rw_texture_2d);
 
-	//context.graph->set_slot(SlotID::VoxelInfo, compute);
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 	context.graph->set_slot(SlotID::SceneData, compute);
 
@@ -159,23 +156,23 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	auto light = float4(sky_ctx.sun_dir, 0) * camera_ctx.cam->get_view_proj();
 
 	Bend::DispatchList res = Bend::BuildDispatchList(
-	    { light.x, light.y, light.z, light.w },
-	    { data.ShadowMask->get_size().x, data.ShadowMask->get_size().y },
-	    { 0, 0 },
-	    { data.ShadowMask->get_size().x, data.ShadowMask->get_size().y },
-	    false, 64);
+		{ light.x, light.y, light.z, light.w },
+		{ data.ShadowMask->get_size().x, data.ShadowMask->get_size().y },
+		{ 0, 0 },
+		{ data.ShadowMask->get_size().x, data.ShadowMask->get_size().y },
+		false, 64);
 
 	Slots::Shadows::Screen::DispatchParameters dispatch_parameters;
 	dispatch_parameters.GetDepthTexture()    = gbuffer.depth.texture_2d;
 	dispatch_parameters.GetOutputTexture()   = data.ShadowMask->rw_texture_2d;
 	dispatch_parameters.GetLightCoordinate() = float4(
-	    res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
-	    res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
+		res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
+		res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
 	dispatch_parameters.FarDepthValue       = 0;
 	dispatch_parameters.NearDepthValue      = 1;
 	dispatch_parameters.InvDepthTextureSize = float2(
-	    1.0f / data.ShadowMask->get_size().x,
-	    1.0f / data.ShadowMask->get_size().y);
+		1.0f / data.ShadowMask->get_size().x,
+		1.0f / data.ShadowMask->get_size().y);
 
 	dispatch_parameters.SurfaceThickness  =0.001;
 	// render_size / upscale_size - keeps the shadow's screen-space search
@@ -221,7 +218,7 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 // setup() is fully generated (raytracing.prism's own [SetupCondition]).
 
 void PassDefault<Passes::Raytrace::Dev::RTXColorPass>::render(
-    Passes::Raytrace::Dev::RTXColorPass::Context& data, FrameGraph::FrameContext& context)
+	Passes::Raytrace::Dev::RTXColorPass::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 	auto& compute   = context.get_list()->get_compute();
@@ -243,7 +240,7 @@ void PassDefault<Passes::Raytrace::Dev::RTXColorPass>::render(
 // setup() is fully generated (raytracing.prism's own [SetupCondition]).
 
 void PassDefault<Passes::Raytrace::TranslucentRTX>::render(
-    Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::FrameContext& context)
+	Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 	auto& compute   = context.get_list()->get_compute();

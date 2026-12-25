@@ -6,25 +6,25 @@ module HAL:ShaderCompiler;
 
 namespace HAL
 {
-    ShaderCompiler::ShaderCompiler() {}
+	ShaderCompiler::ShaderCompiler() {}
 
-    std::optional<CompiledShader> ShaderCompiler::compile_shader(
-        std::string shaderText, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
-        ShaderOptions options, ShaderInclude* includer, std::string file_name, std::string* errors)
-    {
-        const std::string message = "no shader compiler on Android (entry '" + entry_point + "', file '" + file_name + "')";
-        if (errors)
-            *errors = message;
-        else
-            Log::get() << Log::level_warning << message << Log::endl;
-        return std::nullopt;
-    }
+	std::optional<CompiledShader> ShaderCompiler::compile_shader(
+		std::string shaderText, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
+		ShaderOptions options, ShaderInclude* includer, std::string file_name, std::string* errors)
+	{
+		const std::string message = "no shader compiler on Android (entry '" + entry_point + "', file '" + file_name + "')";
+		if (errors)
+			*errors = message;
+		else
+			Log::get() << Log::level_warning << message << Log::endl;
+		return std::nullopt;
+	}
 
-    std::optional<CompiledShader> ShaderCompiler::compile_shader_file(
-        std::string filename, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
-        ShaderOptions options, ShaderInclude* includer)
-    {
-        Log::get() << Log::level_warning << "no shader compiler on Android (file '" << filename << "')" << Log::endl;
-        return std::nullopt;
-    }
+	std::optional<CompiledShader> ShaderCompiler::compile_shader_file(
+		std::string filename, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
+		ShaderOptions options, ShaderInclude* includer)
+	{
+		Log::get() << Log::level_warning << "no shader compiler on Android (file '" << filename << "')" << Log::endl;
+		return std::nullopt;
+	}
 }

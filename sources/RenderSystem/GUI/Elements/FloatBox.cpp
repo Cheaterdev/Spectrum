@@ -4,107 +4,107 @@ import windows;
 
 namespace
 {
-    std::string format_float(float v, int precision)
-    {
-        std::string s = std::format("{:.{}f}", v, std::max(0, precision));
-        if (s.find('.') != std::string::npos)
-        {
-            while (s.back() == '0') s.pop_back();
-            if (s.back() == '.') s.pop_back();
-        }
-        return s == "-0" ? "0" : s;
-    }
+	std::string format_float(float v, int precision)
+	{
+		std::string s = std::format("{:.{}f}", v, std::max(0, precision));
+		if (s.find('.') != std::string::npos)
+		{
+			while (s.back() == '0') s.pop_back();
+			if (s.back() == '.') s.pop_back();
+		}
+		return s == "-0" ? "0" : s;
+	}
 }
 
 namespace GUI
 {
-    namespace Elements
-    {
-        FloatBox::FloatBox()
-        {
-            filter = [](char32_t ch)
-                {
-                    return (ch >= '0' && ch <= '9') || ch == '.' || ch == '-' || ch == '+' || ch == 'e' || ch == 'E';
-                };
-            height_size = SizeType::Fixed;
-            size = { 70, single_line_height() };
-            set_text(format_float(value, precision));
-        }
+	namespace Elements
+	{
+		FloatBox::FloatBox()
+		{
+			filter = [](char32_t ch)
+				{
+					return (ch >= '0' && ch <= '9') || ch == '.' || ch == '-' || ch == '+' || ch == 'e' || ch == 'E';
+				};
+			height_size = SizeType::Fixed;
+			size = { 70, single_line_height() };
+			set_text(format_float(value, precision));
+		}
 
-        std::optional<float> FloatBox::parse()
-        {
-            const std::string text = get_text();
-            const char* begin = text.data();
-            const char* end   = text.data() + text.size();
-            if (begin != end && *begin == '+') ++begin;   // from_chars rejects a leading '+'
+		std::optional<float> FloatBox::parse()
+		{
+			const std::string text = get_text();
+			const char* begin = text.data();
+			const char* end   = text.data() + text.size();
+			if (begin != end && *begin == '+') ++begin;   // from_chars rejects a leading '+'
 
-            float v = 0;
-            const auto [ptr, ec] = std::from_chars(begin, end, v);
-            if (ec != std::errc() || ptr != end || !std::isfinite(v))
-                return std::nullopt;
-            return v;
-        }
+			float v = 0;
+			const auto [ptr, ec] = std::from_chars(begin, end, v);
+			if (ec != std::errc() || ptr != end || !std::isfinite(v))
+				return std::nullopt;
+			return v;
+		}
 
-        void FloatBox::apply(float v, bool notify)
-        {
-            v = std::clamp(v, min, max);
-            const bool changed = v != value;
-            value = v;
-            set_text(format_float(v, precision));
-            if (notify && changed)
-                on_value_change(v);
-        }
+		void FloatBox::apply(float v, bool notify)
+		{
+			v = std::clamp(v, min, max);
+			const bool changed = v != value;
+			value = v;
+			set_text(format_float(v, precision));
+			if (notify && changed)
+				on_value_change(v);
+		}
 
-        void FloatBox::set_value(float v)
-        {
-            apply(v, false);
-        }
+		void FloatBox::set_value(float v)
+		{
+			apply(v, false);
+		}
 
-        void FloatBox::commit()
-        {
-            apply(parse().value_or(value), true);
-        }
+		void FloatBox::commit()
+		{
+			apply(parse().value_or(value), true);
+		}
 
-        void FloatBox::step_by(float steps, KeyMods mods)
-        {
-            float s = step;
-            if (mods.shift) s *= 10;
-            if (mods.ctrl)  s *= 0.1f;
-            apply(parse().value_or(value) + steps * s, true);
-        }
+		void FloatBox::step_by(float steps, KeyMods mods)
+		{
+			float s = step;
+			if (mods.shift) s *= 10;
+			if (mods.ctrl)  s *= 0.1f;
+			apply(parse().value_or(value) + steps * s, true);
+		}
 
-        void FloatBox::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
-        {
-            if (action == KeyAction::Down)
-            {
-                switch (key)
-                {
-                case KeyCode::Return: commit(); return;
-                case KeyCode::Escape: apply(value, false); return;
-                case KeyCode::Up:     step_by(1, mods); return;
-                case KeyCode::Down:   step_by(-1, mods); return;
-                }
-            }
-            EditText::on_key_action(action, key, mods);
-        }
+		void FloatBox::on_key_action(KeyAction action, KeyCode key, KeyMods mods)
+		{
+			if (action == KeyAction::Down)
+			{
+				switch (key)
+				{
+				case KeyCode::Return: commit(); return;
+				case KeyCode::Escape: apply(value, false); return;
+				case KeyCode::Up:     step_by(1, mods); return;
+				case KeyCode::Down:   step_by(-1, mods); return;
+				}
+			}
+			EditText::on_key_action(action, key, mods);
+		}
 
-        bool FloatBox::on_wheel(MouseWheel type, float notches, vec2 pos)
-        {
-            if (type != MouseWheel::Vertical || !is_focused())
-                return false;
+		bool FloatBox::on_wheel(MouseWheel type, float notches, vec2 pos)
+		{
+			if (type != MouseWheel::Vertical || !is_focused())
+				return false;
 
-            // Wheel events carry no modifiers.
-            KeyMods mods;
-            mods.shift = is_key_down(KeyCode::Shift);
-            mods.ctrl  = is_key_down(KeyCode::Control);
-            step_by(notches > 0 ? 1.0f : -1.0f, mods);
-            return true;
-        }
+			// Wheel events carry no modifiers.
+			KeyMods mods;
+			mods.shift = is_key_down(KeyCode::Shift);
+			mods.ctrl  = is_key_down(KeyCode::Control);
+			step_by(notches > 0 ? 1.0f : -1.0f, mods);
+			return true;
+		}
 
-        void FloatBox::on_focus_changed(bool focused)
-        {
-            if (!focused)
-                commit();
-        }
-    }
+		void FloatBox::on_focus_changed(bool focused)
+		{
+			if (!focused)
+				commit();
+		}
+	}
 }

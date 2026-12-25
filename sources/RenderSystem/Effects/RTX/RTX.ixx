@@ -9,9 +9,8 @@ import Core;
 export class RTX :public singleton<RTX>, events::prop_handler,
 	public events::runner
 {
-
 public:
-	
+
 	using ptr = std::shared_ptr<RTX>;
 
 	// Defined in RTX.cpp: implicit ones would compile all of MainRTX in every file that calls RTX::get().
@@ -37,8 +36,7 @@ public:
 	Raytrace::MainRTX rtx{RenderSystem::get().get_device()};
 
 	void prepare(HAL::CommandList::ptr& list);
-   	void update();
-
+	void update();
 
 	template<class T>
 	void render(HAL::ComputeContext& compute, HAL::RaytracingAccelerationStructure::ptr scene_as, ivec2 size)
@@ -46,22 +44,17 @@ public:
 		render<T>(compute, scene_as, ivec3{size,1});
 	}
 
-
 	template<class T>
 	void render(HAL::ComputeContext& compute, HAL::RaytracingAccelerationStructure::ptr scene_as, ivec3 size)
 	{
-
 		if (!RenderSystem::get().get_device().is_rtx_supported()) return;
-		
+
 		{
 			Slots::Raytrace::Raytracing rtx;
 			rtx.GetScene() = scene_as->get_handle();
 			compute.set(rtx);
 		}
 
-	
 		rtx.dispatch<T>(size, compute);
 	}
-
-
 };

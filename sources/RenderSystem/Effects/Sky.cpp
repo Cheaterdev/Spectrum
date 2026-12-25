@@ -1,6 +1,5 @@
 module Graphics:Sky;
 
-
 import :FrameGraphContext;
 import :TextureAsset;
 import :MipMapGenerator;
@@ -16,9 +15,9 @@ using namespace HAL;
 #define PPCAT_NX(A, B) A ## B
 
 #define SKY_TEXTURE(name) \
-    EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
+	EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
 		return new TextureAsset(to_path(L"textures/" STRINGIFY(name) ".dds")); \
-    })
+	})
 
 namespace EngineAssets
 {
@@ -112,7 +111,6 @@ SkyRender::SkyRender()
 	};
 }
 
-
 // ---- PassSetupDefault<Passes::Environment::CubeSky> -------------------------------------
 // The sun-direction diff, run once per frame before any pass's setup (sky.prism's
 // [PreSetup]). It has to be here rather than inside CubeSky's own setup because
@@ -148,7 +146,6 @@ void PassDefault<Passes::Environment::CubeMapDownsample>::render(
 {
 	MipMapGenerator::get().generate_cube(context.get_list()->get_compute(), *data.sky_cubemap);
 }
-
 
 // ---- PassDefault<Passes::Environment::CubeMapEnviromentProcessor> ----------------------
 // Filters the sky cubemap into specular and diffuse IBL targets.

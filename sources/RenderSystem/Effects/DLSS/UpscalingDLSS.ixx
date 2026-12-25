@@ -45,7 +45,7 @@ export
 		{
 		case Post::Upscale::UpscalerType::DLSS:   return Nvidia::DLSS::get().available();
 		case Post::Upscale::UpscalerType::DLSSRR: return RenderSystem::get().get_device().is_rtx_supported() &&
-		                                  Nvidia::DLSSRR::get().available();
+										  Nvidia::DLSSRR::get().available();
 		case Post::Upscale::UpscalerType::FSR:
 		default:                   return true;
 		}

@@ -4,7 +4,6 @@ import :Base;
 import HAL;
 export namespace GUI
 {
-
 	class NinePatch
 	{
 		using Vertex = Table::UI::vertex_input;
@@ -135,4 +134,3 @@ export namespace GUI
 		void set(Base::Context& c);
 	};
 }
-

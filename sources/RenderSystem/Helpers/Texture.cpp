@@ -27,7 +27,6 @@ SERIALIZE_IMPL(HAL::Texture)
 
 namespace HAL
 {
-
 	void Texture::init()
 	{
 		if (resource)
@@ -36,13 +35,6 @@ namespace HAL
 			auto desc = get_desc().as_texture();
 			if (desc.array_size == 6)
 				cube_view = CubeView(resource, frame);
-
-			/*		if (desc.ArraySize % 6 == 0)
-						array_cubemap_view = std::make_shared<CubemapArrayView>(this);*/
-
-
-						/*		if (desc.ArraySize > 1)
-									array_2d_view = std::make_shared<Array2DView>(this);*/
 
 			if (desc.is_3d())
 				texture_3d_view = Texture3DView(resource, frame);
@@ -73,7 +65,6 @@ namespace HAL
 		this->force_srgb = force_srgb;
 		this->mips = mips;
 	}
-
 
 	Texture::Texture()
 	{
@@ -125,7 +116,6 @@ namespace HAL
 					}));
 			}
 
-
 		list->execute();
 
 		for (auto&& t : tasks)
@@ -134,10 +124,8 @@ namespace HAL
 		return p_data;
 	}
 
-
 	void Texture::upload_data(TextureData::ptr dat)
 	{
-
 		auto& data = *dat;
 		data.format = data.format.to_typeless();
 		HAL::ResourceDesc desc;
@@ -155,7 +143,6 @@ namespace HAL
 
 		if (data.array_size * data.mip_maps)
 		{
-
 			for (unsigned int a = 0; a < data.array_size; a++)
 				for (unsigned int m = 0; m < data.mip_maps; m++)
 				{
@@ -226,7 +213,6 @@ namespace HAL
 		desc.flags |= HAL::ResFlags::Immutable;
 		auto texture = std::make_shared<Texture>(device, desc,  TextureLayout::COPY_DEST);
 
-
 		texture->upload_data(tex_data);
 
 		return texture;
@@ -250,5 +236,4 @@ namespace HAL
 
 	Texture3DView& Texture::texture_3d() { return texture_3d_view; }
 	CubeView& Texture::cube() { return cube_view; }
-
 }

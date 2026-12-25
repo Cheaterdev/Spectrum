@@ -4,21 +4,19 @@ import Core;
 
 export namespace GUI
 {
-    namespace Elements
-    {
-        namespace Debug
-        {
-            class TaskViewer : public  GUI::Elements::ScrollContainer
-            {
+	namespace Elements
+	{
+		namespace Debug
+		{
+			class TaskViewer : public  GUI::Elements::ScrollContainer
+			{
+					std::map<task_info*, Base::ptr> tasks;
+					std::mutex m;
+				public:
+					using ptr = s_ptr<TaskViewer>;
 
-                    std::map<task_info*, Base::ptr> tasks;
-                    std::mutex m;
-                public:
-                    using ptr = s_ptr<TaskViewer>;
-
-                    TaskViewer();
-
-            };
-        }
-    }
+					TaskViewer();
+			};
+		}
+	}
 }

@@ -6,10 +6,7 @@ import RenderSystem;
 import HAL;
 import Core;
 
-
 using namespace HAL;
-
-
 
 namespace FrameGraph
 {
@@ -47,7 +44,6 @@ namespace FrameGraph
 
 		states.back().passes.emplace_back(TaskBuilder::ref_of(*pass));
 	}
-
 
 	void ResourceAllocInfo::reset(size_t new_max_passes)
 	{
@@ -124,7 +120,6 @@ namespace FrameGraph
 
 	void ResourceAllocInfo::remove_inactive(TaskBuilder& builder)
 	{
-
 		// Filter by enabled (reachable), not active() (enabled && renderable).
 		// A pass can be enabled but choose renderable=false (nothing to render
 		// this frame) while still needing its create()/need() touches to count —
@@ -141,13 +136,10 @@ namespace FrameGraph
 
 		for (auto& state : states)
 		{
-
 			{
 				const auto ret2 = std::ranges::remove_if(state.passes, fn);
 				state.passes.erase(ret2.begin(), ret2.end());
 			}
-
-
 
 			for (auto ref : state.passes)
 			{
@@ -164,14 +156,10 @@ namespace FrameGraph
 			}
 		}
 
-
-
 		states.remove_if([](ResourceRWState& s) { return s.passes.empty(); });
-
 	}
 	TaskBuilder::TaskBuilder() : frames(RenderSystem::get().get_device()), allocator(RenderSystem::get().get_device().get_heap_factory(), false), global_frame(RenderSystem::get().get_device())
 	{
-
 	}
 
 	// Graph::~Graph has waited for the GPU. What the graph holds must go back here, or every graph made and dropped
@@ -222,7 +210,6 @@ namespace FrameGraph
 
 	void TaskBuilder::pass_texture(ResourceID id, HAL::TextureResource::ptr tex, HAL::FenceWaiter fence, ResourceFlags flags)
 	{
-
 		// Handing a resource to the FrameGraph makes the FrameGraph responsible
 		// for its transitions -- same contract as a resource the graph created
 		// itself, so it carries the same marker and opts out of the per-group
@@ -251,7 +238,6 @@ namespace FrameGraph
 			info.heap_type = tex->get_heap_type();
 			passed_resources.insert(&info);
 
-
 			h.desc.array_count = tex->get_desc().as_texture().array_size;
 			h.desc.format = tex->get_desc().as_texture().format;
 			h.desc.mip_count = tex->get_desc().as_texture().mip_levels;
@@ -260,8 +246,6 @@ namespace FrameGraph
 			tex->set_name(FrameGraph::resource_id_name(id));
 
 			h.init_view(info, *current_frame);
-
-
 		}
 		else if (tex_desc.is_3d())
 		{
@@ -270,7 +254,6 @@ namespace FrameGraph
 			auto& info = *h.info;
 
 			tex->set_name(FrameGraph::resource_id_name(id));
-
 
 			info.passed = true;
 			info.enabled = true;
@@ -294,11 +277,6 @@ namespace FrameGraph
 	{
 		current_frame = nullptr;
 		current_pass = nullptr;
-		//	allocator.reset();
-	/*	for (auto& pair : alloc_resources)
-		{
-			pair.second.view = nullptr;
-		}			 */
 		for (auto& info : passed_resources)
 		{
 			info->resource = nullptr;
@@ -310,30 +288,15 @@ namespace FrameGraph
 		}
 		passed_resources.clear();
 		external_pass.reset();
-		//resources.clear();
 	}
-
-
-
-	/*void FrameContext::request_resources(UsedResources& resources, TaskBuilder& builder)
-	{
-		for (auto& uses : resources.textures)
-		{
-			textures[uses] = builder.request_texture(uses);
-		}
-	}
-	*/
 
 	HAL::CommandList::ptr& FrameContext::get_list()
 	{
-
 		if (!list)
 		{
 			HAL::CommandListType type = pass->get_type();
 
 			list = (frame->start_list(pass->name, type));
-
-
 		}
 		return list;
 	}
@@ -362,8 +325,8 @@ namespace FrameGraph
 		Variable<bool> widen_barriers = { false, "Widen every barrier to ALL/ALL", &sync_debug_context() };
 	}
 
-	void FrameContext::begin(Graph* graph, Pass* pass, HAL::FrameResources::ptr& frame) {
-
+	void FrameContext::begin(Graph* graph, Pass* pass, HAL::FrameResources::ptr& frame)
+	{
 		HAL::CommandList::debug_heaviest_barriers.store(heaviest_barriers, std::memory_order_relaxed);
 		HAL::CommandList::debug_split_every_command.store(split_every_command, std::memory_order_relaxed);
 		HAL::DebugSync::widen_barriers.store(widen_barriers, std::memory_order_relaxed);
@@ -380,7 +343,6 @@ namespace FrameGraph
 
 		if (need_list)
 		{
-
 			auto& _list = get_list();
 
 			for (auto v : pass->used.resource_deletions_before)
@@ -402,7 +364,6 @@ namespace FrameGraph
 				if (!info->enabled)
 					continue;
 
-				//			list->discard(info->resource.get());
 				list->alias_begin(info->resource.get());
 
 				if (diag_poison_enabled() && !info->diag_poisoned)
@@ -412,8 +373,6 @@ namespace FrameGraph
 					poisoned_any = true;
 				}
 			}
-
-
 		}
 
 		// Committed resources (Static, or a history with nothing to carry) have no
@@ -484,7 +443,6 @@ namespace FrameGraph
 	{
 		if (list)
 		{
-
 			for (auto [v, flags] : pass->used.resources)
 			{
 				auto* info = graph->builder.get(v);
@@ -525,10 +483,8 @@ namespace FrameGraph
 			}
 
 			list->end();
-
 		}
 	}
-
 
 	void FrameContext::execute()
 	{
@@ -536,12 +492,8 @@ namespace FrameGraph
 		list = nullptr;
 	}
 
-
 	void Pass::compile(TaskBuilder& builder)
 	{
-		//	builder.begin(this);
-		//	context.request_resources(used, builder);
-		//	builder.end(this);
 	}
 
 	void Pass::wait()
@@ -556,10 +508,9 @@ namespace FrameGraph
 	void Pass::execute()
 
 	{
-
-		if (!enabled || !renderable) {
+		if (!enabled || !renderable)
+		{
 			return;
-
 		}
 
 		{
@@ -936,7 +887,6 @@ namespace FrameGraph
 
 	void Graph::setup()
 	{
-
 		PROFILE(L"Graphsetup");
 
 		for (auto& pass : builder.passes)
@@ -951,14 +901,12 @@ namespace FrameGraph
 		builder.build_resource_states();
 
 		{
-
 			PROFILE(L"enabled");
-	
+
 			builder.enabled_resources.clear();
 
-			auto process_resource = [&](this auto&& self, ResourceAllocInfo& info, uint pass_id) -> void {
-
-				//	if (info.enabled) return;
+			auto process_resource = [&](this auto&& self, ResourceAllocInfo& info, uint pass_id) -> void
+				{
 				if (!info.enabled) builder.enabled_resources.push_back(&info);
 				info.enabled = true;
 
@@ -966,7 +914,6 @@ namespace FrameGraph
 				{
 					if (s.write)
 					{
-
 						Pass* pass = builder.get_pass(s.passes.front());
 						if (!pass) continue;
 
@@ -992,7 +939,6 @@ namespace FrameGraph
 						}
 					}
 				}
-
 				};
 
 			for (auto& chain : builder.alloc_resources)
@@ -1014,7 +960,6 @@ namespace FrameGraph
 						process_resource(info, (int)builder.passes.size());
 			}
 
-
 			for (auto& pass : builder.required_passes)
 			{
 				pass->enabled            = true;
@@ -1025,7 +970,6 @@ namespace FrameGraph
 						process_resource(*used, pass->id);
 				}
 			}
-
 		}
 
 		finalize_graph();
@@ -1053,7 +997,6 @@ namespace FrameGraph
 			{
 				pass->flags = pass->flags & ~(PassFlags::Compute | PassFlags::Compute2 | PassFlags::Compute3);
 			}
-
 		}
 
 		{
@@ -1064,7 +1007,6 @@ namespace FrameGraph
 			for (auto pass : builder.enabled_passes)
 			{
 				pass->call_id = i++;
-
 			}
 
 			// One chain per QUEUE, not per Compute flag: PassFlags::Compute stays
@@ -1089,10 +1031,7 @@ namespace FrameGraph
 				pass->sync_state_with_self = pass->sync_state;
 				pass->sync_state_with_self.max(pass);
 			}
-
-
 		}
-
 
 		// Inject a fake pass that owns passed and static resources as their creator.
 		// Added after call_id/sync-state assignment so it doesn't disturb scheduling;
@@ -1133,7 +1072,6 @@ namespace FrameGraph
 
 				info.remove_inactive(builder);
 
-
 				for (auto& state : info.states)
 				{
 					for (auto ref : state.passes)
@@ -1153,7 +1091,6 @@ namespace FrameGraph
 				ResourceRWState* prev_state = nullptr;
 				for (auto& state : info.states)
 				{
-
 					if (prev_state)
 						for (auto ref : state.passes)
 						{
@@ -1174,27 +1111,21 @@ namespace FrameGraph
 	{
 		PROFILE(L"Graphcompile");
 
-
 		builder.create_resources();
 
 		for (auto& f : pre_run)
 			f(*this);
-
-		//for (auto& pass : builder.enabled_passes)
-		//	pass->compile(builder); 
 	}
 
 	void Graph::render()
 	{
 		PROFILE(L"Graphrender");
 
-
 		{
 			PROFILE(L"passes");
 
 			for (auto& pass : builder.enabled_passes)
 				pass->render(this, builder.current_frame);
-
 		}
 
 		{
@@ -1226,21 +1157,12 @@ namespace FrameGraph
 
 		builder.compile_lists();
 
-
-
 		on_compile(*this);
 	}
 
-
 	HAL::FenceWaiter Graph::commit_command_lists()
 	{
-
 		HAL::FenceWaiter result;
-
-
-
-
-
 
 		PROFILE(L"submitting lists");
 
@@ -1361,8 +1283,6 @@ namespace FrameGraph
 			auto& group = queued_lists[type];
 			if (group.empty() && waits.empty()) return;
 
-		
-
 			submits.push_back(PendingSubmit{ std::move(group), type, std::move(waits), fence_pass });
 			group.clear();
 		};
@@ -1392,11 +1312,9 @@ namespace FrameGraph
 				if (serialize_queues)
 					pass->put_fence = true;
 
-				if (pass->put_fence)		//////////////////////// ARGH!!!!
+				if (pass->put_fence)
 					close_batch(list_type, pass);
 			}
-
-
 		}
 
 		// Whatever is still open at end of frame.
@@ -1475,7 +1393,6 @@ namespace FrameGraph
 		// Remember each queue's final fence for next frame's boundary wait.
 		prev_frame_end_fence = frame_end_fence;
 
-
 		PROFILE(L"free resources");
 
 		// Carry each history current's allocation forward and free the consumed
@@ -1486,7 +1403,6 @@ namespace FrameGraph
 		for (auto& chain : builder.alloc_resources)
 			for (auto& info : chain.active_span())
 			{
-
 				if (!check(info.flags & ResourceFlags::Static) && !info.passed)
 					info.resource = nullptr;
 				if (info.heap_type != HAL::HeapType::DEFAULT)
@@ -1497,7 +1413,6 @@ namespace FrameGraph
 
 	void Graph::reset()
 	{
-
 		for (auto& pass : builder.enabled_passes)
 		{
 			pass->wait();
@@ -1520,10 +1435,7 @@ namespace FrameGraph
 		pre_run.clear();
 		slot_setters.clear();
 		added_pipelines.clear();
-
 	}
-
-
 
 	// Verifies the imperative create/need write-flag against the pass's static
 	// [Write] declaration (resource_accesses[]). Only checks resources that
@@ -1574,10 +1486,9 @@ namespace FrameGraph
 		// fresh but defers its free; prev adopts the carried allocation.
 		info.is_history_current = history_by_current(info.id) != nullptr;
 		info.is_history_prev    = history_by_prev(info.id)    != nullptr;
-	
-		//info.valid_from = info.valid_to = info.valid_to_start = nullptr;
 
-		if (current_pass) {
+		if (current_pass)
+		{
 			// Setup only records what the pass touched + the flags; states are
 			// built after all setups (build_resource_states).
 			current_pass->used.touch(version_of(info), flags);
@@ -1618,12 +1529,10 @@ namespace FrameGraph
 					info->add_pass(pass.get(), acc.flags);
 	}
 
-
 	void TaskBuilder::process_fences()
 	{
 		PROFILE(L"processing fences");
 		enum_array<CommandListType, SyncState> queued_state;
-
 
 		for (auto& pass : enabled_passes)
 		{
@@ -1662,9 +1571,6 @@ namespace FrameGraph
 			}
 			else
 			{
-				//	auto prev_pass = queued_state[list_type].values[list_type];
-				//	if (prev_pass)
-				//		pass->fence_end = prev_pass->fence_end;
 			}
 			queued_state[list_type].max(pass);
 		}
@@ -1674,17 +1580,14 @@ namespace FrameGraph
 	{
 		PROFILE(L"compile");
 
-
 		descriptor_commit_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this]()
 			{
 				current_frame->commit_descriptors_to_gpu();
 			});
 
-
 		// Lists are compiled by their CommandListGroup at submission time --
 		// compile() consumes the barrier groups, so it has to follow the
 		// group's compile_transitions(). Nothing per-pass to do here.
-
 
 		// Descriptors must be visible to the GPU before any list below actually executes.
 // This is the last possible point to wait - everything since render() kicked the
@@ -1695,11 +1598,7 @@ namespace FrameGraph
 			PROFILE(L"wait descriptor_commit");
 			descriptor_commit_task.wait();
 		}
-
-
 	}
-
-
 
 	// Cross-pass linking for FrameGraph-owned resources.
 	//
@@ -1732,7 +1631,6 @@ namespace FrameGraph
 				if (!info.enabled) continue;
 
 				auto& resource = info.resource;
-
 
 				if (!resource) continue;
 				// Skip only the CPU-visible heaps, which carry no layout to link.
@@ -1926,14 +1824,12 @@ namespace FrameGraph
 					if (rested)
 						handoff = HAL::state_at_rest(HAL::resting_layout(resource.get()));
 
-
 					producer_list->transition_to(resource.get(), *handoff);
 
 					for (auto ref : cur.passes)
 						if (Pass* pass = get_pass(ref))
 							pass->context.list->set_entry_state(resource.get(), *handoff);
 				}
-
 
 				// --- 3. rest once, at the last pass that touches it --------------
 				//
@@ -1979,7 +1875,6 @@ namespace FrameGraph
 			std::set<ResourceAllocInfo*> create;
 			std::set<ResourceAllocInfo*> free_before;
 			std::set<ResourceAllocInfo*> free_after;
-
 		};
 
 		std::flat_map<int, Events> events;
@@ -1995,21 +1890,10 @@ namespace FrameGraph
 		{
 			if (info->passed) continue;
 
-
 			info->min_storage_buffer_offset_alignment = RenderSystem::get().get_device().get_properties().min_storage_buffer_offset_alignment;
 			info->handler->init(*info);
 			info->heap_type = HAL::HeapType::DEFAULT;
 
-			/*if (check(info->flags & ResourceFlags::GenCPU))
-			{
-				info->heap_type = HAL::HeapType::UPLOAD;
-			}
-
-			if (check(info->flags & ResourceFlags::ReadCPU))
-			{
-				info->heap_type = HAL::HeapType::READBACK;
-			}
-					  */
 			if (check(info->flags & ResourceFlags::Static)) continue;
 
 			// A history `prev` doesn't allocate — it adopts the carried allocation
@@ -2017,14 +1901,11 @@ namespace FrameGraph
 			// first-state-is-write assert, since prev is read-only this frame).
 			if (info->is_history_prev) continue;
 
-			//	
-
-
+			//
 
 				// if the resource is temp, first pass should create it -> write
 			ASSERT(info->states[0].passes.size() == 1);
 			ASSERT(info->states[0].write);
-
 
 			Pass* best_creation_pass = get_pass(info->states.front().passes.front());
 			Pass* best_deletion_pass = nullptr;
@@ -2054,25 +1935,12 @@ namespace FrameGraph
 			UsedResources::add_unique(best_creation_pass->used.resource_creations, version_of(*info));
 			creation_pass_of[info] = best_creation_pass;
 
-
 			if (info->heap_type != HAL::HeapType::DEFAULT) continue;
 
 			// A history `current` allocates fresh (above) but its allocation is
 			// carried one frame forward (roll_history) to become next frame's prev,
 			// so it must NOT be freed/aliased this frame — skip free scheduling.
 			if (info->is_history_current) continue;
-
-
-		/*	if (delete_resources)
-			for (auto pass : info->states.back().passes)
-			{
-				if (info->used_end.is_in_sync(pass->sync_state_with_self))
-				{
-					pass->used.resource_deletions_after.insert(info);
-					alias_ended = true;
-					break;
-				}
-			}*/
 
 			// if no pass found - find any pass that is synced to the usage
 			if(delete_resources)
@@ -2085,8 +1953,6 @@ namespace FrameGraph
 
 													UsedResources::add_unique(best_deletion_pass->used.resource_deletions_before, version_of(*info));
 
-						//	events[best_deletion_pass->call_id].free_after.insert(info);
-						//best_deletion_pass->used.resource_deletions_after.insert(info);
 						break;
 					}
 				}
@@ -2274,10 +2140,8 @@ namespace FrameGraph
 				for (auto info : e.free_before)
 					free_now(info);
 
-
 				for (auto info : e.create)
 				{
-
 					auto creation_info = RenderSystem::get().get_device().get_alloc_info(info->d3ddesc);
 					HeapIndex index = { HAL::MemoryType::Committed , info->heap_type };
 
@@ -2305,17 +2169,17 @@ namespace FrameGraph
 							++alias_hazards;
 
 							std::string msg = std::string("ALIAS-HAZARD recycled '") + clash->name
-							                + "' -> '" + info->name()
-							                + "' creator_queue=" + std::to_string((int)creator->get_type())
-							                + " creator_call=" + std::to_string((int)creator->call_id);
+											+ "' -> '" + info->name()
+											+ "' creator_queue=" + std::to_string((int)creator->get_type())
+											+ " creator_call=" + std::to_string((int)creator->call_id);
 
 							for (auto q : magic_enum::enum_values<CommandListType>())
 							{
 								auto* prev = clash->used_end.values[q];
 								auto* sync = creator->sync_state.values[q];
 								msg += " | q" + std::to_string((int)q)
-								     + " prev_used_end=" + std::to_string(prev ? (int)prev->call_id : 0)
-								     + " creator_sync="  + std::to_string(sync ? (int)sync->call_id : 0);
+									 + " prev_used_end=" + std::to_string(prev ? (int)prev->call_id : 0)
+									 + " creator_sync="  + std::to_string(sync ? (int)sync->call_id : 0);
 							}
 
 							Log::get() << msg << Log::endl;
@@ -2325,14 +2189,13 @@ namespace FrameGraph
 					claim(r);
 				}
 
-
 				for (auto info : e.free_after)
 					free_now(info);
 			}
 
 			if (alias_hazards)
 				Log::get() << (std::string("ALIAS-HAZARD survived: ")
-				               + std::to_string(alias_hazards)) << Log::endl;
+							   + std::to_string(alias_hazards)) << Log::endl;
 
 			// Transient heap footprint — the cost of relocating instead of fencing.
 			// Logged only when it moves, so a growth trend is visible without spam.
@@ -2353,10 +2216,9 @@ namespace FrameGraph
 					logged_heap_bytes = heap_bytes;
 
 					Log::get() << (std::string("ALIAS heap_pages=") + std::to_string(heap_pages)
-					               + " heap_bytes=" + std::to_string(heap_bytes)) << Log::endl;
+								   + " heap_bytes=" + std::to_string(heap_bytes)) << Log::endl;
 				}
 			}
-
 
 			for (auto info : non_deleted)
 			{
@@ -2392,8 +2254,6 @@ namespace FrameGraph
 						info->resource   = link->carried.resource;
 						info->alloc_ptr  = link->carried.alloc_ptr;
 						info->is_new     = false;
-
-
 					}
 					else
 					{
@@ -2418,12 +2278,6 @@ namespace FrameGraph
 					{
 						PROFILE(L"placed");
 						res.resource = HAL::create_resource(RenderSystem::get().get_device(), info->d3ddesc, info->alloc_ptr, info->clear_value);
-						//						 	res.resource->debug = info->name=="ResultTexture"; // TODO: move everywhere
-
-
-	//					if (debug)
-//res.resource->debug_transitions = info->name=="ShadowMask"; // TODO: move everywhere		
-
 
 						res.resource->set_name(info->name());
 						res.view = nullptr;
@@ -2446,41 +2300,12 @@ namespace FrameGraph
 				}
 				else
 				{
-
-					/*	if (info->heap_type == HAL::HeapType::UPLOAD)
-						{
-							PROFILE(L"UPLOAD");
-
-								auto creation_info = RenderSystem::get().device().get_alloc_info(info->d3ddesc);
-
-							UploadInfo ui = current_frame->get_storage()->place_data(creation_info.size,creation_info.alignment);
-
-							info->resource = ui.resource->get_ptr();
-							info->offset_in_bytes = ui.resource_offset;
-							info->is_new = true;
-						}
-						else if (info->heap_type == HAL::HeapType::READBACK)
-						{
-							PROFILE(L"READBACK");
-							info->resource = HAL::create_resource(RenderSystem::get().device(), info->d3ddesc, info->heap_type);
-							info->is_new = true;
-						}
-						else
-							*/
 					if (!info->resource || info->resource->get_desc() != info->d3ddesc)
 					{
 						PROFILE(L"DEFAULT");
 						info->resource = HAL::create_resource(RenderSystem::get().get_device(), info->d3ddesc, info->heap_type, info->clear_value);
 						info->is_new = true;
-
 					}
-
-
-
-
-
-					//	info->resource = info->resource;
-						//
 
 					if (info->is_new)
 					{
@@ -2493,23 +2318,18 @@ namespace FrameGraph
 						else
 
 							info->handler->init_view(*info, global_frame);
-						//	res.view = info->view;
 					}
 				}
 
 				id++;
 			}
 		}
-
-
 	}
-
 
 	bool ResourceHandler::is_new()
 	{
 		return info->is_new;
 	}
-
 
 	void SyncState::set_synced(const Pass* pass)
 	{
@@ -2517,23 +2337,18 @@ namespace FrameGraph
 
 		auto& v = values[type];
 
-
 		if (!v || v->call_id > pass->call_id)
 		{
 			v = pass;
 		}
 	}
 
-
 	bool SyncState::is_in_sync(const SyncState& state, bool equal)
 	{
-
 		for (auto type : magic_enum::enum_values<CommandListType>())
 		{
-
 			auto& v = values[type];
 			auto& pass = state.values[type];
-
 
 			auto a = v ? v->call_id : 0;
 			auto b = (pass ? pass->call_id : 0);
@@ -2541,8 +2356,6 @@ namespace FrameGraph
 			if (equal)
 			{
 				if ((a > 0 || b > 0) && a >= b) return false;
-
-
 			}
 			else
 			{
@@ -2564,7 +2377,6 @@ namespace FrameGraph
 		return pass->call_id < a;
 	}
 
-
 	void SyncState::min(const Pass* pass)
 	{
 		HAL::CommandListType type = pass->get_type();
@@ -2584,19 +2396,16 @@ namespace FrameGraph
 
 	void SyncState::min(const SyncState& state)
 	{
-
 		for (auto type : magic_enum::enum_values<CommandListType>())
 		{
 			auto& v = values[type];
 			auto& pass = state.values[type];
 			if ((!v && pass) || v->call_id > pass->call_id)
 				v = pass;
-
 		}
 	}
 	void SyncState::max(const SyncState& state)
 	{
-
 		for (auto type : magic_enum::enum_values<CommandListType>())
 		{
 			auto& v = values[type];
@@ -2607,7 +2416,6 @@ namespace FrameGraph
 
 				if (pass && v->call_id < pass->call_id)
 					v = pass;
-
 		}
 	}
 	void SyncState::reset()
@@ -2845,7 +2653,6 @@ namespace FrameGraph
 
 	void SlotContext::set_slot(SlotID id, HAL::SignatureDataSetter& setter)
 	{
-		//ASSERT(slot_setters.contains(id));
 		slot_setters[id](setter);
 	}
 
@@ -2873,9 +2680,10 @@ namespace FrameGraph
 	{
 		// The builder (destroyed after this body) frees the graph's resources and hands its heap pages to the next
 		// graph; every queue has to be done with the last frame first, not only the one commit_command_lists() returned.
-		for (auto& fence : prev_frame_end_fence)
-			if (fence)
-				fence.wait();
+		// Waiting for the fences is not enough: after them the queue threads still release what the command lists
+		// tracked, which returns descriptors to the builder's global_frame.
+		if (std::ranges::any_of(prev_frame_end_fence, [](auto& fence) { return static_cast<bool>(fence); }))
+			RenderSystem::get().get_device().wait_idle();
 	}
 
 	std::shared_ptr<Pass>& Graph::pass_slot(PassID type_id, uint32_t index)

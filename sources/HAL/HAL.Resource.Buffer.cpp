@@ -1,11 +1,9 @@
 module HAL:Resource.Buffer;
 
-
 import :HeapAllocators;
 import :API.Device;
 import :API.Resource;
 
-import :TiledMemoryManager;
 import :ResourceStates;
 import :FrameManager;
 import :CommandList;
@@ -100,7 +98,6 @@ SERIALIZE_IMPL(HAL::Buffer)
 
 namespace HAL
 {
-
 	void Buffer::write(std::vector<std::byte>& data)
 	{
 		auto list = (get_device().get_upload_list());
@@ -146,7 +143,6 @@ namespace HAL
 				t = 1;
 			});
 
-
 		list->end();
 		list->execute();
 		task.wait();
@@ -187,7 +183,4 @@ namespace HAL
 
 	uint64 Buffer::get_size() const { return get_desc().as_buffer().size_in_bytes; }
 	ResourceAddress Buffer::get_resource_address() const { return gpu_address; }
-
 }
-
-

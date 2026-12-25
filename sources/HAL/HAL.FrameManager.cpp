@@ -4,10 +4,8 @@ import Core;
 import :Types;
 import :Queue;
 
-namespace HAL {
-
-	// GPUEntityStorageInterface
-
+namespace HAL
+{
 	UploadInfo GPUEntityStorageInterface::place_data(uint64 upload_buffer_size, unsigned int alignment)
 	{
 		return aquire_data(upload_buffer_size, HeapType::UPLOAD, alignment);
@@ -50,9 +48,6 @@ namespace HAL {
 		return result;
 	}
 
-
-	// GPUEntityStorageProxy
-
 	void GPUEntityStorageProxy::set_proxy(std::shared_ptr<GPUEntityStorageInterface> proxy)
 	{
 		this->proxy = proxy;
@@ -81,9 +76,6 @@ namespace HAL {
 		ASSERT(proxy);
 		proxy->resolve_timers(f);
 	}
-
-
-	// GPUEntityStorage
 
 	template<class MemoryAllocationPolicy, class AllocationPolicy>
 	GPUEntityStorage<MemoryAllocationPolicy, AllocationPolicy>::GPUEntityStorage(Device& device) :
@@ -180,9 +172,6 @@ namespace HAL {
 	template struct GPUEntityStorage<GlobalAllocationPolicy>;
 	template struct GPUEntityStorage<LocalAllocationPolicy>;
 
-
-	// StaticCompiledGPUData
-
 	StaticCompiledGPUData::StaticCompiledGPUData(Device& device)
 		: device(device), GPUEntityStorage<GlobalAllocationPolicy>(device)
 	{
@@ -190,18 +179,17 @@ namespace HAL {
 
 	StaticCompiledGPUData::~StaticCompiledGPUData() = default;
 
-
-	// FrameResources
-
 	FrameResources::FrameResources(Device& device) : GPUEntityStorage<LocalAllocationPolicy>(device), device(device)
 	{
-		gpu_resources.create_func = [this]() {
+		gpu_resources.create_func = [this]()
+		{
 			return std::make_shared<GPUEntityStorage<LocalAllocationPolicy>>(this->device);
 		};
 
 		for (auto type : magic_enum::enum_values<CommandListType>())
 		{
-			command_allocators[type].create_func = [this, type]() {
+			command_allocators[type].create_func = [this, type]()
+			{
 				return this->device.get_ca(type);
 			};
 		}
@@ -274,9 +262,6 @@ namespace HAL {
 		return list;
 	}
 
-
-	// FrameResourceManager
-
 	FrameResourceManager::FrameResourceManager(Device& device) : device(device)
 	{
 	}
@@ -289,5 +274,4 @@ namespace HAL {
 
 		return result;
 	}
-
 }

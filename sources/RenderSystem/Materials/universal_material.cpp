@@ -1,15 +1,10 @@
 module Graphics:Materials.UniversalMaterial;
 import RenderSystem;
 
-
-
 import :EngineAssets;
-import :QuantaSplat;
 import :TextureStreaming;
 import :RTX;
 
-
-//import FrameGraph;
 import HAL;
 import Core;
 
@@ -92,7 +87,6 @@ CEREAL_FORCE_REGISTER(Materials::UniversalMaterial);
 CEREAL_FORCE_REGISTER_RELATION(Asset, MaterialAsset);
 CEREAL_FORCE_REGISTER_RELATION(MaterialAsset, Materials::UniversalMaterial);
 
-																						 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -114,7 +108,6 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 		}
 
 		std::byte* ptr = nullptr;
-
 
 		if (u->type == types::float1)
 		{
@@ -138,7 +131,6 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 
 		data.insert(data.end(), ptr, ptr + need_size);
 
-
 		offset = (offset + need_size) % 16;
 	}
 
@@ -155,7 +147,6 @@ DynamicData generate_data(std::vector<Uniform::ptr>& un)
 
 	return data;
 }
-
 
 // ---------------------------------------------------------------------------
 // UniversalMaterial — heavy rendering logic
@@ -233,14 +224,13 @@ void Materials::UniversalMaterial::load_partitions(FileDataStorage& storage, uni
 
 void Materials::UniversalMaterial::update()
 {
-	//std::lock_guard<std::mutex> g(m);
 	PROFILE(L"universal_material");
 
 	// Catch header reloads that happened before this material existed (or whose
 	// change notification we missed): the shared BinaryAsset's version will be
 	// ahead of what we last generated against.
 	if ((include_file          && include_file->get_version()          != ps_header_version) ||
-	    (include_file_raytacing && include_file_raytacing->get_version() != rt_header_version))
+		(include_file_raytacing && include_file_raytacing->get_version() != rt_header_version))
 		need_regenerate_material = true;
 
 	if (need_regenerate_material)
@@ -278,7 +268,6 @@ void Materials::UniversalMaterial::update()
 		compiled_material_info = material_info.compile(RenderSystem::get().get_device().get_static_gpu_data());
 		local_addr = compiled_material_info.compiled().get_offset();
 
-		//local_addr_ids = to_native(compiled_material_info.offsets_cb);
 		{
 			auto elem = info_handle.map();// UniversalMaterialInfoPartManager::get().map_elements(info_handle.get_offset(), 1);
 			elem[0].pipeline_id = pipeline->get_id();
@@ -286,7 +275,6 @@ void Materials::UniversalMaterial::update()
 			elem[0].transparency_mode = transparency_mode;
 
 			info_handle.write(0, elem);
-
 		}
 
 		{
@@ -307,8 +295,6 @@ void Materials::UniversalMaterial::update()
 
 	need_update_uniforms = false;
 	need_update_compiled = false;
-
-
 }
 
 // Phase 5.19 (RTX blocker search): finds which texture (if any) directly
@@ -390,7 +376,6 @@ void Materials::UniversalMaterial::compile()
 		}
 	}
 
-
 	auto generate = [this](std::vector<Uniform::ptr>& un)
 	{
 		pixel_data = generate_data(un);
@@ -405,7 +390,6 @@ void Materials::UniversalMaterial::compile()
 		}
 	};
 
-
 	generate(ps_uniforms);
 	material_info.GetStream_info() = TextureStreaming::Manager::get().stream_info.structured_buffer;
 	material_info.GetTextures() = texture_srvs;// textures_handle ? (uint)textures_handle.get_offset() : 0;
@@ -416,7 +400,6 @@ void Materials::UniversalMaterial::compile()
 	}
 
 	local_addr = compiled_material_info.compiled().get_offset();
-	//local_addr_ids = to_native(compiled_material_info.offsets_cb);
 
 	if (!info_handle)
 	{
@@ -474,7 +457,6 @@ void Materials::UniversalMaterial::compile()
 
 void Materials::UniversalMaterial::generate_texture_handles()
 {
-
 }
 
 // Opacity wired with its threshold wired to a constant 0 means a blended surface
@@ -523,8 +505,6 @@ void Materials::UniversalMaterial::generate_material()
 		info_handle = UniversalMaterialInfoPartManager::get().allocate(1);
 	}
 
-
-
 	context->start(include_file->get_data(), graph.get().get());
 
 	// Masked: any-hit alpha test + tinting ColorShadowPass closest-hit.
@@ -544,16 +524,12 @@ void Materials::UniversalMaterial::generate_material()
 	if (HAL::get_backend_name() == "vulkan")
 		context->hit_shader.macros.emplace_back("HAL_SHADER_RECORD_MaterialInfo", "1");
 
-
 	auto ps_str = context->get_pixel_result().uniforms + include_file->get_data() + context->get_pixel_result().text;
 	auto tess_orig_shader = context->get_tess_result().text;
 	auto tess_str = tess_orig_shader.empty() ? std::string() : (context->get_tess_result().uniforms + include_file->get_data() + tess_orig_shader);
 	auto voxel_str = context->get_voxel_result().uniforms + include_file->get_data() + context->get_voxel_result().text;
 
-
-
 	auto raytracing_str = context->hit_shader.uniforms + include_file_raytacing->get_data() + context->hit_shader.text;
-
 
 	raytracing_lib = HAL::LibraryShader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
 	pipeline = PipelineManager::get().get_pipeline(ps_str, tess_str, voxel_str, raytracing_str, context, transparency_mode);
@@ -572,19 +548,7 @@ void Materials::UniversalMaterial::generate_material()
 		rt_header_hash = header_content_hash(include_file_raytacing->get_data());
 	}
 
-
-	//	tess_uniforms = context->uniforms_tess;
-
-
-		//generate_texture_handles();
-
-		//   if (textures_changed)
 	{
-	/*	for (auto& t : textures)
-		{
-			t->asset.destroy();
-		}*/
-
 		textures.clear();
 		texture_to_linear.clear();
 		for(auto &t:context->get_textures())
@@ -593,7 +557,6 @@ void Materials::UniversalMaterial::generate_material()
 			texture_to_linear.push_back(t->to_linear);
 		}
 
-
 		compile();
 		preview_source_generation++;
 		preview_generation++;
@@ -601,7 +564,6 @@ void Materials::UniversalMaterial::generate_material()
 
 	generated.unlock();
 
-	//  if ((textures_changed || shaders_changed))
 	mark_contents_changed();
 
 	need_regenerate_material = false;
@@ -632,18 +594,12 @@ void Materials::UniversalMaterial::update_rtx()
 {
 	if (!RenderSystem::get().get_device().is_rtx_supported()) return;
 	RTX::get().rtx.update_material(this);
-
-
-
 }
 
 size_t Materials::RenderPass::get_pipeline_id()
 {
 	return pipeline_id;
 }
-
-
-//CEREAL_REGISTER_DYNAMIC_INIT(myclasses)
 
 void Materials::RenderPass::init_pipeline_id()
 {

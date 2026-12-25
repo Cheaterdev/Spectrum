@@ -5,21 +5,18 @@ import Core;
 
 export namespace HAL
 {
-    namespace API
-    {
+	namespace API
+	{
+		struct ShaderCompiler
+		{
+			// A failed compile can be fixed and retried (live shader editing); platforms without a compiler cannot.
+			static constexpr bool can_compile = true;
 
-        struct ShaderCompiler
-        {
-            // A failed compile can be fixed and retried (live shader editing); platforms without a compiler cannot.
-            static constexpr bool can_compile = true;
-
-        protected:
-         //   ShaderCompiler();
-            friend class DxilShaderInclude;
-            dxc::DxcDllSupport		DxcDllHelper;
-            IDxcCompiler3* compiler = nullptr;
-            IDxcUtils* library = nullptr;
-
-        };
-    }
+		protected:
+			friend class DxilShaderInclude;
+			dxc::DxcDllSupport		DxcDllHelper;
+			IDxcCompiler3* compiler = nullptr;
+			IDxcUtils* library = nullptr;
+		};
+	}
 }

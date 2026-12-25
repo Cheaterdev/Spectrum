@@ -29,7 +29,7 @@ export namespace Test
 		ResourceState st(unsigned id)
 		{
 			return ResourceState{ HAL::BarrierSync::ALL, HAL::BarrierAccess::SHADER_RESOURCE,
-			                      static_cast<HAL::TextureLayout>(1u << (id % 8)) };
+								  static_cast<HAL::TextureLayout>(1u << (id % 8)) };
 		}
 
 		struct Reference
@@ -65,7 +65,7 @@ export namespace Test
 		// reference. Also verifies each subresource is reported EXACTLY once --
 		// the failure mode disjointness bugs produce.
 		bool agrees(const SubresRangeMap& map, const Reference& ref,
-		            const std::vector<ResourceState>& states)
+					const std::vector<ResourceState>& states)
 		{
 			std::vector<int> seen(ref.state_id.size(), -2);
 			std::vector<int> hits(ref.state_id.size(), 0);
@@ -218,7 +218,7 @@ export namespace Test
 		map.visit(SubresRange::all(), [&](SubresRange piece, const HAL::ResourceState* s)
 		{
 			const unsigned n = piece.is_all() ? 2u * 2u * 1u
-			                                 : piece.num_mips * piece.num_slices * piece.num_planes;
+											 : piece.num_mips * piece.num_slices * piece.num_planes;
 			(s ? with_state : without_state) += n;
 		});
 

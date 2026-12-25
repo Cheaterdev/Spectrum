@@ -5,7 +5,6 @@ import RenderSystem;
 
 void SetupLogging()
 {
-	//Log::create<WinErrorLogger>();
 	FileTXTLogger::create();
 	VSOutputLogger::create();
 	StdoutLogger::create();
@@ -22,7 +21,6 @@ int main(int argc, char** argv)
 	SetupLogging();
 
 	HAL::Samplers::make_anisotropic_trilinear();   // before any device exists; see its comment
-
 
 	std::string filter;
 	for (int i = 1; i < argc; ++i)

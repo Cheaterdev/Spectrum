@@ -9,7 +9,6 @@ import :API.QueryHeap;
 
 using namespace HAL;
 
-
 export namespace HAL
 {
 	struct QueryHeapDesc
@@ -20,16 +19,13 @@ export namespace HAL
 
 	class QueryHeap:public shared_object<QueryHeap>, public object_state<tracked_object_state>, public tracked_object, public API::QueryHeap
 	{
-
 		friend class GPUTimer;
 		QueryHeapDesc desc;
 
-	
 	public:
 		using ptr = std::shared_ptr<QueryHeap>;
 		QueryHeap(Device& device, const QueryHeapDesc & desc);
 		std::vector<uint64> read_back_data;
-
 
 		std::shared_ptr<QueryHeap> get_tracked();
 		size_t get_size();
@@ -43,8 +39,6 @@ export namespace HAL
 		static constexpr size_t page_alignment = 64;
 	};
 
-
-
 	using QueryHandle = Allocators::PagedAllocation<HAL::QueryHeap>;
 
 	class QueryHeapFactory :public Allocators::PageCache<QueryContext, GlobalAllocationPolicy>
@@ -54,7 +48,6 @@ export namespace HAL
 
 	public:
 		QueryHeapFactory(Device& device);
-
 	};
 	template<class AllocationPolicy>
 	class QueryHeapPageManager :public Allocators::PagedAllocator<QueryContext, AllocationPolicy>
@@ -62,9 +55,5 @@ export namespace HAL
 		Device& device;
 	public:
 		QueryHeapPageManager(Device& _device) :Allocators::PagedAllocator<QueryContext, AllocationPolicy>(_device.get_query_heap_factory()), device(_device) {}
-
-
 	};
-
 }
-

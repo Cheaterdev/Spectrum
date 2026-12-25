@@ -5,7 +5,6 @@ import GUI;
 import NativeWindow;
 import Graphics;
 import HAL;
-import ppl;
 import Core;
 
 import <windows/windows_includes.h>;
@@ -16,7 +15,6 @@ using namespace HAL;
 class RenderApplication : public Application
 {
 	friend class singleton<Application>;
-
 
 	std::shared_ptr<GraphRender> main_window;
 #ifdef OCULUS_SUPPORT
@@ -49,12 +47,8 @@ protected:
 		GraphicsSystem::reset();
 	}
 
-
 	void on_tick() override
 	{
-	//	if (GetAsyncKeyState(VK_ESCAPE))
-	//		shutdown();
-
 		GUI::NativeWindow::process_messages();
 	}
 
@@ -70,7 +64,6 @@ void setup_debug()
 	Log::create<ErrorDialogLog>();
 	FileTXTLogger::create();
 	VSOutputLogger::create();
-	//  ConsoleLogger::create();
 	Log::get().set_logging_level(Log::level_all);
 	// Here we can disable some of notification types
 	ClassLogger<ResourceSystem>::get().set_logging_level(Log::level_info);
@@ -113,7 +106,6 @@ int APIENTRY WinMain(HINSTANCE hinst,
 	LPTSTR,
 	int)
 {
-//	setlocale(LC_ALL, "");
 	CoInitialize(NULL);
 	SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE);
 
@@ -136,7 +128,6 @@ int APIENTRY WinMain(HINSTANCE hinst,
 	Log::get() << thread_pool::get().describe() << Log::endl;
 	Application::create<RenderApplication>();
 	log_event("create");
-
 
 	// There can be error while creating, so test
 	if (Application::is_good())

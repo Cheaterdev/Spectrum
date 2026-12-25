@@ -17,7 +17,6 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 	texture.add_color = { 0, 0, 0, 1 };
 	texture.linear_source = true;
 
-
 	auto t = CounterManager::get().start_count<SceneViewport>();
 	thinkable = true;
 	clickable = true;
@@ -42,7 +41,6 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 	debug_window->main_cam = &cam;
 	renderer->main_view_mesh_renderer()->capture = debug_window->capture;
 
-
 	info.reset(new GUI::Elements::Label);
 	info->docking = GUI::Dock::Top;
 	info->x_type = GUI::PosXType::Left;
@@ -57,16 +55,12 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 	props->height_size = GUI::SizeType::MatchChildren;
 	Base::add_child(props);
 
-
-
 	sun_direction_circle.reset(new GUI::Elements::CircleSelector);
 	sun_direction_circle->docking = GUI::Dock::Fill;
 	sun_direction_circle->x_type = GUI::PosXType::Right;
 	sun_direction_circle->y_type = GUI::PosYType::Top;
 
-
 	Base::add_child(sun_direction_circle);
-	//	lighting = std::make_shared<LightingNode>();
 
 	sun_direction_circle->on_change.register_handler(this, [this](const float2& value)
 		{
@@ -83,18 +77,15 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 
 	MeshAsset::ptr asset_ptr = EngineAssets::material_tester.get_asset();
 
-
 	auto make_material = [](float3 color, float roughness, float metallic)
 		{
 			MaterialGraph::ptr graph(new MaterialGraph);
-
 
 			{
 				auto value_node = std::make_shared<VectorNode>(vec4(color, 1));
 				graph->register_node(value_node);
 				value_node->get_output(0)->link(graph->get_base_color());
 			}
-
 
 			{
 				auto value_node = std::make_shared<ScalarNode>(roughness);
@@ -108,15 +99,10 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 				value_node->get_output(0)->link(graph->get_mettalic());
 			}
 
-
 			auto m = (new Materials::UniversalMaterial(graph));
-			//m->generate_material();
 			m->register_new();
 			return m->get_ptr<MaterialAsset>();
 		};
-
-
-	//	auto base_mat = make_material({ 1,1,1 }, 1, 0);
 
 	int count = -1;
 	float distance = 5;
@@ -124,8 +110,6 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 		for (int j = 0; j <= count; j++)
 		{
 			MeshAssetInstance::ptr instance(new MeshAssetInstance(asset_ptr));
-			//	instance->override_material(0, base_mat);
-			//	instance->override_material(1, make_material({ 1,0,0 }, float(i) / count, float(j) / count));
 
 			instance->local_transform[3] = {
 				i * distance - count * distance / 2, 0, j * distance - count * distance / 2, 1
@@ -137,24 +121,19 @@ SceneViewport::SceneViewport() : VariableContext(L"triangle_drawer")
 	{
 		MeshAsset::ptr ruins_ptr = EngineAssets::plane.get_asset();
 
-
 		if (ruins_ptr)
 		{
 			MeshAssetInstance::ptr instance(new MeshAssetInstance(ruins_ptr));
-			//	instance->local_transform = mat4x4::translation({ 0,3.8,0 });
 			scene->add_child(instance);
 		}
 	}
 
-
 	{
 		MeshAsset::ptr ruins_ptr = nullptr; // AssetManager::get().find_by_name<MeshAsset>(L"cubes.obj");
-
 
 		if (ruins_ptr)
 		{
 			MeshAssetInstance::ptr instance(new MeshAssetInstance(ruins_ptr));
-			//	instance->local_transform=mat4x4::translation({ 0,3.8,0 });
 			scene->add_child(instance);
 		}
 	}
@@ -169,9 +148,6 @@ bool SceneViewport::on_wheel(MouseWheel type, float value, vec2 pos)
 
 void SceneViewport::think(float dt)
 {
-	//	if (!gbuffer.size.has_value())
-	//	return;
-
 	scene->update_transforms();
 
 	if (auto_rotate_sun)
@@ -185,11 +161,9 @@ void SceneViewport::think(float dt)
 	auto min = scene->get_min();
 	auto max = scene->get_max();
 
-
 	auto points = cam.get_points(min, max);
 	auto bounds = points.get_bounds_in(cam.get_view());
 
-	//cam.set_projection_params(std::max(1.0f, bounds.znear - 1), bounds.zfar + 1);
 	cam.set_projection_params(1, 1500);
 
 	// Camera only responds to keyboard while the viewport is focused; drop any
@@ -537,10 +511,10 @@ GUI::Base::ptr create_viewport_toolbar(Graph& graph)
 			// same limitation as the DLSS-quality combobox above).
 			Nvidia::DLSSOptimalSettings settings{};
 			if (Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, { 1920, 1080 }, true, settings) &&
-			    settings.render_size_max.x > settings.render_size_min.x)
+				settings.render_size_max.x > settings.render_size_min.x)
 			{
 				float t = float(settings.render_size.x - settings.render_size_min.x) /
-				          float(settings.render_size_max.x - settings.render_size_min.x);
+						  float(settings.render_size_max.x - settings.render_size_min.x);
 				scale_slider->value = t * 100.0f;
 			}
 			update_scale_label();

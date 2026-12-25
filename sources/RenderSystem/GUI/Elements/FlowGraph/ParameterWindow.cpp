@@ -14,7 +14,6 @@ namespace GUI
 {
 	namespace Elements
 	{
-
 		// Shared by every property row: a small button that resets `elem`
 		// back to the value it was constructed with. Takes VariableBase&, not
 		// a concrete Variable<T>&, so the same helper covers the enum row in
@@ -96,7 +95,6 @@ namespace GUI
 			return row;
 		}
 
-
 		// Same shape as Variable<float>'s row -- reuses FloatSlider (there's
 		// no dedicated integer slider widget) or a float_box with 0 decimals,
 		// and rounds at the float<->int boundary on both read and write.
@@ -135,7 +133,8 @@ namespace GUI
 				// already rounds to the same int -- breaks the cycle at its actual
 				// source instead of relying on an equality check that can't work
 				// across a lossy conversion.
-				elem.on_change.register_handler(row.get(), [slider](int v) {
+				elem.on_change.register_handler(row.get(), [slider](int v)
+				{
 					if ((int)std::lround((float)slider->value) != v)
 						slider->value = (float)v;
 				});
@@ -162,7 +161,6 @@ namespace GUI
 #define CHECK_PROPERTY(x) {  auto e = dynamic_cast<Variable<x>*>(&elem);    if (e) return create_property_internal(*e);}
 		Base::ptr create_property(VariableBase& elem)
 		{
-
 			CHECK_PROPERTY(bool);
 			CHECK_PROPERTY(int);
 			CHECK_PROPERTY(float);
@@ -227,13 +225,11 @@ namespace GUI
 				return row;
 			}
 
-
 			auto label = std::make_shared<GUI::Elements::Label>();
 			label->text = elem.get_name();
 			label->docking = GUI::Dock::Top;
 			return label;
 		}
 #undef CHECK_PROPERTY
-
 	}
 }

@@ -5,7 +5,6 @@ import :CommandList;
 
 using namespace HAL;
 
-
 HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& device, std::vector<GeometryDesc> desc,
 	CommandList::ptr list, BlasStorage* storage)
 {
@@ -50,12 +49,8 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 
 HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& device, std::vector<InstanceDesc> instances)
 {
-
-
-
 	auto list = (device.get_queue(CommandListType::DIRECT)->get_free_list());
 	list->begin(L"RaytracingAccelerationStructure");
-
 
 	HAL::RaytracingBuildDescTopInputs inputs;
 	inputs.flags = RaytracingBuildFlags::ALLOW_UPDATE;
@@ -74,7 +69,8 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 	ensure_tlas_storage(device, 0, top_level_prebuild_info.result_data_max_size_in_bytes);
 	ensure_tlas_storage(device, 1, top_level_prebuild_info.result_data_max_size_in_bytes);
 
-	scratch_info = std::make_shared<VirtualGPUBuffer<std::byte>>(device, 1024 * 1024 * 16, CounterType::None, HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource);
+	// Address space, mapped as it is needed. A scene holds up to 1M instances, whose build took 72 MB on NVIDIA.
+	scratch_info = std::make_shared<VirtualGPUBuffer<std::byte>>(device, 1024 * 1024 * 128, CounterType::None, HAL::ResFlags::UnorderedAccess | HAL::ResFlags::ShaderResource);
 	scratch_info->reserve(*list, top_level_prebuild_info.scratch_data_size_in_bytes);
 
 	RaytracingBuildDescStructure top_level_build_desc;
@@ -87,7 +83,7 @@ HAL::RaytracingAccelerationStructure::RaytracingAccelerationStructure(Device& de
 
 	list->execute_and_wait();
 
-	current = 0;
+	built_size = inputs.num_descs;
 
 	scratch_buffer = scratch_info->buffer;
 	cur_buffer = &tlas_storage[current];
@@ -107,45 +103,39 @@ void HAL::RaytracingAccelerationStructure::ensure_tlas_storage(Device& device, i
 	raytracing_handles[index].create(storage.resource);
 }
 
-void HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, uint size, ResourceAddress address,
-	bool need_rebuild)
+HAL::RaytracingAccelerationStructure::Build HAL::RaytracingAccelerationStructure::update(CommandList::ptr list, uint size,
+	ResourceAddress address, bool same_instances)
 {
-	//	return;
-	//	if (resource) return;
-
-	need_rebuild = true;
-
-
-	const int prev = current ^ 1;
+	const bool refit = same_instances && size == built_size && built != current && refits < max_refits;
 
 	HAL::RaytracingBuildDescTopInputs inputs;
 	inputs.flags = RaytracingBuildFlags::ALLOW_UPDATE;
 	inputs.num_descs = size;
 	inputs.instances = address;
 
-	auto& device = tlas_storage[prev].resource->get_device();
+	auto& device = tlas_storage[built].resource->get_device();
 	auto top_level_prebuild_info = device.calculate_buffers(inputs);
 
-	uint64 max = top_level_prebuild_info.scratch_data_size_in_bytes;
-
-	if (!need_rebuild) max = top_level_prebuild_info.update_scratch_data_size_in_bytes;
-
-	scratch_info->reserve(*list, max);
+	scratch_info->reserve(*list, refit ? top_level_prebuild_info.update_scratch_data_size_in_bytes
+		: top_level_prebuild_info.scratch_data_size_in_bytes);
 	ensure_tlas_storage(device, current, top_level_prebuild_info.result_data_max_size_in_bytes);
 	cur_buffer = &tlas_storage[current];
 
 	HAL::RaytracingBuildDescStructure top_level_build_desc;
+	top_level_build_desc.dest_acceleration_structure_data = tlas_storage[current].get_resource_address();
+	top_level_build_desc.scratch_acceleration_structure_data = scratch_info->buffer.get_resource_address();
+	if (refit)
 	{
-		top_level_build_desc.dest_acceleration_structure_data = tlas_storage[current].get_resource_address();
-		top_level_build_desc.scratch_acceleration_structure_data = scratch_info->buffer.get_resource_address();
-
-		if (!need_rebuild)
-			top_level_build_desc.source_acceleration_structure_data = tlas_storage[prev].get_resource_address();
-		else
-			top_level_build_desc.source_acceleration_structure_data = ResourceAddress();
-
+		// Only on the build itself: the sizes above are those of the full build the refit starts from.
+		inputs.flags |= RaytracingBuildFlags::PERFORM_UPDATE;
+		top_level_build_desc.source_acceleration_structure_data = tlas_storage[built].get_resource_address();
 	}
 	list->get_compute().build_ras(top_level_build_desc, inputs);
+
+	built = current;
+	built_size = size;
+	refits = refit ? refits + 1 : 0;
+	return refit ? Build::Refit : Build::Full;
 }
 
 HAL::RaytracingAccelerationStructure::BlasStorage::Range HAL::RaytracingAccelerationStructure::BlasStorage::allocate(
@@ -201,9 +191,9 @@ HAL::ResourceAddress HAL::RaytracingAccelerationStructure::get_gpu_address() con
 	return cur_buffer->get_resource_address();
 }
 
-void HAL::RaytracingAccelerationStructure::new_frame()
+void HAL::RaytracingAccelerationStructure::new_frame(bool will_build)
 {
-	current ^= 1;
+	current = will_build ? built ^ 1 : built;
 }
 
 HLSL::RaytracingAccelerationStructure HAL::RaytracingAccelerationStructure::get_handle() const

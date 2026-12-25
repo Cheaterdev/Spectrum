@@ -10,18 +10,15 @@ void GUI::Elements::DockBase::draw_after(Context& c)
 		c.renderer->draw_virtual(virt, c);
 }
 
-
 void GUI::Elements::DockBase::on_drop_move(DragNDropPackage::ptr e, vec2 p)
 {
 	virt->docking = get_docking(p);
 	virt->pos = p - vec2(render_bounds->pos);
 	virt->visible = virt->docking.get() != Dock::None;
-	// on_drop(e, p);
 }
 
 bool GUI::Elements::DockBase::on_drop(DragNDropPackage::ptr e, vec2 p)
 {
-
 	Dock d = get_docking(p);
 
 	if (d == Dock::Fill)
@@ -45,13 +42,11 @@ bool GUI::Elements::DockBase::on_drop(DragNDropPackage::ptr e, vec2 p)
 			});
 	}
 
-	//get_tabs()->add_button(e->element.lock()->get_ptr<tab_button>());
 	else
 	{
 		auto tab = e->element.lock();
 		if (tab)
 			get_dock(d)->get_tabs()->add_button(tab->get_ptr<TabButton>());
-		//		get_dock(d)->get_tabs()->;
 	}
 
 	return true;
@@ -59,9 +54,7 @@ bool GUI::Elements::DockBase::on_drop(DragNDropPackage::ptr e, vec2 p)
 
 void GUI::Elements::DockBase::on_drop_leave(DragNDropPackage::ptr p)
 {
-
 	virt_base->remove_from_parent();
-
 }
 
 void GUI::Elements::DockBase::on_drop_enter(DragNDropPackage::ptr p)
@@ -85,7 +78,6 @@ GUI::Elements::DockBase::DockBase()
 	virt->size = { 50, 50 };
 	virt_base->clickable = false;
 	virt->clickable = false;
-	//virt_base->visible = false;
 	virt_base->add_child(virt);
 }
 
@@ -112,25 +104,6 @@ GUI::Dock GUI::Elements::DockBase::get_docking(vec2 p)
 
 GUI::Elements::DockBase::ptr GUI::Elements::DockBase::get_dock(Dock d)
 {
-	/* auto fun = [this](dock d)->GUI::Elements::DockBase::ptr &
-	 {
-		 if (d == Dock::Left)
-		 {
-			 return left;
-		 }
-		 else if (d == Dock::Right)
-		 {
-			 return right;
-		 }
-		 else if (d == Dock::Top)
-		 {
-			 return top;
-		 }
-		 else //if (d == Dock::Bottom)
-		 {
-			 return bottom;
-		 }
-	 };*/
 	GUI::Elements::DockBase::ptr res;// = fun(d);
 
 	if (!res)
@@ -163,7 +136,6 @@ GUI::Elements::TabControl::ptr GUI::Elements::DockBase::get_tabs()
 
 	return tabs;
 }
-
 
 void GUI::Elements::DockBase::remove_child(Base::ptr obj)
 {
@@ -225,7 +197,6 @@ void GUI::Elements::DockBase::update_resizer()
 	}
 
 	sizer->dir = to_direction(invert(docking.get()));
-	//	sizer->size = { 2, 2 };
 	sizer->target = this;
 	sizer->docking = invert(docking.get());
 }

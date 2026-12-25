@@ -10,7 +10,8 @@ import HAL;
 import RenderSystem;
 import Graphics;
 
-namespace {
+namespace
+{
 	using Test::kReferenceWidth;
 	using Test::kReferenceHeight;
 	using Test::kReferenceAspect;
@@ -65,7 +66,7 @@ namespace {
 	// amplification shader (one group per LOD node), hence
 	// lod_dispatch_mesh_arguments, not dispatch_mesh_arguments.
 	std::shared_ptr<HAL::TextureResource> render_debug_view_mesh(Dev::DebugViewColor color_mode, float lod_threshold,
-	                                                             float camera_distance, LiteralWStr label)
+																 float camera_distance, LiteralWStr label)
 	{
 		auto& device = RenderSystem::get().get_device();
 		constexpr uint W = kReferenceWidth, H = kReferenceHeight;

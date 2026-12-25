@@ -1,6 +1,5 @@
 export module HAL:DescriptorHeap;
 
-
 import :Device;
 import :PagedAllocators;
 import :API.DescriptorHeap;
@@ -8,7 +7,6 @@ import :Types;
 import Core;
 export
 {
-
 	namespace HAL
 	{
 		struct ResourceInfo
@@ -23,7 +21,6 @@ export
 
 			template<HAL::Views::ViewTemplate T>
 			ResourceInfo(T&& v) { view = std::move(v); }
-
 
 		   Resource* get_resource() const;
 			void for_each_subres(std::function<void(const std::shared_ptr<Resource>&, uint)> f) const;
@@ -93,7 +90,6 @@ export
 			GEN_DEF_COMP(DescriptorHeapIndex);
 		};
 
-
 		struct DescriptorHeapContext
 		{
 			using HeapPageType = HAL::DescriptorHeap;
@@ -123,15 +119,11 @@ export
 			bool can_free() const;
 			bool is_deferred() const { return deferred_gpu_write; }
 			std::shared_ptr<DescriptorHeapStorage> get_tracked();
-
-
 		};
 		DescriptorHeapType get_heap_type(HandleType type);
 
-		
 		struct Handle
 		{
-		
 			Handle() = default;
 			Handle(std::shared_ptr<DescriptorHeapStorage> storage, uint offset);
 			ResourceInfo& get_resource_info() const;
@@ -212,7 +204,7 @@ export
 			TypedHandle() = default;
 			TypedHandle(std::shared_ptr<DescriptorHeapStorage> storage, uint offset) :Handle(storage, offset) {}
 			TypedHandle(const Handle& h) :Handle(h) {}
-		
+
 			TypedHandle operator[](uint i) const
 			{
 				ASSERT(offset == 0);
@@ -220,7 +212,6 @@ export
 
 				return TypedHandle(storage, i);
 			}
-
 		};
 		}
 
@@ -235,8 +226,6 @@ export
 		}
 
 		template<typename T> concept HandleClass = std::is_base_of_v<HAL::Handle, T>;
-
-
 
 		class DescriptorHeapFactory:public Allocators::PageCache<DescriptorHeapContext, GlobalAllocationPolicy>
 		{
@@ -257,8 +246,6 @@ export
 			Device& device;
 		public:
 			DescriptorHeapPageManager(Device& _device) :Allocators::PagedAllocator<DescriptorHeapContext, AllocationPolicy>(_device.get_descriptor_heap_factory()), device(_device) {}
-
-
 		};
 
 		// ---- null descriptors -------------------------------------------------
@@ -286,5 +273,4 @@ export
 		const Handle& get_null_descriptor(const Views::ShaderResource& proto);
 		const Handle& get_null_descriptor(const Views::UnorderedAccess& proto);
 	}
-
 }

@@ -4,7 +4,6 @@ import :Types;
 
 namespace HAL
 {
-
 	HeapFactory::PtrType HeapFactory::make_heap(HeapIndex index, size_t size)
 	{
 		HeapDesc desc = { size, index.type, index.memory, HeapFlags::NONE };
@@ -37,5 +36,4 @@ namespace HAL
 	}
 
 	HeapFactory::HeapFactory(Device& device) : device(device) {}
-
 }

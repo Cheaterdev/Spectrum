@@ -13,7 +13,6 @@ import Core;
 template<bool is_load>
 class GPUBinaryData
 {
-
 public:
 
 	struct Save
@@ -44,7 +43,6 @@ public:
 		SERIALIZE_PRETTY(){}
 		SERIALIZE()
 		{
-
 			ar& size;
 
 			if (FileDataStorage* storage = FileDataStorage::writing())
@@ -73,7 +71,6 @@ public:
 				left -= count;
 			}
 		}
-
 	};
 
 	struct Load
@@ -104,9 +101,7 @@ public:
 		{
 			ar& NVP(offset);
 			ar& NVP(size);
-
 		}
-
 	};
 
 	struct Texture
@@ -118,10 +113,7 @@ public:
 		{
 			ar& NVP(subresource);
 			ar& NVP(count);
-
 		}
-
-
 	};
 
 	std::variant<Buffer, Texture > desc;
@@ -139,10 +131,7 @@ public:
 	GPUBinaryData(Buffer desc, std::span<std::byte> binary_data, HAL::Device& device) requires(!is_load)
 		: desc(desc), operation(binary_data, device), uncompressed_size(binary_data.size_bytes())
 	{
-
-
 	}
-
 
 	// Bytes another file already stores for this range (see save::source).
 	GPUBinaryData(Buffer desc, std::filesystem::path file, uint64 file_offset, uint64 stored_size, uint64 uncompressed) requires(!is_load)
@@ -153,8 +142,6 @@ public:
 	GPUBinaryData(Texture desc, std::span<std::byte> binary_data, HAL::Device& device) requires(!is_load)
 		: desc(desc), operation(binary_data, device), uncompressed_size(binary_data.size_bytes())
 	{
-
-
 	}
 private:
 	SERIALIZE()
@@ -164,14 +151,12 @@ private:
 
 		ar& NVP(uncompressed_size);
 	}
-
 };
 
-export{
+export
+{
 	namespace HAL
 	{
-
-
 		class Resource :public shared_object<Resource>, public object_state<TrackedResourceState>, public tracked_object, public API::Resource, public TypedObject<Resource>
 		{
 					protected:
@@ -186,7 +171,6 @@ export{
 		protected:
 			TiledResourceManager tiled_manager;
 			void _init(Device& device, const ResourceDesc& desc, HeapType heap_type = HeapType::DEFAULT, TextureLayout initial_layout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
-
 
 			// wait = false only queues the read: several blobs of one resource then load side by side, and
 			// finish_writes() submits them and waits once.
@@ -248,7 +232,6 @@ export{
 			std::string name;
 			void set_name(std::string name);
 
-
 			using ptr = std::shared_ptr<Resource>;
 	protected:
 			Resource(Device& device, const ResourceDesc& desc, HeapType heap_type, TextureLayout initial_layout = TextureLayout::UNDEFINED, vec4 clear_value = vec4(0, 0, 0, 0));
@@ -262,15 +245,11 @@ export{
 
 			HeapType get_heap_type() const;
 
-
-
-
 			template<class T, class ...Args>
 			T create_view(GPUEntityStorageInterface& frame, Args ...args)
 			{
 				return T(get_ptr<typename T::ResourceType>(), frame, args...);
 			}
-
 
 		private:
 			SERIALIZE_PRETTY()
@@ -278,13 +257,8 @@ export{
 				ar& NVP(desc);
 			}
 
-
 			SERIALIZE_DECL();
 		};
-			
-
-
-
 
 		Resource::ptr create_resource(Device& device, const HAL::ResourceDesc& desc, HeapType heap_type, vec4 clear_value = vec4(0, 0, 0, 0));
 
@@ -306,9 +280,9 @@ export{
 		//   mismatch.  And Resource in the return type is from THIS same partition
 		//   interface, so it's always [HAL] on both sides.
 		Resource::ptr _create_resource_placed_impl(Device& device,
-		                                            const ResourceDesc& desc,
-		                                            void* heap_raw, size_t offset,
-		                                            vec4 clear_value);
+													const ResourceDesc& desc,
+													void* heap_raw, size_t offset,
+													vec4 clear_value);
 
 		inline Resource::ptr create_resource(Device& device, const HAL::ResourceDesc& desc, ResourceHandle addr, vec4 clear_value = vec4(0, 0, 0, 0))
 		{
@@ -317,15 +291,10 @@ export{
 				addr.get_offset(), clear_value);
 		}
 	}
-
 }
-
-
-
 
 export
 {
-
 	namespace cereal
 	{
 		template<class Archive>
@@ -334,12 +303,9 @@ export
 			if (g)
 			{
 				auto desc = g->get_desc();
-				//	auto native_desc = g->native_resource->GetDesc();
 
 				ar& NVP(desc);
-				//	ar& NVP(native_desc);
 			}
 		}
 	}
-
 }

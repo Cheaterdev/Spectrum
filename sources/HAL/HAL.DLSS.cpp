@@ -85,9 +85,9 @@ namespace Nvidia
 	}
 
 	void DLSS::upscale(HAL::CommandList& list, const FrameToken& frame, const FrameConstants& constants,
-	                    DLSSMode mode, bool hdr, uint32_t viewport,
-	                    HAL::Resource* color_in, HAL::Resource* depth,
-	                    HAL::Resource* motion_vectors, HAL::Resource* color_out) const
+						DLSSMode mode, bool hdr, uint32_t viewport,
+						HAL::Resource* color_in, HAL::Resource* depth,
+						HAL::Resource* motion_vectors, HAL::Resource* color_out) const
 	{
 		if (!resolved || !frame.valid()) return;
 

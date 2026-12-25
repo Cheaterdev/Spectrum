@@ -3,8 +3,8 @@ module HAL:TiledMemoryManager;
 import Core;
 import :Queue;
 
-namespace HAL {
-
+namespace HAL
+{
 	void TiledResourceManager::map_buffer_part(UpdateTilingInfo& target, size_t offset, size_t size)
 	{
 		size_t begin = math::align_down(offset, 64 * 1024) / (64 * 1024);
@@ -110,7 +110,6 @@ namespace HAL {
 
 			on_zero(ivec4(pos, storage_index));
 
-
 			// Phase 5.9: see the matching comment in load_tile() -- must not
 			// walk the parent-mip collapse check across a slice boundary.
 			bool at_last_standard_mip_of_slice = (unpacked_mip_count == 0) || ((storage_index % unpacked_mip_count) == unpacked_mip_count - 1);
@@ -120,8 +119,8 @@ namespace HAL {
 
 				uint3 my_pos = parent_pos * 2;
 
-				auto is_mapped = [&](uint3 pos) {
-
+				auto is_mapped = [&](uint3 pos)
+				{
 					if (math::all(pos.higher_eq(uint3(0, 0, 0))) && math::all(pos.lower_eq(tiles[storage_index].size())))
 					{
 						return !!tiles[storage_index][pos].heap_position.heap;
@@ -141,7 +140,6 @@ namespace HAL {
 				{
 					zero_tile(target, parent_pos, storage_index + 1);
 				}
-
 			}
 		}
 	}
@@ -195,7 +193,6 @@ namespace HAL {
 			resource->get_device().get_queue(CommandListType::DIRECT)->update_tile_mappings(info);
 	}
 
-
 	void TiledResourceManager::load_tiles_batch(CommandList* list, uint3 from, uint3 to, const std::vector<int>& array_slices, uint mip)
 	{
 		UpdateTilingInfo info;
@@ -243,7 +240,6 @@ namespace HAL {
 		for (auto t : tiles)
 			load_tile(info, t, storage_index, recursive);
 
-
 		// TODO: make list
 		if (list)
 		{
@@ -270,10 +266,7 @@ namespace HAL {
 		}
 		else
 			resource->get_device().get_queue(CommandListType::DIRECT)->update_tile_mappings(info);
-
 	}
-
-
 
 	void TiledResourceManager::zero_tiles(CommandList& list)
 	{
@@ -299,7 +292,6 @@ namespace HAL {
 
 		(list).update_tilings(std::move(info));
 	}
-
 
 	void TiledResourceManager::copy_mappings(CommandList& list, uint3 target_pos, Resource* source, uint3 source_pos, uint3 size)
 	{
@@ -379,7 +371,6 @@ namespace HAL {
 
 	void TiledResourceManager::load_packed(UpdateTilingInfo& info)
 	{
-
 		if (packed_mip_count)
 		{
 			if (!packed_tiles.heap_position.heap)
@@ -439,9 +430,6 @@ namespace HAL {
 			handle.free();
 		info.pending_free.clear();
 	}
-
-
-	// Implementations moved from HAL.TiledMemoryManager.ixx
 
 	void UpdateTilingInfo::add_tile(ResourceTile tile)
 	{
@@ -503,5 +491,4 @@ namespace HAL {
 	{
 		return index < mapped_tile_count.size() && mapped_tile_count[index] != 0;
 	}
-
 }

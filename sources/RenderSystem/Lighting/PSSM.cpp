@@ -1,6 +1,5 @@
 module Graphics:PSSM;
 
-
 import :PSSM;
 import :BRDF;
 import :EngineAssets;
@@ -9,11 +8,9 @@ import :QuantaSplat;
 
 import HAL;
 
-
 import :MeshRenderer;
 using namespace FrameGraph;
 float jit = 0;
-import HAL;
 using namespace HAL;
 
 // PSSM_Depths / global_depth are [Size = 1024] in pssm.prism: a texel is 1/1024 of the cascade's height, which is
@@ -88,7 +85,7 @@ PSSM::PSSM()
 		light_cam.update();
 
 		 command_list->get_copy().update(*data.global_camera,0, std::span{&light_cam.camera_cb.current, 1});
-		
+
 		{
 			RT::Frame::DepthOnly rt;
 			rt.GetDepth() = data.global_depth->depth_stencil;
@@ -151,7 +148,7 @@ PSSM::PSSM()
 			{
 				command_list->add_resource_usage((*data.PSSM_Depths).resource, ResourceStates::DEPTH_STENCIL);
 			}
-				
+
 			MeshRenderContext::ptr mesh_ctx(new MeshRenderContext());
 			mesh_ctx->priority = task_priority::High;
 			mesh_ctx->list     = command_list;
@@ -168,10 +165,7 @@ PSSM::PSSM()
 				std::min(bounds_all.znear - 10, bounds.znear), bounds.zfar);
 			light_cam.update();
 
-
 			 command_list->get_copy().update(*data.PSSM_Cameras, i, std::span{&light_cam.camera_cb.current, 1});
-
-
 
 			//data.PSSM_Cameras->write(i * sizeof(camera::shader_params),
 			//	reinterpret_cast<Table::Frame::Camera*>(&light_cam.camera_cb.current), 1);

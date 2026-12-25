@@ -17,18 +17,16 @@ import :CommandAllocator;
 import :CommandListRecorder;
 import :ShaderCompiler;
 
-export{
-
+export
+{
 	namespace HAL
 	{
-
 		class CommandListBase : public state_context, public GPUEntityStorageProxy
 		{
 		protected:
 			CommandListType type;
 			LiteralWStr name{L""};
 			std::vector<std::function<void()>> on_execute_funcs;
-
 
 			std::vector<tracked_object::ptr> tracked_resources;
 			FenceWaiter dstorage_fence;
@@ -141,7 +139,6 @@ export{
 			void add_resource_usage(const HAL::Resource* resource, ResourceState state, uint subres = all_subresources);
 			void add_resource_usage(const HAL::Resource::ptr& resource, ResourceState state, uint subres = all_subresources);
 
-
 		public:
 			// End the current operation so the next command starts a fresh one,
 			// even though it is the same class. Unlike split_op this is a no-op
@@ -232,7 +229,6 @@ export{
 			void alias_begin(HAL::Resource*);
 			void alias_end(HAL::Resource*);
 
-
 			void transition_present(const HAL::Resource* resource_ptr);
 
 			// whole_resource: record the use as all_subresources instead of the
@@ -240,8 +236,6 @@ export{
 			// [Barrier = ALL] in its .prism -- see HAL::BoundResource.
 			void add_resource_usage(const ResourceInfo& info, BarrierSync operation = BarrierSync::NONE, bool whole_resource = false);
 		};
-
-
 
 		class GPUTimer :public GPUTimerInterface
 		{
@@ -259,19 +253,14 @@ export{
 
 			void end(Eventer* list);
 
-
-
 			uint64 get_start() override;
 
 			uint64 get_end() override;
-
-
 		};
 
 		class GPUBlock :public TimedBlock
 		{
 			Device& device;
-
 
 		public:
 			using ptr = std::shared_ptr<GPUBlock>;
@@ -282,7 +271,6 @@ export{
 
 			void end(Eventer* list);
 		};
-
 
 		class Eventer : public virtual CommandListBase, public TimedRoot
 		{
@@ -319,12 +307,7 @@ export{
 			// timers
 			void insert_time(QueryHandle& handle, uint offset);
 			void resolve_times(QueryHeap* query_heap, uint32_t num_queries, std::function<void(std::span<uint64>)>);
-
-
-
 		};
-
-
 
 		class Sendable : public virtual CommandListBase
 		{
@@ -336,20 +319,16 @@ export{
 			virtual void end() = 0;
 			void compile();
 
-
 			FenceWaiter execute(std::function<void()> f = nullptr);
 			void execute_and_wait(std::function<void()> f = nullptr);
 
 			void on_done(std::function<void()> f);
-
 		};
 
 		class SignatureDataSetter;
 
-
 		class CommandList : public Transitions, public Eventer, public Sendable, public shared_object<CommandList>, public TypedObject<CommandList>
 		{
-
 		public:
 			using ptr = std::shared_ptr<CommandList>;
 		protected:
@@ -363,8 +342,6 @@ export{
 			friend class Sendable;
 			friend class Eventer;
 
-			// TODO: make references?
-
 			virtual void on_execute();
 
 			std::unique_ptr<GraphicsContext> graphics;
@@ -374,8 +351,6 @@ export{
 			PipelineStateBase* first_pipeline;
 
 			std::list<HAL::UpdateTilingInfo> tile_updates;
-
-
 
 			void set_pipeline_internal(PipelineStateBase* pipeline);
 
@@ -439,7 +414,6 @@ export{
 			// from inside that callback — see HAL.CommandList.cpp.
 			void invalidate_state();
 
-
 			// DEBUG TOOL -- a full "wait for everything, make everything
 			// visible" global barrier at this point in the list.
 			//
@@ -475,14 +449,14 @@ export{
 			// a whole does not diverge the group's per-subresource tracking.
 			// ClearColor unset: the resource's own clear value (get_clear_value()).
 			void clear_uav(const Handles::UAV& h, std::optional<vec4> clear_color = {},
-			               bool whole_resource = false);
+						   bool whole_resource = false);
 
 			// Uint variant -- clear_uav's ClearUnorderedAccessViewFloat call
 			// requires a FLOAT/UNORM/SNORM-typed view; a genuinely integer
 			// UAV (e.g. an R32G32B32A32_UINT result buffer) needs
 			// ClearUnorderedAccessViewUint instead. Same shape otherwise.
 			void clear_uav_uint(const Handles::UAV& h, uint4 clear_color = uint4(0, 0, 0, 0),
-			                     bool whole_resource = false);
+								 bool whole_resource = false);
 
 			// Clears a DSV directly (ClearDepthStencilView-equivalent) without
 			// binding it as the active render target the way set_rtv's
@@ -499,9 +473,8 @@ export{
 			// individually.
 			// depth / stencil unset: the resource's own clear value (x / y).
 			void clear_dsv(const Handles::DSV& h, bool clear_depth = true, bool clear_stencil = false,
-			               std::optional<float> depth = {}, std::optional<uint8> stencil = {},
-			               bool whole_resource = false);
-
+						   std::optional<float> depth = {}, std::optional<uint8> stencil = {},
+						   bool whole_resource = false);
 		};
 
 		class CopyContext
@@ -517,7 +490,6 @@ export{
 			CopyContext(CommandList& base);
 			CopyContext(const CopyContext&) = delete;
 			CopyContext(CopyContext&&) = delete;
-
 
 			void update_buffer(HAL::Resource* resource, uint64 offset, const char* data, uint64 size);
 			void update_buffer(HAL::Resource::ptr resource, uint64 offset, const char* data, uint64 size);
@@ -538,14 +510,10 @@ export{
 			// destination become one copy. Writes that overlap keep the order they were given in (the last wins).
 			void update_buffer_batch(HAL::Resource* resource, std::span<const BufferWrite> writes);
 
-
-
 			//TODO: remove
 			void update_texture(HAL::Resource::ptr resource, ivec3 offset, ivec3 box, uint sub_resource, const char* data, uint row_stride, uint slice_stride = 0);
 
 			void update_texture(HAL::Resource* resource, ivec3 offset, ivec3 box, uint sub_resource, const char* data, uint row_stride, uint slice_stride = 0);
-
-
 
 			std::future<bool> read_texture(const HAL::Resource* resource, uint sub_resource, std::function<void(std::span<std::byte>, TextureFootprint)>);
 
@@ -560,15 +528,11 @@ export{
 			void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, std::span<const std::byte> data);
 			std::future<bool> read_query(std::shared_ptr<QueryHeap>&, unsigned int offset, unsigned int count, std::function<void(std::span<std::byte>)>);
 
-
-
 			template<class T>
 			void update(HAL::StructuredBufferView<T>& view, uint64 offset, std::span<typename HAL::StructuredBufferView<T>::UnderlyingType> data)
 			{
 				update_buffer(view.resource, view.desc.offset + offset * sizeof(typename HAL::StructuredBufferView<T>::UnderlyingType), reinterpret_cast<const char*>(data.data()), data.size_bytes());
-
 			}
-
 
 			template<class T>
 			std::future<bool> read(HAL::StructuredBufferView<T>& view, uint64 offset, uint64 count, std::function<void(std::span<T>)> f)
@@ -579,10 +543,8 @@ export{
 						uint read = uint(memory.size())/sizeof(typename HAL::StructuredBufferView<T>::UnderlyingType);
 						auto data = reinterpret_cast<T*>(memory.data());
 
-
 						f({ data,read });
 					});
-
 			}
 
 				template<class T>
@@ -594,15 +556,10 @@ export{
 						uint64 read = memory.size();
 						auto data = reinterpret_cast<unsigned int*>(memory.data());
 
-
 						f(*data);
 					});
-
 			}
-
-
 		};
-
 
 		class SignatureDataSetter : public GPUEntityStorageProxy
 		{
@@ -637,7 +594,6 @@ export{
 		protected:
 			CommandList& base;
 			SignatureDataSetter(CommandList& base);
-
 
 			virtual void set_const_buffer(uint i, uint offset, uint v) = 0;
 
@@ -677,8 +633,6 @@ export{
 				set_pipeline(base.get_device().get_engine_pso_holder().get_pso<T>(k));
 			}
 
-
-
 			template<class T>void set(const T& compiled)
 			{
 				set(compiled.compile(*this));
@@ -696,26 +650,19 @@ export{
 				for (auto& d : compiled.descriptors)
 					get_base().track_object(*d);
 			}
-
 		};
-
-
-
 
 		class GraphicsContext;
 		struct CompiledRT
 		{
 			static constexpr SigTypeCompiled TYPE = SigTypeCompiled::RT;
 
-
 			HAL::Handles::RTV table_rtv;
 			HAL::Handles::DSV table_dsv;
 
 			std::vector<HAL::Format> get_formats() const;
 			HAL::Format get_depth_format() const;
-
 		};
-
 
 		class GraphicsContext : public SignatureDataSetter
 		{
@@ -730,7 +677,6 @@ export{
 			bool valid_scissor = false;
 			std::vector<Viewport> viewports;
 
-
 			void begin();
 			void end();
 			void on_execute();
@@ -739,7 +685,6 @@ export{
 
 			HAL::Views::IndexBuffer index;
 			CompiledRT compiled_rt;
-
 
 			void set_heaps(DescriptorHeap::ptr& a, DescriptorHeap::ptr& b);
 
@@ -794,8 +739,6 @@ export{
 			void draw(uint vertex_count, uint vertex_offset = 0, uint instance_count = 1, uint instance_offset = 0);
 			void draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count = 1, uint instance_offset = 0);
 
-
-
 			template<IndirectCommandType T>
 			void exec_indirect(HAL::StructuredBufferView<T>& buffer, uint max_commands, uint offset = 0)
 			{
@@ -808,16 +751,11 @@ export{
 						buffer.get_counter_offset()
 					);
 			}
-
 		};
-
-
-
 
 		class ComputeContext : public SignatureDataSetter
 		{
 			friend class CommandList;
-
 
 			DelayedCommandList* list;
 
@@ -825,14 +763,11 @@ export{
 			ComputeContext(const ComputeContext&) = delete;
 			ComputeContext(ComputeContext&&) = delete;
 
-
 			std::shared_ptr<RootSignature> current_compute_root_signature;
 
 			void begin();
 			void end();
 			void on_execute();
-
-
 
 			virtual void set_const_buffer(uint i, uint offset, uint v) override;
 
@@ -846,14 +781,14 @@ export{
 
 			template<class T>
 			void clear(HAL::StructuredBufferView<T>& view, vec4 clear_color = vec4(0, 0, 0, 0),
-			           bool whole_resource = false)
+					   bool whole_resource = false)
 			{
 				get_base().clear_uav(view.rw_raw, clear_color, whole_resource);
 			}
 
 			template<class T>
 			void clear_counter(HAL::StructuredBufferView<T>& view, vec4 clear_color = vec4(0, 0, 0, 0),
-			                   bool whole_resource = false)
+							   bool whole_resource = false)
 			{
 				get_base().clear_uav(view.counter_view.rw_raw, clear_color, whole_resource);
 			}
@@ -862,7 +797,6 @@ export{
 			void dispatch(ivec2, ivec2 = ivec2(8, 8));
 			void dispatch(ivec3, ivec3 = ivec3(4, 4, 4));
 			void dispatch2(ivec2, ivec2 = ivec2(4, 4));
-
 
 			void build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescBottomInputs& bottom);
 			void build_ras(const HAL::RaytracingBuildDescStructure& build_desc, const HAL::RaytracingBuildDescTopInputs& top);
@@ -887,7 +821,6 @@ export{
 				base.post_command<true, false>(*this, BarrierSync::RAYTRACING);
 			}
 
-
 			template<class T>
 			void exec_indirect(HAL::StructuredBufferView<T>& buffer, uint max_commands, uint offset = 0, const UsedSlots* check_scope = nullptr)
 			{
@@ -905,10 +838,7 @@ export{
 						check_scope
 					);
 			}
-
-
 		};
-
 
 		// A set of command lists that will be submitted together, in this order,
 		// as one ExecuteCommandLists batch. Everything reaches a queue through a
@@ -995,10 +925,8 @@ export{
 			void compile();
 		};
 
-
 		class TransitionCommandList : public Eventer, public Sendable
 		{
-
 		public:
 			using ptr = std::shared_ptr<TransitionCommandList>;
 			CommandListType get_type();
@@ -1026,5 +954,4 @@ export{
 				return buffer;
 			}
 	}
-
 }

@@ -1,7 +1,6 @@
 module GUI:FlowGraph.FlowManager;
 
 import :FlowGraph.Canvas;
-import :Renderer;
 
 namespace GUI::Elements::FlowGraph
 {

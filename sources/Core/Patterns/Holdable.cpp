@@ -1,7 +1,6 @@
 module Core:Holdable;
 
 import :Data;
-import stl.core;
 
 holder holder::clone()
 {

@@ -83,7 +83,7 @@ namespace
 
 	// Recursive de Casteljau rect intersection — curve ⊆ convex hull ⊆ AABB of control polygon
 	bool cb_vs_rect(float2 a, float2 b, float2 c, float2 d,
-	                float x0, float y0, float x1, float y1, int depth)
+					float x0, float y0, float x1, float y1, int depth)
 	{
 		float2 mn = float2::min(float2::min(a, b), float2::min(c, d));
 		float2 mx = float2::max(float2::max(a, b), float2::max(c, d));
@@ -109,7 +109,7 @@ namespace
 		float2 abcd = (abc + bcd) * 0.5f;
 
 		return cb_vs_rect(a, ab, abc, abcd, x0, y0, x1, y1, depth + 1) ||
-		       cb_vs_rect(abcd, bcd, cd, d, x0, y0, x1, y1, depth + 1);
+			   cb_vs_rect(abcd, bcd, cd, d, x0, y0, x1, y1, depth + 1);
 	}
 }
 
@@ -127,7 +127,7 @@ bool GUI::Elements::FlowGraph::LinkSpline::test(vec2 p)
 	float2 mn = float2::min(float2::min(p1, p2), float2::min(p3, p4));
 	float2 mx = float2::max(float2::max(p1, p2), float2::max(p3, p4));
 	if (p.x < mn.x - threshold || p.x > mx.x + threshold ||
-	    p.y < mn.y - threshold || p.y > mx.y + threshold)
+		p.y < mn.y - threshold || p.y > mx.y + threshold)
 		return false;
 
 	// Coarse scan: 10 uniform samples to find approximate closest t
@@ -189,8 +189,6 @@ void GUI::Elements::FlowGraph::Canvas::on_remove()
 
 void GUI::Elements::FlowGraph::Canvas::draw(Context& c)
 {
-	
-
 	g->cam_pos = contents->pos;
 	c.renderer->flush(c);
 	auto clip = c.scissors;
@@ -206,12 +204,9 @@ void GUI::Elements::FlowGraph::Canvas::draw(Context& c)
 
 	c.renderer->draw(c, RenderSystem::get().get_device().get_engine_pso_holder().get_pso<PSOS::UI::CanvasBack>(), get_render_bounds());
 
-
 	if (linking.size())
 	{
-
 		c.renderer->flush(c);
-		//	auto& b = *line_vertex;
 		int count = 0;
 
 		std::vector<Table::UI::VSLine> vertexes;
@@ -248,7 +243,6 @@ void GUI::Elements::FlowGraph::Canvas::draw(Context& c)
 	}
 
 	c.command_list->get_graphics().set_scissors(clip);
-	//  this->context.renderer->draw(this, c);
 }
 
 void GUI::Elements::FlowGraph::Canvas::on_register(::FlowGraph::Window* w)
@@ -285,7 +279,6 @@ void GUI::Elements::FlowGraph::Canvas::on_register(::FlowGraph::Window* w)
 		auto elem = std::make_shared<GUI::Elements::FlowGraph::Comment>(this, w);
 		windows[w] = elem;
 		run_on_ui([this, elem]() {     comments->add_child(elem); });
-		//    comments->add_child(elem);
 	}
 }
 
@@ -297,8 +290,6 @@ void GUI::Elements::FlowGraph::Canvas::on_remove(::FlowGraph::Window* w)
 	{
 		if (node == g)
 		{
-			// remove_child(graph_in); graph_in = nullptr;
-			// remove_child(graph_out); graph_out = nullptr;
 			return;
 		}
 
@@ -325,13 +316,10 @@ void GUI::Elements::FlowGraph::Canvas::on_remove(::FlowGraph::Window* w)
 				windows.erase(w);
 			});
 	}
-
-	//nodes[node] = nullptr;
 }
 
 void GUI::Elements::FlowGraph::Canvas::on_add_input(::FlowGraph::Parameter* p)
 {
-
 	run_on_ui([this, p]()
 		{
 			auto node = p->owner;
@@ -349,9 +337,7 @@ void GUI::Elements::FlowGraph::Canvas::on_add_input(::FlowGraph::Parameter* p)
 			auto elem = nodes[node];
 			links[p] = elem->add_input(p);
 			link_node[p] = elem;
-
 		});
-
 }
 
 void GUI::Elements::FlowGraph::Canvas::on_remove_input(::FlowGraph::Parameter* p)
@@ -388,7 +374,6 @@ void GUI::Elements::FlowGraph::Canvas::on_add_output(::FlowGraph::Parameter* p)
 	auto elem = nodes[node];
 	links[p] = elem->add_output(p);
 	link_node[p] = elem;
-
 		});
 }
 
@@ -420,7 +405,6 @@ void GUI::Elements::FlowGraph::Canvas::on_link(::FlowGraph::Parameter* p1, ::Flo
 			if (!pp1 || !pp2)
 				return;
 
-			//	pp1->inserted = true;
 			LinkSpline::ptr s(new LinkSpline());
 			s->from = pp1;
 			s->to = pp2;
@@ -574,20 +558,6 @@ bool GUI::Elements::FlowGraph::Canvas::on_mouse_action(MouseAction action, Mouse
 			};
 		}
 
-		/*
-		for (auto &n : main_manager->get_all())
-		{
-			auto nptr = n.second;
-			menu->add_item(n.first->name)->on_click = [nptr, t, this](MenuListElement::ptr e)
-			{
-				::FlowGraph::Window::ptr node = serializer::clone(*nptr->page->get_ptr<GUI::Elements::FlowGraph::Canvas>()->g);// .get_ptr();
-				node->pos = t;
-				g->register_node(node);
-			};
-		}*/
-		/*
-		menu->add_item("ololo2");
-		menu->add_item("ololo3");*/
 		menu->pos = pos;// -vec2(render_bounds->pos);
 		menu->self_open(user_ui);
 	}
@@ -616,7 +586,6 @@ void GUI::Elements::FlowGraph::Canvas::on_key_action(KeyAction action, KeyCode k
 			if (p.second->selected)
 				p.first->remove();
 		}
-
 	}
 
 	if (key == KeyCode::Space)
@@ -634,24 +603,19 @@ bool GUI::Elements::FlowGraph::Canvas::on_wheel(MouseWheel type, float value, ve
 	scale_speed += value * 0.1f;
 	wheel_pos = pos;
 	return true;
-	//	contents->scale += pos.y / 10;
-	//	contents->scale = math::clamp(float(int(contents->scale * 100)) / 100.0f ,0.5f,2.0f);
 }
 
 void GUI::Elements::FlowGraph::Canvas::think(float dt)
 {
-
 	if (abs(scale_speed) > 0.03f)
 	{
 		float pscale = contents->scale;
 		scale_speed *= std::exp(-20 * dt);
-		//	contents->scale += pos.y / 10;
 		contents->scale *= 1 + scale_speed / 10.0f;
 		contents->scale = math::clamp(contents->scale, 0.1f, 1.0f);
 		pscale = contents->scale / pscale;
 		vec2 mp = wheel_pos - get_render_bounds().pos;
 		contents->pos = pscale * (contents->pos.get() - mp) + mp;
-		//	moving(100 * speed*dt);
 	}
 }
 void GUI::Elements::FlowGraph::Canvas::on_add(Base* parent)
@@ -676,9 +640,7 @@ GUI::Elements::FlowGraph::Canvas::Canvas(Manager* main_manager)
 	contents->size = { 120, 120 };
 	contents->clip_child = false;
 	contents->scale = 1;
-	//  contents->draw_helper = true;
 	contents->map_to_pixels = false;
-	//contents->width_size = SizeType::MatchParentChildren;
 	contents->height_size = SizeType::Fixed;
 	contents->width_size = SizeType::Fixed;
 	contents->docking = Dock::None;
@@ -705,7 +667,8 @@ GUI::Elements::FlowGraph::Canvas::Canvas(Manager* main_manager)
 	rearrange_btn->get_label()->text = "Rearrange";
 	rearrange_btn->docking = Dock::Top;
 	rearrange_btn->size = { 100, 26 };
-	rearrange_btn->on_click = [this](Button::ptr) {
+	rearrange_btn->on_click = [this](Button::ptr)
+	{
 		g->auto_layout();
 		for (auto& [node, win] : nodes)
 			win->pos = node->pos;
@@ -769,7 +732,6 @@ bool GUI::Elements::FlowGraph::Canvas::on_drop(DragNDropPackage::ptr p, vec2 pos
 
 	if (item)
 	{
-
 		auto res = g->on_drop(v);
 
 		vec2 t = (pos - vec2(contents->get_render_bounds().pos)) / contents->scale;
@@ -785,7 +747,6 @@ void GUI::Elements::FlowGraph::Canvas::on_move(Comment* w, vec2 dt)
 	vec2 old_pos = w->pos.get() - dt;
 	auto f = [w, old_pos, dt](Base::ptr n)
 	{
-		//if (n->test(old_pos, old_pos + w->size.get()))
 		{
 			n->pos = n->pos.get() + dt;
 		}
@@ -793,14 +754,6 @@ void GUI::Elements::FlowGraph::Canvas::on_move(Comment* w, vec2 dt)
 
 	for (auto n : w->inner_components)
 		f(n);
-
-	/*
-						for (auto n : nodes)
-						f(n.second);
-
-						f(graph_in);
-						f(graph_out);
-						*/
 }
 
 void GUI::Elements::FlowGraph::Canvas::on_move(ComponentWindow* w, vec2 dt)
@@ -862,92 +815,6 @@ GUI::Elements::FlowGraph::Canvas::~Canvas()
 		on_close(this);
 }
 
-/*
-GUI::Elements::FlowGraph::Canvas::renderer::renderer(GUI::Renderer* renderer)
-{
-	HAL::PipelineStateDesc state_desc;
-	state_desc.root_signature = context.renderer->root_signature;
-	state_desc.pixel = HAL::PixelShader::get_resource({ "shaders\\gui\\canvas.hlsl", "PS", 0, {} });
-	state_desc.vertex = HAL::VertexShader::get_resource({ "shaders\\gui\\canvas.hlsl", "VS", 0, {} });
-	state.reset(new HAL::PipelineState(state_desc));
-	{
-		HAL::PipelineStateDesc state_desc;
-		state_desc.root_signature = context.renderer->root_signature;
-		state_desc.pixel = HAL::PixelShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "PS", 0, {} });
-		state_desc.vertex = HAL::VertexShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "VS", 0, {} });
-		state_desc.geometry = HAL::GeometryShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "GS", 0, {} });
-		state_desc.domain = HAL::DomainShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "DS", 0, {} });
-		state_desc.hull = HAL::HullShader::get_resource({ "shaders\\gui\\flow_line.hlsl", "HS", 0, {} });
-		state_desc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
-		state_desc.layout.inputs.push_back({ "SV_POSITION", 0, HAL::Format::R32G32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 });
-		state_desc.layout.inputs.push_back({ "COLOR", 0, HAL::Format::R32G32B32A32_FLOAT, 0, sizeof(vec2), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 });
-		//   state_desc.layout.inputs.emplace_back({ "SV_POSITION", 0, 0, 0, HAL::Format::R32G32_FLOAT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA });
-		//   state_desc.layout.inputs.emplace_back({ "COLOR", 0, sizeof(vec2), 0, HAL::Format::R32G32B32A32_FLOAT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA });
-		line_state.reset(new HAL::PipelineState(state_desc));
-		inv_pixel.reset(new HAL::ConstBuffer<vec2>());
-		line_vertex.reset(new HAL::Buffer<line_vertexes>(HAL::HeapType::DEFAULT, 512));
-		gs_table = HAL::DescriptorHeapManager::get().get_csu()->create_table(1);
-		inv_pixel->place(gs_table[0]);
-	}
-
-}
-
-void GUI::Elements::FlowGraph::Canvas::renderer::render(Object* obj, Data* data, Context& c)
-{
-	auto cb_vertex = data->cb_vertex;
-	auto cb_pixel = data->cb_pixel;
-	auto vertex_table = data->vertex_table;
-	auto pixel_table = data->pixel_table;
-	rect bounds = obj->get_render_bounds();
-	bounds += {c.offset, 0, 0};
-	(*cb_vertex)[0].p1 = vec2(bounds.pos) / obj->get_user_ui()->size.get();
-	(*cb_vertex)[0].p2 = (vec2(bounds.pos) + vec2(bounds.size)) / obj->get_user_ui()->size.get();
-	(*cb_pixel)[0].clipping = vec4(c.ui_clipping.left, c.ui_clipping.top, -c.ui_clipping.right, -c.ui_clipping.bottom);
-	(*cb_pixel)[0].size = vec4(obj->render_bounds->size, obj->user_ui->size.get());
-	(*cb_pixel)[0].offset_scale = vec3(obj->contents->pos.get(), 1.0f / obj->contents->scale);
-	data->update(c.command_list);
-	c.command_list->get_graphics().set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
-	c.command_list->get_graphics().set_pipeline(state);
-	c.command_list->get_graphics().set(0, vertex_table);
-	c.command_list->get_graphics().set(1, pixel_table);
-	c.command_list->get_graphics().draw(4, 0);
-	//  return;
-	(*inv_pixel)[0] = vec2(1, 1) / obj->user_ui->size.get(); //vec2(obj->contents->scale, obj->contents->scale) / obj->user_ui->size.get();
-	{
-		auto& b = *line_vertex;
-		int count = 0;
-
-
-		for (auto& l : obj->linking)
-		{
-			auto& p = *l;
-			p.update(c.delta_time);
-			b[4 * count + 0].p = p.p1 / obj->user_ui->size.get();
-			b[4 * count + 0].color = p.color;
-			b[4 * count + 1].p = p.p2 / obj->user_ui->size.get();
-			b[4 * count + 1].color = p.color;
-			b[4 * count + 2].p = p.p3 / obj->user_ui->size.get();
-			b[4 * count + 2].color = p.color;
-			b[4 * count + 3].p = p.p4 / obj->user_ui->size.get();
-			b[4 * count + 3].color = p.color;
-			count++;
-		}
-
-		//    line_vertex->update(c.command_list);
-		c.command_list->get_graphics().set_pipeline(line_state);
-		c.command_list->get_graphics().set(4, gs_table);
-		c.command_list->get_graphics().set_topology(D3D_PRIMITIVE_TOPOLOGY::D3D_PRIMITIVE_TOPOLOGY_4_CONTROL_POINT_PATCHLIST);
-		c.command_list->get_graphics().set_vertex_buffers(0, line_vertex);
-		c.command_list->get_graphics().draw(count * 4, 0);
-
-	}
-}*/
-/*
-void GUI::Elements::FlowGraph::LinkItem::draw(Context& c)
-{
-//   context.renderer->draw(this, c);
-}*/
-
 bool GUI::Elements::FlowGraph::LinkItem::need_drag_drop()
 {
 	return dynamic_cast<::FlowGraph::Output*>(p) || dynamic_cast<::FlowGraph::GraphInput*>(p);
@@ -964,7 +831,6 @@ bool GUI::Elements::FlowGraph::LinkItem::can_accept(DragNDropPackage::ptr e)
 
 bool GUI::Elements::FlowGraph::LinkItem::on_drop(DragNDropPackage::ptr e, vec2)
 {
-	//throw std::runtime_error("The method or operation is not implemented.");
 	auto l = e->element.lock()->get_ptr<LinkItem>();
 	l->p->link(p->get_ptr());
 	return true;
@@ -995,9 +861,6 @@ bool GUI::Elements::FlowGraph::LinkItem::on_mouse_action(MouseAction action, Mou
 			{
 				p->remove();
 			};
-			/*
-			menu->add_item("ololo2");
-			menu->add_item("ololo3");*/
 			menu->pos = pos;// -vec2(render_bounds->pos);
 			menu->self_open(user_ui);
 		}
@@ -1015,5 +878,3 @@ bool GUI::Elements::FlowGraph::LinkItem::on_mouse_action(MouseAction action, Mou
 
 	return true;
 }
-
-

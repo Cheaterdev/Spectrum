@@ -10,7 +10,7 @@ namespace GUI
 	{
 		const float scale = drag->result_scale > 0 ? drag->result_scale : 1.0f;
 		return type == ScrollType::Horizontal ? render_bounds->w / scale - padding->left - padding->right
-		                                       : render_bounds->h / scale - padding->top - padding->bottom;
+											   : render_bounds->h / scale - padding->top - padding->bottom;
 	}
 
 	// The thumb travels track - thumb, both here and in on_move: with a long
@@ -74,9 +74,7 @@ namespace GUI
 			virtual void on_pos_changed(const vec2& r) override
 			{
 				Base::on_pos_changed(r);
-				//  on_move(r);
 			}
-
 		};
 		padding = { 1, 1, 1, 1 };
 		type = _type;
@@ -85,7 +83,6 @@ namespace GUI
 		drag->size = { 8, 8 };
 		drag->minimal_size = { 8, 8 };
 		drag->idle_color = float4(1, 1, 1, 0.5f);   // must stand out on the dark track
-		// drag->pos = {1, 1};
 		drag->on_move = [this](vec2 _pos, vec2 delta)
 		{
 			if (on_move)
@@ -118,5 +115,4 @@ namespace GUI
 		drag->clamp_to_parent = ParentClamp::All;
 		drag_skin = Skin::get().default_button;
 	}
-
 }

@@ -6,12 +6,8 @@ import Core;
 
 export
 {
-
-
 	namespace HAL
 	{
-
-		
 		struct UpdateTilingInfo
 		{
 			std::map<Heap*, std::vector<ResourceTile>> tiles;
@@ -152,7 +148,6 @@ export
 			void load_tiles_batch(CommandList* list, uint3 from, uint3 to, const std::vector<int>& array_slices, uint mip = 0);
 			void zero_tiles_batch(CommandList* list, uint3 from, uint3 to, const std::vector<int>& array_slices, uint mip = 0);
 
-
 			template<std::ranges::view R>
 			void load_tiles2(CommandList* list, R tiles, uint array_slice = 0, uint mip = 0, bool recursive = false)
 			{
@@ -164,7 +159,6 @@ export
 					load_tile(info, t, storage_index, recursive);
 
 				commit(info, list);
-
 			}
 
 			void load_tiles(CommandList* list, std::list<uint3>& tiles, uint array_slice = 0, uint mip = 0, bool recursive = false);
@@ -202,17 +196,12 @@ export
 			void map_tile(UpdateTilingInfo&, uint3 target_pos, uint storage_index, TileHeapPosition pos);
 			void unmap_tile(UpdateTilingInfo&, uint3 target_pos, uint storage_index);
 
-
 			void load_packed(CommandList& list);
 
 			events::event<uint4> on_load;
 			events::event<uint4> on_zero;
 
-
 			void on_tile_update(UpdateTilingInfo& info);
 		};
 	}
 }
-
-
-

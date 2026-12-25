@@ -1,6 +1,5 @@
 export module Graphics:Materials.UniversalMaterial;
 
-
 import :Materials.Values;
 
 import :Asset;
@@ -12,7 +11,6 @@ import Core;
 using namespace HAL;
 export namespace Materials
 {
-
 	struct RenderPass
 	{
 		HAL::PixelShader::ptr ps_shader;
@@ -21,12 +19,10 @@ export namespace Materials
 
 		void init_pipeline_id();
 
-
 		size_t get_pipeline_id();
 
 	private:
 		size_t pipeline_id = -1;
-
 
 		SERIALIZE_DECL();
 	};
@@ -39,7 +35,6 @@ export namespace Materials
 		VoxelStatic,
 		Counter
 	};
-
 
 	class PipelineSimple : public Pipeline
 	{
@@ -54,7 +49,6 @@ export namespace Materials
 	private:
 
 		SERIALIZE_DECL();
-
 	};
 	class PipelinePasses : public Pipeline
 	{
@@ -127,18 +121,15 @@ export namespace Materials
 	public:
 		Pipeline::ptr get_pipeline(Pipeline::ptr orig);
 		Pipeline::ptr get_pipeline(std::string pixel, std::string tess, std::string voxel, std::string raytracing, MaterialContext::ptr context, Meshes::TransparencyMode mode);
-
 	};
-	
+
 	class CommandData
 	{
 		uint index;
-
 	};
 
 	class UniversalMaterial : public MaterialAsset, ::FlowGraph::GraphListener, public Raytrace::MainRTX::Material
 	{
-			/*----------------------------------------------------------*/
 			virtual	void on_register(::FlowGraph::Window*)override;
 		virtual	void on_remove(::FlowGraph::Window*)override;
 
@@ -150,7 +141,6 @@ export namespace Materials
 
 		virtual	void on_link(::FlowGraph::Parameter*, ::FlowGraph::Parameter*)override;
 		virtual	void on_unlink(::FlowGraph::Parameter*, ::FlowGraph::Parameter*) override;
-		/*----------------------------------------------------------*/
 
 		std::vector<TextureAsset::ref> textures;
 		// Parallel to `textures` -- whether each slot's SRV should be bound
@@ -222,10 +212,7 @@ export namespace Materials
 	public:
 		using ptr = s_ptr<UniversalMaterial>;
 		std::vector<Uniform::ptr> ps_uniforms;
-		//	events::event<void> on_change;
-	//		const std::wstring wshader_name;
 
-	//		HAL::LibraryShader::ptr raytracing_lib;
 		UniversalMaterial(MaterialGraph::ptr graph);
 		~UniversalMaterial() override;
 		Slots::Meshes::MaterialInfo::Compiled compiled_material_info;
@@ -271,7 +258,6 @@ export namespace Materials
 		MaterialGraph::ptr get_graph();
 
 		Slots::Meshes::MaterialInfo& get_render_info();
-
 
 		void on_graph_changed();
 		void generate_material();
@@ -325,12 +311,5 @@ export namespace Materials
 		virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion) override;
 	private:
 		SERIALIZE_DECL();
-
 	};
-
 }
-//CEREAL_FORCE_DYNAMIC_INIT(myclasses)
-
-// REGISTER_TYPE(Materials::Pipeline);
-// REGISTER_TYPE(Materials::PipelinePasses);
-// REGISTER_TYPE(Materials::PipelineSimple);

@@ -2,7 +2,6 @@
 
 import Core;
 import HAL;
-import RenderSystem;
 
 namespace
 {

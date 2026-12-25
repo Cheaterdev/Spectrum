@@ -493,7 +493,8 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 	context.graph->set_slot(SlotID::FrameInfo, compute);
 
 	auto& rtx = RTX::get().rtx;
-	auto split_address = [](HAL::GPUAddressPtr v) {
+	auto split_address = [](HAL::GPUAddressPtr v)
+	{
 		return uint2(static_cast<uint>(v & 0xFFFFFFFFull), static_cast<uint>(v >> 32));
 	};
 

@@ -21,7 +21,7 @@ namespace
 	constexpr Color kPalette[] = { kRed, kGreen, kBlue, kYellow, { 255, 0, 255 }, { 0, 255, 255 } };
 
 	std::shared_ptr<HAL::TextureResource> make_sink(int w = W, int h = H, uint array = 1, uint mips = 1,
-	                                                HAL::Format format = HAL::Format::R8G8B8A8_UNORM)
+													HAL::Format format = HAL::Format::R8G8B8A8_UNORM)
 	{
 		return std::make_shared<HAL::TextureResource>(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(format, { (uint)w, (uint)h }, array, mips),
@@ -52,7 +52,7 @@ namespace
 		// the first ~5-8 frames that run scene passes, hence the default.
 		template<class Pipeline>
 		void run_frames(Pipeline& pipeline, const std::shared_ptr<HAL::TextureResource>& sink,
-		                ivec2 size, int frames = 16)
+						ivec2 size, int frames = 16)
 		{
 			// SPECTRUM_TEST_FRAMES=<n> overrides the count, for soak runs.
 			if (const char* env = std::getenv("SPECTRUM_TEST_FRAMES"); env && std::atoi(env) > 0)
@@ -71,7 +71,7 @@ namespace
 
 		template<class Pipeline>
 		HAL::FenceWaiter run(Pipeline& pipeline, const std::shared_ptr<HAL::TextureResource>& sink,
-		                     ivec2 size = ivec2(W, H), bool wait = true)
+							 ivec2 size = ivec2(W, H), bool wait = true)
 		{
 			graph.start_new_frame();
 			graph.get_context<TimeInfo>().frame = frame;
@@ -109,7 +109,8 @@ namespace
 
 	auto uav_clear(auto field, Color color, std::atomic<int>* renders = nullptr)
 	{
-		return [=](auto& data, FrameContext& ctx) {
+		return [=](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->clear_uav(field(data)->rw_texture_2d, color.linear());
 			if (renders) ++*renders;
 		};
@@ -117,7 +118,8 @@ namespace
 
 	auto rtv_clear(auto field, Color color)
 	{
-		return [=](auto& data, FrameContext& ctx) {
+		return [=](auto& data, FrameContext& ctx)
+		{
 			HAL::CompiledRT rt;
 			rt.table_rtv = field(data)->render_target;
 			ctx.get_list()->get_graphics().set_rtv(rt,
@@ -127,7 +129,8 @@ namespace
 
 	auto copy_to_sink(auto field, ivec3 dst_offset = ivec3(0, 0, 0), ivec3 size = ivec3(W, H, 1))
 	{
-		return [=](auto& data, FrameContext& ctx) {
+		return [=](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, dst_offset,
 				field(data).info->resource, ivec3(0, 0, 0), size);
 		};
@@ -137,7 +140,8 @@ namespace
 	// mip/array layout as the source.
 	auto copy_subresources_to_sink(auto field, uint count)
 	{
-		return [=](auto& data, FrameContext& ctx) {
+		return [=](auto& data, FrameContext& ctx)
+		{
 			for (uint sub = 0; sub < count; ++sub)
 				ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, sub, field(data).info->resource, sub);
 		};
@@ -196,7 +200,8 @@ namespace
 			const uint w   = std::max(1u, (uint)desc.dimensions.x >> mip);
 			const uint h   = std::max(1u, (uint)desc.dimensions.y >> mip);
 			pending.push_back(list->get_copy().read_texture(tex, sub,
-				[&result, sub, w, h, fmt = desc.format](std::span<std::byte> data, HAL::TextureFootprint layout) {
+				[&result, sub, w, h, fmt = desc.format](std::span<std::byte> data, HAL::TextureFootprint layout)
+				{
 					result[sub] = HAL::TextureData::from_readback(w, h, fmt, data, layout);
 				}));
 		}
@@ -211,7 +216,7 @@ namespace
 	}
 
 	void expect_color(const HAL::TextureData& data, Color expected, const std::string& what,
-	                  ivec2 origin = ivec2(0, 0), ivec2 size = ivec2(W, H))
+					  ivec2 origin = ivec2(0, 0), ivec2 size = ivec2(W, H))
 	{
 		auto& mip = data.array[0]->mips[0];
 		for (int y = origin.y; y < origin.y + size.y; ++y)
@@ -326,7 +331,8 @@ namespace
 	// drops generators, so this goes in GraphRunner::on_frame.
 	void add_frame_info(Graph& graph)
 	{
-		graph.add_slot_generator([](Graph& g) {
+		graph.add_slot_generator([](Graph& g)
+		{
 			Slots::Frame::FrameInfo fi;
 			fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sun_dir;
 			fi.GetBrdf()           = EngineAssets::brdf.get_asset()->get_texture()->texture_3d().texture_3d;
@@ -375,7 +381,8 @@ namespace
 		void upload(Data& data, FrameContext& ctx) const
 		{
 			auto& copy = ctx.get_list()->get_copy();
-			auto  put  = [&](auto& handler, const void* src, uint bytes_per_pixel) {
+			auto  put  = [&](auto& handler, const void* src, uint bytes_per_pixel)
+			{
 				copy.update_texture(handler.info->resource, ivec3(0, 0, 0), ivec3(w, h, 1), 0,
 					reinterpret_cast<const char*>(src), w * bytes_per_pixel);
 			};

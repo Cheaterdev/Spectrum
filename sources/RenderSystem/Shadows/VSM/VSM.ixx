@@ -543,7 +543,7 @@ private:
 	// see plan_frame()'s definition for the full walkthrough of what this
 	// does and why. Writes level_plans[level].
 	void plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64_t tick,
-	                 int pages_side, int pages_per_level, uint32_t all_pages_mask);
+					 int pages_side, int pages_per_level, uint32_t all_pages_mask);
 
 	// Reads measured_texel_size_bits and cam->z_far, applies the asymmetric
 	// grow/shrink hysteresis described above, updates active_min/active_max.

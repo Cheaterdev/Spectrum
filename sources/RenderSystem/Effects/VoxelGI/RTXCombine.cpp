@@ -44,4 +44,3 @@ void PassDefault<Passes::GI::RTXCombine>::render(
 
 	compute.dispatch(sz);
 }
-

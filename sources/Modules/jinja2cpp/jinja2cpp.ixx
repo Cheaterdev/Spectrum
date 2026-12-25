@@ -9,12 +9,11 @@ namespace jinja2
 
 bool operator==(const Template& lhs, const Template& rhs)
 {
-    return lhs.IsEqual(rhs);
+	return lhs.IsEqual(rhs);
 }
 
 bool operator==(const TemplateW& lhs, const TemplateW& rhs)
 {
-    return lhs.IsEqual(rhs);
+	return lhs.IsEqual(rhs);
 }
-
 }

@@ -6,7 +6,6 @@ import :Utils;
 import :Types;
 import :Sampler;
 
-
 import :API.RootSignature;
 import :Device;
 import :Enums;
@@ -73,8 +72,6 @@ export namespace HAL
 		Local
 	};
 
-
-
 	struct RootSignatureDesc
 	{
 		using ParameterType = std::variant<DescriptorTable, DescriptorConstBuffer, DescriptorSRV, DescriptorUAV, DescriptorConstants>;
@@ -124,14 +121,8 @@ export namespace HAL
 		Device& get_device();
 	};
 
-
-
-
-
 	class RootLayout :public RootSignature
 	{
-		
-
 		// Register space for the placeholders below; no shader declares
 		// anything this high.
 		static constexpr uint local_slot_placeholder_space = 1000;
@@ -152,7 +143,6 @@ export namespace HAL
 		template<>
 		void process_one_sig<int>(RootSignatureDesc& desc) const
 		{
-		
 		}
 
 	public:
@@ -169,9 +159,5 @@ export namespace HAL
 
 			return std::make_shared<RootSignature>(device, desc);
 		}
-
 	};
-
 }
-
-

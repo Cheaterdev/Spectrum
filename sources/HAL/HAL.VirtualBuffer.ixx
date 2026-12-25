@@ -35,7 +35,6 @@ export
 		template<class Type, class AllocatorType = block_allocator, class T = Underlying<Type>>
 		class VirtualGPUBuffer : protected data_allocator<T, AllocatorType>
 		{
-
 			using Base = data_allocator<T, AllocatorType>;
 			std::mutex m;
 
@@ -47,8 +46,6 @@ export
 			using Handle = ::typed_handle<T>;
 			StructuredBufferView<Type>buffer;
 			using ptr = std::shared_ptr<VirtualGPUBuffer<Type, AllocatorType>>;
-
-
 
 			// The member functions are defined outside the class so that `extern template` works, see events::event.
 			virtual	std::span<T> acquire(size_t offset, size_t size) override;
@@ -65,19 +62,6 @@ export
 			void reserve(CommandList& list, size_t offset);
 			void free(Handle& h) override;
 			uint64 max_size();
-
-		/*	void debug_print(CommandList& list)
-			{
-
-				list.get_copy().read_buffer(buffer->resource.get(), 0, sizeof(T) * 16, [this](std::span<std::byte> memory)
-					{
-						Log::get() << "debug_print" << Log::endl;
-						auto result = reinterpret_cast<const T*>(memory.data());
-
-						for (int i = 0; i < 16; i++)
-							Log::get() << result[i] << Log::endl;
-					});
-			}*/
 
 			void prepare(std::shared_ptr<CommandList>& list);
 			VirtualGPUBuffer(Device& device, size_t max_size, CounterType count_type = CounterType::None, HAL::ResFlags flags = HAL::ResFlags::ShaderResource);
@@ -179,18 +163,8 @@ export
 
 			else
 				buffer = StructuredBufferView<Type>(device, std::min(256_mb, max_size), count_type, flags, HeapType::DEFAULT);
-
-		/*	if constexpr (use_virtual)
-			if(count_type!= CounterType::None)
-			{
-				buffer.resource->get_tiled_manager().map_buffer_part(updates, 0, 4);
-			}*/
-			// buffer = std::make_shared<HAL::StructureBuffer<T>>(max_size, CounterType::None, D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_NONE, DefaultAllocator::get());
 		}
 
 		extern template class VirtualGPUBuffer<uint>;
-
-
 	}
-
 }

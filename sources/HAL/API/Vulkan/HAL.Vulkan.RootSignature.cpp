@@ -10,9 +10,9 @@ import :API.Device;
 
 namespace HAL
 {
-    RootSignature::RootSignature(Device& device, const RootSignatureDesc& desc)
-        : device(device)
-    {
-        this->desc = desc;
-    }
+	RootSignature::RootSignature(Device& device, const RootSignatureDesc& desc)
+		: device(device)
+	{
+		this->desc = desc;
+	}
 }

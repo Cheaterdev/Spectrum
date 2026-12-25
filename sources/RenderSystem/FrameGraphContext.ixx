@@ -48,5 +48,4 @@ export
 	{
 		Camera* cam;
 	};
-
 }

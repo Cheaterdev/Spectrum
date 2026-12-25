@@ -3,7 +3,6 @@ import :Device;
 import :Queue;
 import :DLSS;
 
-
 import d3d12;
 import dxgi;
 import windows;
@@ -12,7 +11,6 @@ namespace HAL
 {
 	SwapChain::SwapChain(Device& device, SwapChainDesc c_desc) :device(device)
 	{
-
 		HWND hwnd = static_cast<HWND>(c_desc.window->get_native_window());
 		RECT r;
 		GetClientRect(hwnd, &r);
@@ -43,7 +41,6 @@ namespace HAL
 		native_desc.BufferCount = (c_desc.oversized ? 3 : 2) + static_cast<int>(native_desc.Stereo);
 		native_desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
 
-		//native_desc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 		{
 			// Needed for Present(0, ALLOW_TEARING) to run uncapped in windowed mode.
 			ComPtr<IDXGIFactory7> tear_factory;
@@ -92,38 +89,24 @@ namespace HAL
 
 		frames.resize(desc.BufferCount);
 		on_change();
-		  
-	//	swapchain_waiter = swap_chain->GetFrameLatencyWaitableObject();
-
-		//DWORD result = WaitForSingleObjectEx(
-		//	swapchain_waiter,
-		//	1000, // 1 second timeout (shouldn't ever occur)
-		//	true
-		//);
 	}
 
 	void SwapChain::present()
 	{
-		//uint index = frame_index;
-
 		auto native = swap_chain;
 		const bool immediate = present_immediate;
-		device.get_queue(CommandListType::DIRECT)->run([native, immediate](){
+		device.get_queue(CommandListType::DIRECT)->run([native, immediate]()
+			{
 			PROFILE(L"Present");
 			DXGI_SWAP_CHAIN_DESC1 sc_desc = {};
 			native->GetDesc1(&sc_desc);
 			const bool can_tear = (sc_desc.Flags & DXGI::SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
 			native->Present(immediate ? 0 : 1, immediate && can_tear ? DXGI::PRESENT_ALLOW_TEARING : 0);
 			});
-	
+
 		frames[frame_index].fence_event = device.get_queue(CommandListType::DIRECT)->signal();
 
 		frame_index = (frame_index + 1) % static_cast<uint>(frames.size());
-	/*	DWORD result = WaitForSingleObjectEx(
-			swapchain_waiter,
-			1000, // 1 second timeout (shouldn't ever occur)
-			true
-		);		 */
 	}
 
 	void  SwapChain::on_change()
@@ -135,7 +118,6 @@ namespace HAL
 			swap_chain->GetBuffer(n, IID_PPV_ARGS(&render_target));
 			frames[n].render_target.reset(new TextureResource(device, API::NativeImportHandle{render_target}, TextureLayout::PRESENT));
 			frames[n].render_target->set_name(std::string("swap_chain_") + std::to_string(n));
-			
 		}
 
 		frames[0].render_target->debug=true;

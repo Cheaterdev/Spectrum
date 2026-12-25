@@ -7,15 +7,10 @@ import :ResourceViews;
 
 export
 {
-
-
 	namespace HAL
 	{
-
-
 		class RaytracingAccelerationStructure
 		{
-
 			StructuredBufferView<std::byte> scratch_buffer;
 			StructuredBufferView<std::byte> prev_buffer;   // BLAS storage
 
@@ -32,6 +27,15 @@ export
 			// not in update(): update() runs in a pass's render, which records in parallel
 			// with the passes that bind get_handle(), so flipping there races them.
 			int current = 0;
+
+			// The storage of the last build, its instance count, and how many refits led to it.
+			int built = 0;
+			uint built_size = 0;
+			uint refits = 0;
+
+			// A refit keeps the tree of the last full build, which fits worse the further the instances move from
+			// where they were then, so a full build follows after this many.
+			static constexpr uint max_refits = 256;
 
 			Handle handle_table;
 			HLSL::RaytracingAccelerationStructure raytracing_handles[2];
@@ -85,17 +89,19 @@ export
 
 			RaytracingAccelerationStructure(Device& device, std::vector<HAL::GeometryDesc>  desc, std::shared_ptr<CommandList> list, BlasStorage* storage = nullptr);
 
-
 			RaytracingAccelerationStructure(Device& device, std::vector<HAL::InstanceDesc> instances);
 
+			enum class Build { None, Refit, Full };
 
-			void new_frame();
-			void update(std::shared_ptr<CommandList> list, uint size, HAL::ResourceAddress address, bool need_rebuild);
+			// will_build: update() will be called this frame. Without it the last build stays in use.
+			void new_frame(bool will_build);
+
+			// same_instances: since the last build no slot was filled, emptied or given another BLAS, so the structure
+			// can be refitted instead of built from scratch. A refit across such a change is undefined on the GPU.
+			Build update(std::shared_ptr<CommandList> list, uint size, HAL::ResourceAddress address, bool same_instances);
 
 			HAL::ResourceAddress get_gpu_address() const;
 			HLSL::RaytracingAccelerationStructure get_handle() const;
 		};
-
-
 	}
 }

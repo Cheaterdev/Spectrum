@@ -5,7 +5,6 @@ import Core;
 
 export namespace HAL
 {
-
 	enum class NativeFormat : uint {};
 
 	struct SurfaceInfo
@@ -140,7 +139,6 @@ export namespace HAL
 		bool is_shader_visible() const;
 		bool is_srgb() const;
 
-
 		bool is_blendable() const;
 		bool is_compressed() const;
 		Format to_typeless() const;
@@ -163,5 +161,4 @@ export namespace HAL
 
 		SERIALIZE_DECL();
 	};
-
 }

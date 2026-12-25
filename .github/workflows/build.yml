@@ -9,15 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  # Every build configuration uses the same vcpkg triplet, so the ports are built
+  # once here and the build jobs, which then run in parallel, only unpack them.
+  vcpkg:
     runs-on: windows-2025-vs2026
-    strategy:
-      fail-fast: false
-      # Both configurations use the same vcpkg triplet and cache key. Run one
-      # job at a time so the next job can restore the cache written by the prior one.
-      max-parallel: 1
-      matrix:
-        configuration: [Debug-D3D12, Debug-Vulkan]
+    outputs:
+      cache-key: ${{ steps.vcpkg-cache-restore.outputs.cache-primary-key }}
 
     # Cache vcpkg's per-package binary archives, not vcpkg_installed: vcpkg keys
     # each archive by ABI hash (compiler, tool version, portfile), so a runner
@@ -30,8 +27,6 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      with:
-        submodules: recursive
 
     - name: Remove legacy vcpkg installed cache
       if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -59,14 +54,10 @@ jobs:
         }
         Write-Host "Deleted $($legacyCaches.Count) legacy vcpkg installed cache entries"
 
-    - name: Set up .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0.x'
-
     # The key is unique per run so a partially-built cache (vcpkg install failed
     # halfway) can still be saved; restore-keys picks up the newest prior one.
     - name: Restore vcpkg binary cache
+      id: vcpkg-cache-restore
       uses: actions/cache/restore@v4
       with:
         path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
@@ -84,14 +75,6 @@ jobs:
         "count=$n" >> $env:GITHUB_OUTPUT
         "since=$((Get-Date).ToUniversalTime().Ticks)" >> $env:GITHUB_OUTPUT
         Write-Host "$n archives restored"
-
-    - name: Setup project
-      shell: cmd
-      run: setup.bat
-
-    - name: Generate Visual Studio projects
-      shell: cmd
-      run: generate_project.bat
 
     - name: Install vcpkg dependencies
       id: vcpkg-install
@@ -131,10 +114,55 @@ jobs:
       uses: actions/cache/save@v4
       with:
         path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
-        key: vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ steps.vcpkg-cache-restore.outputs.cache-primary-key }}
+
+  build:
+    runs-on: windows-2025-vs2026
+    needs: vcpkg
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug-D3D12, Debug-Vulkan]
+
+    env:
+      VCPKG_BINARY_CACHE_DIR: ${{ github.workspace }}\vcpkg_binary_cache
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg_binary_cache,readwrite
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    # The vcpkg job saves nothing when the cache did not change, so the key then
+    # matches no entry and restore-keys picks the newest one.
+    - name: Restore vcpkg binary cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
+        key: ${{ needs.vcpkg.outputs.cache-key }}
+        restore-keys: |
+          vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-
+          vcpkg-bin-v3-${{ runner.os }}-
+
+    - name: Setup project
+      shell: cmd
+      run: setup.bat
+
+    - name: Generate Visual Studio projects
+      shell: cmd
+      run: generate_project.bat
+
+    - name: Install vcpkg dependencies
+      shell: cmd
+      run: vcpkg install --triplet x64-windows --x-install-root ./vcpkg_installed/x64-windows
 
     - name: Integrate vcpkg with MSBuild
-      if: steps.vcpkg-install.outcome == 'success'
       shell: cmd
       run: vcpkg integrate install
 
@@ -142,7 +170,6 @@ jobs:
       uses: microsoft/setup-msbuild@v2
 
     - name: Debug vcpkg installed dir
-      if: steps.vcpkg-install.outcome == 'success'
       shell: powershell
       run: |
         msbuild ./projects/modules/modules.vcxproj `
@@ -151,7 +178,6 @@ jobs:
         Select-String "_ZVcpkgCurrentInstalledDir" preprocessed.xml | Select-Object -First 5
 
     - name: Build solution
-      if: steps.vcpkg-install.outcome == 'success'
       run: msbuild ./projects/spectrum.sln /p:Configuration="${{ matrix.configuration }}" /p:Platform=x64 /p:VcpkgManifestInstall=false /m /v:minimal
 
     - name: Upload build output

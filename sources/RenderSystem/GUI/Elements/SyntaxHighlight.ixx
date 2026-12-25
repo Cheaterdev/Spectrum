@@ -8,6 +8,6 @@ import Core;
 // edit-box skin.
 export namespace GUI::Syntax
 {
-    // State: 0 = normal, 1 = inside a /* block comment */.
-    uint32_t highlight_hlsl(std::u32string_view line, uint32_t state, std::span<uint32_t> colors);
+	// State: 0 = normal, 1 = inside a /* block comment */.
+	uint32_t highlight_hlsl(std::u32string_view line, uint32_t state, std::span<uint32_t> colors);
 }

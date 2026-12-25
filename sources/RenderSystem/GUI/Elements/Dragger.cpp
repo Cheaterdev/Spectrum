@@ -1,7 +1,6 @@
 module GUI:Dragger;
 import :Renderer;
 
-
 namespace GUI
 {
 	namespace Elements
@@ -40,7 +39,6 @@ namespace GUI
 				// oops?
 				if (action == MouseAction::Cancel)
 				{
-					//  target->pos = start_pos;
 				}
 
 				return true;
@@ -83,19 +81,6 @@ namespace GUI
 			//    if (real_target->get_parent())
 			//      p = real_target->get_parent()->to_local(p);
 			//	run_on_ui([=, this]{
-			/*       if (allow_x && allow_y)
-					   real_target->pos = p;
-				   else if (allow_x)
-					   real_target->pos = {p.x, real_target->pos->y};
-				   else
-					   real_target->pos = {real_target->pos->x, p.y};
-					*/
-					//	prev_pos = pos;
-					//	if (on_move)
-					//	{
-					//		on_move(real_target->pos.get());
-					//	}
-					//	});
 		}
 
 		Dragger::Dragger()
@@ -103,7 +88,6 @@ namespace GUI
 			target = this;
 			clickable = true;
 		}
-
 
 		void  Dragger::draw(Context& c)
 		{
@@ -127,6 +111,5 @@ namespace GUI
 			if (draw_color)
 				cursor = CursorStyle::Arrow;
 		}
-
 	}
 }

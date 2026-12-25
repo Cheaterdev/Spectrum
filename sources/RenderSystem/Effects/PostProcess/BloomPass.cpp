@@ -2,7 +2,6 @@
 // defined from a FrameGraph unit; the settings come through bloom_settings() (Bloom.cpp).
 module FrameGraph;
 
-import RenderSystem;
 import Graphics;
 import HAL;
 import Core;

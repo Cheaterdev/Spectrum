@@ -190,7 +190,8 @@ int command_shaders(const CommandArgs& args)
 	std::error_code ec;
 	std::filesystem::create_directories(dest_dir, ec);
 
-	std::sort(records.begin(), records.end(), [](const PSORecord& a, const PSORecord& b) {
+	std::sort(records.begin(), records.end(), [](const PSORecord& a, const PSORecord& b)
+	{
 		return std::tie(a.name, a.kind) < std::tie(b.name, b.kind);
 	});
 

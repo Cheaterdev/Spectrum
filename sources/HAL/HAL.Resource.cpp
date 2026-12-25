@@ -11,7 +11,6 @@ import :FrameManager;
 import :CommandList;
 import :Queue;
 
-
 import :Resource.Buffer;
 import :Resource.Texture;
 
@@ -29,7 +28,6 @@ namespace HAL
 	// NOT defined here.  It is an inline in HAL.Resource.ixx to avoid the MSVC
 	// $$_A/$$_B module-type-tag mismatch for template arguments (PagedAllocation<HAL::Heap>).
 	// The inline forwards to _create_resource_placed_impl below.
-
 
 	Resource::ptr create_resource(Device& device, const HAL::ResourceDesc& desc, HeapType heap_type, vec4 clear_value)
 	{
@@ -54,13 +52,16 @@ namespace HAL
 		request.compressed = request.uncompressed_size!= data.get_size();
 
 		std::visit(overloaded{
-			[&](const GPUBinaryData<true>::Buffer& buffer) {
+			[&](const GPUBinaryData<true>::Buffer& buffer)
+			{
 				request.operation = StorageRequest::Buffer{buffer.offset};
 			},
-			[&](const GPUBinaryData<true>::Texture& texture) {
+			[&](const GPUBinaryData<true>::Texture& texture)
+			{
 				request.operation = StorageRequest::Texture{texture.subresource,texture.count};
 			},
-			[&](auto other) {
+			[&](auto other)
+			{
 				ASSERT(false);
 				std::unreachable();
 			}
@@ -136,9 +137,9 @@ namespace HAL
 	// from external callers ($$_A context).
 	// Resource in the return type is from THIS partition — always [HAL], no mismatch.
 	Resource::ptr _create_resource_placed_impl(Device& device,
-	                                            const ResourceDesc& desc,
-	                                            void* heap_raw, size_t offset,
-	                                            vec4 clear_value)
+												const ResourceDesc& desc,
+												void* heap_raw, size_t offset,
+												vec4 clear_value)
 	{
 		auto* heap = static_cast<Heap*>(heap_raw);
 		PlacementAddress placement{ heap, offset };
@@ -146,7 +147,4 @@ namespace HAL
 			return std::make_shared<Buffer>(device, desc, placement);
 		return std::make_shared<TextureResource>(device, desc, placement, clear_value);
 	}
-
 } // namespace HAL
-
-

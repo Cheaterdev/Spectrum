@@ -1,6 +1,5 @@
 export module Graphics:Context;
 
-
 import Core;
 import HAL;
 import :Texture;
@@ -14,15 +13,12 @@ export class GBuffer;   // defined below as exported; every declaration must agr
 using namespace FrameGraph;
 export namespace Materials
 {
-	//class material;
-//class UniversalMaterial;
 	class Pipeline;
 }
-export{
+export
+{
 	namespace Graphics
 	{
-
-
 		struct EyeInfo :public holder
 		{
 			HAL::Texture::ptr color_buffer;
@@ -36,21 +32,14 @@ export{
 		struct  OVRContext
 		{
 			std::vector<EyeInfo> eyes;
-
 		};
-
 
 		class Renderable
 		{
 		public:
 			Renderable() = default;
 			virtual  ~Renderable() = default;
-
-			//    virtual void draw(context&) = 0;
 		};
-
-
-
 	}
 	using namespace HAL;
 	struct MeshRenderContext;
@@ -60,18 +49,15 @@ export{
 		Pixel, Voxel, Depth
 	};
 
-
-
-	enum class MeshType :int {
+	enum class MeshType :int
+	{
 		Static = 1,
 		Dynamic = 2,
 		Frozen = 4,
 		All = 7
-
 	};
 	ENUM_MAX(MeshType, 7)
 	void enum_flags(MeshType);
-
 
 	inline bool operator &(MeshType a, MeshType b)
 	{
@@ -81,9 +67,7 @@ export{
 	struct MeshRenderContext
 	{
 	private:
-		//  std::vector<std::shared_ptr<Materials::Material>> materials;
 		HAL::PipelineState::ptr current_state;
-		//  HAL::PipelineStateDesc current_state_desc;
 	public:
 		using ptr = s_ptr<MeshRenderContext>;
 		int draw_count = 0;
@@ -101,13 +85,10 @@ export{
 		float lod_threshold = 0;
 		float delta_time = 0;
 		size_t current_time = 0;
-		// HAL::Handle set_4_table;
 		vec2 screen_subsample = { 0,0 };
 		GBuffer* gbuffer = nullptr;
-		//RT::Meshes::GBuffer::Compiled gbuffer_compiled;
 
 		HAL::Texture::ptr target_tex;
-
 
 		FrameGraph::SlotContext* slot_context = nullptr;
 		Slots::GI::Voxel::Voxelization::Compiled voxelization_compiled;
@@ -115,8 +96,6 @@ export{
 		MeshRenderContext();
 
 		void begin();
-		
-
 	};
 
 	class GBuffer
@@ -130,27 +109,19 @@ export{
 		HAL::Texture2DView object_id;
 		HAL::Texture2DView material;
 
-
 		HAL::Texture2DView quality;
 		HAL::Texture2DView depth_mips;
 		HAL::Texture2DView depth_prev_mips;
 
 		RT::Meshes::GBuffer::Compiled compiled;
 
-	//	RenderTargetTable rtv_table;
-
-
-		struct {
+		struct
+		{
 			HAL::Texture2DView hiz_depth, hiz_depth_uav;
-			//RenderTargetTable hiZ_table;
 				RT::Frame::DepthOnly::Compiled compiled;
-
 		}half_buffer;
 
-
 		void set_table(Table::Meshes::GBuffer& table);
-
-
 	};
 
 	template <class T>
@@ -165,14 +136,13 @@ export{
 		 context.GBuffer_DepthPrev;
 	 };
 
-
 	 template <class T>
 	 concept HasGBufferDepthMips =	  requires(T& context)
 	 {
 		 context.GBuffer_DepthMips;
 	 };
 
-	 	 template <class T>
+		 template <class T>
 	 concept HasGBufferQuality =	  requires(T& context)
 	 {
 		 context.GBuffer_Quality;
@@ -206,9 +176,7 @@ export{
 		Handlers::Texture GBuffer_Quality = FrameGraph::ResourceID::GBuffer_Quality;
 		Handlers::Texture GBuffer_TempColor = FrameGraph::ResourceID::GBuffer_TempColor;
 
-
 	public:
-	
 
 					template<class T>
 		static GBuffer actualize(T& context)
@@ -237,11 +205,6 @@ export{
 			 if constexpr(HasGBufferDepthMips<T>) if (context.GBuffer_DepthMips)	result.depth_mips = *context.GBuffer_DepthMips;
 			 if constexpr(HasGBufferObjectID<T>) if (context.GBuffer_ObjectID)	result.object_id = *context.GBuffer_ObjectID;
 			 if constexpr(HasGBufferMaterial<T>) if (context.GBuffer_Material)	result.material = *context.GBuffer_Material;
-
-			
-				
-				
-
 
 			return result;
 		}

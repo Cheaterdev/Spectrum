@@ -31,19 +31,22 @@ import "stl/stl_includes.h";
 #include <cereal/details/polymorphic_impl_fwd.hpp>
 #include <cereal/archives/binary.hpp>
 
-namespace cereal { namespace detail {
-    template <class Archive> struct InputBindingMap;
-    template <class Archive> struct OutputBindingMap;
+namespace cereal { namespace detail
+{
+	template <class Archive> struct InputBindingMap;
+	template <class Archive> struct OutputBindingMap;
 } }
 
-namespace cereal {
-  namespace detail {
-    template<> CEREAL_DLL_EXPORT PolymorphicCasters&
-        StaticObject<PolymorphicCasters>::getInstance();
-    template<> CEREAL_DLL_EXPORT InputBindingMap<BinaryInputArchive>&
-        StaticObject<InputBindingMap<BinaryInputArchive>>::getInstance();
-    template<> CEREAL_DLL_EXPORT OutputBindingMap<BinaryOutputArchive>&
-        StaticObject<OutputBindingMap<BinaryOutputArchive>>::getInstance();
+namespace cereal
+{
+  namespace detail
+  {
+	template<> CEREAL_DLL_EXPORT PolymorphicCasters&
+		StaticObject<PolymorphicCasters>::getInstance();
+	template<> CEREAL_DLL_EXPORT InputBindingMap<BinaryInputArchive>&
+		StaticObject<InputBindingMap<BinaryInputArchive>>::getInstance();
+	template<> CEREAL_DLL_EXPORT OutputBindingMap<BinaryOutputArchive>&
+		StaticObject<OutputBindingMap<BinaryOutputArchive>>::getInstance();
   }
 }
 // ---- end workaround ---------------------------------------------------------
@@ -53,29 +56,30 @@ namespace cereal {
 
 // cereal compiles its whole search for cast paths into the constructor of every base/derived pair, about 0.2 s
 // each. This specialization is chosen for every pair (the constraint always holds) and shares one search.
-namespace cereal { namespace detail {
-    void register_caster(std::type_index base, std::type_index derived, PolymorphicCaster const* caster);
+namespace cereal { namespace detail
+{
+	void register_caster(std::type_index base, std::type_index derived, PolymorphicCaster const* caster);
 
-    template <class Base, class Derived> requires std::is_polymorphic_v<Base>
-    struct PolymorphicVirtualCaster<Base, Derived> : PolymorphicCaster
-    {
-        PolymorphicVirtualCaster() { register_caster(typeid(Base), typeid(Derived), this); }
+	template <class Base, class Derived> requires std::is_polymorphic_v<Base>
+	struct PolymorphicVirtualCaster<Base, Derived> : PolymorphicCaster
+	{
+		PolymorphicVirtualCaster() { register_caster(typeid(Base), typeid(Derived), this); }
 
-        void const* downcast(void const* const ptr) const override
-        {
-            return dynamic_cast<Derived const*>(static_cast<Base const*>(ptr));
-        }
+		void const* downcast(void const* const ptr) const override
+		{
+			return dynamic_cast<Derived const*>(static_cast<Base const*>(ptr));
+		}
 
-        void* upcast(void* const ptr) const override
-        {
-            return dynamic_cast<Base*>(static_cast<Derived*>(ptr));
-        }
+		void* upcast(void* const ptr) const override
+		{
+			return dynamic_cast<Base*>(static_cast<Derived*>(ptr));
+		}
 
-        std::shared_ptr<void> upcast(std::shared_ptr<void> const& ptr) const override
-        {
-            return std::dynamic_pointer_cast<Base>(std::static_pointer_cast<Derived>(ptr));
-        }
-    };
+		std::shared_ptr<void> upcast(std::shared_ptr<void> const& ptr) const override
+		{
+			return std::dynamic_pointer_cast<Base>(std::static_pointer_cast<Derived>(ptr));
+		}
+	};
 } }
 
 #include <cereal/types/map.hpp>
@@ -87,8 +91,6 @@ namespace cereal { namespace detail {
 #include <cereal/types/variant.hpp>
 #include <cereal/types/optional.hpp>
 #include <cereal/types/list.hpp>
-
-//#include <cereal/archives/json.hpp>
 
 // adapters.hpp requires CEREAL_FUTURE_EXPERIMENTAL (local to this wrapper).
 #ifndef CEREAL_FUTURE_EXPERIMENTAL

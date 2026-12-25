@@ -5,7 +5,6 @@ import :API.Device;
 
 import :Types;
 
-
 export class EngineRootLayoutHolder;
 export class EnginePSOHolder;
 export namespace HAL
@@ -52,7 +51,6 @@ export namespace HAL
 		std::unique_ptr<PipelineStateCache> pipeline_state_cache;
 		std::unique_ptr<EngineRootLayoutHolder> engine_root_layout_holder;
 		std::unique_ptr<EnginePSOHolder> engine_pso_holder;
-
 
 		std::unique_ptr<QueryHeapFactory> query_heap_factory;
 		std::unique_ptr<DescriptorHeapFactory> descriptor_heap_factory;
@@ -142,19 +140,15 @@ export namespace HAL
 		QueryHeapFactory& get_query_heap_factory() const;
 		DescriptorHeapFactory& get_descriptor_heap_factory() const;
 
-
 		DirectStorageQueue& get_ds_queue() const;
 
 		TextureFootprint get_texture_layout(const ResourceDesc& desc, uint sub_resource, ivec3 box);
-
 
 		TextureFootprint get_texture_layout(const ResourceDesc& rdesc, uint sub_resource);
 
 		TextureRangeLayout get_texture_range_layout(const ResourceDesc& rdesc, uint first_subresource, uint count);
 
 		std::vector<std::byte> compress(std::span<std::byte>);
-
-
 
 		std::shared_ptr<CommandAllocator> get_ca(CommandListType);
 
@@ -167,8 +161,4 @@ export namespace HAL
 	extern "C++" bool gdeflate_supported();
 	extern "C++" std::vector<uint8_t> gdeflate_compress(const uint8_t* data, size_t size);
 	extern "C++" bool gdeflate_decompress(const uint8_t* source, size_t source_size, uint8_t* dest, size_t dest_size);
-
-
-
-
 }

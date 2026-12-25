@@ -9,12 +9,14 @@ import Core;
 import HAL;
 import Graphics;
 import GUI;
-SETUP_CATEGORY(Core.HAL, []() {
+SETUP_CATEGORY(Core.HAL, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("Core.HAL", "no suitable GPU device found");
 });
 
-TEARDOWN_CATEGORY(Core.HAL, []() {
+TEARDOWN_CATEGORY(Core.HAL, []()
+{
 	GraphicsSystem::reset();
 });
 
@@ -595,7 +597,8 @@ export namespace Test
 		auto list = device.get_upload_list();
 		for (uint m = 0; m < mips; ++m)
 			pending.push_back(list->get_copy().read_texture(texture, m,
-				[&actual, m, w = want_mips[m]->width, h = want_mips[m]->height, format](std::span<std::byte> bytes, HAL::TextureFootprint layout) {
+				[&actual, m, w = want_mips[m]->width, h = want_mips[m]->height, format](std::span<std::byte> bytes, HAL::TextureFootprint layout)
+				{
 					actual[m] = HAL::TextureData::from_readback(w, h, format, bytes, layout);
 				}));
 		list->execute_and_wait();
@@ -647,8 +650,10 @@ export namespace Test
 		};
 
 		auto& device = RenderSystem::get().get_device();
-		auto check = [](const Case& c, const HAL::TextureRangeLayout& got, const char* source) {
-			auto fail = [&](const std::string& what) {
+		auto check = [](const Case& c, const HAL::TextureRangeLayout& got, const char* source)
+		{
+			auto fail = [&](const std::string& what)
+			{
 				throw Test::TestFailure(std::string(c.name) + " (" + source + "): " + what);
 			};
 			if (got.total_size != c.total)
@@ -756,11 +761,13 @@ export namespace Test
 		auto counter = std::make_shared<HAL::Buffer>(device, HAL::ResourceDesc::buffer(256, HAL::ResFlags::UnorderedAccess), HAL::HeapType::DEFAULT);
 		auto heap    = std::make_shared<HAL::DescriptorHeap>(device, 4, HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible);
 
-		auto uav = [&](std::shared_ptr<HAL::Resource> counter_res) {
+		auto uav = [&](std::shared_ptr<HAL::Resource> counter_res)
+		{
 			return HAL::Views::UnorderedAccess{ data, HAL::Format::UNKNOWN,
 				HAL::Views::UnorderedAccess::Buffer{ 0, 256, 4, false, 0, std::move(counter_res) } };
 		};
-		auto bound = [](auto& h, uint slot) {
+		auto bound = [](auto& h, uint slot)
+		{
 			if constexpr (requires { h.has_counter_descriptor(slot); })
 				return h.has_counter_descriptor(slot);
 			else
@@ -778,4 +785,3 @@ export namespace Test
 		ASSERT_FALSE(bound(*heap, 1));
 	}
 }
-

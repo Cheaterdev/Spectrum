@@ -16,7 +16,6 @@ namespace GUI
 	{
 		class DummyContext :public ::FlowGraph::GraphContext
 		{
-
 		};
 		using DummyOptions = ::FlowGraph::ContextOptions<DummyContext>;
 
@@ -24,12 +23,10 @@ namespace GUI
 		{
 			virtual  void operator()(DummyOptions::ContextType* type)
 			{
-
 			};
 		public:
 			DummyNode()
 			{
-
 				register_input(/*::FlowGraph::data_types::INT,*/ "Ref")->only_one_input = false;
 				register_output(/*::FlowGraph::data_types::INT,*/ "Ref");
 			}
@@ -45,9 +42,7 @@ namespace GUI
 				img->padding = img->texture.padding;
 				img->width_size = GUI::SizeType::MatchChildren;
 				img->height_size = GUI::SizeType::MatchChildren;
-				//   img->size = { 64, 64 };
 				img_inner.reset(new GUI::Elements::Image);
-
 
 				img_inner->texture.texture = asset_storage->get_preview()->texture_2d();
 				img_inner->docking = GUI::Dock::Top;
@@ -55,9 +50,6 @@ namespace GUI
 				img->add_child(img_inner);
 				return img;
 			}
-
-
-
 		};
 		bool AssetItem::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 		{
@@ -130,13 +122,11 @@ namespace GUI
 
 				menu->add_item("Show references")->on_click = [this](MenuListElement::ptr e)
 				{
-
 					DummyOptions::GraphType::ptr graph(new DummyOptions::GraphType());
 
 					graph->register_input(/*::FlowGraph::data_types::INT, */"Ref");
 
 					std::function<void(::FlowGraph::Parameter::ptr, AssetStorage::ptr)> generate_references;
-
 
 					std::map<AssetStorage::ptr, DummyNode::ptr> ready_nodes;
 					generate_references = [&generate_references, &graph, &ready_nodes](::FlowGraph::Parameter::ptr prm, AssetStorage::ptr asset)
@@ -144,7 +134,6 @@ namespace GUI
 
 					for (auto& ref : references)
 					{
-
 						auto asset_storage = AssetManager::get().get_storage(ref);
 						if (!asset_storage)
 							continue;
@@ -160,14 +149,8 @@ namespace GUI
 							generate_references(node->get_output(0), asset_storage);
 						}
 
-
-
 						prm->link(node->get_input(0));
-
-
-
 					}
-
 					};
 					generate_references(graph->get_input(0), asset);
 
@@ -183,7 +166,6 @@ namespace GUI
 							wnd->pos = { 200, 200 };
 							wnd->size = { 300, 300 };
 						});
-
 				};
 
 				menu->pos = vec2(pos);
@@ -193,13 +175,12 @@ namespace GUI
 			return true;
 		}
 
-
 		void GUI::Elements::AssetItem::draw(Context& c)
 		{
 			if (is_hovered())
 				back_im->texture = hover;
 
-			else //if (is_hovered())
+			else
 				//back_im->texture = hover;
 		//	else
 				back_im->texture = back;
@@ -209,10 +190,6 @@ namespace GUI
 			back_im->texture.add_color = broken ? float4(0.3f, 0, 0, 0) : float4(0, 0, 0, 0);
 			im->texture.mul_color = back_im->texture.mul_color;
 			name->color = broken ? float4(1.0f, 0.45f, 0.45f, 1.0f) : float4(1, 1, 1, 1);
-
-			// if (asset->need_update_preview())
-			//  asset->update_preview();
-			//   im->texture = asset->get_preview();
 		}
 
 		GUI::Elements::AssetItem::AssetItem(AssetStorage::ptr asset)
@@ -255,14 +232,8 @@ namespace GUI
 			docking = GUI::Dock::Fill;
 			table.reset(new GUI::Elements::Container());
 			table->docking = GUI::Dock::Fill;
-			//table->draw_helper = true;
 			add_child(table);
 			table->contents->width_size = SizeType::MatchParent;
-			/*      for (auto a : assets)
-				  {
-					  AssetItem::ptr elem(new AssetItem(a));
-					  table->add_child(elem);
-				  }*/
 			stat_bar.reset(new GUI::Elements::StatusBar());
 			add_child(stat_bar);
 			GUI::Elements::Button::ptr add_but(new GUI::Elements::Button());
@@ -275,7 +246,6 @@ namespace GUI
 				MenuList::ptr menu(new MenuList());
 				menu->add_item("Import asset")->on_click = [this](MenuListElement::ptr e)
 				{
-
 					auto files = Application::get().file_open("Choose your destiny", "", "dds|*.dds|" "png|*.png|" "jpg|*.jpg|"  "obj|*.obj|" "fbx|*.fbx|" "glb|*.glb|" "gltf|*.gltf|" "blend|*.blend|" "mtlx|*.mtlx|" "ttf|*.ttf|" "otf|*.otf|"  "all|*.*|"   "|");
 
 					struct MaterialInfo
@@ -289,7 +259,6 @@ namespace GUI
 						void create()
 						{
 							MaterialGraph::ptr graph(new MaterialGraph);
-
 
 							if (albedo)
 							{
@@ -327,13 +296,10 @@ namespace GUI
 								scalar_node->get_output(0)->link(mul_node->get_input(1));
 
 								mul_node->get_output(0)->link(graph->get_tess_displacement());
-
 							}
 
 							Materials::UniversalMaterial* m = (new Materials::UniversalMaterial(graph));
-							//m->generate_material();
 							m->register_new();
-
 						}
 					};
 
@@ -342,7 +308,6 @@ namespace GUI
 					tasks.reserve(files.size());
 					for (auto s : files)
 					{
-
 						// Not lower-cased like the rest: the importer resolves the
 						// textures the file names relative to this path.
 						if (to_lower(s.substr(s.find_last_of(".") + 1)) == "mtlx")
@@ -361,7 +326,8 @@ namespace GUI
 						std::string ext = to_lower(s.substr(s.find_last_of(".") + 1));
 
 						if (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "dds" || ext == "tga")
-							tasks.emplace_back(concurrency::create_task([s, mat_info]() {
+							tasks.emplace_back(concurrency::create_task([s, mat_info]()
+								{
 							auto asset = (new TextureAsset(convert(s)));
 							asset->try_register();
 
@@ -374,21 +340,15 @@ namespace GUI
 							if (s.contains("rough"))
 								mat_info->roughness = asset->get_ptr<TextureAsset>();
 
-
 							if (s.contains("height"))
 								mat_info->height = asset->get_ptr<TextureAsset>();
 
 							if (s.contains("normal"))
 								mat_info->normals = asset->get_ptr<TextureAsset>();
-
-
-
 								}));
 						else
-							//   if (ext == "blend" || ext == "obj" || ext == "3ds" || ext == "dae" || ext == "fbx" || ext == "rw4" || ext == "stl")
 							concurrency::create_task([this, s]()
 								{
-
 									auto context = std::make_shared<UILoadingContext>();
 									context->ui = user_ui->get_ptr<GUI::UserInterface>();
 									(new MeshAsset(convert(s), context))->try_register();
@@ -396,21 +356,19 @@ namespace GUI
 						ext = "";
 					}
 
-					when_all(begin(tasks), end(tasks)).then([mat_info, this]() {
-
+					when_all(begin(tasks), end(tasks)).then([mat_info, this]()
+						{
 						bool any = !!mat_info->albedo || !!mat_info->metallic || !!mat_info->roughness || !!mat_info->height || !!mat_info->normals;
 						if (any)
-							user_ui->message_box("Import", "Create a material from the imported textures?",[mat_info](bool v) {
+							user_ui->message_box("Import", "Create a material from the imported textures?",[mat_info](bool v)
+								{
 							if (v)
 								mat_info->create();
 								});
 						});
-
-
 				};
 				menu->add_item("Compress All")->on_click = [this](MenuListElement::ptr e)
 				{
-					//    auto first_task = create_task([]() {});
 					for (auto& a : AssetManager::get().get_assets())
 					{
 						if (a.second->get_type() == AssetType::Texture)
@@ -419,18 +377,13 @@ namespace GUI
 							if (!loaded)
 								continue;
 							auto texture = loaded->get_ptr<TextureAsset>();
-							//     first_task.then([texture]()
-							// {
 							texture->compress();
-							//  });
-							// break;
 						}
 					}
 				};
 
 				menu->pos = vec2(but->get_render_bounds().pos);
 				menu->self_open(user_ui);
-
 			};
 			AssetManager::get().add_listener(this);
 			GUI::Elements::Button::ptr save_all_but(new GUI::Elements::Button());
@@ -463,7 +416,6 @@ namespace GUI
 			divider->texture = Skin::get().default_status_bar.normal;
 			add_child(divider);
 
-
 			folders->on_select = [this](FolderItem* item)
 			{
 				table->remove_elements();
@@ -476,7 +428,6 @@ namespace GUI
 			};
 			folders->init(AssetManager::get().get_folders().get());
 		}
-
 
 		void AssetExplorer::on_add_asset(AssetStorage* a)
 		{
@@ -493,20 +444,15 @@ namespace GUI
 
 		void AssetExplorer::on_remove_asset(AssetStorage*)
 		{
-			//	AssetItem::ptr elem(new AssetItem(a));
-			//	table->add_child(elem);
 		}
-
 
 		bool AssetItem::need_drag_drop()
 		{
 			return !asset->is_broken();
 		}
 
-
 		void GUI::Elements::AssetExplorer::draw(Context& c)
 		{
-			//	renderer->draw_container(get_ptr(), c);
 		}
 	}
 }

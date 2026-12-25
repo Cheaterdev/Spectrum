@@ -705,7 +705,7 @@ void GUI::Elements::EditText::on_pre_render(Context& c)
 		// the caret never vanishes while typing or arrowing, then on/off at a steady rate.
 		constexpr float blink_period = 1.06f;
 		const bool moved = caret.center.x != prev_caret.center.x || caret.center.y != prev_caret.center.y
-		                || caret.height != prev_caret.height;
+						|| caret.height != prev_caret.height;
 		if (!focused || !was_focused || moved)
 			caret_blink_time = 0.0f;
 		else

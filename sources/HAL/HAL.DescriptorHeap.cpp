@@ -1,14 +1,13 @@
 ﻿module HAL:DescriptorHeap;
 
-
 import :Resource;
 import :FrameManager;
 import :Types;
 
 import Core;
 
-namespace HAL {
-
+namespace HAL
+{
 	DescriptorHeapType get_heap_type(HandleType type)
 	{
 		switch (type)
@@ -40,7 +39,6 @@ namespace HAL {
 	}
 	DescriptorHeap::DescriptorHeap(Device & device, uint num, DescriptorHeapType type, HAL::DescriptorHeapFlags flags) :API::DescriptorHeap(device, HAL::DescriptorHeapDesc{ num, type , flags })
 	{
-
 		descriptor_size = device.get_descriptor_size(type);
 
 		resources.resize(num);
@@ -81,7 +79,6 @@ namespace HAL {
 
 	void Handle::place(const Handle& r) const
 	{
-
 		auto& my_heap = *storage->get_heap();
 		auto& other_heap = *r.storage->get_heap();
 
@@ -89,14 +86,15 @@ namespace HAL {
 		get_resource_info() = r.get_resource_info();
 	}
 
-
 	void ResourceInfo::for_each_subres(std::function<void(const HAL::Resource::ptr&, uint)> f) const
 	{
 		std::visit(overloaded{
-			[&](const HAL::Views::ShaderResource& v) {
+			[&](const HAL::Views::ShaderResource& v)
+			{
 				std::visit(overloaded{
 					[&](const HAL::Views::ShaderResource::Buffer&) { f(v.resource, all_subresources); },
-					[&](const HAL::Views::ShaderResource::Texture2D& t) {
+					[&](const HAL::Views::ShaderResource::Texture2D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0 && desc.is_2d())
 							f(v.resource, all_subresources);
@@ -104,7 +102,8 @@ namespace HAL {
 							for (auto mip = t.most_detailed_mip; mip < t.most_detailed_mip + t.mip_levels; mip++)
 								f(v.resource, desc.calc_subresource(mip, 0, t.plane_slice));
 					},
-					[&](const HAL::Views::ShaderResource::Texture2DArray& t) {
+					[&](const HAL::Views::ShaderResource::Texture2DArray& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0 && t.first_array_slice == 0 && t.array_size == desc.array_size && desc.is_2d())
 							f(v.resource, all_subresources);
@@ -113,7 +112,8 @@ namespace HAL {
 								for (auto arr = t.first_array_slice; arr < t.first_array_slice + t.array_size; arr++)
 									f(v.resource, desc.calc_subresource(mip, arr, t.plane_slice));
 					},
-					[&](const HAL::Views::ShaderResource::Texture3D& t) {
+					[&](const HAL::Views::ShaderResource::Texture3D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0)
 							f(v.resource, all_subresources);
@@ -121,7 +121,8 @@ namespace HAL {
 							for (auto mip = t.most_detailed_mip; mip < t.most_detailed_mip + t.mip_levels; mip++)
 								f(v.resource, desc.calc_subresource(mip, 0, 0));
 					},
-					[&](const HAL::Views::ShaderResource::Cube& t) {
+					[&](const HAL::Views::ShaderResource::Cube& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (t.mip_levels == desc.mip_levels && t.most_detailed_mip == 0)
 							f(v.resource, all_subresources);
@@ -134,20 +135,24 @@ namespace HAL {
 					[&](auto) { ASSERT(false); std::unreachable(); }
 				}, v.view);
 			},
-			[&](const HAL::Views::UnorderedAccess& v) {
+			[&](const HAL::Views::UnorderedAccess& v)
+			{
 				std::visit(overloaded{
-					[&](const HAL::Views::UnorderedAccess::Buffer& b) {
+					[&](const HAL::Views::UnorderedAccess::Buffer& b)
+					{
 						f(v.resource, all_subresources);
 						if (b.counter_resource) f(b.counter_resource, all_subresources);
 					},
-					[&](const HAL::Views::UnorderedAccess::Texture2D& t) {
+					[&](const HAL::Views::UnorderedAccess::Texture2D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (desc.mip_levels == 1 && desc.is_2d())
 							f(v.resource, all_subresources);
 						else
 							f(v.resource, desc.calc_subresource(t.mip_slice, 0, t.plane_slice));
 					},
-					[&](const HAL::Views::UnorderedAccess::Texture2DArray& t) {
+					[&](const HAL::Views::UnorderedAccess::Texture2DArray& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (desc.mip_levels == 1 && desc.is_2d() && desc.array_size == 1)
 							f(v.resource, all_subresources);
@@ -155,7 +160,8 @@ namespace HAL {
 							for (auto arr = t.first_array_slice; arr < t.first_array_slice + t.array_size; arr++)
 								f(v.resource, desc.calc_subresource(t.mip_slice, arr, t.plane_slice));
 					},
-					[&](const HAL::Views::UnorderedAccess::Texture3D& t) {
+					[&](const HAL::Views::UnorderedAccess::Texture3D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (t.first_w_slice == 0 && t.w_size == desc.dimensions.z && desc.mip_levels == 1)
 							f(v.resource, all_subresources);
@@ -165,16 +171,19 @@ namespace HAL {
 					[&](auto) { ASSERT(false); std::unreachable(); }
 				}, v.view);
 			},
-			[&](const HAL::Views::RenderTarget& v) {
+			[&](const HAL::Views::RenderTarget& v)
+			{
 				std::visit(overloaded{
-					[&](const HAL::Views::RenderTarget::Texture2D& t) {
+					[&](const HAL::Views::RenderTarget::Texture2D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						if (desc.mip_levels == 1 && desc.is_2d() == 1)
 							f(v.resource, all_subresources);
 						else
 							f(v.resource, desc.calc_subresource(t.mip_slice, 0, t.plane_slice));
 					},
-					[&](const HAL::Views::RenderTarget::Texture2DArray& t) {
+					[&](const HAL::Views::RenderTarget::Texture2DArray& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						for (auto arr = t.first_array_slice; arr < t.first_array_slice + t.array_size; arr++)
 							f(v.resource, desc.calc_subresource(t.mip_slice, arr, t.plane_slice));
@@ -182,13 +191,16 @@ namespace HAL {
 					[&](auto) { ASSERT(false); std::unreachable(); }
 				}, v.view);
 			},
-			[&](const HAL::Views::DepthStencil& v) {
+			[&](const HAL::Views::DepthStencil& v)
+			{
 				std::visit(overloaded{
-					[&](const HAL::Views::DepthStencil::Texture2D& t) {
+					[&](const HAL::Views::DepthStencil::Texture2D& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						f(v.resource, desc.calc_subresource(t.mip_slice, 0, 0));
 					},
-					[&](const HAL::Views::DepthStencil::Texture2DArray& t) {
+					[&](const HAL::Views::DepthStencil::Texture2DArray& t)
+					{
 						auto& desc = v.resource->get_desc().as_texture();
 						for (auto arr = t.first_array_slice; arr < t.first_array_slice + t.array_size; arr++)
 							f(v.resource, desc.calc_subresource(t.mip_slice, arr, 0));
@@ -386,5 +398,4 @@ namespace HAL {
 	{
 		return get_null(null_uav_descriptors, proto);
 	}
-
 }

@@ -275,8 +275,6 @@ std::string get_cpp_for(const Value& v)
 			if (arg.starts_with("DepthStencil")) arg.replace(0, std::strlen("DepthStencil"), "Texture2D");
 			if (arg.starts_with("RenderTarget"))arg.replace(0, std::strlen("RenderTarget"), "Texture2D");
 
-			/*	if (noarg)
-					OutputDebugString(L"WTF");*/
 			if (v.array_count == 0)
 				arg = std::string("std::vector<HLSL::") + arg + ">";
 			else
@@ -285,8 +283,6 @@ std::string get_cpp_for(const Value& v)
 		}
 	case ValueType::UAV:
 		{
-			/*if (noarg)
-				OutputDebugString(L"WTF");*/
 			arg = std::string("HLSL::") + arg;
 			break;
 		}
@@ -342,7 +338,6 @@ void HaveType::detect_type(HaveOptions* options)
 	if (pointer)
 		value_type = ValueType::CB;
 
-
 	type = get_type();
 }
 
@@ -353,7 +348,6 @@ Slot::Slot()
 	max_counts[ValueType::SRV] = 0;
 	max_counts[ValueType::CB] = 2;
 	max_counts[ValueType::Struct] = 0;
-
 
 	ids[ValueType::SMP] = -1;
 	ids[ValueType::UAV] = -1;
@@ -417,7 +411,6 @@ void Table::setup(Parsed* all)
 	offsets[ValueType::SRV] = 0;
 	offsets[ValueType::CB] = 0;
 
-
 	auto opt_provided = find_option("CB");
 
 	if (opt_provided)
@@ -457,12 +450,10 @@ void Table::setup(Parsed* all)
 	{
 		if (v.find_option("dynamic")) can_compile = false;
 
-
 		if (v.value_type == ValueType::Struct || v.pointer)
 		{
 			used_tables.insert(v.get_type());
 		}
-
 
 		if (!v.template_arg.empty())
 		{
@@ -516,10 +507,8 @@ void Table::setup(Parsed* all)
 		}
 	}
 
-
 	if (bindless_srv)
 		slot->max_counts[ValueType::SRV] = std::max(slot->max_counts[ValueType::SRV], 1);
-
 
 	//check aligning
 	if (slot)
@@ -530,7 +519,6 @@ void Table::setup(Parsed* all)
 
 			if (v.value_type == ValueType::CB)
 			{
-				//ASSERT(offset == 0);
 				offset += v.size;
 			}
 
@@ -589,7 +577,6 @@ void Parsed::setup()
 		}
 	}
 
-
 	for (auto& l : layouts)
 	{
 		if (!l.parent.empty())
@@ -603,10 +590,8 @@ void Parsed::setup()
 		}
 	}
 
-
 	for (auto& l : root_layouts)
 		l->set_slots();
-
 
 	for (auto& t : tables)
 	{

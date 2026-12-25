@@ -21,13 +21,11 @@ export namespace HAL
 
 		HAL::Fence command_list_counter;
 
-	//	HAL::Fence internalCounter;
-
 		uint64 fence_value;
 
 		single_thread_executor gpu_wait_thread;
 		single_thread_executor gpu_execute_thread;
-	
+
 		std::function<void(CommandList*)> del_func;
 		std::function<void(TransitionCommandList*)> del_transition;
 
@@ -39,9 +37,7 @@ export namespace HAL
 		std::mutex queue_mutex;
 		std::mutex states_mutex;
 
-
 			std::mutex submit_mutex;
-
 
 		bool stop = false;
 
@@ -64,10 +60,10 @@ export namespace HAL
 		ClockCalibrationInfo get_clock_time() const;
 
 		void stop_all();
-  		bool is_complete(uint64 fence);
+		bool is_complete(uint64 fence);
 
 		void signal_and_wait();
-  		HAL::FenceWaiter signal();
+		HAL::FenceWaiter signal();
 		// Submit a group. There is deliberately no overload taking a bare
 		// array of lists: barriers are computed across a whole group (see
 		// CommandListGroup::compile_transitions), so a batch that never
@@ -122,16 +118,14 @@ export namespace HAL
 		single_thread_executor executor;
 		public:
 			using ptr = std::shared_ptr<DirectStorageQueue>;
-		
+
 		DirectStorageQueue(Device& device);
 		~DirectStorageQueue();
-
 
 		void stop_all();
 		HAL::FenceWaiter signal();
 		void signal_and_wait();
 		bool is_complete(uint64 fence);
-
 
 		// Queued only: the caller flush()es.
 		HAL::FenceWaiter execute(StorageRequest request);

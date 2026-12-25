@@ -441,11 +441,10 @@ void VSM::update_active_window(float z_far)
 				+ " required_max=" + std::to_string(required_max)) << Log::endl;
 		}
 	}
-
 }
 
 void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64_t tick,
-                      int pages_side, int pages_per_level, uint32_t all_pages_mask)
+					  int pages_side, int pages_per_level, uint32_t all_pages_mask)
 {
 	LevelPlan plan;
 	plan.origin     = page_table.clipmap.grid_origin(level, cam_pos_ls);
@@ -503,7 +502,7 @@ void VSM::plan_level(int level, float2 cam_pos_ls, const box& bounds_all, uint64
 		ivec2 abs_page  = page_table.clipmap.abs_page(level, page, plan.origin);
 
 		bool needed = page_max.x >= bounds_all.left && page_min.x <= bounds_all.right
-		           && page_max.y >= bounds_all.top  && page_min.y <= bounds_all.bottom;
+				   && page_max.y >= bounds_all.top  && page_min.y <= bounds_all.bottom;
 
 		if (!needed)
 		{
@@ -976,7 +975,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// reconcile every one of them individually.
 			for (int mip = 0; mip < pyramid_mip_count; mip++)
 				command_list->clear_uav(data.VSM_PageHiZ->create_mip(mip, *command_list).rw_texture_2d_array,
-				                        {}, /*whole_resource*/ true);
+										{}, /*whole_resource*/ true);
 		}
 
 		{
@@ -994,7 +993,7 @@ VSM::VSM() : VariableContext(L"VSM")
 			// reconcile all 2048 subresources one at a time.
 			for (int slot : dsv_clear_slots)
 				command_list->clear_dsv(atlas_slot_views[slot].depth_stencil,
-				                        true, false, {}, {}, /*whole_resource*/ true);
+										true, false, {}, {}, /*whole_resource*/ true);
 		}
 
 		if (!any_dirty)
@@ -1382,7 +1381,6 @@ VSM::VSM() : VariableContext(L"VSM")
 				}
 			}
 		}
-
 	};
 
 	// ---- Blocker classification/search/resolve, Phase 5.18 Part A follow-up
@@ -1485,11 +1483,11 @@ VSM::VSM() : VariableContext(L"VSM")
 		// so this needs no manual barrier beyond issuing the copy after the
 		// classify dispatch, same as the CS version it replaces relied on.
 		list.get_copy().copy_buffer(lit_tiles_dispatch.resource.get(), 0,
-		    data.VSM_LitTiles->get_counter_buffer().get(), data.VSM_LitTiles->get_counter_offset(), 4);
+			data.VSM_LitTiles->get_counter_buffer().get(), data.VSM_LitTiles->get_counter_offset(), 4);
 		list.get_copy().copy_buffer(dark_tiles_dispatch.resource.get(), 0,
-		    data.VSM_DarkTiles->get_counter_buffer().get(), data.VSM_DarkTiles->get_counter_offset(), 4);
+			data.VSM_DarkTiles->get_counter_buffer().get(), data.VSM_DarkTiles->get_counter_offset(), 4);
 		list.get_copy().copy_buffer(search_tiles_dispatch.resource.get(), 0,
-		    data.VSM_SearchTiles->get_counter_buffer().get(), data.VSM_SearchTiles->get_counter_offset(), 4);
+			data.VSM_SearchTiles->get_counter_buffer().get(), data.VSM_SearchTiles->get_counter_offset(), 4);
 	};
 
 	// Stage 2: INDIRECT dispatch over VSM_SearchTiles only -- writes the raw
@@ -1595,9 +1593,9 @@ VSM::VSM() : VariableContext(L"VSM")
 		// pattern as stage 1's own three lists (see that section's own
 		// comment) -- no shader dispatch needed.
 		list.get_copy().copy_buffer(confirmed_lit_tiles_dispatch.resource.get(), 0,
-		    data.VSM_ConfirmedLitTiles->get_counter_buffer().get(), data.VSM_ConfirmedLitTiles->get_counter_offset(), 4);
+			data.VSM_ConfirmedLitTiles->get_counter_buffer().get(), data.VSM_ConfirmedLitTiles->get_counter_offset(), 4);
 		list.get_copy().copy_buffer(blur_tiles_dispatch.resource.get(), 0,
-		    data.VSM_BlurTiles->get_counter_buffer().get(), data.VSM_BlurTiles->get_counter_offset(), 4);
+			data.VSM_BlurTiles->get_counter_buffer().get(), data.VSM_BlurTiles->get_counter_offset(), 4);
 	};
 
 	// Screen-space contact-shadow patch, between stage 2 and stage 3 -- see
@@ -1632,8 +1630,8 @@ VSM::VSM() : VariableContext(L"VSM")
 		ivec2 size = ivec2(data.VSM_ContactShadow->get_size().x, data.VSM_ContactShadow->get_size().y);
 
 		Bend::DispatchList res = Bend::BuildDispatchList(
-		    { light.x, light.y, light.z, light.w },
-		    { size.x, size.y }, { 0, 0 }, { size.x, size.y }, false, 64);
+			{ light.x, light.y, light.z, light.w },
+			{ size.x, size.y }, { 0, 0 }, { size.x, size.y }, false, 64);
 
 		for (int i = 0; i < res.DispatchCount; i++)
 		{
@@ -1642,8 +1640,8 @@ VSM::VSM() : VariableContext(L"VSM")
 			params.GetAmbiguous_mask()   = data.VSM_AmbiguousMask->texture_2d;
 			params.GetOutput()           = data.VSM_ContactShadow->rw_texture_2d;
 			params.GetLight_coordinate() = float4(
-			    res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
-			    res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
+				res.LightCoordinate_Shader[0], res.LightCoordinate_Shader[1],
+				res.LightCoordinate_Shader[2], res.LightCoordinate_Shader[3]);
 			params.GetWave_offset()      = ivec2(res.Dispatch[i].WaveOffset_Shader[0], res.Dispatch[i].WaveOffset_Shader[1]);
 			params.GetFar_depth_value()  = 0;
 			params.GetNear_depth_value() = 1;

@@ -56,7 +56,6 @@ export namespace GUI
 		std::wstring get_clipboard_text() const;
 		void set_clipboard_text(std::wstring_view text) const;
 
-
 		static std::vector<std::string> file_open(const std::string& name, const std::string& start_path, const std::string& extension);
 	};
 }

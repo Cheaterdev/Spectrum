@@ -10,7 +10,8 @@ namespace HAL::Debug
 		{
 			static size_t operator()(const BreakKey& k)
 			{
-				auto combine = [](size_t h, size_t v) -> size_t {
+				auto combine = [](size_t h, size_t v) -> size_t
+				{
 					return h ^ (v * 2654435761u + 0x9e3779b9u + (h << 6) + (h >> 2));
 				};
 				size_t h = std::hash<std::string>{}(k.resource_name);
@@ -52,7 +53,7 @@ namespace HAL::Debug
 	}
 
 	void BarrierBreakpoints::check_barrier(std::string_view resource, uint subres,
-	                                        const ResourceState& before, const ResourceState& after)
+											const ResourceState& before, const ResourceState& after)
 	{
 		if (break_count.load(std::memory_order_relaxed) == 0) return;
 		BreakKey key{ std::string(resource), subres, before, after };
@@ -61,14 +62,14 @@ namespace HAL::Debug
 	}
 
 	void BarrierBreakpoints::check_usage(std::string_view resource, uint subres,
-	                                      const ResourceState& wanted)
+										  const ResourceState& wanted)
 	{
 		if (break_count.load(std::memory_order_relaxed) == 0) return;
 		std::lock_guard lock(mutex);
 		for (const auto& k : breaks)
 		{
 			if (k.subres == subres && k.after == wanted &&
-			    k.resource_name == resource)
+				k.resource_name == resource)
 			{
 				__debugbreak();
 				return;

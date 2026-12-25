@@ -3,34 +3,29 @@ export module Graphics:BinaryAsset;
 import :Asset;
 import :Texture;
 
-
 export class BinaryAsset : public Asset
 {
-        std::string data;
-        std::wstring file_name;
-        ResourceFileDepender file_depends;
+		std::string data;
+		std::wstring file_name;
+		ResourceFileDepender file_depends;
 
 		std::shared_ptr<bool> tester;
-        BinaryAsset();
-    public:
+		BinaryAsset();
+	public:
 
-        virtual ~BinaryAsset();
-        using ptr = s_ptr<BinaryAsset>;
-        using ref = AssetReference<BinaryAsset>;
+		virtual ~BinaryAsset();
+		using ptr = s_ptr<BinaryAsset>;
+		using ref = AssetReference<BinaryAsset>;
 
-        BinaryAsset(std::wstring file_name);
+		BinaryAsset(std::wstring file_name);
 
-        std::string get_data();
+		std::string get_data();
 
-        virtual AssetType get_type();
-        virtual void update_preview(HAL::Texture::ptr preview);
-        virtual void try_register();
+		virtual AssetType get_type();
+		virtual void update_preview(HAL::Texture::ptr preview);
+		virtual void try_register();
 		virtual void reload_resource() override;
-    private:
+	private:
 
-
-
-        SERIALIZE_DECL();
-
+		SERIALIZE_DECL();
 };
-// REGISTER_TYPE(AssetReference<BinaryAsset>);

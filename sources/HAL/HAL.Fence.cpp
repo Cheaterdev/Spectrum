@@ -4,7 +4,6 @@ import :Types;
 
 namespace HAL
 {
-
 	FenceWaiter::operator bool() { return !!fence; }
 
 	void FenceWaiter::wait() const
@@ -38,5 +37,4 @@ namespace HAL
 		if (fence)
 			value = std::max(value, other.value);
 	}
-
 }

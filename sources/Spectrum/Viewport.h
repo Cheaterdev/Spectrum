@@ -2,7 +2,6 @@
 import Graphics;
 import GUI;
 import HAL;
-import ppl;
 import Core;
 import FrameGraph;
 import FrameGraphDebug;
@@ -24,7 +23,6 @@ class SceneViewport : public GUI::Elements::Image, public GraphGenerator, Variab
 		using ptr = std::shared_ptr<EyeData>;
 		FirstPersonCamera cam;
 
-
 		explicit EyeData(HAL::RootSignature::ptr sig)
 		{}
 	};
@@ -34,7 +32,6 @@ public:
 	DebugView::ptr debug_window;
 
 	using ptr = std::shared_ptr<SceneViewport>;
-	//	PostProcessGraph::ptr render_graph;
 
 	Variable<bool> downsampled = { true, "downsampled", this };
 
@@ -71,7 +68,6 @@ public:
 	void generate(Graph& graph) override;
 
 	void draw(Base::Context& t) override;
-
 
 	void on_bounds_changed(const rect& r) override;
 };

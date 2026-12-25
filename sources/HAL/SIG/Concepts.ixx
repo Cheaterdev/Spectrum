@@ -3,84 +3,94 @@ import Core;
 
 export
 {
-
 	template<typename T> concept HasData =
-		requires (T t) {
+		requires (T t)
+	{
 		t.data;
 	};
 
-
 	template<typename T> concept HasBindless =
-		requires (T t) {
+		requires (T t)
+	{
 		t.bindless;
 	};
 
-
 	template<typename T> concept HasSRV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.srv;
 	};
 
 	template<typename T> concept HasUAV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.uav;
 	};
 
 	template<typename T> concept HasSMP =
-		requires (T t) {
+		requires (T t)
+	{
 		t.smp;
 	};
 
 	template<typename T> concept HasCB =
-		requires (T t) {
+		requires (T t)
+	{
 		t;
 	};
 
 	template<typename T> concept HasRTV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.rtv;
 	};
 
 	template<typename T> concept HasDSV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.dsv;
 	};
 
 	template<typename T> concept HasSlot =
-		requires () {
+		requires ()
+	{
 		T::Slot;
 	};
 
-
 	template<typename T> concept HasID =
-		requires () {
+		requires ()
+	{
 		T::ID;
 	};
 	template<typename T> concept TableHasSRV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.SRV;
 	};
 
 	template<typename T> concept TableHasUAV =
-		requires (T t) {
+		requires (T t)
+	{
 		t.UAV;
 	};
 
 	template<typename T> concept TableHasSMP =
-		requires (T t) {
+		requires (T t)
+	{
 		t.SMP;
 	};
 
 	template<typename T> concept TableHasCB =
-		requires (T t) {
+		requires (T t)
+	{
 		t.CB;
 	};
 
 	template<typename T> concept IndirectCommandType =
-		requires () {
+		requires ()
+	{
 		T::CommandID;
 	};
-
 
 	template<class T>
 	concept IsEnumClass = requires () { typename T::EnumClass; };
@@ -107,7 +117,6 @@ export
 
 	template<class T>
 	using Underlying = typename UnderlyingOf<T>::TYPE;
-
 
 	enum class SigType :uint
 	{
@@ -142,8 +151,4 @@ export
 		template<typename T> concept RT = T::TYPE == SigTypeCompiled::RT;
 		template<typename T> concept Table = T::TYPE == SigTypeCompiled::Table;
 	}
-
 }
-
-
-

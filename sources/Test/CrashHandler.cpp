@@ -17,7 +17,7 @@ namespace
 		// First-chance handler: C++ exceptions (0xE06D7363) and anything else a
 		// test may catch pass through untouched.
 		if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_BREAKPOINT
-		    && code != EXCEPTION_STACK_OVERFLOW && code != EXCEPTION_ILLEGAL_INSTRUCTION)
+			&& code != EXCEPTION_STACK_OVERFLOW && code != EXCEPTION_ILLEGAL_INSTRUCTION)
 			return EXCEPTION_CONTINUE_SEARCH;
 
 		static volatile LONG reported = 0;

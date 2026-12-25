@@ -1,6 +1,5 @@
 export module HAL:ShaderCompiler;
 
-
 import :API.ShaderCompiler;
 import :Types;
 import Core;
@@ -9,8 +8,6 @@ import :UsedSlots;
 
 export namespace HAL
 {
-
-
 	struct CompiledFunction
 	{
 		std::string name;
@@ -74,5 +71,4 @@ export namespace HAL
 		ShaderCompiler();
 		friend class singleton<ShaderCompiler>;
 	};
-
 }

@@ -1,6 +1,5 @@
 module Core:EditObject;
 
-import stl.core;
 
 void edit_object::save()
 {

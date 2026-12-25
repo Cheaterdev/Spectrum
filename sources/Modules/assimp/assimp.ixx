@@ -1,7 +1,6 @@
 export module assimp;
 export import "assimp_includes.h";
 
-
 // ---- What the header unit cannot carry ---------------------------------------
 // Macros do not cross a module boundary, and aiMaterial::Get<T> reaches static-inline helpers that are
 // not reachable from importers. Material keys are therefore values, and the getters are defined in assimp.cpp.

@@ -190,7 +190,7 @@ void fill_test_menu(GUI::Elements::MenuList::ptr test, GUI::UserInterface* ui, G
 			combo->set_searchable(true);
 			combo->size = { 220, 26 };
 			for (const char* name : { "Albedo", "Normal", "Roughness", "Metallic", "Ambient occlusion",
-			                          "Emissive", "Height", "Opacity", "Subsurface", "Clear coat" })
+									  "Emissive", "Height", "Opacity", "Subsurface", "Clear coat" })
 			{
 				std::string item = name;
 				combo->add_item(item)->on_select = [report, item]() { report("combo = " + item); };
@@ -260,8 +260,8 @@ void fill_test_menu(GUI::Elements::MenuList::ptr test, GUI::UserInterface* ui, G
 			blur_stage->size = { 330, 110 };
 			blur_stage->margin = { 0, 0, 0, 6 };
 			const float4 stripe_colors[] = { float4(0.92f, 0.22f, 0.22f, 1), float4(0.05f, 0.05f, 0.08f, 1),
-			                                  float4(0.25f, 0.85f, 0.35f, 1), float4(0.95f, 0.95f, 0.95f, 1),
-			                                  float4(0.22f, 0.42f, 0.95f, 1), float4(0.05f, 0.05f, 0.08f, 1) };
+											  float4(0.25f, 0.85f, 0.35f, 1), float4(0.95f, 0.95f, 0.95f, 1),
+											  float4(0.22f, 0.42f, 0.95f, 1), float4(0.05f, 0.05f, 0.08f, 1) };
 			for (int i = 0; i < 27; i++)
 			{
 				auto stripe = std::make_shared<ColoredRect>();
@@ -406,7 +406,7 @@ void fill_test_menu(GUI::Elements::MenuList::ptr test, GUI::UserInterface* ui, G
 			group->margin = { 0, 0, 10, 0 };
 			group->add_effect<GUI::Shadow>().style.radius = 4.0f;
 			for (auto [x, color] : { std::pair{ 24.0f, float4(0.20f, 0.80f, 0.35f, 1.0f) },
-			                         std::pair{ 64.0f, float4(0.25f, 0.45f, 0.95f, 1.0f) } })
+									 std::pair{ 64.0f, float4(0.25f, 0.45f, 0.95f, 1.0f) } })
 			{
 				auto blob = std::make_shared<ColoredRect>();
 				blob->color = color;

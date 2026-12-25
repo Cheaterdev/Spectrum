@@ -11,52 +11,51 @@ import Core;
 
 using namespace HAL;
 
-export namespace HAL {
+export namespace HAL
+{
+	namespace API
+	{
+		class Device
+		{
+			std::map<ResourceDesc, ResourceAllocationInfo> alloc_info;
+		protected:
+			void init(DeviceDesc& desc);
+			virtual ~Device();
 
-    namespace API {
+		public:
+			using ptr = std::shared_ptr<Device>;
 
-        class Device
-        {
-            std::map<ResourceDesc, ResourceAllocationInfo> alloc_info;
-        protected:
-            void init(DeviceDesc& desc);
-            virtual ~Device();
+			ComPtr<IDStorageCompressionCodec> buffer_compression;
+			D3D::Device                       native_device;
+			enum_array<DescriptorHeapType, uint> descriptor_sizes;
 
-        public:
-            using ptr = std::shared_ptr<Device>;
+			void process_result(HRESULT hr, std::string_view line) const;
 
-            ComPtr<IDStorageCompressionCodec> buffer_compression;
-            D3D::Device                       native_device;
-            enum_array<DescriptorHeapType, uint> descriptor_sizes;
+			uint        get_descriptor_size(DescriptorHeapType type) const;
+			D3D::Device get_native_device();
 
-            void process_result(HRESULT hr, std::string_view line) const;
+			HRESULT get_device_removed_reason() const;
+			// The device is gone (removed, hung, reset, faulted).
+			bool    is_lost() const { return failed(get_device_removed_reason()); }
 
-            uint        get_descriptor_size(DescriptorHeapType type) const;
-            D3D::Device get_native_device();
+			// Fence waits on every queue already cover all D3D12 GPU work.
+			void wait_device_idle() {}
 
-            HRESULT get_device_removed_reason() const;
-            // The device is gone (removed, hung, reset, faulted).
-            bool    is_lost() const { return failed(get_device_removed_reason()); }
+			ResourceAllocationInfo get_alloc_info(const ResourceDesc& desc);
+			uint subresources(const ResourceDesc& desc) const;
 
-            // Fence waits on every queue already cover all D3D12 GPU work.
-            void wait_device_idle() {}
+			size_t get_vram();
+			size_t get_upload_heap();
+			size_t get_readback_heap();
 
-            ResourceAllocationInfo get_alloc_info(const ResourceDesc& desc);
-            uint subresources(const ResourceDesc& desc) const;
+			RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescBottomInputs& desc);
+			RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescTopInputs& desc);
 
-            size_t get_vram();
-            size_t get_upload_heap();
-            size_t get_readback_heap();
+			// A BLAS is addressed by a plain GPU address, so several can share one buffer.
+			static constexpr bool shares_blas_storage() noexcept { return true; }
 
-            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescBottomInputs& desc);
-            RaytracingPrebuildInfo calculate_buffers(const RaytracingBuildDescTopInputs& desc);
-
-            // A BLAS is addressed by a plain GPU address, so several can share one buffer.
-            static constexpr bool shares_blas_storage() noexcept { return true; }
-
-        private:
-            void dump_dred();
-        };
-    }
-
+		private:
+			void dump_dred();
+		};
+	}
 }

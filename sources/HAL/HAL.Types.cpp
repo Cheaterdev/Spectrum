@@ -142,40 +142,32 @@ namespace HAL
 		ResourceState other = *this;
 		other |= state;
 		return other;
-
 	}
 	const ResourceState& ResourceState::operator |=(const ResourceState& state)
 	{
-
 		operation |= state.operation;
 		access |= state.access;
 		layout |= state.layout;
 
-		//ASSERT(layout == state.layout);
 		return *this;
 	}
-
 
 	ResourceState ResourceState::operator &(const ResourceState& state)const
 	{
 		ResourceState other = *this;
 		other &= state;
 		return other;
-
 	}
 	const ResourceState& ResourceState::operator&=(const ResourceState& state)
 	{
-
 		operation &= state.operation;
 		access &= state.access;
 		layout &= state.layout;
 
-		//ASSERT(layout == state.layout);
 		return *this;
 	}
 	bool ResourceState::has_write_bits() const
 	{
-
 		static const BarrierAccess access_write = BarrierAccess::DEPTH_STENCIL_WRITE | BarrierAccess::RENDER_TARGET | BarrierAccess::UNORDERED_ACCESS | BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
 		if (check(access & access_write)) return true;
 
@@ -188,7 +180,6 @@ namespace HAL
 
 		 bool ResourceState::has_copy_bits() const
 	{
-
 		static const TextureLayout layout_direct = TextureLayout::COPY_DEST;
 		if (check(layout & layout_direct))
 			return true;
@@ -197,22 +188,14 @@ namespace HAL
 	}
 	CommandListType get_best_cmd_type(TextureLayout layout)
 	{
-		//if(layout==TextureLayout::COPY_QUEUE) return CommandListType::COPY;
-
-
 		static const TextureLayout layout_direct = TextureLayout::DEPTH_STENCIL_WRITE | TextureLayout::RENDER_TARGET;
 		if (check(layout & layout_direct))
 			return CommandListType::DIRECT;
 
-
-
 		return CommandListType::COMPUTE;
-
 	}
 	CommandListType ResourceState::get_best_cmd_type() const
 	{
-
-
 		if (*this == ResourceStates::NO_ACCESS)
 			return CommandListType::COPY;
 
@@ -221,7 +204,6 @@ namespace HAL
 
 		if (*this == copy_source_2 || *this == copy_dest_2)
 			return CommandListType::COPY;
-
 
 		static const BarrierAccess access_direct = BarrierAccess::RENDER_TARGET | BarrierAccess::DEPTH_STENCIL_WRITE;//| BarrierAccess::UNORDERED_ACCESS| BarrierAccess::RAYTRACING_ACCELERATION_STRUCTURE_WRITE;
 		if (check(access & access_direct))
@@ -242,31 +224,19 @@ namespace HAL
 		if (check(operation & BarrierSync::ALL))
 			return CommandListType::COPY;
 
-
-
-
-
 		return CommandListType::COMPUTE;
-
 	}
-
 
 	bool ResourceState::is_no_access() const
 	{
 		if (check(operation & BarrierSync::NONE))
 		{
-
 			return true;
-
 		}
-
-
 
 		if (check(access & BarrierAccess::NO_ACCESS))
 		{
-
 			return true;
-
 		}
 
 		return false;
@@ -276,55 +246,34 @@ namespace HAL
 	{
 		if (check(operation & BarrierSync::COPY))
 		{
-			
 			bool is_read = check(layout & TextureLayout::COPY_QUEUE)||(check(layout & TextureLayout::COPY_SOURCE) && check(access & BarrierAccess::COPY_SOURCE));
 			bool is_write =  check(layout & TextureLayout::COPY_QUEUE)||(check(layout & TextureLayout::COPY_DEST) && check(access & BarrierAccess::COPY_DEST));
 			if (!is_read && !is_write)	 return false;
-
 		}
-
-
 
 		if (check(access & BarrierAccess::SHADER_RESOURCE))
 		{
-
 			if ((layout != TextureLayout::NONE && layout != TextureLayout::UNDEFINED) && !check(layout & TextureLayout::SHADER_RESOURCE))	 return false;
-
 		}
 		if (check(access & BarrierAccess::UNORDERED_ACCESS))
 		{
-
 			if ((layout != TextureLayout::NONE && layout != TextureLayout::UNDEFINED) && !check(layout & TextureLayout::UNORDERED_ACCESS))	 return false;
-
 		}
-
-		/*	if (check(access & BarrierAccess::SHADER_RESOURCE))
-			{
-
-				if (layout!=TextureLayout::NONE&&!check(layout & TextureLayout::SHADER_RESOURCE))	 return false;
-
-			}			   */
-
 
 		return true;
 	}
 	bool ResourceState::valid_begin() const
 	{
-
 		if (check(layout & TextureLayout::PRESENT)) return true;
 		if (operation == BarrierSync::NONE) return false;
 		if (access == BarrierAccess::NO_ACCESS) return false;
 
-
 		if (check(layout & TextureLayout::NONE)) return false;
 		return true;
-
-
 	}
 
 	ResourceState::ResourceState(BarrierSync s, BarrierAccess a, TextureLayout l) : operation(s), access(a), layout(l)
 	{
-
 	}
 
 	TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count)
@@ -360,8 +309,8 @@ namespace HAL
 		result.total_size = end;
 		return result;
 	}
-	namespace ResourceStates {
-
+	namespace ResourceStates
+	{
 		const  ResourceState INDEX_BUFFER = { BarrierSync::INDEX_INPUT, BarrierAccess::INDEX_BUFFER, TextureLayout::UNDEFINED };
 
 		const   ResourceState COPY_SOURCE = { BarrierSync::COPY, BarrierAccess::COPY_SOURCE, TextureLayout::COPY_SOURCE };
@@ -380,10 +329,5 @@ namespace HAL
 
 		const  ResourceState NO_ACCESS = { BarrierSync::NONE, BarrierAccess::NO_ACCESS, TextureLayout::UNDEFINED };
 		const  ResourceState UNKNOWN = { BarrierSync::NONE, BarrierAccess::NO_ACCESS, TextureLayout::UNDEFINED };
-
-
-		//const   ResourceState COMMON = { BarrierSync::COPY, BarrierAccess::COPY_DEST, TextureLayout::COMMON };
-
-
 	}
 }

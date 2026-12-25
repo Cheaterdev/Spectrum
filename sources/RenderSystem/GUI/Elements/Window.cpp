@@ -1,7 +1,6 @@
 module GUI:Window;
 import :Renderer;
 
-
 void GUI::Elements::Window::set_title(std::string title)
 {
 	label_text->text = title;
@@ -35,7 +34,6 @@ GUI::Elements::Window::Window() : GUI::Elements::Resizable()
 	title_bar.reset(new Dragger());
 	title_bar->size = vec2(0, 25);
 	title_bar->docking = Dock::Top;
-	//holder.reset(this);
 	title_bar->target = this;
 	title_bar->draw_color = false;   // the window skin draws the title bar
 	Base::add_child(title_bar);
@@ -71,7 +69,6 @@ bool GUI::Elements::Window::on_mouse_action(MouseAction action, MouseButton butt
 void GUI::Elements::Window::on_bounds_changed(const rect& r)
 {
 	Base::on_bounds_changed(r);
-	//label_text->size = vec2(label_text->size->x,80);
 }
 
 void GUI::Elements::Window::add_child(Base::ptr obj)
@@ -92,7 +89,3 @@ void GUI::Elements::Window::on_touch()
 	Resizable::on_touch();
 	to_front();
 }
-
-
-
-

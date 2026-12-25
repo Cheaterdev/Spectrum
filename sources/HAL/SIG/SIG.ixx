@@ -1,6 +1,5 @@
 export module HAL:SIG;
 
-
 import :Concepts;
 
 import :DescriptorHeap;
@@ -10,15 +9,10 @@ import :Enums;
 
 export
 {
-
-
 	namespace Graphics
 	{
 		using Bindless = std::vector<HAL::Handle>;
-
-
 	}
-
 
 	using GPUAddress = uint64_t;
 
@@ -47,21 +41,19 @@ export
 		using Compiled = DrawIndexedArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DrawIndexedArguments;
 
-		template<class Processor> static void for_each(Processor& processor) {
+		template<class Processor> static void for_each(Processor& processor)
+		{
 			processor.template process<DrawIndexedArguments>();
 		}
 	private:
 		SERIALIZE()
 		{
-
 			ar& NVP(index_count_per_instance);
 			ar& NVP(instance_count);
 			ar& NVP(start_index_location);
 			ar& NVP(base_vertex_location);
 			ar& NVP(start_instance_location);
-
 		}
-
 	};
 
 	class DispatchMeshArguments
@@ -74,11 +66,10 @@ export
 		using Compiled = DispatchMeshArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchMeshArguments;
 
-
-		template<class Processor> static void for_each(Processor& processor) {
+		template<class Processor> static void for_each(Processor& processor)
+		{
 			processor.template process<DispatchMeshArguments>();
 		}
-
 
 	private:
 		SERIALIZE()
@@ -87,9 +78,7 @@ export
 			ar& NVP(thread_group_count_y);
 			ar& NVP(thread_group_count_z);
 		}
-
 	};
-
 
 	class DispatchArguments
 	{
@@ -101,7 +90,8 @@ export
 		using Compiled = DispatchArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchArguments;
 
-		template<class Processor> static void for_each(Processor& processor) {
+		template<class Processor> static void for_each(Processor& processor)
+		{
 			processor.template process<DispatchArguments>();
 		}
 
@@ -161,7 +151,8 @@ export
 		using Compiled = DispatchRaysArguments;
 		static const IndirectCommands CommandID = IndirectCommands::DispatchRaysArguments;
 
-		template<class Processor> static void for_each(Processor& processor) {
+		template<class Processor> static void for_each(Processor& processor)
+		{
 			processor.template process<DispatchRaysArguments>();
 		}
 
@@ -214,20 +205,12 @@ export
 	using DefaultCB = HAL::Buffer*;// std::vector<std::byte>;
 	using DynamicData = std::vector<std::byte>;// std::vector<std::byte>;
 
-
-
-
 	struct EntryPointsCompiled
 	{
-
 		struct Record
 		{
 			HAL::GPUAddressPtr address;
 			uint size;
-
 		};
-		//std::vector<Record>
-
 	};
-	
 }

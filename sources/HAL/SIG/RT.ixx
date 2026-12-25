@@ -1,4 +1,3 @@
-
 export module HAL:RT;
 
 import :Concepts;
@@ -11,21 +10,17 @@ import :Types;
 template<class Context>
 class RTCompiler
 {
-
 public:
 	Context* context;
 	std::vector<HAL::ResourceInfo*> resources;
 	std::set<std::shared_ptr<HAL::DescriptorHeapStorage>> descriptors;
-
 
 	std::vector<const HAL::Handle*> rtvs;
 	std::optional<const HAL::Handle*> dsv;
 
 	RTCompiler()
 	{
-
 	}
-
 
 	template<HAL::HandleClass T>
 	void compile(const T& handle)
@@ -35,7 +30,6 @@ public:
 		if (handle.get_storage()->can_free())
 			descriptors.insert(handle.get_storage());
 		resources.push_back(&handle.get_resource_info());
-
 
 		if constexpr (T::TYPE == HAL::HandleType::RTV)
 			rtvs.emplace_back(&handle);
@@ -53,20 +47,12 @@ public:
 			compile(handles[i]);
 		}
 	}
-
-
-
 };
 export
 {
-
-
-
-
 	template<class Table>
 	class RTHolder :public Table
 	{
-
 	public:
 		using Table::Table;
 		using Compiled = HAL::CompiledRT;
@@ -76,20 +62,18 @@ export
 		{
 			Compiled compiled;
 
-
 			RTCompiler<Context> compiler;
 			compiler.context = &context;
 			Table::compile(compiler);
 
-
-			if (compiler.rtvs.size()) {
+			if (compiler.rtvs.size())
+			{
 				compiled.table_rtv = context.template alloc_descriptor<HAL::Handles::RTV>(static_cast<uint>(compiler.rtvs.size()), HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::RTV, HAL::DescriptorHeapFlags::None });
 				for (uint i = 0; i < (uint)compiled.table_rtv.get_count(); i++)
 				{
 					compiled.table_rtv[i].place(*compiler.rtvs[i]);
 				}
 			}
-
 
 			if (compiler.dsv)
 			{
@@ -99,9 +83,5 @@ export
 
 			return compiled;
 		}
-
-
 	};
-
-
 }

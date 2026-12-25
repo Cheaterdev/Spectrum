@@ -24,8 +24,6 @@ export namespace EngineAssets
 	extern EngineAsset<BinaryAsset> material_preview_header;
 	extern EngineAsset<BinaryAsset> material_preview_3d_header;
 
-
 	extern EngineAsset<TextureAsset> best_fit_normals;
 	extern EngineAsset<TextureAsset> missing_texture;
-
 }

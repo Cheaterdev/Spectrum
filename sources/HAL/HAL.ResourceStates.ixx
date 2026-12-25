@@ -1,6 +1,5 @@
 module;
 
-
 export module HAL:ResourceStates;
 
 import Core;
@@ -11,13 +10,11 @@ using namespace HAL;
 
 export
 {
-
 	namespace HAL
 	{
 		class Transitions;
 		class TiledResourceManager;
 		struct ResourceInfo;
-
 
 		// Per-(resource, command list) state. Extends the generic tracked-object
 		// state (used / alias_ended, which the command list's track_object needs)
@@ -124,7 +121,6 @@ export
 			}
 		};
 
-
 		// The LAYOUT a resource sits in whenever no command list is actively
 		// using it, derived from what it was created to be used for. Every list
 		// leaves a resource here when it is done with it, so the next list can
@@ -142,7 +138,6 @@ export
 		// must NOT be BarrierSync::NONE, which D3D12 rejects once a resource has
 		// been accessed.
 		ResourceState state_at_rest(TextureLayout layout);
-
 
 		bool is_compatible(CommandListType a, CommandListType b);
 		bool is_fully_supported(CommandListType type, const ResourceState& states);
@@ -209,7 +204,6 @@ export
 		// "covers more than one".
 		uint representative_subres(const Resource* resource, const SubresRange& range);
 
-
 		class Barriers
 		{
 			std::vector<Barrier> barriers;
@@ -239,7 +233,6 @@ export
 
 			// Explicit range. Same merging.
 			void transition(const Resource* resource, ResourceState before, ResourceState after, SubresRange range, BarrierFlags flags = BarrierFlags::Single);
-
 		};
 
 		// One contiguous run of same-class work on a command list. A list is a
@@ -287,7 +280,5 @@ export
 			CmdListOperation(CommandListType list_type, BarrierSync type, uint index)
 				: type(type), index(index), barriers_before(list_type), barriers_after(list_type) {}
 		};
-
 	}
-
 }

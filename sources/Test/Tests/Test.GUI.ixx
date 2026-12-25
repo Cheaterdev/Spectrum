@@ -968,7 +968,7 @@ export namespace Test
 		{
 			const uint32_t e = (h >> 10) & 0x1f, m = h & 0x3ff;
 			float v = e == 0 ? std::ldexp(float(m), -24)
-			                 : std::ldexp(float(m | 0x400), int(e) - 25);
+							 : std::ldexp(float(m | 0x400), int(e) - 25);
 			return (h & 0x8000) ? -v : v;
 		};
 
@@ -1190,7 +1190,7 @@ export namespace Test
 		{
 			const uint32_t e = (h >> 10) & 0x1f, m = h & 0x3ff;
 			float v = e == 0 ? std::ldexp(float(m), -24)
-			                 : std::ldexp(float(m | 0x400), int(e) - 25);
+							 : std::ldexp(float(m | 0x400), int(e) - 25);
 			return (h & 0x8000) ? -v : v;
 		};
 
@@ -1347,7 +1347,7 @@ export namespace Test
 		{
 			const uint32_t e = (h >> 10) & 0x1f, m = h & 0x3ff;
 			float v = e == 0 ? std::ldexp(float(m), -24)
-			                 : std::ldexp(float(m | 0x400), int(e) - 25);
+							 : std::ldexp(float(m | 0x400), int(e) - 25);
 			return (h & 0x8000) ? -v : v;
 		};
 

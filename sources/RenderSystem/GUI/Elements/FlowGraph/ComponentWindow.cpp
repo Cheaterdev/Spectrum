@@ -4,7 +4,6 @@ import :FlowGraph.FlowManager;
 import :FlowGraph.Canvas;
 import :Renderer;
 
-
 GUI::Base::ptr GUI::Elements::FlowGraph::VisualGraph::create_editor_window()
 {
 	return nullptr;
@@ -96,10 +95,8 @@ GUI::Elements::FlowGraph::ComponentWindow::ComponentWindow(Canvas* canva, ::Flow
 	title_bar->size = vec2(0, 28);
 	title_bar->width_size = SizeType::MatchParentChildren;
 	title_bar->docking = Dock::Top;
-	//holder.reset(this);
 	title_bar->target = this;
 	title_bar->draw_color = false;   // drawn by the node itself
-	//title_bar->draw_helper = true;
 	title_bar->on_move = [canva, this](vec2, vec2 dt)
 	{
 		canva->on_move(this, dt);
@@ -127,9 +124,8 @@ GUI::Elements::FlowGraph::ComponentWindow::ComponentWindow(Canvas* canva, ::Flow
 	}
 
 	Base::add_child(title_bar);
-	//title_bar->margin = {};
 	minimal_size = { 50, 50 };
-	
+
 	title_bar->add_child(label_text);
 	contents_left.reset(new Base());
 	contents_left->docking = Dock::Left;
@@ -138,14 +134,10 @@ GUI::Elements::FlowGraph::ComponentWindow::ComponentWindow(Canvas* canva, ::Flow
 	contents_left->height_size = SizeType::MatchChildren;
 	contents_left->y_type = PosYType::Top;
 	contents_right.reset(new Base());
-	//  contents_right->docking = Dock::Left;
-//   if (type == WindowType::GraphIn)
 	contents_right->docking = Dock::Right;
 	contents_preview.reset(new Base());
 	contents_preview->docking = Dock::Left;
 	contents_preview->padding = { 5, 0, 5, 5 };
-	//	preview->width_size = SizeType::Square;
-	//	preview->height_size = SizeType::MatchParent;
 	contents_preview->size = { 64, 64 };
 	contents_preview->y_type = PosYType::Top;
 	contents_preview->x_type = PosXType::Center;
@@ -163,15 +155,6 @@ GUI::Elements::FlowGraph::ComponentWindow::ComponentWindow(Canvas* canva, ::Flow
 		}
 	}
 
-	/*  preview.reset(new base());
-	  preview->docking = Dock::Top;
-	  preview->padding = { 5, 0, 5, 5 };
-	  preview->size = { 64, 64 };
-	  preview->y_type = PosYType::Top;
-	  preview->x_type = PosXType::Center;
-	  preview->draw_helper = true;
-	  contents_preview->add_child(preview);*/
-	  // contents_preview->visible = false;
 	contents_right->padding = { 5, 0, 5, 0 };
 	contents_right->width_size = SizeType::MatchChildren;
 	contents_right->height_size = SizeType::MatchChildren;
@@ -191,8 +174,6 @@ GUI::Elements::FlowGraph::ComponentWindow::ComponentWindow(Canvas* canva, ::Flow
 
 	width_size = SizeType::MatchChildren;
 	height_size = SizeType::MatchChildren;
-	//	contents_left->draw_helper = true;
-	//contents_right->draw_helper = true;
 }
 
 GUI::Elements::FlowGraph::LinkItem::ptr GUI::Elements::FlowGraph::ComponentWindow::add_input(::FlowGraph::Parameter* p)
@@ -207,7 +188,6 @@ GUI::Elements::FlowGraph::LinkItem::ptr GUI::Elements::FlowGraph::ComponentWindo
 	l->width_size = SizeType::MatchChildren;
 	l->height_size = SizeType::MatchChildren;
 	l->x_type = PosXType::Left;
-	//	l->draw_helper = true;
 	LinkItem::ptr link(new LinkItem());
 	link->docking = Dock::Left;
 	link->width_size = SizeType::Fixed;
@@ -256,19 +236,6 @@ GUI::Elements::FlowGraph::LinkItem::ptr GUI::Elements::FlowGraph::ComponentWindo
 	link->line = l;
 	return link;
 }
-/*
-LinkItem::ptr GUI::Elements::FlowGraph::ComponentWindow::remove_input(::FlowGraph::Parameter*p)
-{
-	canva->links[p]->remove_from_parent();
-	canva->links[p] = nullptr;
-}
-
-LinkItem::ptr GUI::Elements::FlowGraph::ComponentWindow::remove_output(::FlowGraph::Parameter*p)
-{
-	canva->links[p]->remove_from_parent();
-	canva->links[p] = nullptr;
-}
-*/
 void GUI::Elements::FlowGraph::ComponentWindow::on_touch()
 {
 	Base::on_touch();
@@ -316,16 +283,12 @@ bool GUI::Elements::FlowGraph::ComponentWindow::on_mouse_action(MouseAction acti
 			if (type == WindowType::Node && dynamic_cast<::FlowGraph::Graph*>(node))
 				menu->add_item("edit in new tab")->on_click = [this](MenuListElement::ptr e)
 			{
-				//node->register_output(::FlowGraph::data_types::INT, "ololo");
 				canva->main_manager->add_graph(canva->g->get_ptr<::FlowGraph::Graph>(), node->get_ptr<::FlowGraph::Graph>());
 			};
 
-			/*
-			menu->add_item("ololo2");
-			menu->add_item("ololo3");*/
 			menu->pos = pos;// -vec2(render_bounds->pos);
 
-			  menu->self_open(user_ui); 
+			  menu->self_open(user_ui);
 		}
 
 		return true;

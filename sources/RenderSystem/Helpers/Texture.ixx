@@ -8,8 +8,6 @@ export
 {
 	namespace HAL
 	{
-
-
 		struct TextureHeader
 		{
 			std::filesystem::path name;
@@ -24,12 +22,12 @@ export
 			SERIALIZE_DECL();
 		};
 
-		enum class PixelSpace : int {
+		enum class PixelSpace : int
+		{
 			None,
 			MakeLinear,
 			MakeSRGB
 		};
-
 
 		class Texture : public ResourceManager<Texture, TextureHeader>
 		{
@@ -40,7 +38,6 @@ export
 			Texture();
 
 			Texture(void*);
-
 
 			Format original_format;
 
@@ -82,7 +79,6 @@ export
 
 			bool is_rt();
 
-
 			static const ptr null;
 
 			// clear_value: the optimized clear value baked into the resource. Must
@@ -100,6 +96,4 @@ export
 			SERIALIZE_DECL();
 		};
 	}
-
-
 }

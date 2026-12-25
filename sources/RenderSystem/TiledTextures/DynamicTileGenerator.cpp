@@ -1,10 +1,9 @@
 module Graphics:TileDynamicGenerator;
 
-
 bool TileDynamicGenerator::make_tile(uint3 pos)
 {
 	auto &v = all_tiles[pos];
-	
+
 	if (!v)
 	{
 		tiles_to_load.emplace_back(pos);
@@ -14,7 +13,7 @@ bool TileDynamicGenerator::make_tile(uint3 pos)
 		dynamic_tiles.emplace_back(pos);
 
 	v = current_counter;
-	
+
 	return v;
 }
 

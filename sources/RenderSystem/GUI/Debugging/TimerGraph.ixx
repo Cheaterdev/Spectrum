@@ -11,21 +11,18 @@ export namespace GUI
 		{
 			struct BlockData
 			{
-				//TimedBlock *block;
 				std::chrono::time_point<std::chrono::high_resolution_clock> start_time;
 				std::chrono::time_point<std::chrono::high_resolution_clock> end_time;
 
 				std::thread::id native_id;
 				size_t thread_id;
-		
+
 				uint depth;
 				const wchar_t* name = nullptr; // points at the TimedBlock's LiteralWStr (static storage) - no copy
 			};
 
-
 			struct GPUBlockData
 			{
-				//TimedBlock *block;
 				uint depth;
 				double start_time;
 				double end_time;
@@ -36,8 +33,6 @@ export namespace GUI
 			{
 				std::vector<BlockData> blocks;
 				std::vector<GPUBlockData> gpu_blocks;
-
-
 
 				std::atomic_int block_id;
 
@@ -54,7 +49,6 @@ export namespace GUI
 
 			class GraphElement :public Image
 			{
-			//	StackTrace trace;
 				const wchar_t* name = nullptr;
 
 				float4 block_color;
@@ -64,7 +58,6 @@ export namespace GUI
 
 			public:
 
-
 				using ptr = std::shared_ptr<GraphElement>;
 				GraphElement(BlockData* block);
 				GraphElement(GPUBlockData* block);
@@ -73,23 +66,16 @@ export namespace GUI
 				void on_mouse_enter(vec2 pos) override;
 				bool on_mouse_move(vec2 pos)override;
 				void on_mouse_leave(vec2 pos) override;
-
 			};
-
 
 			class TimeGraph : public ScrollContainer, public CPUTimerListener
 			{
 				std::chrono::time_point<std::chrono::high_resolution_clock>  start;
 				std::chrono::time_point<std::chrono::high_resolution_clock>  end;
 
-		
 				enum_array<HAL::CommandListType, HAL::ClockCalibrationInfo> clock_info;
 
 				std::mutex m;
-
-			//	std::map<TimedBlock*, block_data*> current_data;
-			//	std::map<std::thread::id, size_t> threads;
-			//	std::map<TimedBlock*, size_t> thread_ids;
 
 				CollectedData data;
 
@@ -108,8 +94,6 @@ export namespace GUI
 				bool need_start = false;
 
 				uint64 started_frame;
-
-				//static thread_local block_data* data;
 
 			public:
 

@@ -20,21 +20,21 @@
 // Expand R8_UNORM pixels to RGBA8 (g,g,g,255) and encode as PNG.
 std::vector<uint8_t> hal_r8_to_png(const uint8_t* src, uint32_t width, uint32_t height)
 {
-    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
-    DirectX::ScratchImage expanded;
-    if (failed(expanded.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1)))
-        return {};
+	DirectX::ScratchImage expanded;
+	if (failed(expanded.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1)))
+		return {};
 
-    uint8_t* dst = expanded.GetImages()[0].pixels;
-    for (uint32_t p = 0; p < width * height; ++p, ++src, dst += 4)
-        { dst[0] = *src; dst[1] = *src; dst[2] = *src; dst[3] = 0xFF; }
+	uint8_t* dst = expanded.GetImages()[0].pixels;
+	for (uint32_t p = 0; p < width * height; ++p, ++src, dst += 4)
+		{ dst[0] = *src; dst[1] = *src; dst[2] = *src; dst[3] = 0xFF; }
 
-    DirectX::Blob blob;
-    if (failed(DirectX::SaveToWICMemory(*expanded.GetImages(),
-            DirectX::WIC_FLAGS_NONE, GUID_ContainerFormatPng, blob)))
-        return {};
+	DirectX::Blob blob;
+	if (failed(DirectX::SaveToWICMemory(*expanded.GetImages(),
+			DirectX::WIC_FLAGS_NONE, GUID_ContainerFormatPng, blob)))
+		return {};
 
-    auto* bytes = static_cast<const uint8_t*>(blob.GetBufferPointer());
-    return std::vector<uint8_t>(bytes, bytes + blob.GetBufferSize());
+	auto* bytes = static_cast<const uint8_t*>(blob.GetBufferPointer());
+	return std::vector<uint8_t>(bytes, bytes + blob.GetBufferSize());
 }

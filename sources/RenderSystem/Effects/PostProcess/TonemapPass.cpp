@@ -2,7 +2,6 @@
 // is defined from a FrameGraph unit; the settings come through tonemap_settings() (Tonemap.cpp).
 module FrameGraph;
 
-import RenderSystem;
 import Graphics;
 import HAL;
 import Core;

@@ -5,10 +5,8 @@ import :Texture;
 import Core;
 import ppl;
 
-
 export
 {
-
 enum class AssetType : int
 {
 	Unknown,
@@ -35,7 +33,6 @@ struct AssetSerialization
 	static AssetTarget& target() { static AssetTarget t = AssetTarget::Editor; return t; }
 };
 
-
 class Asset;
 class AssetManagerHolder;
 class AssetHolder;
@@ -46,7 +43,6 @@ template<class T>
 struct AssetHoldable
 {
 	T* asset = nullptr;
-
 };
 
 class AssetListener
@@ -89,7 +85,6 @@ class AssetReferenceBase
 	AssetReferenceBase() = default;
 		AssetReferenceBase(AssetHolder*  owner):owner(owner)
 		{
-			
 		}
 		const  AssetHolder* get_owner() const;
 Guid get_id();
@@ -99,11 +94,9 @@ Guid get_id();
 		virtual ~AssetReferenceBase();
 };
 
-
 template<class T>
 class AssetReference : public AssetReferenceBase
 {
-
 		friend class AssetHolder;
 	public:
 		AssetReference(AssetHolder* owner,std::shared_ptr<T> asset = nullptr):AssetReferenceBase(owner)
@@ -116,11 +109,6 @@ class AssetReference : public AssetReferenceBase
 		virtual ~AssetReference();
 		T* operator->();
 		std::shared_ptr<T> operator*();
-		/* bool is_same_internal(const void* _asset) const override
-		 {
-			 return &asset == _asset;
-		 }
-		*/
 
 		void operator=(const AssetReference<T> &r)
 		{
@@ -137,36 +125,10 @@ class AssetReference : public AssetReferenceBase
 			init();
 		}
 
-
-		/*void operator=(AssetReference<T>&& r)
-		{
-			base_asset = r.base_asset;
-			asset = r.asset;
-			init();
-			
-		}*/
-		/*const bool operator!=(const AssetReference<T>& r)const
-		{
-			return base_asset != r.base_asset;
-		}
-
-		const bool operator==(const AssetReference<T>& r) const
-		{
-			return base_asset == r.base_asset;
-		}*/
-
-
-		/*     void operator=(AssetReference<T>&& r)
-			 {
-				 base_asset = r.base_asset;
-				 asset = r.asset;
-				 init();
-			 }*/
-	
 		AssetReference() = default;
 
 	private:
-	
+
 		SERIALIZE();
 
 		// We could define load_and_construct internally:
@@ -177,12 +139,10 @@ class AssetReference : public AssetReferenceBase
 	 ar& NVP(owner);
 	construct(owner.get());
  }
- 
 };
 
 class AssetHolder : public shared_object<AssetHolder>
 {
-
 		friend class Asset;
 
 		friend class AssetReferenceBase;
@@ -198,8 +158,7 @@ class AssetHolder : public shared_object<AssetHolder>
 		{
 			return AssetReference<T>(this,link);
 		}
-		
-//		virtual std::shared_ptr<Asset> get_asset_holder() = 0;
+
 	protected:
 		virtual void on_asset_change(std::shared_ptr<Asset> asset);
 	public:
@@ -208,7 +167,6 @@ class AssetHolder : public shared_object<AssetHolder>
 
 		SERIALIZE_DECL();
 		virtual ~AssetHolder();
-
 };
 class AssetStorage;
 class Asset : public shared_object<Asset>, public AssetHolder, public edit_object, public virtual events::prop_handler
@@ -229,7 +187,6 @@ class Asset : public shared_object<Asset>, public AssetHolder, public edit_objec
 
 		void erase_reference(AssetReferenceBase* ref);
 
-		
 		bool changing_state = false;
 
 		// Monotonic revision counter. Bumped whenever the asset's contents change
@@ -248,7 +205,6 @@ class Asset : public shared_object<Asset>, public AssetHolder, public edit_objec
 		// building its runtime state), which must not bump the version or wake the consumers.
 		void end_changing_contents(bool notify = true);
 
-
 public:
 	using shared_object<Asset>::get_ptr;
 		Asset();
@@ -262,18 +218,12 @@ public:
 
 		uint32_t get_version() const { return version; }
 
-		//void set_id(Guid id);
-
-		//  void set_name(std::string name);
-
 		virtual void update_preview(HAL::Texture::ptr);
-	
 
 		using ptr = s_ptr<Asset>;
 		using ref = AssetReference<Asset>;
 
 		virtual AssetType get_type();
-
 
 		virtual ~Asset();;
 
@@ -306,17 +256,13 @@ public:
 	private:
 		SERIALIZE_DECL();
 };
-//BOOST_SERIALIZATION_ASSUME_ABSTRACT(Asset);
-
 
 class FolderItem;
-
 
 class AssetStorage : public shared_object<AssetStorage>, public edit_object
 {
 		friend class Asset;
 		friend class AssetManager;
-
 
 		struct Header
 		{
@@ -329,7 +275,6 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 
 			private:
 				SERIALIZE_DECL();
-
 		};
 
 		struct Editor
@@ -339,12 +284,9 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 				SERIALIZE_DECL();
 		};
 
-
-
 		lazy<Header> header;
 		lazy<Editor> editor;
 		Asset::ptr asset;
-
 
 		std::shared_ptr<FileDataStorage> archive;
 
@@ -360,8 +302,6 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 		// The load in flight (guarded by m): a second request for the same asset waits on it instead of loading again.
 		std::shared_ptr<concurrency::task<Asset::ptr>> loading;
 
-	  //  std::shared_ptr<std::istream> stream;
-	//File::ptr my_file;
 		AssetStorage(File::ptr f);
 		void set_folder(FolderItem* f);
 
@@ -386,7 +326,6 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 		events::event<const HAL::Texture::ptr&> on_preview;
 		using ptr = s_ptr<AssetStorage>;
 		AssetStorage(Asset::ptr _asset);
-
 
 		virtual ~AssetStorage();
 		FolderItem* get_folder();
@@ -421,7 +360,6 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 
 		void get_asset(std::function<void(Asset::ptr)>);
 		void save() override;
-
 };
 
 class FolderItem : public ::Tree<FolderItem, my_unique_vector<std::shared_ptr<FolderItem>>>
@@ -442,8 +380,6 @@ class FolderItem : public ::Tree<FolderItem, my_unique_vector<std::shared_ptr<Fo
 		void iterate_assets(std::function<void(AssetStorage::ptr)> f);
 		FolderItem::ptr get_folder(std::filesystem::path name);
 };
-
-
 
 class AssetManager : public singleton<AssetManager>, public edit_container, public AssetManagerHolder
 {
@@ -504,7 +440,6 @@ class AssetManager : public singleton<AssetManager>, public edit_container, publ
 					auto asset = storage.second->get_asset()->get_ptr<T>();
 					if (asset && f(asset))return asset;
 				}
-		
 			}
 
 			return nullptr;
@@ -520,15 +455,12 @@ class AssetManager : public singleton<AssetManager>, public edit_container, publ
 					auto asset = storage.second->get_asset()->get_ptr<T>();
 					if (asset&&asset->get_name()== name)return asset;
 				}
-
 			}
 
 			return nullptr;
 		}
 
-
 		typename AssetStorage::ptr find_storage_by_name(std::wstring name);
-
 
 		template <class T = Asset>
 		s_ptr<T> get(Guid id, std::function<T*()> create_func)
@@ -544,7 +476,6 @@ class AssetManager : public singleton<AssetManager>, public edit_container, publ
 
 		AssetStorage::ptr get_storage(Guid id);
 		void reload_resources();
-
 
 		std::function<bool(std::string)> msg_box_func;
 
@@ -568,10 +499,8 @@ class AssetManager : public singleton<AssetManager>, public edit_container, publ
 			on_add_asset(storage.get());
 			save_new(storage);
 			return storage;
-
 		}
 		FolderItem::ptr get_folders();
-
 
 		virtual bool prompt(edit_object* obj);
 
@@ -582,19 +511,13 @@ class AssetManager : public singleton<AssetManager>, public edit_container, publ
 
 		virtual void remove_listener(AssetListener* l);
 };
-
 } // end export: Clang rejects out-of-class member definitions inside `export { }`
 
 //////////////////////////////////////////////////////////////////////////
-/*  AssetReference(AssetReference<T>&& other) : AssetReferenceBase(std::forward<AssetReferenceBase>(other))
-{
-asset = other.asset;
-}*/
 template<class T>
 inline AssetReference<T>::AssetReference(AssetReference<T>&& other):AssetReferenceBase(other.owner)
 {
 	base_asset = other.base_asset;
-
 
 	other.destroy();
 	init();
@@ -611,36 +534,10 @@ inline AssetReference<T>::AssetReference(AssetReference<T>&& other):AssetReferen
 template<class T>
 inline AssetReference<T>::~AssetReference()
 {
-	//destroy();
-
 }
 
-
-/*
-test case only
-
-std::vector<unsigned char> ids(16);
-ids[0] = 1;
-Guid material_tester_id(ids);
-MeshAsset::ptr asset_ptr = AssetManager::get().get<MeshAsset>(material_tester_id);
-
-if (!asset_ptr)
+export
 {
-MeshAsset* asset = (new MeshAsset(L"resources\\mitsuba\\mitsuba-sphere.obj"));
-asset->register_new(L"material_tester", material_tester_id);
-//  asset->save();
-asset_ptr = asset->get_ptr<MeshAsset>();
-}
-
-material_tester.reset(new MeshAssetInstance(asset_ptr));
-
-
-*/
-
-
-
-export {
-
 // Central registry of every EngineAsset's loader. EngineAssets are namespace-
 // scope globals (e.g. EngineAssets::brdf), so each registers a `[this]{ get_asset(); }`
 // on construction and preload_engine_assets() force-loads them all once at
@@ -657,7 +554,6 @@ inline std::vector<std::function<void()>>& engine_asset_preloaders()
 template<class T>
 class EngineAsset
 {
-	//static std::map<AssetStorage::ptr, std::function<Asset*()>> assets;
 	std::weak_ptr<T> asset;
 	std::function<T*()> creator;
 	Guid id; std::wstring name;
@@ -678,7 +574,6 @@ public:
 
 		engine_asset_preloaders().push_back([this] { get_asset(); });
 	}
-
 
 	typename T::ptr get_asset()
 	{
@@ -702,8 +597,6 @@ public:
 		asset = shared;
 		return shared;
 	}
-
-
 };
 
 // Force-load every registered engine asset. Call once at graphics init (after
@@ -715,10 +608,7 @@ inline void preload_engine_assets()
 	for (auto& loader : engine_asset_preloaders())
 		loader();
 }
-
 } // end export again for the out-of-class serialize() definition below
-
-
 
 template<class T>
 template<class Archive>
@@ -728,7 +618,6 @@ void AssetReference<T>::serialize(Archive& ar)
 	auto owner_ptr = owner?owner->get_ptr():nullptr;
 	ar& NVP(owner_ptr);
 
-	//SAVE_PARENT(AssetReferenceBase);
 	IF_LOAD()
 	{
 		owner = owner_ptr.get();
@@ -755,12 +644,9 @@ void AssetReference<T>::serialize(Archive& ar)
 
 	else
 	{
-
 		Guid guid = get_id();
 		ar& NVP(guid);
 	}
-
-	//        ar &NVP(data);
 }
 
 export {   // reopened (empty) so the original closing brace below still pairs

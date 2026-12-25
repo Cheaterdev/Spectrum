@@ -16,7 +16,6 @@ export namespace HAL
 
 	class Fence : public API::Fence
 	{
-
 	public:
 		using CounterType = API::Fence::CounterType;
 		Fence(Device& device);
@@ -38,6 +37,3 @@ export namespace HAL
 		void combine(const FenceWaiter& other);
 	};
 }
-
-
-

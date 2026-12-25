@@ -1,7 +1,6 @@
 ﻿module Graphics:MeshRenderer;
 import RenderSystem;
 
-
 import :EngineAssets;
 import :Materials.UniversalMaterial;
 import :MipMapGenerator;
@@ -25,14 +24,13 @@ void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr
 	PROFILE_GPU(L"mesh_renderer");
 
 	instances_count = 0;
-		
+
 	mesh_render_context->begin();
 
 	Slots::Frame::SceneData::Compiled& compiled_scene = scene->compiled_scene;
 
 	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);
-
 
 	std::map<size_t, Materials::Pipeline::ptr> pipelines_local;
 	std::map<size_t, Materials::Pipeline::ptr>* pipelines_ptr = &pipelines_local;
@@ -92,7 +90,6 @@ void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr
 	}
 
 	{
-
 		PROFILE_GPU(L"first stage");
 		// No Hi-Z read declared here, unlike stage 2 below.
 		//
@@ -129,7 +126,6 @@ void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr
 		MipMapGenerator::get().write_to_depth(graphics, gbuffer->half_buffer.hiz_depth_uav, gbuffer->half_buffer.hiz_depth);
 	}
 
-
 	{
 		PROFILE_GPU(L"second stage");
 		// Same as stage 1: stage 1 left the pyramid in UNORDERED_ACCESS.
@@ -150,10 +146,7 @@ void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr
 		if (use_meshlet_hiz_occlusion)
 			MipMapGenerator::get().build_hiz_pyramid(compute, gbuffer->half_buffer.hiz_depth_uav);
 		MipMapGenerator::get().write_to_depth(graphics, gbuffer->half_buffer.hiz_depth_uav, gbuffer->half_buffer.hiz_depth);
-
 	}
-
-
 }
 
 void  MeshRenderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene, bool invisible_too)
@@ -177,7 +170,6 @@ void  MeshRenderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_con
 	}
 
 	{
-
 		compute.set_pipeline<PSOS::Meshes::GatherMeshes>(PSOS::Meshes::GatherMeshes::Invisible.use(invisible_too));
 		// Bound check must be the commands_boxes counter (what the indirect
 		// dispatch was sized from) — binding the scene's total mesh count lets
@@ -188,9 +180,7 @@ void  MeshRenderer::gather_rendered_boxes(MeshRenderContext::ptr mesh_render_con
 
 		graphics.exec_indirect(gather_meshes_args, 1);
 	}
-
 }
-
 
 bool  MeshRenderer::bvh_cull(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {
@@ -207,7 +197,6 @@ void  MeshRenderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, S
 	auto& graphics = mesh_render_context->list->get_graphics();
 	auto& compute = mesh_render_context->list->get_compute();
 
-
 	{
 		compute.clear_counter(commands_boxes->buffer);
 		compute.clear_counter(meshes_ids->buffer);
@@ -222,7 +211,6 @@ void  MeshRenderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, S
 		compute.clear(gather_meshes_args);
 		compute.clear(render_args);
 
-
 		compute.set_pipeline<PSOS::Meshes::GatherBoxes>();
 		compute.set(gather_boxes_compiled);
 		compute.set(gather_data);
@@ -234,12 +222,7 @@ void  MeshRenderer::generate_boxes(MeshRenderContext::ptr mesh_render_context, S
 			else
 				compute.dispatch((int)math::divide_by_multiple(direct_count, 64), 1, 1);
 		}
-
-
-
 	}
-
-
 }
 
 void  MeshRenderer::draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
@@ -261,7 +244,6 @@ void  MeshRenderer::draw_boxes(MeshRenderContext::ptr mesh_render_context, Scene
 	graphics.set(draw_boxes_compiled);
 
 	graphics.exec_indirect(draw_boxes_first, 1);
-
 
 	graphics.set_rtv(gbuffer->compiled);
 }
@@ -320,7 +302,7 @@ void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Sc
 				gather.GetCommands()[i] = commands_buffer[i]->buffer;
 			}
 		}
-		
+
 				   {
 			PROFILE_GPU(L"last 8");
 		for (int i = total; i < 8; i++)
@@ -328,17 +310,13 @@ void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Sc
 			reinterpret_cast<uint*>(gather.GetPip_ids())[i] = std::numeric_limits<uint>::max();
 			gather.GetCommands()[i] = commands_buffer[i]->buffer;
 		}
-
 		}
-
 
 		{
 			PROFILE_GPU(L"clear");
 			for (int i = 0; i < total; i++)
 				compute.clear_counter(commands_buffer[i]->buffer);
 		}
-
-
 
 		{
 			PROFILE_GPU(L"GatherMats");
@@ -366,10 +344,8 @@ void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Sc
 				else
 					compute.dispatch((int)math::divide_by_multiple(direct_count, 64), 1, 1);
 			}
-
 		}
 
-		//if(0)
 		{
 			PROFILE_GPU(L"YO");
 			int current = 0;
@@ -415,7 +391,6 @@ void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Sc
 					PROFILE_GPU(L"execute_indirect");
 
 					exec_draw_mesh_indirect(graphics, commands_buffer[current]->buffer, meshes_count);
-
 				}
 			}
 		}
@@ -423,9 +398,7 @@ void  MeshRenderer::render_meshes(MeshRenderContext::ptr mesh_render_context, Sc
 }
 void MeshRenderer::iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f)
 {
-
 }
-
 
 MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 {
@@ -441,10 +414,8 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		commands_buffer[i] = std::make_shared<VirtualGPUBuffer<DrawMeshCommand>>(RenderSystem::get().get_device(), max_meshes, CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 
 		auto list = (RenderSystem::get().get_device().get_upload_list());
-			
-	//meshes_ids->buffer->get_native()->SetName(L"meshes_ids");
-	{
 
+	{
 		std::vector<unsigned int> data = { 3, 1, 0,
 		2, 1, 3,
 		0, 5, 4,
@@ -458,8 +429,6 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		6, 4, 5,
 		7, 4, 6,
 		};
-
-
 
 		std::vector<vec4> verts(8);
 		vec3 v0(-0.5, -0.5, 0.5);
@@ -483,9 +452,7 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		// Written by CS_boxes (InterlockedMax on InstanceCount, IndexCount
 		// restored alongside), zeroed per stage via clear_uav — needs UAV.
 		draw_boxes_first = HAL::StructuredBufferView<DrawIndexedArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
-
 	}
-
 
 	{
 		gather_meshes_args = HAL::StructuredBufferView<DispatchArguments>(RenderSystem::get().get_device(), 1, CounterType::None, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
@@ -499,7 +466,6 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		gather.GetMeshes_count() = meshes_ids->buffer.counter_view;
 
 		gather_visible = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
-		//	gather_visible = meshes_ids->buffer->help_buffer->get_resource_address();
 	}
 
 	{
@@ -507,7 +473,6 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		gather.GetCommands() = meshes_invisible_ids->buffer.structured_buffer;
 		gather.GetMeshes_count() = meshes_invisible_ids->buffer.counter_view;
 		gather_invisible = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
-		//	gather_invisible = meshes_invisible_ids->buffer->help_buffer->get_resource_address();
 	}
 
 	{
@@ -516,7 +481,6 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 
 		//gather.GetCommands() = // supposed to be null
 		gather_boxes_commands = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
-		//gather_boxes_commands = commands_boxes->buffer->help_buffer->get_resource_address();
 	}
 
 	{
@@ -558,9 +522,7 @@ MeshRenderer::MeshRenderer() :VariableContext(L"mesh_renderer")
 		gather_boxes_compiled = gather.compile(RenderSystem::get().get_device().get_static_gpu_data());
 	}
 
-
 			list->execute_and_wait();
-
 }
 
 SceneRenderer::~SceneRenderer()
@@ -569,27 +531,25 @@ SceneRenderer::~SceneRenderer()
 
 void MainRenderer::register_renderer(SceneRenderer::ptr r)
 {
-    renderers.insert(r);
+	renderers.insert(r);
 }
 
 void MainRenderer::render(MeshRenderContext::ptr c, Scene::ptr obj)
 {
-    for (auto && r : renderers)
-        r->render(c, obj);
+	for (auto && r : renderers)
+		r->render(c, obj);
 }
 
 void MainRenderer::iterate(MeshType mesh_type, std::function<void(SceneObject::ptr&)> f)
 {
-    for (auto && r : renderers)
-        r->iterate(mesh_type, f);
+	for (auto && r : renderers)
+		r->iterate(mesh_type, f);
 }
 
 bool MeshRenderer::add_object(Graphics::Renderable* obj)
 {
-    return true;
+	return true;
 }
-
-
 
 void MeshRenderer::render_vertex_front_end(MeshRenderContext::ptr mesh_render_context, Scene::ptr scene)
 {

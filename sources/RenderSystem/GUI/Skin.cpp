@@ -6,9 +6,9 @@ import Graphics;
 #define PPCAT_NX(A, B) A ## B
 
 #define GUI_TEXTURE(name) \
-    EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
+	EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
 		return new TextureAsset(to_path(L"textures/gui/" STRINGIFY(name) ".png")); \
-    });
+	});
 
 namespace EngineAssets
 {
@@ -92,11 +92,8 @@ Skin::Skin()
 	default_image_panel.hover.texture = EngineAssets::item_hover.get_asset()->get_texture()->texture_2d();
 	default_image_panel.hover.padding = { 9, 9, 9, 9 };
 
-
-
 	default_edit_box.normal.texture = EngineAssets::edit.get_asset()->get_texture()->texture_2d();
 	default_edit_box.normal.padding = { 14, 14, 14, 14 };
-
 
 	default_circle_selector.main.texture = EngineAssets::circle.get_asset()->get_texture()->texture_2d();
 	default_circle_selector.inner.texture = EngineAssets::circle_inner.get_asset()->get_texture()->texture_2d();

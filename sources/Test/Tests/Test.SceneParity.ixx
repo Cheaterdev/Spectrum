@@ -17,7 +17,8 @@ import FrameGraph;
 // goldens are made on D3D12; on Vulkan the same tests check that both backends
 // produce the same frame.
 
-SETUP_CATEGORY(RenderSystem.SceneParity, []() {
+SETUP_CATEGORY(RenderSystem.SceneParity, []()
+{
 	if (!GraphicsSystem::create())
 	{
 		Test::TestRegistry::Instance().SkipCategory("RenderSystem.SceneParity", "no suitable GPU device found");
@@ -28,7 +29,8 @@ SETUP_CATEGORY(RenderSystem.SceneParity, []() {
 		Test::TestRegistry::Instance().SkipCategory("RenderSystem.SceneParity", "no sparse depth textures for the VSM atlas");
 });
 
-TEARDOWN_CATEGORY(RenderSystem.SceneParity, []() {
+TEARDOWN_CATEGORY(RenderSystem.SceneParity, []()
+{
 	GraphicsSystem::reset();
 });
 
@@ -315,7 +317,8 @@ export namespace Test
 
 		// A fresh scene per render and a fixed frame count, like check_frame: the temporal state (denoisers,
 		// exposure) makes anything else drift from frame to frame by far more than the splat changes.
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));   // between the camera and the material tester
 			instance->set_local_transform(place);
@@ -328,7 +331,8 @@ export namespace Test
 			warm.wait_for_materials();
 		}
 
-		auto render = [&](bool splat) {
+		auto render = [&](bool splat)
+		{
 			SceneFrame frame;
 			make_scene(frame);
 
@@ -341,7 +345,8 @@ export namespace Test
 				frame.run(capture);
 			return Test::readback_texture(result.get());
 		};
-		auto differing = [](const HAL::TextureData::ptr& a, const HAL::TextureData::ptr& b) {
+		auto differing = [](const HAL::TextureData::ptr& a, const HAL::TextureData::ptr& b)
+		{
 			const auto& x = a->array[0]->mips[0]->data;
 			const auto& y = b->array[0]->mips[0]->data;
 			size_t count = 0;
@@ -372,7 +377,8 @@ export namespace Test
 		auto mesh = raw->get_ptr<MeshAsset>();
 		ASSERT_FALSE(mesh->quanta.empty());
 
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));
 			instance->set_local_transform(place);
@@ -388,7 +394,8 @@ export namespace Test
 			Quanta::set_draw_enabled(false);
 		}
 
-		auto render = [&](bool quanta) {
+		auto render = [&](bool quanta)
+		{
 			SceneFrame frame;
 			make_scene(frame);
 
@@ -432,7 +439,8 @@ export namespace Test
 		auto mesh = raw->get_ptr<MeshAsset>();
 
 		constexpr int kGrid = 8;
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			for (int x = 0; x < kGrid; ++x)
 				for (int z = 0; z < kGrid; ++z)
 				{
@@ -457,7 +465,8 @@ export namespace Test
 			uint candidates = 0;
 		};
 
-		auto render = [&](bool bvh) {
+		auto render = [&](bool bvh)
+		{
 			SceneFrame frame;
 			make_scene(frame);
 			frame.renderer->main_view_mesh_renderer()->use_scene_bvh = bvh;
@@ -520,7 +529,8 @@ export namespace Test
 		auto mesh = raw->get_ptr<MeshAsset>();
 		ASSERT_FALSE(mesh->quanta.empty());
 
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));
 			instance->set_local_transform(place);
@@ -544,7 +554,8 @@ export namespace Test
 			size_t hidden = 0;
 		};
 
-		auto render = [&](bool hide) {
+		auto render = [&](bool hide)
+		{
 			SceneFrame frame;
 			make_scene(frame);
 
@@ -627,7 +638,8 @@ export namespace Test
 		auto mesh = raw->get_ptr<MeshAsset>();
 		ASSERT_FALSE(mesh->quanta.empty());
 
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));
 			instance->set_local_transform(place);
@@ -650,7 +662,8 @@ export namespace Test
 			bool settled = false;
 		};
 
-		auto render = [&](bool streamed) {
+		auto render = [&](bool streamed)
+		{
 			Quanta::set_streaming(streamed, 512);
 			Result out;
 			{
@@ -738,7 +751,8 @@ export namespace Test
 		for (auto& quanta : mesh->quanta)
 			ASSERT_FALSE(quanta->file.empty());   // pages carry their offsets in this file
 
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));
 			instance->set_local_transform(place);
@@ -754,7 +768,8 @@ export namespace Test
 			Quanta::set_draw_enabled(false);
 		}
 
-		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled) {
+		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled)
+		{
 			Quanta::set_streaming(streamed, 512);
 			HAL::TextureData::ptr picture;
 			{
@@ -845,7 +860,8 @@ export namespace Test
 		if (HAL::gdeflate_supported())
 			ASSERT_TRUE(compressed_pages > 0);   // the reads below then go through DirectStorage's decompression
 
-		auto make_scene = [&](SceneFrame& frame) {
+		auto make_scene = [&](SceneFrame& frame)
+		{
 			auto instance = std::make_shared<MeshAssetInstance>(mesh);
 			mat4x4 place = mat4x4::translation(vec3(3, 1, 3));
 			place.scaling(6.0f);   // near and large, so the cut goes deep and asks for many pages
@@ -866,7 +882,8 @@ export namespace Test
 		// budget: a tight pool, a fifth of the mesh.
 		const uint32_t pool = 26;
 
-		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled) {
+		auto render = [&](bool streamed, Quanta::StreamStats* stats, bool* settled)
+		{
 			Quanta::set_streaming(streamed, pool);
 			HAL::TextureData::ptr picture;
 			{
@@ -932,7 +949,8 @@ export namespace Test
 			Quanta::set_draw_enabled(false);
 		}
 
-		auto generation = [](const MeshAssetInstance& instance) {
+		auto generation = [](const MeshAssetInstance& instance)
+		{
 			uint32_t sum = 0;
 			for (auto& resident : instance.quanta_residents)
 				if (resident)
@@ -1099,7 +1117,8 @@ export namespace Test
 	// mismatch in the ray-traced and denoised path from one in the rest.
 	TEST(RenderSystem.SceneParity, NoRayTracedLighting)
 	{
-		check_frame("no_rt_lighting", [](Graph& g) {
+		check_frame("no_rt_lighting", [](Graph& g)
+		{
 			auto& gi = g.get_context<Table::Denoise::NRD::IndirectGISelectors>();
 			gi.indirect_source   = GI::IndirectSource::MyVCT;
 			gi.reflection_source = Reflections::ReflectionSource::MyReflection;

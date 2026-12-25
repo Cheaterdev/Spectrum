@@ -87,15 +87,15 @@ namespace Nvidia
 		const sl::Result res = fn_set_options(sl::ViewportHandle(viewport), options);
 		if (res != sl::Result::eOk)
 			Log::get() << (std::string("[Streamline] DLSS-RR set_options failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 	}
 
 	void DLSSRR::denoise(HAL::CommandList& list, const FrameToken& frame, const FrameConstants& constants,
-	                      const mat4x4& world_to_view, DLSSMode mode, bool hdr, uint32_t viewport,
-	                      HAL::Resource* color_in, HAL::Resource* depth,
-	                      HAL::Resource* motion_vectors, HAL::Resource* color_out,
-	                      HAL::Resource* albedo, HAL::Resource* normal_roughness,
-	                      HAL::Resource* specular_hit_distance, HAL::Resource* specular_albedo) const
+						  const mat4x4& world_to_view, DLSSMode mode, bool hdr, uint32_t viewport,
+						  HAL::Resource* color_in, HAL::Resource* depth,
+						  HAL::Resource* motion_vectors, HAL::Resource* color_out,
+						  HAL::Resource* albedo, HAL::Resource* normal_roughness,
+						  HAL::Resource* specular_hit_distance, HAL::Resource* specular_albedo) const
 	{
 		if (!resolved || !frame.valid()) return;
 

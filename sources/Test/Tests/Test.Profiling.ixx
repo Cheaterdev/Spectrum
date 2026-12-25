@@ -8,10 +8,13 @@ import Core;
 
 SETUP_CATEGORY(Core.Profiling, []() { Profiler::get().enabled = true; })
 
-namespace {
-	void busy_wait_ms(int milliseconds) {
+namespace
+{
+	void busy_wait_ms(int milliseconds)
+	{
 		auto start = std::chrono::high_resolution_clock::now();
-		while (true) {
+		while (true)
+		{
 			auto now = std::chrono::high_resolution_clock::now();
 			auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
 			if (elapsed >= milliseconds) break;
@@ -180,7 +183,8 @@ export namespace Test
 
 	TEST(Core.Profiling, MultipleTimersSequential)
 	{
-		for (int i = 0; i < 5; ++i) {
+		for (int i = 0; i < 5; ++i)
+		{
 			auto timer = Profiler::get().start(L"sequential");
 			busy_wait_ms(2);
 		}
@@ -191,7 +195,8 @@ export namespace Test
 	{
 		std::atomic<int> iterations(0);
 
-		for (int i = 0; i < 10; ++i) {
+		for (int i = 0; i < 10; ++i)
+		{
 			auto timer = Profiler::get().start(L"loop_timer");
 			iterations.fetch_add(1, std::memory_order_relaxed);
 		}

@@ -4,7 +4,6 @@ import :Types;
 
 namespace HAL
 {
-
 	std::shared_ptr<QueryHeap> QueryHeap::get_tracked() { return get_ptr<QueryHeap>(); }
 	size_t QueryHeap::get_size() { return desc.count; }
 
@@ -15,5 +14,4 @@ namespace HAL
 	}
 
 	QueryHeapFactory::QueryHeapFactory(Device& device) : device(device) {}
-
 }

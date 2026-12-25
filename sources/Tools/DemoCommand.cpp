@@ -191,7 +191,7 @@ namespace
 	{
 		// What the Adreno on the phone does not offer; each is read by Device::init_managers.
 		for (const char* name : { "SPECTRUM_DISABLE_MESH_SHADERS", "SPECTRUM_DISABLE_RAY_QUERY", "SPECTRUM_DISABLE_RTX",
-		                          "SPECTRUM_DISABLE_TILED_3D", "SPECTRUM_DISABLE_TILED_DEPTH" })
+								  "SPECTRUM_DISABLE_TILED_3D", "SPECTRUM_DISABLE_TILED_DEPTH" })
 			_putenv_s(name, "1");
 	}
 }

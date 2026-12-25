@@ -8,9 +8,8 @@ import :Device;
 import :QueryHeap;
 
 export
-namespace HAL {
-
-
+namespace HAL
+{
 	class GPUEntityStorageInterface
 	{
 	public:
@@ -36,8 +35,6 @@ namespace HAL {
 
 		virtual ~GPUEntityStorageInterface() = default;
 
-
-
 	private:
 
 		template<class T>
@@ -62,7 +59,6 @@ namespace HAL {
 		{
 			return sizeof(T);
 		}
-
 
 		UploadInfo aquire_data(uint64 upload_buffer_size, HeapType heap_type, unsigned int alignment = default_align, unsigned int offset = 0);
 	public:
@@ -175,8 +171,6 @@ namespace HAL {
 		~GPUEntityStorage();
 	};
 
-
-
 	class GPUEntityStorageProxy :public GPUEntityStorageInterface
 	{
 	protected:
@@ -204,7 +198,6 @@ namespace HAL {
 
 		void resolve_timers(std::function<void(const QueryType&, uint64, uint64, QueryHeap::ptr) > f) override;
 	};
-
 
 	class StaticCompiledGPUData : public GPUEntityStorage<GlobalAllocationPolicy>
 	{
@@ -264,5 +257,4 @@ namespace HAL {
 		FrameResourceManager(Device& device);
 		FrameResources::ptr begin_frame();
 	};
-
 }

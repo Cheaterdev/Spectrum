@@ -1,6 +1,5 @@
 export module HAL:TextureData;
 
-
 import Core;
 
 import :Utils;
@@ -8,7 +7,6 @@ import :Types;
 
 export namespace HAL
 {
-
 	class TextureDataHeader
 	{
 	public:
@@ -34,10 +32,8 @@ export namespace HAL
 		}
 	};
 
-
 	struct TextureMipData
 	{
-
 		using ptr = std::shared_ptr<TextureMipData>;
 		TextureMipData() {}
 		TextureMipData(uint w, uint h, uint d, Format format);
@@ -49,7 +45,6 @@ export namespace HAL
 		uint width_stride;
 		uint slice_stride;
 
-
 		SERIALIZE()
 		{
 			ar& NVP(data);
@@ -60,7 +55,6 @@ export namespace HAL
 			ar& NVP(slice_stride);
 			ar& NVP(num_rows);
 		}
-
 	};
 
 	struct Mip
@@ -82,7 +76,6 @@ export namespace HAL
 	public:
 		using ptr = std::shared_ptr<TextureData>;
 
-
 		std::vector<Mip::ptr> array;
 
 		enum  LoadFlags
@@ -91,7 +84,6 @@ export namespace HAL
 			GenerateMips = 2,
 			Compress = 4
 		};
-
 
 		SERIALIZE()
 		{
@@ -112,21 +104,16 @@ export namespace HAL
 
 		// Build from GPU readback data: strips row padding (layout.row_stride → width_stride)
 		static ptr from_readback(uint width, uint height, Format fmt,
-		                         std::span<const std::byte> gpu_data,
-		                         const TextureFootprint& layout);
+								 std::span<const std::byte> gpu_data,
+								 const TextureFootprint& layout);
 
 		// Encode mip[0] as PNG bytes (converts to R8G8B8A8_UNORM if needed)
 		std::vector<uint8_t> to_png() const;
 
 		// Decode PNG bytes into TextureData
 		static ptr from_png(const void* data, size_t size);
-
 	};
-
-
 }
-
-//module:private;
 
 REGISTER_TYPE_AS(HAL::TextureData, "HAL::texture_data");
 CEREAL_FORCE_REGISTER(HAL::TextureData);

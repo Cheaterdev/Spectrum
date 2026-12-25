@@ -3,22 +3,17 @@ import :Base;
 
 export namespace GUI
 {
-    namespace Elements
-    {
+	namespace Elements
+	{
+		class ColoredRect : public Base
+		{
+			public:
 
-        class ColoredRect : public Base
-        {
+				using ptr = s_ptr<ColoredRect>;
+				using wptr = w_ptr<ColoredRect>;
 
-            public:
-
-                using ptr = s_ptr<ColoredRect>;
-                using wptr = w_ptr<ColoredRect>;
-
-
-                virtual void draw(Context& c) override;
-                float4 color;
-
-        };
-    }
-
+				virtual void draw(Context& c) override;
+				float4 color;
+		};
+	}
 }

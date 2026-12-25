@@ -19,7 +19,7 @@ export namespace Nvidia
 		DLSS,               // Super Resolution      (sl::kFeatureDLSS)
 		RayReconstruction,  // DLSS-D / denoiser     (sl::kFeatureDLSS_RR)
 		Common,             // sl::kFeatureCommon — not meant to be evaluated
-		                    // directly; kept only for to_sl()'s mapping.
+							// directly; kept only for to_sl()'s mapping.
 	};
 
 	// Buffer slots a temporal SL feature reads/writes.
@@ -127,7 +127,7 @@ export namespace Nvidia
 
 		// Call once per BufferType the feature needs. `native_command_list` may be null.
 		void set_tag(const FrameToken& frame, BufferType type, void* native_resource,
-		             uint32_t d3d12_state, HAL::API::CommandList* native_command_list, uint32_t viewport) const;
+					 uint32_t d3d12_state, HAL::API::CommandList* native_command_list, uint32_t viewport) const;
 
 		// Generic slEvaluateFeature. `native_command_list` may be null.
 		// eDisableCLStateTracking means root signature/PSO/descriptor heaps on

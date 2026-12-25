@@ -6,12 +6,12 @@ export class Occluder
 {
 	vec3 min;
 	vec3 max;
-    public:
-     
+	public:
+
 		primitive::ptr primitive_global;
 		primitive::ptr primitive_childs;
 
-        virtual bool is_inside(const frustum& f);
+		virtual bool is_inside(const frustum& f);
 
 		void set_primitive(primitive::ptr primitive);
 		template<class T>
@@ -29,7 +29,6 @@ export class Occluder
 			{
 				if((*it)->resizes_parent)
 				primitive_childs->combine((*it)->primitive_global.get());
-
 			}
 
 			min = primitive_childs->get_min();
@@ -46,39 +45,10 @@ export class Occluder
 
 		vec3 get_max();
 
-	
-		/*
-
-		vec3 get_childs_min()
-		{
-			return primitive_childs->get_min();
-		}
-
-		vec3 get_childs_max()
-		{
-			return primitive_childs->get_max();
-		}
-
-		*/
-		/*
-
-
-		bool is_inside(const frustum& f)
-		{
-			 if (!primitive)
-				 return true;
-
-			return intersect(f, primitive.get(), global_transform) != intersect_type::FullOut;
-
-		}*/
 		bool is_childs_inside(const frustum& f);
 
-
-    private:
+	private:
 		primitive::ptr primitive;
 
 		SERIALIZE_DECL();
 };
-
-
-// REGISTER_TYPE(occluder);

@@ -1,8 +1,6 @@
 ﻿module Graphics:BinaryAsset;
 import RenderSystem;
 
-
-
 import :MipMapGenerator;
 import TextEngine;
 import Core;
@@ -94,7 +92,6 @@ void BinaryAsset::reload_resource()
 BinaryAsset::BinaryAsset()
 {
 	tester = std::make_shared<bool>();
-
 }
 
 BinaryAsset::~BinaryAsset()
@@ -123,9 +120,6 @@ void BinaryAsset::update_preview(HAL::Texture::ptr preview)
 	// raw_output: an R8G8B8A8_UNORM preview texture, not the scRGB swapchain.
 	Text::Engine::get().draw(list, text, { 0, 0 }, float4(1, 1, 1, 1), sizer{ 0, 0, 256, 256 }, { 256, 256 }, true);
 
-
 	MipMapGenerator::get().generate(list->get_compute(), preview->texture_2d());
-	//TextureAssetRenderer::get().render(this, preview, list);
 	list->execute();
 }
-

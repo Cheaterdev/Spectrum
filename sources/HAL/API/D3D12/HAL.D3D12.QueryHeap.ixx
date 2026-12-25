@@ -9,14 +9,14 @@ import Core;
 
 export namespace HAL
 {
-    namespace API
-    {
-        class QueryHeap
-        {
-        protected:
-            ComPtr<ID3D12QueryHeap> heap;
-        public:
-            ComPtr<ID3D12QueryHeap> get_native() const;
-        };
-    }
+	namespace API
+	{
+		class QueryHeap
+		{
+		protected:
+			ComPtr<ID3D12QueryHeap> heap;
+		public:
+			ComPtr<ID3D12QueryHeap> get_native() const;
+		};
+	}
 }

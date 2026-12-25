@@ -8,7 +8,6 @@ import :Utils;   // get_backend_name() for per-backend shader cache
 export std::optional<SlotID> get_slot(std::string_view slot_name);   // HAL.ixx exports it too; every declaration must agree (Clang)
 export
 {
-
 	// Compiled shaders can travel inside the asset that uses them (a material's pipelines): saving with
 	// `enabled()` writes each shader's cache file next to its header, loading puts it back in the shader cache
 	// before the shader is looked up, so a device with no compiler never needs the source. Off unless an
@@ -101,17 +100,14 @@ export
 		ShaderWithId() = default;
 		ShaderWithId(const std::shared_ptr<T>& o) :shader(o)
 		{
-
 		}
 
 		ShaderWithId(T* o) :shader(o)
 		{
-
 		}
 
 		ShaderWithId(std::nullptr_t) :shader(nullptr)
 		{
-
 		}
 
 		T* operator->() const
@@ -150,11 +146,8 @@ export
 	private:
 		SERIALIZE()
 		{
-
 			if constexpr (Archive::is_saving::value)
 				{
-
-		
 						bool has_header = !!*this;
 						ar& NVP(has_header);
 
@@ -177,8 +170,6 @@ export
 				}
 				else
 				{
-	
-				
 							bool has_header;
 						ar& NVP(has_header);
 
@@ -202,16 +193,11 @@ export
 							shader = nullptr;
 							pending = nullptr;
 						}
-
-				
 				}
 		}
 	};
 	namespace HAL
 	{
-		//class PipelineStateBase;
-
-
 		template<class _shader_type>
 		class Shader : public ResourceManager<_shader_type, ShaderHeader>
 		{
@@ -225,21 +211,16 @@ export
 			unsigned int hash;
 			unsigned int blob_hash;
 
-			//   DX11_ClassLinkage class_linkage;
-			//   std::vector<ID3D11ClassInstance*>    class_instances;
 			virtual void compile() {};
-
 
 			void operator=(const Shader& r)
 			{
 				Manager::operator=(r);
-				// reflection = r.reflection;
 				blob = r.blob;
 				hash = r.hash;
 				slots_usage = r.slots_usage;
 				on_change();
 			}
-
 
 			void own_id()
 			{
@@ -256,7 +237,7 @@ export
 			// Not the size of shader_ids: two shaders created at once would both see the same one.
 			inline static std::atomic<size_t> last_shader_id = 0;
 					CompiledShader blob;
-		
+
 			UsedSlots slots_usage;
 			events::event<> on_change;
 			const unsigned int& get_hash() const
@@ -288,12 +269,6 @@ export
 				return ++Shader<_shader_type>::last_shader_id;
 			});
 
-
-
-
-
-
-
 		class PixelShader : public Shader<PixelShader>
 		{
 			friend class Shader<PixelShader>;
@@ -304,7 +279,6 @@ export
 
 			static const ptr null;
 		};
-
 
 		class GeometryShader : public Shader<GeometryShader>
 		{
@@ -318,11 +292,7 @@ export
 			static const ptr null;
 		protected:
 			friend class Context;
-
-
 		};
-
-
 
 		class VertexShader : public Shader<VertexShader>
 		{
@@ -334,11 +304,7 @@ export
 			using ptr = ShaderWithId<VertexShader>;
 
 			static const ptr null;
-
-
 		};
-
-
 
 		class HullShader : public Shader<HullShader>
 		{
@@ -348,9 +314,6 @@ export
 			using ptr = ShaderWithId<HullShader>;
 			static const ptr null;
 		};
-
-
-
 
 		class DomainShader : public Shader<DomainShader>
 		{
@@ -374,7 +337,6 @@ export
 			static const ptr null;
 		};
 
-
 		class MeshShader : public Shader<MeshShader>
 		{
 			friend class Shader<MeshShader>;
@@ -397,7 +359,6 @@ export
 			static const ptr null;
 		};
 
-
 		class LibraryShader : public Shader<LibraryShader>
 		{
 			friend class Shader<LibraryShader>;
@@ -408,12 +369,6 @@ export
 			using ptr = ShaderWithId<LibraryShader>;
 
 			static const ptr null;
-
-
 		};
-
 	}
-
-
-
 }

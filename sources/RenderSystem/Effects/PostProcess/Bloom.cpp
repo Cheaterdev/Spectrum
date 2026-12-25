@@ -1,9 +1,7 @@
 module Graphics:Bloom;
 
-import RenderSystem;
 import HAL;
 import Core;
-
 
 using namespace FrameGraph;
 using namespace HAL;

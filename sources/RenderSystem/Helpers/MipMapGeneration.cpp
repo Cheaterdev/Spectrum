@@ -1,6 +1,5 @@
 module Graphics:MipMapGenerator;
 
-
 import Core;
 import HAL;
 
@@ -91,7 +90,6 @@ void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::C
 
 void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Texture2DView  view)
 {
-	//return;
 	PROFILE(L"MipMapGenerator");
 
 	compute_context.set_signature(Layouts::DefaultLayout);
@@ -100,7 +98,6 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 
 	for (uint32_t top_mip = 0; top_mip < maps;)
 	{
-
 		uint32_t src_width = uint32_t(size.x >> top_mip);
 		uint32_t src_height = uint32_t(size.y >> top_mip);
 		uint32_t dst_width = src_width >> 1;
@@ -147,12 +144,9 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 
 		compute_context.dispatch(ivec2(dst_width, dst_height), ivec2(8, 8));
 
-		//compute_context.get_base().transition_uav(view.resource.get());
 		top_mip += num_mips;
-
 	}
 }
-
 
 void MipMapGenerator::build_hiz_pyramid(HAL::ComputeContext& compute_context, HAL::Texture2DView view)
 {
@@ -186,7 +180,6 @@ void MipMapGenerator::build_hiz_pyramid(HAL::ComputeContext& compute_context, HA
 	}
 }
 
-
 void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL::Texture::ptr tex, HAL::Texture::ptr& to)
 {
 	compute_context.set_pipeline<PSOS::Utility::DownsampleDepth>();
@@ -196,32 +189,28 @@ void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL
 	data.GetTargetTex() = to->texture_2d().rw_texture_2d;
 	compute_context.set(data);
 	compute_context.dispatch(ivec2(tex->get_desc().as_texture().dimensions.x, tex->get_desc().as_texture().dimensions.y), ivec2(8, 8));
-
 }
 
-void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL::Texture2DView& tex, HAL::Texture2DView& to) {
+void MipMapGenerator::downsample_depth(HAL::ComputeContext& compute_context, HAL::Texture2DView& tex, HAL::Texture2DView& to)
+{
 	compute_context.set_pipeline<PSOS::Utility::DownsampleDepth>();
-
 
 	Slots::Utility::DownsampleDepth data;
 	data.GetSrcTex() = tex.texture_2d;
 	data.GetTargetTex() = to.rw_texture_2d;
 compute_context.set(data);
 	compute_context.dispatch(ivec2(tex.get_size()), ivec2(8, 8));
-
 }
 
 void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, Camera* cam, GBuffer& buffer,
 	HAL::Texture2DView temp_color)
 {
-
 	PROFILE_GPU(L"generate_quality");
 	list.set_signature(Layouts::DefaultLayout);
 
 	list.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
 	list.set_viewport(temp_color.get_viewport());
 	list.set_scissor(temp_color.get_scissor());
-
 
 	{
 		{
@@ -240,23 +229,18 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, Camera* cam, 
 		list.draw(4);
 	}
 
-
-
 	{
-
 		Slots::Meshes::GBufferQuality quality;
 		quality.GetRef() = temp_color.texture_2d;
 		list.set(quality);
 
 		list.set_pipeline<PSOS::Utility::QualityToStencil>();
 
-
 		{
 			RT::Frame::DepthOnly rt;
 			rt.GetDepth() = buffer.quality.depth_stencil;
 			list.set_rtv(rt,RTOptions::Default| RTOptions::ClearAll);
 		}
-
 
 		list.set_stencil_ref(1);
 		list.draw(4);
@@ -267,13 +251,10 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, Camera* cam, 
 	}
 }
 
-
-
 void MipMapGenerator::copy_texture_2d_slow(HAL::GraphicsContext& list, HAL::Texture::ptr to, HAL::Texture2DView from)
 {
 	auto hal_view = std::get<HAL::Views::RenderTarget>(to->texture_2d().render_target.get_resource_info().view);
 	list.set_pipeline<PSOS::Utility::CopyTexture>(PSOS::Utility::CopyTexture::Format(hal_view.format));
-
 
 	auto& view = to->texture_2d();
 
@@ -293,8 +274,6 @@ void MipMapGenerator::copy_texture_2d_slow(HAL::GraphicsContext& list, HAL::Text
 	list.draw(4);
 }
 
-
-
 void MipMapGenerator::render_texture_2d_slow(HAL::GraphicsContext& list, HAL::Texture2DView to, HAL::Texture2DView from)
 {
 	auto hal_view = std::get<HAL::Views::RenderTarget>(to.render_target.get_resource_info().view);
@@ -311,8 +290,6 @@ list.set(data);
 	}
 	list.draw(4);
 }
-
-
 
 void MipMapGenerator::write_to_depth(HAL::GraphicsContext& list, HAL::Texture2DView from, HAL::Texture2DView to)
 {

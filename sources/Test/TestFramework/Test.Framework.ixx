@@ -89,7 +89,7 @@ export namespace Test
 		// queued but that hasn't been submitted yet must land in that test, not
 		// in whichever test runs next.
 		void SetErrorProbe(std::function<uint64_t()> count, std::function<std::string()> last,
-		                   std::function<void()> settle)
+						   std::function<void()> settle)
 		{
 			error_count  = std::move(count);
 			last_error   = std::move(last);
@@ -98,7 +98,8 @@ export namespace Test
 
 		std::vector<TestResult> RunAll(std::string_view filter = {})
 		{
-			std::sort(tests.begin(), tests.end(), [](const Test& a, const Test& b) {
+			std::sort(tests.begin(), tests.end(), [](const Test& a, const Test& b)
+			{
 				if (a.category != b.category) return a.category < b.category;
 				return a.name < b.name;
 			});
@@ -119,7 +120,8 @@ export namespace Test
 				if (end > start) alternatives.push_back(pattern.substr(start, end - start));
 				start = end + 1;
 			}
-			auto matches = [&](const Test& t) -> bool {
+			auto matches = [&](const Test& t) -> bool
+			{
 				if (alternatives.empty()) return true;
 				std::string full = t.category.empty() ? t.name : t.category + "::" + t.name;
 				std::transform(full.begin(), full.end(), full.begin(), [](unsigned char c){ return std::tolower(c); });
@@ -148,7 +150,8 @@ export namespace Test
 			};
 
 			std::string currentCategory;
-			auto failures = [&] {
+			auto failures = [&]
+			{
 				std::vector<std::string> names;
 				for (const auto& r : results)
 					if (!r.passed)
@@ -337,7 +340,6 @@ export namespace Test
 		ProgressFunc                       progress;
 	};
 
-
 	inline void AssertTrue(bool condition, const std::string& message, const std::string& file, int line)
 	{
 		if (!condition)
@@ -389,4 +391,3 @@ export namespace Test
 		}
 	};
 }
-

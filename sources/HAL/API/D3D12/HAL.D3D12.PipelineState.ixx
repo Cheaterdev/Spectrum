@@ -5,37 +5,37 @@ import d3d12;
 import wrl;
 import Core;
 
-export namespace HAL {
+export namespace HAL
+{
+	namespace API
+	{
+		class TrackedPipeline : public tracked_object
+		{
+		public:
+			ComPtr<ID3D12PipelineState> pipeline_state;
+			ComPtr<ID3D12StateObject>   state_object;
 
-    namespace API {
+			ComPtr<ID3D12PipelineState> get_native();
+			ComPtr<ID3D12StateObject>   get_native_state();
 
-        class TrackedPipeline : public tracked_object
-        {
-        public:
-            ComPtr<ID3D12PipelineState> pipeline_state;
-            ComPtr<ID3D12StateObject>   state_object;
+			bool is_built() const { return pipeline_state || state_object; }
+		};
 
-            ComPtr<ID3D12PipelineState> get_native();
-            ComPtr<ID3D12StateObject>   get_native_state();
+		class PipelineStateBase
+		{
+		public:
+			virtual ~PipelineStateBase() = default;
 
-            bool is_built() const { return pipeline_state || state_object; }
-        };
+			std::string get_cache();
 
-        class PipelineStateBase
-        {
-        public:
-            virtual ~PipelineStateBase() = default;
+			ComPtr<ID3D12PipelineState> get_native();
+			ComPtr<ID3D12StateObject>   get_native_state();
+		};
 
-            std::string get_cache();
-
-            ComPtr<ID3D12PipelineState> get_native();
-            ComPtr<ID3D12StateObject>   get_native_state();
-        };
-
-        class StateObject
-        {
-        protected:
-            ComPtr<ID3D12StateObjectProperties1> state_object_properties;
-        };
-    }
+		class StateObject
+		{
+		protected:
+			ComPtr<ID3D12StateObjectProperties1> state_object_properties;
+		};
+	}
 }

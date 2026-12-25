@@ -5,19 +5,19 @@ import Core;
 
 export class RenderSystem : public singleton<RenderSystem>
 {
-    friend class singleton<RenderSystem>;
+	friend class singleton<RenderSystem>;
 
-    std::shared_ptr<HAL::Device> device;
+	std::shared_ptr<HAL::Device> device;
 
-    static std::shared_ptr<HAL::Device> select_adapter();
+	static std::shared_ptr<HAL::Device> select_adapter();
 
 public:
-    explicit RenderSystem(std::shared_ptr<HAL::Device> device)
-        : device(std::move(device)) {}
+	explicit RenderSystem(std::shared_ptr<HAL::Device> device)
+		: device(std::move(device)) {}
 
-    ~RenderSystem() override = default;
+	~RenderSystem() override = default;
 
-    static std::shared_ptr<RenderSystem> create_singleton();
+	static std::shared_ptr<RenderSystem> create_singleton();
 
-    HAL::Device& get_device() const { return *device; }
+	HAL::Device& get_device() const { return *device; }
 };

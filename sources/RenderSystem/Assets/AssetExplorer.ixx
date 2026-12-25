@@ -14,57 +14,51 @@ public:
 
 export namespace GUI
 {
-    namespace Elements
-    {
-        class AssetItem: public Base
-        {
+	namespace Elements
+	{
+		class AssetItem: public Base
+		{
 			Image::ptr back_im;
 
-                Image::ptr im;
-                Label::ptr name;
+				Image::ptr im;
+				Label::ptr name;
 				Texture back;
 				Texture hover;
 
-            public:
-                using ptr = s_ptr<AssetItem>;
-                using wptr = w_ptr<AssetItem>;
-                AssetItem(AssetStorage::ptr asset);
+			public:
+				using ptr = s_ptr<AssetItem>;
+				using wptr = w_ptr<AssetItem>;
+				AssetItem(AssetStorage::ptr asset);
 
-                AssetStorage::ptr asset;
+				AssetStorage::ptr asset;
 
-                // Set by a higher layer (which can build a ResourcePreview window,
-                // above the Graphics module) to open a preview for the given loaded
-                // asset. AssetItem only invokes it.
-                static inline std::function<void(std::shared_ptr<Asset>)> on_open_preview;
+				// Set by a higher layer (which can build a ResourcePreview window,
+				// above the Graphics module) to open a preview for the given loaded
+				// asset. AssetItem only invokes it.
+				static inline std::function<void(std::shared_ptr<Asset>)> on_open_preview;
 
-                void draw(Context& c);
-
-                virtual bool need_drag_drop() override;
-                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
-
-
-        };
-
-
-        class AssetExplorer: public Base, public AssetListener
-        {
-                //class renderer;
-                //friend class renderer;
-                StatusBar::ptr stat_bar;
-                Container::ptr table;
-                FolderItem* current_folder = nullptr;
 				void draw(Context& c);
 
-            public:
-                using ptr = s_ptr<AssetExplorer>;
-                using wptr = w_ptr<AssetExplorer>;
+				virtual bool need_drag_drop() override;
+				virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
+		};
 
-                AssetExplorer();
+		class AssetExplorer: public Base, public AssetListener
+		{
+				StatusBar::ptr stat_bar;
+				Container::ptr table;
+				FolderItem* current_folder = nullptr;
+				void draw(Context& c);
 
-                virtual void on_add_asset(AssetStorage*) override;
+			public:
+				using ptr = s_ptr<AssetExplorer>;
+				using wptr = w_ptr<AssetExplorer>;
 
-                virtual void on_remove_asset(AssetStorage*) override;
+				AssetExplorer();
 
-        };
-    }
+				virtual void on_add_asset(AssetStorage*) override;
+
+				virtual void on_remove_asset(AssetStorage*) override;
+		};
+	}
 }

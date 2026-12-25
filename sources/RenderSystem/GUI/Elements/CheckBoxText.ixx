@@ -1,6 +1,4 @@
 export module GUI:CheckBoxText;
-import :Image;
-import :Skin;
 import :HorizontalLayout;
 import :Label;
 import :ToggleSwitch;
@@ -9,7 +7,6 @@ export namespace GUI
 {
 	namespace Elements
 	{
-
 		class CheckBoxText : public BoxLayouts::Horizontal
 		{
 			ToggleSwitch::ptr check;

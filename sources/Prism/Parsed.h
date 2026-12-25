@@ -80,7 +80,6 @@ struct HaveName : public virtual ParsedType
 
 	~HaveName() override = default;
 
-
 	SERIALIZE()
 	{
 		ar& NVP(name);
@@ -95,7 +94,6 @@ struct HaveName : public virtual ParsedType
 		ar& NVP(ns_braces);
 	}
 };
-
 
 struct HaveHLSL		  : public virtual ParsedType
 {
@@ -124,7 +122,6 @@ struct HaveOptions;
 struct HaveType	: public virtual ParsedType
 {
 	bool u_norm = false;
-	//std::string type;
 	std::string class_no_template;
 	std::string template_arg;
 	ValueType value_type;
@@ -134,11 +131,8 @@ struct HaveType	: public virtual ParsedType
 	bool bindless = false;
 	virtual void detect_type(HaveOptions* options = nullptr);
 
-
 	std::string get_type() const
 	{
-		//if(pointer) return "uint";
-
 		std::string res;
 		res = class_no_template;
 
@@ -152,7 +146,6 @@ struct HaveType	: public virtual ParsedType
 		return res;
 	}
 
-
 	SERIALIZE()
 	{
 		ar& NVP(class_no_template);
@@ -161,11 +154,8 @@ struct HaveType	: public virtual ParsedType
 		ar& NVP(pointer);
 		ar& NVP(bindless);
 		ar& NVP(type);
-
-		/// todo
 	}
 };
-
 
 template <class T>
 class ItemList
@@ -178,7 +168,6 @@ public:
 		return container.begin();
 	}
 
-
 	auto end() const
 	{
 		return container.end();
@@ -188,7 +177,6 @@ public:
 	{
 		return container.begin();
 	}
-
 
 	auto end()
 	{
@@ -206,12 +194,10 @@ public:
 		return container.emplace_back(a...);
 	}
 
-
 	void merge(ItemList& other)
 	{
 		container.splice(container.end(), other.container);
 	}
-
 
 	T* find(std::string_view s) requires (std::is_base_of_v<HaveName, T>)
 	{
@@ -253,11 +239,8 @@ public:
 		return nullptr;
 	}
 
-
 	SERIALIZE()
 	{
-		//ar&NVP(container);
-
 		if constexpr (std::is_base_of_v<HaveName, T>)
 		{
 			for (const auto& i : container)
@@ -271,12 +254,10 @@ public:
 	}
 };
 
-
 struct HaveArray
 {
 	int as_array = false;
 	int array_count = 1;
-
 
 	std::string generate_array()
 	{
@@ -294,7 +275,6 @@ struct HaveArray
 		return "";
 	}
 
-
 	std::string generate_cpp_array()
 	{
 		if (as_array && array_count == 0)
@@ -303,7 +283,6 @@ struct HaveArray
 			return "*";
 		return "&";
 	}
-
 
 	SERIALIZE()
 	{
@@ -317,7 +296,6 @@ struct HaveArray
 		ar& NVP(cpp_array);
 	}
 };
-
 
 struct HaveOwner	  : public virtual ParsedType
 {
@@ -345,7 +323,7 @@ struct ExprTerm : public virtual ParsedType
 		Function,   // exists(X) and friends, captured whole
 		Op,         // && || ! == != >= <= > < ( ) + - * / % and a call's `,`
 		Call        // name( of a call with expression arguments; its argument
-		            // terms, `,` and `)` follow as ordinary terms
+					// terms, `,` and `)` follow as ordinary terms
 	};
 
 	int         kind = Plain;
@@ -426,8 +404,7 @@ struct HaveExpr: public virtual ParsedType
 		ar& NVP(is_raw);
 	}
 };
-			 
-					 
+
 struct HaveValues : public virtual ParsedType
 {
 	std::list<HaveExpr> values;
@@ -451,7 +428,6 @@ struct Option : public HaveName
 {
 	ValueAtom value_atom;
 
-
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(HaveName);
@@ -459,7 +435,6 @@ struct Option : public HaveName
 		ar& NVP(value_atom);
 	}
 };
-
 
 struct HaveOptions
 {
@@ -470,13 +445,11 @@ struct HaveOptions
 		return options.find(s);
 	}
 
-
 	SERIALIZE()
 	{
 		ar& NVP(options);
 	}
 };
-
 
 struct Value : public HaveName, HaveOptions, HaveType, HaveExpr, HaveArray,HaveValues
 {
@@ -488,7 +461,6 @@ struct Value : public HaveName, HaveOptions, HaveType, HaveExpr, HaveArray,HaveV
 	// elsewhere. Resolved from [Access]/[Read]/[Write] by resolve_payloads.
 	std::string stage_read, stage_write;
 	void detect_type(HaveOptions* options) override;
-
 
 	SERIALIZE()
 	{
@@ -530,7 +502,6 @@ struct Layout : public Inherited, HaveOptions, HaveName
 	ItemList<Slot> slots;
 	ItemList<Sampler> samplers;
 
-
 	int types_counts;
 	Slot* find_slot(std::string_view name);
 
@@ -542,7 +513,6 @@ struct Layout : public Inherited, HaveOptions, HaveName
 
 	template <class T>
 	void recursive_samplers(T f);
-
 
 	SERIALIZE()
 	{
@@ -566,7 +536,6 @@ struct Slot : public HaveOptions, HaveName
 
 	Slot();
 
-
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(HaveName);
@@ -580,7 +549,6 @@ struct Slot : public HaveOptions, HaveName
 		ar& NVP(layout);
 	}
 };
-
 
 struct DSV : public HaveName
 {
@@ -648,17 +616,14 @@ struct Shader : public HaveName, HaveOptions
 	bool path_quoted = false;
 	SourceLocation path_loc;    // first character inside the quotes
 
-
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(HaveName);
 		SAVE_PARENT_MERGED(HaveOptions);
 
-
 		ar& NVP(path);
 	}
 };
-
 
 struct Define : public HaveOptions, HaveName, HaveValues
 {
@@ -669,7 +634,6 @@ struct Define : public HaveOptions, HaveName, HaveValues
 		SAVE_PARENT_MERGED(HaveOptions);
 	}
 };
-
 
 struct PSORTV : public HaveOptions, public HaveName, public HaveValues
 {
@@ -716,7 +680,6 @@ struct ShaderHolder
 {
 	ItemList<Shader> shaders;
 
-
 	SERIALIZE()
 	{
 		ar& NVP(shaders);
@@ -738,11 +701,8 @@ struct ParamHolder
 	}
 };
 
-
 struct ViewParam : public HaveOptions, public HaveType, public virtual ParsedType, public HaveName
 {
-
-
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(HaveOptions);
@@ -756,11 +716,9 @@ struct View:public Inherited, public HaveOptions, public HaveName
 	std::list<ViewParam> params;
 	SERIALIZE()
 	{
-
 		SAVE_PARENT_MERGED(Inherited);
 		SAVE_PARENT_MERGED(HaveName);
 		SAVE_PARENT_MERGED(HaveOptions);
-
 
 		ar& NVP(params);
 	}
@@ -768,7 +726,6 @@ struct View:public Inherited, public HaveOptions, public HaveName
 
 struct Pass:public View
 {
-
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(View);
@@ -783,7 +740,6 @@ struct PSO : public Inherited, public HaveOptions, public HaveName, public Shade
 	{
 		return defines.find(s);
 	}
-
 
 	SERIALIZE()
 	{
@@ -829,7 +785,6 @@ struct GraphicsPSO : public PSO, public ParamHolder
 	}
 };
 
-
 struct RaytracePass : public PSO, public ParamHolder
 {
 	int index = 0;
@@ -853,7 +808,6 @@ struct RaytraceGen : public PSO
 	}
 };
 
-
 struct RaytracePSO : public PSO
 {
 	ItemList<RaytraceGen> gens;
@@ -868,7 +822,7 @@ struct RaytracePSO : public PSO
 		ar& NVP(passes);
 	}
 };
-			
+
 struct WorkgraphNodeOutput : public HaveName, public HaveType, public HaveOptions, public virtual ParsedType
 {
 	int max_records = 1;
@@ -910,7 +864,6 @@ template <class T>
 void Layout::recursive_slots(T f)
 {
 	if (parent_ptr) parent_ptr->recursive_slots(f);
-
 
 	for (auto& s : slots)
 	{
@@ -992,7 +945,6 @@ struct Table : public Inherited, HaveOptions, HaveName, HaveHLSL
 	}
 };
 
-
 // One pass slot in a Pipeline block. Options here are placement decisions for
 // THIS pipeline (e.g. [Async]), as opposed to the PassNode's own options which
 // describe what the pass is (e.g. [Compute] = it uses compute shaders).
@@ -1034,7 +986,6 @@ struct Parsed : public ParsedType
 	std::list<Layout*> root_layouts;
 	ItemList<RenderTarget> rt;
 
-
 	ItemList<ComputePSO> compute_pso;
 	ItemList<GraphicsPSO> graphics_pso;
 	ItemList<WorkgraphPSO> workgraph_pso;
@@ -1042,7 +993,6 @@ struct Parsed : public ParsedType
 	ItemList<RaytracePSO> raytrace_pso;
 	ItemList<RaytracePass> raytrace_pass;
 	ItemList<RaytraceGen> raytrace_gen;
-
 
 	ItemList<View> views;
 	ItemList<Pass> passes;
@@ -1080,7 +1030,6 @@ struct Parsed : public ParsedType
 		enums.merge(r.enums);
 		consts.merge(r.consts);
 	}
-
 
 	SERIALIZE()
 	{

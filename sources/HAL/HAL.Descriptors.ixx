@@ -9,10 +9,8 @@ export namespace HAL
 	// TODO: probably shoud not be used at all -> use hlsl direct mappings instead
 	namespace Views
 	{
-
 		struct Null
 		{
-			
 		};
 		struct DepthStencil
 		{
@@ -75,7 +73,6 @@ export namespace HAL
 			private:
 				SERIALIZE()
 				{
-
 				}
 			};
 
@@ -291,7 +288,6 @@ export namespace HAL
 
 			std::shared_ptr<Resource> resource;
 			Format format;
-			//uint Shader4ComponentMapping;
 			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, Texture2DMS, Texture2DMSArray, Cube, CubeArray, Raytracing> view;
 		private:
 			SERIALIZE()
@@ -300,14 +296,10 @@ export namespace HAL
 				ar& NVP(format);
 				ar& NVP(view);
 			}
-
 		};
-
-	
 
 		struct RenderTarget
 		{
-
 			struct Buffer
 			{
 				uint64 first_element;
@@ -548,11 +540,9 @@ export namespace HAL
 				}
 			};
 
-
 			std::shared_ptr<Resource> resource;
 			Format format;
 			std::variant<Buffer, Texture1D, Texture1DArray, Texture2D, Texture2DArray, Texture3D, TextureFeedback> view;
-
 
 		private:
 			SERIALIZE()
@@ -561,7 +551,6 @@ export namespace HAL
 				ar& NVP(format);
 				ar& NVP(view);
 			}
-
 		};
 
 		struct IndexBuffer
@@ -580,15 +569,13 @@ export namespace HAL
 				ar& NVP(resource);
 			}
 		};
-	
-		template <class T> concept ViewTemplate = 
+
+		template <class T> concept ViewTemplate =
 			std::is_same_v<T, UnorderedAccess>
 			|| std::is_same_v<T, ConstantBuffer>
 			|| std::is_same_v<T, RenderTarget>
 			|| std::is_same_v<T, DepthStencil>
 			|| std::is_same_v<T, ShaderResource>
 			|| std::is_same_v<T, Null>;
-
 	}
-
 }

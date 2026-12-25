@@ -6,11 +6,11 @@ export module HAL:API.ShaderCompiler;
 
 export namespace HAL
 {
-    namespace API
-    {
-        struct ShaderCompiler
-        {
-            static constexpr bool can_compile = false;
-        };
-    }
+	namespace API
+	{
+		struct ShaderCompiler
+		{
+			static constexpr bool can_compile = false;
+		};
+	}
 }

@@ -1,9 +1,7 @@
 module Graphics:SMAA;
 
-
 import :FrameGraphContext;
 import :TextureAsset;
-import :UpscalingDLSS;
 
 import HAL;
 
@@ -11,9 +9,9 @@ import HAL;
 #define PPCAT_NX(A, B) A ## B
 
 #define SMAA_TEXTURE(name) \
-    EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
+	EngineAsset<TextureAsset> name(PPCAT_NX(L,#name), [] { \
 		return new TextureAsset(to_path(L"textures/" STRINGIFY(name) ".dds")); \
-    })
+	})
 
 namespace EngineAssets
 {

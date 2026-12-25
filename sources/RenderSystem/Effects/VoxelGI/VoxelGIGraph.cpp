@@ -1,7 +1,6 @@
 ﻿module Graphics:VoxelGI;
 import RenderSystem;
 
-
 import :Materials.UniversalMaterial;
 import :SceneFrameRenderer;
 import :UpscalingDLSS;
@@ -12,7 +11,6 @@ import Core;
 
 using namespace FrameGraph;
 using namespace HAL;
-
 
 // ---- Texture3DMultiTiles ----------------------------------------------------
 
@@ -88,9 +86,7 @@ void Texture3DMultiTiles::zero_tiles(HAL::CommandList& list)
 	tex_static->resource->get_tiled_manager().zero_tiles((list));
 
 	tilings_info.tiles.clear();
-	//	flush(list);
 }
-
 
 // ---- Texture3DRefTiles ------------------------------------------------------
 
@@ -172,7 +168,6 @@ void Texture3DRefTiles::zero_tiles(HAL::CommandList& list)
 	dynamic_tiles.fill(false);
 }
 
-
 // ---- VoxelGI::pass_data -----------------------------------------------------
 
 void VoxelGI::update_frame(FrameGraph::Graph& graph)
@@ -245,7 +240,6 @@ void VoxelGI::pass_data(FrameGraph::TaskBuilder& builder)
 	builder.pass_texture(FrameGraph::ResourceID::VoxelNormalDynamic, normal.tex_dynamic->resource);
 }
 
-
 // [Static] (see voxel.prism) -- this used to be a runtime-wired
 // add_library_pass with no call site left anywhere assigning it into a
 // pipeline (dead: never ran, before or after the compute rewrite). It is
@@ -286,8 +280,6 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 
 	context.graph->set_slot(SlotID::FrameInfo, graphics);
 
-	//MipMapGenerator::get().generate_quality(graphics, nullptr, gbuffer, temp_color);
-
 	{
 		PROFILE_GPU(L"gbuffer_tile_classify");
 
@@ -326,11 +318,10 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 	}
 }
 
-
-
 VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableContext(L"VoxelGI")
 {
-	scene->on_element_add.register_handler(this, [this](SceneObject* object) {
+	scene->on_element_add.register_handler(this, [this](SceneObject* object)
+		{
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
@@ -338,8 +329,6 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		if (render_object->type == MeshType::Static)
 			need_start_new = true;
 		});
-
-
 
 	{
 		auto desc = HAL::ResourceDesc::tex3d(Format::R8G8B8A8_UNORM, { 512, 512, 512 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess/*, D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE*/);
@@ -362,7 +351,6 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			{
 				gpu_tiles_buffer[pos.w]->insert(pos.xyz);
 			}
-
 		};
 
 		tex_lighting.tex_result->resource->get_tiled_manager().on_zero = [this](ivec4 pos)
@@ -372,7 +360,6 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 				gpu_tiles_buffer[pos.w]->erase(pos.xyz);
 			}
 		};
-
 
 		albedo.tex_dynamic->resource->get_tiled_manager().on_load = [this](ivec4 pos)
 		{
@@ -386,7 +373,6 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		albedo_tiles.reset(new GPUTilesBuffer);
 		albedo_tiles->set_size(albedo.tex_result->resource->get_tiled_manager().get_tiles_count(), albedo.tex_result->resource->get_tiled_manager().get_tile_shape());
 
-
 		gpu_tiles_buffer.resize(tex_lighting.tex_result->resource->get_tiled_manager().unpacked_mip_count);
 
 		for (int i = 0; i < gpu_tiles_buffer.size(); i++)
@@ -394,8 +380,6 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			gpu_tiles_buffer[i].reset(new GPUTilesBuffer);
 			gpu_tiles_buffer[i]->set_size(tex_lighting.tex_result->resource->get_tiled_manager().get_tiles_count(0, i), tex_lighting.tex_result->resource->get_tiled_manager().get_tile_shape());
 		}
-
-
 	}
 
 	// ---- Voxelize -------------------------------------------------------
@@ -752,34 +736,22 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 	};
 
 	init_states();
-
 }
-
-
-
 
 void VoxelGI::init_states()
 {
-
-
-
 }
 
 void VoxelGI::start_new(HAL::CommandList& list)
 {
-
-
 	tex_lighting.zero_tiles(list);
 
 	albedo.zero_tiles(list);
 	normal.zero_tiles(list);
 
-
 	dynamic_generator_lighted.remove_all();
 	dynamic_generator_voxelizing.remove_all();
-
 }
-
 
 void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& graph)
 {
@@ -787,14 +759,11 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 	auto& compute = context->list->get_compute();
 	auto& list = *context->list;
 
-
-
 	if (all_scene_regen_counter > 0)
 	{
 		if (vis_update.valid())
 		{
 			auto updates = vis_update.get();
-
 
 			auto albedo_tiles = updates.tiles_to_load | std::views::transform([this](ivec3 pos) {return pos / lighed_to_albedo_coeff; });
 
@@ -805,12 +774,13 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 		}
 	}
 
-	if (!all_scene_regen_counter) {
+	if (!all_scene_regen_counter)
+	{
 		dynamic_generator_lighted.begin(scene->voxel_info.GetMin().xyz, scene->voxel_info.GetMin().xyz + scene->voxel_info.GetSize().xyz);
 		dynamic_generator_voxelizing.begin(scene->voxel_info.GetMin().xyz, scene->voxel_info.GetMin().xyz + scene->voxel_info.GetSize().xyz);
 
-		scene->iterate_meshes(MeshType::Dynamic, [this](SceneObject::ptr obj) {
-
+		scene->iterate_meshes(MeshType::Dynamic, [this](SceneObject::ptr obj)
+			{
 			MeshAssetInstance* mesh = dynamic_cast<MeshAssetInstance*>(obj.get());
 
 			if (mesh)
@@ -824,7 +794,6 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 					dynamic_generator_voxelizing.add(min, max);
 				}
 			}
-
 			}
 		);
 		dynamic_generator_lighted.end();
@@ -835,13 +804,10 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 	normal.tex_dynamic->resource->get_tiled_manager().zero_tiles(&list, dynamic_generator_voxelizing.tiles_to_remove);
 	tex_lighting.zero_dynamic(dynamic_generator_lighted.tiles_to_remove);
 
-
 	albedo.tex_dynamic->resource->get_tiled_manager().load_tiles(&list, dynamic_generator_voxelizing.tiles_to_load);
 	normal.tex_dynamic->resource->get_tiled_manager().load_tiles(&list, dynamic_generator_voxelizing.tiles_to_load);
 
-
 	tex_lighting.load_dynamic(dynamic_generator_lighted.tiles_to_load);
-
 
 	PROFILE_GPU(L"voxelizing");
 
@@ -858,7 +824,6 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 		compute.set_pipeline<PSOS::GI::Voxel::VoxelCopy>();
 		graph.set_slot(SlotID::VoxelInfo, compute);
 		{
-
 			{
 				Slots::GI::Voxel::VoxelCopy utils;
 				utils.GetTarget()[0] = albedo.tex_dynamic->texture_3d().mips[0].rw_texture_3d;
@@ -877,7 +842,6 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 		}
 	}
 
-
 	context->render_type = RenderType::Voxel;
 
 	Slots::GI::Voxel::Voxelization voxelization;
@@ -887,7 +851,6 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 	voxelization.GetInfo().GetVoxels_per_tile() = scene->voxel_info.GetVoxels_per_tile();
 
 	voxelization.GetVisibility() = visibility->buffer->resource->create_view<HAL::Texture3DView>(list).mips[0].rw_texture_3d;
-
 
 	if (all_scene_regen_counter)
 	{
@@ -922,7 +885,6 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 		r->render(context, scene);
 	}
 
-
 	if (all_scene_regen_counter)
 	{
 		PROFILE_GPU(L"visibility update");
@@ -932,6 +894,4 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 	for (auto&& b : gpu_tiles_buffer)
 		if (b)
 			b->update(context->list);
-
-
 }

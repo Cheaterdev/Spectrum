@@ -61,8 +61,8 @@ export namespace Nvidia
 		// not bool. Output size is read from color_out's own resource
 		// description; `hdr`/`viewport` are caller-supplied, not assumed here.
 		void upscale(HAL::CommandList& list, const FrameToken& frame, const FrameConstants& constants,
-		             DLSSMode mode, bool hdr, uint32_t viewport,
-		             HAL::Resource* color_in, HAL::Resource* depth,
-		             HAL::Resource* motion_vectors, HAL::Resource* color_out) const;
+					 DLSSMode mode, bool hdr, uint32_t viewport,
+					 HAL::Resource* color_in, HAL::Resource* depth,
+					 HAL::Resource* motion_vectors, HAL::Resource* color_out) const;
 	};
 }

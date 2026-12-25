@@ -26,7 +26,6 @@ void Materials::UniversalMaterial::test()
 	graph.test();
 }
 
-
 // ---------------------------------------------------------------- -----------
 // Default constructor (serialization / asset-system path)
 // ---------------------------------------------------------------------------
@@ -41,7 +40,6 @@ Materials::UniversalMaterial::UniversalMaterial() : include_file(this), include_
 		g->add_listener(this, false);
 	};
 }
-
 
 // ---------------------------------------------------------------------------
 // Change notifications
@@ -60,7 +58,6 @@ void Materials::UniversalMaterial::on_asset_change(std::shared_ptr<Asset> asset)
 	if (asset->get_type() == AssetType::Texture)
 		on_graph_changed();
 }
-
 
 // ---------------------------------------------------------------------------
 // FlowGraph callbacks — all delegate to on_graph_changed()

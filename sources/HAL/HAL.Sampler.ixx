@@ -5,40 +5,39 @@ import Core;
 
 export namespace HAL
 {
-    enum class Filter: uint
-    {
-        POINT,
-        LINEAR,
-        ANISOTROPIC
-    };
+	enum class Filter: uint
+	{
+		POINT,
+		LINEAR,
+		ANISOTROPIC
+	};
 
-    enum class TextureAddressMode : uint
-    {
-        WRAP,
-        MIRROR,
-        CLAMP,
-        BORDER,
-        MIRROR_ONCE
-    };
+	enum class TextureAddressMode : uint
+	{
+		WRAP,
+		MIRROR,
+		CLAMP,
+		BORDER,
+		MIRROR_ONCE
+	};
 
+	struct SamplerDesc
+	{
+		Filter             min_filter;
+		Filter             mag_filter;
+		Filter             mip_filter;
 
-    struct SamplerDesc
-    {
-        Filter             min_filter;
-        Filter             mag_filter;
-        Filter             mip_filter;
+		TextureAddressMode address_u;
+		TextureAddressMode address_v;
+		TextureAddressMode address_w;
 
-        TextureAddressMode address_u;
-        TextureAddressMode address_v;
-        TextureAddressMode address_w;
-
-        float              mip_lod_bias;
-        uint               max_anisotropy;
-        ComparisonFunc     comparison_func;
-        float4 border_color;
-        float              min_lod;
-        float              max_lod;
-    };
+		float              mip_lod_bias;
+		uint               max_anisotropy;
+		ComparisonFunc     comparison_func;
+		float4 border_color;
+		float              min_lod;
+		float              max_lod;
+	};
 }
 
 export namespace HAL
@@ -72,12 +71,10 @@ export namespace HAL
 	}
 }
 
-
 namespace HAL
 {
 	namespace Samplers
 	{
-
 		SamplerDesc SamplerPointClampDesc = SamplerDesc{ Filter::POINT, Filter::POINT, Filter::POINT,
 			TextureAddressMode::CLAMP, TextureAddressMode::CLAMP , TextureAddressMode::CLAMP,	0.0f,16, ComparisonFunc::NONE, float4(1,1,1,1), 0, std::numeric_limits<float>::max() };
 		SamplerDesc SamplerPointBorderDesc = SamplerDesc{ Filter::POINT, Filter::POINT, Filter::POINT,
@@ -117,7 +114,6 @@ namespace HAL
 			for (auto* desc : { &SamplerAnisoWrapDesc, &SamplerAnisoBorderDesc })
 				desc->min_filter = desc->mag_filter = desc->mip_filter = Filter::LINEAR;
 		}
-
 	};
 
 	namespace Blends
@@ -126,5 +122,4 @@ namespace HAL
 		RenderTarget Additive = RenderTarget{ true, Blend::One, Blend::One, Blend::One, Blend::One };
 		RenderTarget AlphaBlend = RenderTarget{ true, Blend::InvSrcAlpha, Blend::SrcAlpha, Blend::One, Blend::One };
 	}
-
 }

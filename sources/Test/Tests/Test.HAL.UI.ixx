@@ -38,7 +38,7 @@ export namespace Test
 		p[0] = float4(-0.5f,  0.5f,  0.5f,  0.5f); // v0=TL, v1=TR
 		p[1] = float4(-0.5f, -0.5f,  0.5f, -0.5f); // v2=BL, v3=BR
 		rect_slot.GetColor()[0] = float4(0.2f, 0.8f, 0.2f, 1.0f);
- 		rect_slot.GetColor()[1] = float4(0.2f, 0.8f, 0.2f, 1.0f);
+		rect_slot.GetColor()[1] = float4(0.2f, 0.8f, 0.2f, 1.0f);
 		rect_slot.GetColor()[2] = float4(0.2f, 0.8f, 0.2f, 1.0f);
 		rect_slot.GetColor()[3] = float4(0.2f, 0.8f, 0.2f, 1.0f);
 
@@ -53,7 +53,6 @@ export namespace Test
 
 		ASSERT_TEXTURE(tex.get(), "ui_rect_solid");
 	}
-
 
 	// Render two overlapping rectangles to verify alpha blending.
 	// Pass 1: full-screen opaque blue (0,0,1,1) — establishes the base color.
@@ -142,7 +141,7 @@ export namespace Test
 			auto* p = r.GetPos();
 			p[0] = float4(-1.0f,  0.8f, -0.35f,  0.8f);
 			p[1] = float4(-1.0f, -0.8f, -0.35f, -0.8f);
-			r.GetColor()[0] = float4(0.9f, 0.2f, 0.2f, 1.0f);		 
+			r.GetColor()[0] = float4(0.9f, 0.2f, 0.2f, 1.0f);
 			r.GetColor()[1] = float4(0.9f, 0.2f, 0.2f, 1.0f);
 			r.GetColor()[2] = float4(0.9f, 0.2f, 0.2f, 1.0f);
 			r.GetColor()[3] = float4(0.9f, 0.2f, 0.2f, 1.0f);

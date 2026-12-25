@@ -6,9 +6,12 @@ export import Test.Framework;
 
 import Core;
 
-namespace {
-	struct FileSystemSetup {
-		FileSystemSetup() {
+namespace
+{
+	struct FileSystemSetup
+	{
+		FileSystemSetup()
+		{
 			auto provider = std::make_shared<NativeFileProvider>();
 			FileSystem::get().register_provider(provider);
 		}
@@ -51,7 +54,6 @@ export namespace Test
 
 		std::filesystem::remove(test_file);
 	}
-
 
 	TEST(Core.FileSystem, SaveLargeFile)
 	{
@@ -185,7 +187,8 @@ export namespace Test
 		FileSystem::get().save_data(test_dir / "file3.txt", "content3");
 
 		std::atomic<int> file_count(0);
-		FileSystem::get().iterate(test_dir, [&file_count](auto) {
+		FileSystem::get().iterate(test_dir, [&file_count](auto)
+		{
 			file_count.fetch_add(1, std::memory_order_relaxed);
 		}, false);
 
@@ -207,7 +210,8 @@ export namespace Test
 		std::filesystem::create_directory(test_dir / "subdir3");
 
 		std::atomic<int> dir_count(0);
-		FileSystem::get().iterate_dirs(test_dir, [&dir_count](auto) {
+		FileSystem::get().iterate_dirs(test_dir, [&dir_count](auto)
+		{
 			dir_count.fetch_add(1, std::memory_order_relaxed);
 		}, false);
 
@@ -232,7 +236,8 @@ export namespace Test
 		FileSystem::get().save_data(test_dir / "level1" / "level2" / "file3.txt", "content");
 
 		std::atomic<int> file_count(0);
-		FileSystem::get().iterate(test_dir, [&file_count](auto) {
+		FileSystem::get().iterate(test_dir, [&file_count](auto)
+		{
 			file_count.fetch_add(1, std::memory_order_relaxed);
 		}, true);
 
@@ -254,7 +259,8 @@ export namespace Test
 		FileSystem::get().save_data(test_dir / "file2.txt", "67890");
 
 		std::atomic<size_t> total_size(0);
-		FileSystem::get().iterate(test_dir, [&total_size](auto file) {
+		FileSystem::get().iterate(test_dir, [&total_size](auto file)
+		{
 			std::string content = file->load_all();
 			total_size.fetch_add(content.length(), std::memory_order_relaxed);
 		}, false);

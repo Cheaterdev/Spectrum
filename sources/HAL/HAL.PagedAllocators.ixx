@@ -4,19 +4,15 @@ import Core;
 
 export namespace Allocators
 {
-
 	template<class Context, class LockPolicy>
 	class PagePool;
 
 	template<class HeapPageType>
 	struct AllocatorPage;
 
-
 	template<class HeapPageType>
 	struct PagedAllocation
 	{
-
-
 		PagedAllocation() = default;
 		PagedAllocation(const allocator_handle& handle, std::shared_ptr<AllocatorPage<HeapPageType>> page) :handle(handle), page(page)
 		{
@@ -62,7 +58,6 @@ export namespace Allocators
 
 			return get_offset() == other.get_offset();
 		}
-		//private:
 
 		allocator_handle handle;
 		std::weak_ptr<AllocatorPage<HeapPageType>>page;
@@ -103,8 +98,6 @@ export namespace Allocators
 
 		AllocatorPage(std::shared_ptr<HeapPageType> heap, PageOwnerInterface<HeapPageType>& owner, allocator_handle handle) : owner(owner), heap(heap), inner_heap_page_handle(handle)
 		{
-
-			//	ASSERT(allocator->get_size()==handle.get_size());
 			offset = inner_heap_page_handle.get_offset();
 		}
 		virtual ~AllocatorPage() = default;
@@ -165,33 +158,26 @@ export namespace Allocators
 		void free(Context::HeapMemoryOptions index, PageType page) override;
 	};
 
-
 	template<class Context, class AllocationPolicy>
 	class PagePool :public PageOwnerInterface<typename Context::HeapPageType>
 	{
 		const typename Context::HeapMemoryOptions creation_info;
 		using PageList = std::set<typename  AllocatorPage<typename Context::HeapPageType>::ptr>;
 
-
 		typename AllocationPolicy::LockPolicy::mutex m;
 		PageList all_pages;
 
 		bool del_heaps;
 
-
-
 		PageSourceInterface<Context>& factory;
 	public:
 		PagePool(PageSourceInterface<Context>& factory, Context::HeapMemoryOptions index, bool del_heaps = true) :factory(factory), creation_info(index), del_heaps(del_heaps)
 		{
-
 		}
-
 
 		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, const alloc_sync_tag* constraint = nullptr) override
 		{
 			typename AllocationPolicy::LockPolicy::guard g(m);
-
 
 			for (auto& page : all_pages)
 			{
@@ -199,13 +185,11 @@ export namespace Allocators
 
 				if (handle)
 				{
-
 					ASSERT(handle->get_offset() + size <= page->get_offset() + page->get_size());
 					return { *handle, page };
 				}
 			}
 			auto pagesize = std::max(math::round_up(size, Context::page_alignment), Context::page_alignment);
-
 
 			auto page = factory.allocate_page(creation_info, pagesize, *this);
 			page->allocator.reset(new typename AllocationPolicy::AllocatorType(page->inner_heap_page_handle.get_offset(), page->inner_heap_page_handle.get_offset() + pagesize));
@@ -213,7 +197,6 @@ export namespace Allocators
 			auto handle = page->allocator->allocate(size, alignment);
 			ASSERT(handle.get_offset() + size <= page->get_offset() + page->get_size());
 			return { handle, page };
-
 		}
 
 		void free(PagedAllocation<typename Context::HeapPageType>& handle) override
@@ -223,10 +206,8 @@ export namespace Allocators
 			auto page = handle.page.lock();
 			handle.handle.free_and_clear();
 
-			//uint t = heap.use_count();
 			if (del_heaps && page->allocator->is_empty())
 			{
-				//				ASSERT(all_pages.count(page) == 1);
 				all_pages.erase(page);
 				factory.free(creation_info, page);
 			}
@@ -258,8 +239,6 @@ export namespace Allocators
 		}
 	};
 
-
-
 	// for tiles now, only
 
 	template<class Context, class AllocationPolicy>
@@ -276,7 +255,6 @@ export namespace Allocators
 		using HandleType = PagedAllocation<typename Context::HeapPageType>;
 		PagedAllocator(PageSourceInterface<Context>& factory, bool del_heaps = true) :factory(factory), del_heaps(del_heaps)
 		{
-
 		}
 		PagedAllocation<typename Context::HeapPageType> alloc(size_t size, size_t alignment, typename Context::HeapMemoryOptions options, const alloc_sync_tag* constraint = nullptr)
 		{
@@ -314,7 +292,6 @@ export namespace Allocators
 		}
 	};
 
-
 	template<class HeapPageType>
 	void PagedAllocation<HeapPageType>::free()
 	{
@@ -324,7 +301,6 @@ export namespace Allocators
 		if (p)
 			p->handle_free(*this);
 	}
-
 
 	template<class HeapPageType>
 	bool PagedAllocation<HeapPageType>::can_free() const
@@ -336,4 +312,3 @@ export namespace Allocators
 		return false;
 	}
 }
-

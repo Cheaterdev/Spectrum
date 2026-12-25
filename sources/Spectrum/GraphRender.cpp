@@ -1,7 +1,6 @@
 ﻿#include "GraphRender.h"
 #include "AssetPreview.h"
 
-
 using namespace FrameGraph;
 
 using namespace HAL;
@@ -27,7 +26,7 @@ std::shared_ptr<HAL::TextureResource> GraphRender::frame_target()
 	}
 
 	if (!ui_target || ui_target->get_desc().as_texture().dimensions.x != desc.dimensions.x
-	               || ui_target->get_desc().as_texture().dimensions.y != desc.dimensions.y)
+				   || ui_target->get_desc().as_texture().dimensions.y != desc.dimensions.y)
 	{
 		ui_target = std::make_shared<HAL::TextureResource>(RenderSystem::get().get_device(),
 			HAL::ResourceDesc::tex2d(HAL::Format::R16G16B16A16_FLOAT, { (uint)desc.dimensions.x, (uint)desc.dimensions.y }, 1, 1,
@@ -72,7 +71,6 @@ void GraphRender::copy_ui_target_to_swapchain()
 
 void GraphRender::on_destroy()
 {
-
 	Application::get().shutdown();
 }
 
@@ -92,26 +90,6 @@ void GraphRender::render()
 	{
 		std::lock_guard<std::mutex> g(m);
 
-//			if (GetAsyncKeyState('R'))
-//			{
-//				RenderSystem::get().get_device().get_queue(HAL::CommandListType::DIRECT)->signal_and_wait();
-//				//	RenderSystem::get().get_device().get_queue(HAL::CommandListType::COMPUTE)->signal_and_wait();
-//				//	RenderSystem::get().get_device().get_queue(HAL::CommandListType::COPY)->signal_and_wait();
-//
-//				//   AssetManager::get().reload_resources();
-//				HAL::PixelShader::reload_all();
-//				HAL::VertexShader::reload_all();
-//				HAL::GeometryShader::reload_all();
-//				HAL::HullShader::reload_all();
-//				HAL::DomainShader::reload_all();
-//				HAL::ComputeShader::reload_all();
-//				HAL::LibraryShader::reload_all();
-//				HAL::MeshShader::reload_all();
-//				HAL::AmplificationShader::reload_all();
-//
-////				HAL::Texture::reload_all();
-//			}
-
 		auto f_gc = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
 		{
 			PROFILE(L"GarbageCollect");
@@ -119,23 +97,13 @@ void GraphRender::render()
 		});
 
 		Profiler::get().on_frame(frame_counter++);
-		
 
 		GUI::UserInterface::size = frame_size;
 		if (fps.tick())
 		{
 			size_t total = 0;
-			//for (auto& h : HAL::DescriptorHeapManager::get().heaps)
-			//{
-			//	if (h)
-			//	{
-			//		total += h->used_size();
-			//	}
-			//}
-
 
 			size_t total_gpu = 0;
-
 
 			label_fps->text = std::to_string(fps.get()) + " " + std::to_string(RenderSystem::get().get_device().get_vram()) + " "
 				+ std::to_string(total) + " " + std::to_string(total_gpu) + " " + std::to_string(graph_usage);
@@ -164,10 +132,9 @@ void GraphRender::render()
 			stats_panels.push(frame_dt);
 		});
 
-		
 		// wait for all three before setup_graph
 		{ PROFILE(L"async_wait"); f_asset.wait(); f_rtx.wait(); f_times.wait();  f_gc.wait(); }
-	   	process_ui(frame_dt);
+		process_ui(frame_dt);
 
 		swap_chain->wait_for_free();
 
@@ -209,7 +176,6 @@ void GraphRender::render()
 
 			graph.get_context<GUI::UIContext>().target_size = swap_chain->get_size();
 			pipeline.add_passes(graph);
-
 		}
 
 		// Register the swapchain as a passed resource only after all passes
@@ -274,7 +240,6 @@ void GraphRender::render()
 			PROFILE(L"reset");
 			graph.reset();
 		}
-
 		}
 
 		if (frame_counter <= 5)
@@ -291,10 +256,8 @@ void GraphRender::render()
 		resize_cv.notify_all();
 	}
 
-
 	if (alive)
 	{
-
 		task_future = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this]()
 			{
 				render();
@@ -302,7 +265,6 @@ void GraphRender::render()
 	}
 	else
 	{
-
 		promise_end.set_value();
 	}
 }
@@ -328,17 +290,7 @@ void GraphRender::setup_graph()
 	if (!gen && is_key_down(KeyCode('N')))
 	{
 		{
-			//	GUI::Elements::Debug::TimerWatcher::ptr t(new GUI::Elements::Debug::TimerWatcher());
-			//	t->init(&Profiler::get());
-			//	dock->get_tabs()->add_page("Profiler", t);
-
-			//	GUI::Elements::Debug::TimeGraph::ptr t2(new GUI::Elements::Debug::TimeGraph());
-
-
-
-			//docker->get_tabs()->add_button(GUI::Elements::FlowGraph::Manager::get().add_graph(frame_flow_graph));
 		}
-
 
 		gen = true;
 		frame_flow_graph->clear();
@@ -349,7 +301,6 @@ void GraphRender::setup_graph()
 
 void GraphRender::stop()
 {
-
 	alive = false;
 	task_end.wait();
 
@@ -369,11 +320,7 @@ void GraphRender::start()
 	promise_end = {};
 	task_end = promise_end.get_future();
 	alive = true;
-	//task_future = thread_pool::get().enqueue([this]()
-	//	{
 	render();
-	//	});
-
 }
 
 void GraphRender::on_resize(vec2 size)
@@ -388,20 +335,6 @@ void GraphRender::on_resize(vec2 size)
 	// stalled renderer from freezing the window).
 	if (alive)
 		resize_cv.wait_for(lock, std::chrono::milliseconds(100), [&] { return resize_presented >= target; });
-
-	/*bool was_alive = alive;
-if (was_alive) stop();
-
-//Sleep(10);
-if (was_alive)
-{
-
-	start();
-	RenderSystem::get().get_device().get_queue(CommandListType::DIRECT)->signal_and_wait();
-	RenderSystem::get().get_device().get_queue(CommandListType::COMPUTE)->signal_and_wait();
-	RenderSystem::get().get_device().get_queue(CommandListType::COPY)->signal_and_wait();
-}*/
-
 }
 
 void GraphRender::on_size_changed(const vec2& r)

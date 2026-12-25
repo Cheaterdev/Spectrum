@@ -8,12 +8,10 @@ import :API.IndirectCommand;
 
 export
 {
-
 	template<class T>
 	struct AutoGenSignatureDesc
 	{
 		HAL::RootSignatureDesc desc;
-
 
 		template<class U>   // not T: that would shadow the struct's own parameter
 		void process_one()
@@ -24,7 +22,6 @@ export
 		template< class ...A>
 		void process(std::initializer_list<HAL::SamplerDesc> samplers)
 		{
-
 			(process_one<A>(), ...);
 
 			int i = 0;
@@ -37,9 +34,7 @@ export
 		AutoGenSignatureDesc()
 		{
 			T::for_each(*this);
-
 		}
-
 
 		HAL::RootLayout::ptr create_signature(HAL::Device& device, Layouts layout)
 		{
@@ -69,7 +64,6 @@ export
 		return std::make_shared<HAL::RootSignature>(device, desc);
 	}
 
-
 	template<class T>
 	struct AutoGenIndirectCommand
 	{
@@ -77,14 +71,12 @@ export
 		HAL::IndirectCommand command;
 		std::optional<Layouts> layout;
 
-
 		template<SigTypes::Slot U>
 		void process_one()
 		{
 			//if constexpr (SigTypes::SLOT<T>)
 				layout = Layouts::DefaultLayout;  // TODO: make command per each supported layout
 		}
-
 
 		template<class U>
 		void process_one()
@@ -96,8 +88,6 @@ export
 		template< class ...A>
 		void process()
 		{
-
-
 			(process_one<A>(), ...);
 
 			if (layout)
@@ -111,11 +101,9 @@ export
 			T::for_each(*this);
 		}
 
-
 		HAL::IndirectCommand create_command()
 		{
 			return command;
 		}
 	};
-
 }

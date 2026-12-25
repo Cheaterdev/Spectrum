@@ -47,7 +47,7 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	}
 	const auto& cb_jitter = cam.camera_cb.current.jitter;
 	constants.jitter_offset = {  cb_jitter.x * float(frame.frame_size.x),
-	                            -cb_jitter.y * float(frame.frame_size.y) };
+								-cb_jitter.y * float(frame.frame_size.y) };
 
 	HAL::Resource* result_texture      = data.ResultTextureRTXNoise->get_resource();
 	HAL::Resource* gbuffer_depth       = data.GBuffer_Depth->get_resource();
@@ -65,8 +65,7 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	last_mode = mode;
 
 	Nvidia::DLSSRR::get().denoise(*context.get_list(), frame_token, constants,
-	                               cam.get_view(), mode, hdr, context.graph->get_upscaler_viewport(),
-	                               result_texture, gbuffer_depth, gbuffer_speed, result_texture_new,
-	                               gbuffer_albedo, normal_roughness, specular_hit_dist, specular_albedo);
+								   cam.get_view(), mode, hdr, context.graph->get_upscaler_viewport(),
+								   result_texture, gbuffer_depth, gbuffer_speed, result_texture_new,
+								   gbuffer_albedo, normal_roughness, specular_hit_dist, specular_albedo);
 }
-

@@ -1,10 +1,6 @@
 export module GUI:Debug.ObjectViewer;
-import :ScrollContainer;
-import :Image;
 import Core;
 import :Tree;
-
-
 
 using namespace GUI;
 
@@ -16,4 +12,3 @@ public:
 	using ptr = s_ptr<ObjectTreeCreator>;
 	virtual void init_element(TreeElement<member_item, ObjectTreeCreator>* tree, member_item* elem);
 };
-

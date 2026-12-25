@@ -7,103 +7,99 @@ import HAL;
 
 export
 {
-    namespace GUI
-    {
-        class Renderer;
-    }
+	namespace GUI
+	{
+		class Renderer;
+	}
 
-    struct GUIInfo
-    {
+	struct GUIInfo
+	{
+		GUI::Renderer* renderer;
+		HAL::CommandList::ptr command_list;
 
-	    GUI::Renderer* renderer;
-        HAL::CommandList::ptr command_list;
+		sizer_long ui_clipping;
+		sizer_long scissors;
+		vec2 offset = { 0,0 };
+		float delta_time;
+		vec2 window_size;
+		float scale = 1;
+		HAL::Texture2DView result_texture_srv;
 
-        sizer_long ui_clipping;
-        sizer_long scissors;
-        vec2 offset = { 0,0 };
-        float delta_time;
-        vec2 window_size;
-        float scale = 1;
-        HAL::Texture2DView result_texture_srv;
+		// What the UI is drawing into. Backdrop effects snapshot it mid-pass;
+		// an empty view (tests, previews that render the UI elsewhere) makes
+		// them fall back to their flat tint.
+		HAL::Texture2DView target;
+		// The part of `target` the UI occupies, when the target is larger than that
+		// (oversized swapchain). {0,0} = all of it. UI-to-pixel math must use
+		// visible_size(), not target.get_size().
+		ivec2 target_visible = { 0, 0 };
+		ivec2 visible_size()	// not const: Texture2DView::get_size() isn't
+		{
+			return (target_visible.x > 0 && target_visible.y > 0) ? target_visible : ivec2(target.get_size());
+		}
+		float ui_scale = 1;
 
-        // What the UI is drawing into. Backdrop effects snapshot it mid-pass;
-        // an empty view (tests, previews that render the UI elsewhere) makes
-        // them fall back to their flat tint.
-        HAL::Texture2DView target;
-        // The part of `target` the UI occupies, when the target is larger than that
-        // (oversized swapchain). {0,0} = all of it. UI-to-pixel math must use
-        // visible_size(), not target.get_size().
-        ivec2 target_visible = { 0, 0 };
-        ivec2 visible_size()	// not const: Texture2DView::get_size() isn't
-        {
-            return (target_visible.x > 0 && target_visible.y > 0) ? target_visible : ivec2(target.get_size());
-        }
-        float ui_scale = 1;
+		// Group opacity of the entry being drawn, from its DrawInfo.
+		bool  layer = false;
+		uint32_t layer_slot = 0;
+		float layer_opacity = 1.0f;
 
-        // Group opacity of the entry being drawn, from its DrawInfo.
-        bool  layer = false;
-        uint32_t layer_slot = 0;
-        float layer_opacity = 1.0f;
-
-        GUIInfo() = default;
-        GUIInfo(HAL::CommandList::ptr list);
-    };
+		GUIInfo() = default;
+		GUIInfo(HAL::CommandList::ptr list);
+	};
 enum class MouseButton : int
 {
-    Left,
-    Middle,
-    Right,
-    Unknown
+	Left,
+	Middle,
+	Right,
+	Unknown
 };
 
 enum class MouseAction : int
 {
-    Down,
-    Up,
-    Cancel
+	Down,
+	Up,
+	Cancel
 };
 
 enum class KeyAction : int
 {
-    Down,
-    Up
+	Down,
+	Up
 };
 
 // Captured on the window thread with the key message: key state queried later
 // on the UI thread would be the state at processing time, not at the keypress.
 struct KeyMods
 {
-    bool shift = false;
-    bool ctrl  = false;
-    bool alt   = false;
+	bool shift = false;
+	bool ctrl  = false;
+	bool alt   = false;
 };
-
 
 enum class MouseWheel : int
 {
-    Vertical,
-    Horizontal
+	Vertical,
+	Horizontal
 };
-
-
 
 // For a window that draws its own title bar: what a point of the client area counts as
 // when the window frame asks (WM_NCHITTEST). client = the ordinary UI.
 enum class WindowHit : int
 {
-    Client,
-    Caption,    // drags the window, a double click maximises it
-    Minimize,
-    Maximize,
-    Close
+	Client,
+	Caption,    // drags the window, a double click maximises it
+	Minimize,
+	Maximize,
+	Close
 };
 
 // What the UI's own minimise / maximise / close buttons ask the window to do.
 enum class WindowCommand : int
 {
-    Minimize,
-    MaximizeRestore,
-    Close
+	Minimize,
+	MaximizeRestore,
+	Close
 };
 
 struct InputHandler
@@ -126,985 +122,916 @@ struct InputHandler
 
 namespace GUI
 {
-    class UserInterface;
+	class UserInterface;
 
-    namespace Offset
-    {
-         const vec2 center = {0.5,0.5};
-         const vec2 left_top(0, 0);
-         const vec2 left_down(0, 1);
-         const vec2 right_top(1, 0);
-         const vec2 right_down(1, 1);
-         const vec2 left_center(0, 0.5);
-         const vec2 right_center(1, 0.5);
+	namespace Offset
+	{
+		 const vec2 center = {0.5,0.5};
+		 const vec2 left_top(0, 0);
+		 const vec2 left_down(0, 1);
+		 const vec2 right_top(1, 0);
+		 const vec2 right_down(1, 1);
+		 const vec2 left_center(0, 0.5);
+		 const vec2 right_center(1, 0.5);
 
-         const vec2 top_center(0.5, 0);
-         const vec2 down_center(0.5, 1);
-    };
+		 const vec2 top_center(0.5, 0);
+		 const vec2 down_center(0.5, 1);
+	};
 
-  
+	enum class CursorStyle : int
+	{
+		Arrow,
+		Beam,
+		NS,
+		WE,
+		NWSE,
+		NESW,
+		All,
+		No,
+		Wait,
+		Hand
+	};
 
-    enum class CursorStyle : int
-    {
-        Arrow,
-        Beam,
-        NS,
-        WE,
-        NWSE,
-        NESW,
-        All,
-        No,
-        Wait,
-        Hand
-    };
+	enum class Dock : int
+	{
+		None,
+		Top,
+		Bottom,
+		Left,
+		Right,
+		Fill,
+		Parent,
+		MagnetCenter
+	};
 
-    enum class Dock : int
-    {
-        None,
-        Top,
-        Bottom,
-        Left,
-        Right,
-        Fill,
-        Parent,
-        MagnetCenter
-    };
+	enum class SizeType : int
+	{
+		None,
+		Fixed,
+		MatchChildren,
+		MatchParent,
+		MatchParentChildren,
+		Square
+	};
 
-    enum class SizeType : int
-    {
-        None,
-        Fixed,
-        MatchChildren,
-        MatchParent,
-        MatchParentChildren,
-        Square
-    };
+	enum class PosXType : int
+	{
+		Left,
+		Center,
+		Right
+	};
 
-    enum class PosXType : int
-    {
-        Left,
-        Center,
-        Right
-    };
+	enum class PosYType : int
+	{
+		Top,
+		Center,
+		Bottom
+	};
 
-    enum class PosYType : int
-    {
-        Top,
-        Center,
-        Bottom
-    };
+	enum class ParentClamp
+		:int
+	{
+		None = 0, Width = 1, Height = 2, All = 3
+	};
+	void enum_flags(ParentClamp);
 
+	// A soft procedural shadow or glow around an element's rounded rect,
+	// drawn outside the shape only (see Renderer::draw_shadow). Sizes are in
+	// UI pixels at scale 1; color is sRGB, alpha = strength.
+	struct ShadowStyle
+	{
+		float4 color   = { 0, 0, 0, 0.5f };
+		float2 offset  = { 0, 0 };
+		float  blur    = 12.0f;   // Gaussian sigma
+		float  spread  = 0.0f;    // grows the shape before blurring
+		float  radius  = 4.0f;    // corner radius
+	};
 
-    enum class ParentClamp
-        :int
-    {
-        None = 0, Width = 1, Height = 2, All = 3
-    };
-    void enum_flags(ParentClamp);
+	// Procedural light effects on an element's rounded rect (Renderer::draw_fx),
+	// drawn over its own draw() and under its children. Which ones apply is per
+	// element; strengths and sizes come from the UI Effects settings.
+	struct OverlayFx
+	{
+		bool  reveal = false;   // soft light following the cursor while hovered
+		bool  border = false;   // lit rim, brightest near the cursor
+		bool  shine  = false;   // one diagonal sweep when the hover starts
+		bool  ripple = false;   // a wave from the press point
+		bool  focus  = false;   // accent ring while the element has keyboard focus
+		bool  inner  = false;   // darkening just inside the edge (depth)
+		float radius = 4.0f;    // corner radius
+		float3 light = { 1.0f, 1.0f, 1.0f };   // sRGB colour of reveal / edge light / shine; tint it on light surfaces
+	};
 
+	// An eased highlight bar for single selection in lists and trees: it slides from
+	// the old row to the new one instead of jumping, fades out when nothing is
+	// selected, and appears in place the first time. y and h are relative to the
+	// scrolled content's origin, so scrolling moves the bar with its rows (easing
+	// them in screen space would make it lag behind).
+	struct SlidingHighlight
+	{
+		float y = 0.0f, h = 0.0f;
+		float alpha = 0.0f;       // 0..1, eased
+		bool  valid = false;
 
+		// `snap` skips the easing (animations off).
+		void update(bool present, float target_y, float target_h, float dt, bool snap);
+		// The selected row itself moved (a tree row pushed by an expanding branch):
+		// the bar goes with it at once instead of trailing a few frames behind.
+		void follow(float target_y, float target_h) { y = target_y; h = target_h; }
+	};
 
-    // A soft procedural shadow or glow around an element's rounded rect,
-    // drawn outside the shape only (see Renderer::draw_shadow). Sizes are in
-    // UI pixels at scale 1; color is sRGB, alpha = strength.
-    struct ShadowStyle
-    {
-        float4 color   = { 0, 0, 0, 0.5f };
-        float2 offset  = { 0, 0 };
-        float  blur    = 12.0f;   // Gaussian sigma
-        float  spread  = 0.0f;    // grows the shape before blurring
-        float  radius  = 4.0f;    // corner radius
-    };
+	class Base;
 
-    // Procedural light effects on an element's rounded rect (Renderer::draw_fx),
-    // drawn over its own draw() and under its children. Which ones apply is per
-    // element; strengths and sizes come from the UI Effects settings.
-    struct OverlayFx
-    {
-        bool  reveal = false;   // soft light following the cursor while hovered
-        bool  border = false;   // lit rim, brightest near the cursor
-        bool  shine  = false;   // one diagonal sweep when the hover starts
-        bool  ripple = false;   // a wave from the press point
-        bool  focus  = false;   // accent ring while the element has keyboard focus
-        bool  inner  = false;   // darkening just inside the edge (depth)
-        float radius = 4.0f;    // corner radius
-        float3 light = { 1.0f, 1.0f, 1.0f };   // sRGB colour of reveal / edge light / shine; tint it on light surfaces
-    };
+	// One visual effect of an element: backdrop blur, shadow, glow, light overlay.
+	// An element holds an ordered stack of them (base::add_effect) -- most hold
+	// none -- and base::draw_before runs them around the element's own draw():
+	//   draw_under  before draw(), in stack order (blur first, then shadow: the blur
+	//               snapshot reads a little beyond the element and a shadow already
+	//               drawn there would be blurred into the glass),
+	//   draw()      the element itself,
+	//   draw_over   after draw(), under the children (labels stay readable).
+	// collect() and update() run on the thread that builds the draw list, once per
+	// visible element per frame; draw_* run on the render threads.
+	// Group opacity (fades) is not an effect: it wraps the whole sequence below and
+	// one layer must stay inside one command list, so it stays on the element.
+	class Effect
+	{
+		public:
+			bool enabled = true;
+			virtual ~Effect() = default;
 
-    // An eased highlight bar for single selection in lists and trees: it slides from
-    // the old row to the new one instead of jumping, fades out when nothing is
-    // selected, and appears in place the first time. y and h are relative to the
-    // scrolled content's origin, so scrolling moves the bar with its rows (easing
-    // them in screen space would make it lag behind).
-    struct SlidingHighlight
-    {
-        float y = 0.0f, h = 0.0f;
-        float alpha = 0.0f;       // 0..1, eased
-        bool  valid = false;
+			virtual void  collect(Base&) {}
+			virtual void  update(Base&, float /*dt*/) {}
+			// How far outside the render bounds it draws, in UI px (sizes the fade layer).
+			virtual float extent(const Base&) const { return 0.0f; }
+			virtual void  draw_under(GUIInfo&, Base&) {}
+			virtual void  draw_over(GUIInfo&, Base&) {}
+	};
 
-        // `snap` skips the easing (animations off).
-        void update(bool present, float target_y, float target_h, float dt, bool snap);
-        // The selected row itself moved (a tree row pushed by an expanding branch):
-        // the bar goes with it at once instead of trailing a few frames behind.
-        void follow(float target_y, float target_h) { y = target_y; h = target_h; }
-    };
+	// Blurs what is behind the element's render bounds. Skin shadows are drawn as
+	// margins outside the bounds, so the bounds are the shape.
+	class BackdropBlur : public Effect
+	{
+		public:
+			// Only blur when no ancestor already does: for plain panels that are
+			// their own frosted surface when standalone but just part of an
+			// already back-blurred window otherwise.
+			bool standalone_only = false;
+			// For panels that are mostly covered by their own controls: while the
+			// blur is active, the controls under it (buttons, combo boxes) draw
+			// their backgrounds at glass_opacity so the blur shows through them
+			// instead of only through the padding.
+			bool  glass_children = false;
+			float glass_opacity = 0.5f;
+			uint32_t slot = 0;
 
-    class Base;
+			bool active(const Base& e, const GUIInfo& c) const;
+			void collect(Base& e) override;
+			void draw_under(GUIInfo& c, Base& e) override;
+	};
 
-    // One visual effect of an element: backdrop blur, shadow, glow, light overlay.
-    // An element holds an ordered stack of them (base::add_effect) -- most hold
-    // none -- and base::draw_before runs them around the element's own draw():
-    //   draw_under  before draw(), in stack order (blur first, then shadow: the blur
-    //               snapshot reads a little beyond the element and a shadow already
-    //               drawn there would be blurred into the glass),
-    //   draw()      the element itself,
-    //   draw_over   after draw(), under the children (labels stay readable).
-    // collect() and update() run on the thread that builds the draw list, once per
-    // visible element per frame; draw_* run on the render threads.
-    // Group opacity (fades) is not an effect: it wraps the whole sequence below and
-    // one layer must stay inside one command list, so it stays on the element.
-    class Effect
-    {
-        public:
-            bool enabled = true;
-            virtual ~Effect() = default;
+	// Soft drop shadow. Only the shape (style.radius, colour) is per element;
+	// strength, softness and offset come from the UI Effects settings.
+	class Shadow : public Effect
+	{
+		public:
+			ShadowStyle style;
+			// 0..1 elevation: a lifted element (a dragged window) casts a larger,
+			// softer, stronger shadow. Eases toward lift_target over ~0.12 s.
+			float lift = 0.0f;
+			float lift_target = 0.0f;
 
-            virtual void  collect(Base&) {}
-            virtual void  update(Base&, float /*dt*/) {}
-            // How far outside the render bounds it draws, in UI px (sizes the fade layer).
-            virtual float extent(const Base&) const { return 0.0f; }
-            virtual void  draw_under(GUIInfo&, Base&) {}
-            virtual void  draw_over(GUIInfo&, Base&) {}
-    };
+			float extent(const Base& e) const override;
+			void  update(Base& e, float dt) override;
+			void  draw_under(GUIInfo& c, Base& e) override;
+	};
 
-    // Blurs what is behind the element's render bounds. Skin shadows are drawn as
-    // margins outside the bounds, so the bounds are the shape.
-    class BackdropBlur : public Effect
-    {
-        public:
-            // Only blur when no ancestor already does: for plain panels that are
-            // their own frosted surface when standalone but just part of an
-            // already back-blurred window otherwise.
-            bool standalone_only = false;
-            // For panels that are mostly covered by their own controls: while the
-            // blur is active, the controls under it (buttons, combo boxes) draw
-            // their backgrounds at glass_opacity so the blur shows through them
-            // instead of only through the padding.
-            bool  glass_children = false;
-            float glass_opacity = 0.5f;
-            uint32_t slot = 0;
+	// Soft glow around the shape (a selection ring, for instance).
+	class Glow : public Effect
+	{
+		public:
+			ShadowStyle style;
 
-            bool active(const Base& e, const GUIInfo& c) const;
-            void collect(Base& e) override;
-            void draw_under(GUIInfo& c, Base& e) override;
-    };
+			float extent(const Base& e) const override;
+			void  draw_under(GUIInfo& c, Base& e) override;
+	};
 
-    // Soft drop shadow. Only the shape (style.radius, colour) is per element;
-    // strength, softness and offset come from the UI Effects settings.
-    class Shadow : public Effect
-    {
-        public:
-            ShadowStyle style;
-            // 0..1 elevation: a lifted element (a dragged window) casts a larger,
-            // softer, stronger shadow. Eases toward lift_target over ~0.12 s.
-            float lift = 0.0f;
-            float lift_target = 0.0f;
+	// Cursor-driven light on the element's rounded rect (reveal, edge light, shine,
+	// ripple, focus ring, inner shadow): the flags of OverlayFx choose which.
+	class LightOverlay : public Effect, public OverlayFx
+	{
+		public:
+			// hover eases 0..1 with the cursor over the element or a descendant;
+			// shine_t runs 0..1 after the hover starts, -1 when idle.
+			float hover = 0.0f;
+			float shine_t = -1.0f;
+			// ripple_t runs 0..1 after a press (-1 idle) from ripple_origin;
+			// focus_t eases 0..1 with keyboard focus.
+			float ripple_t = -1.0f;
+			vec2  ripple_origin = { 0, 0 };
+			bool  was_pressed = false;
+			float focus_t = 0.0f;
 
-            float extent(const Base& e) const override;
-            void  update(Base& e, float dt) override;
-            void  draw_under(GUIInfo& c, Base& e) override;
-    };
+			void update(Base& e, float dt) override;
+			void draw_over(GUIInfo& c, Base& e) override;
+	};
 
-    // Soft glow around the shape (a selection ring, for instance).
-    class Glow : public Effect
-    {
-        public:
-            ShadowStyle style;
+	class DragNDropPackage
+	{
+		public:
+			using ptr = s_ptr<DragNDropPackage>;
+			using wptr = w_ptr<DragNDropPackage>;
 
-            float extent(const Base& e) const override;
-            void  draw_under(GUIInfo& c, Base& e) override;
-    };
+			std::string name;
+			w_ptr<Base> element;
+	};
 
-    // Cursor-driven light on the element's rounded rect (reveal, edge light, shine,
-    // ripple, focus ring, inner shadow): the flags of OverlayFx choose which.
-    class LightOverlay : public Effect, public OverlayFx
-    {
-        public:
-            // hover eases 0..1 with the cursor over the element or a descendant;
-            // shine_t runs 0..1 after the hover starts, -1 when idle.
-            float hover = 0.0f;
-            float shine_t = -1.0f;
-            // ripple_t runs 0..1 after a press (-1 idle) from ripple_origin;
-            // focus_t eases 0..1 with keyboard focus.
-            float ripple_t = -1.0f;
-            vec2  ripple_origin = { 0, 0 };
-            bool  was_pressed = false;
-            float focus_t = 0.0f;
+	namespace Elements
+	{
+		class ParameterWindow;
+	}
+	class ParameterHolder
+	{
+		public:
+			virtual ~ParameterHolder();
 
-            void update(Base& e, float dt) override;
-            void draw_over(GUIInfo& c, Base& e) override;
-    };
+			using ptr = ParameterHolder*;
+			virtual void init_properties(Elements::ParameterWindow* wnd) = 0;
+	};
 
-    class DragNDropPackage
-    {
+	template <class T>
+	class Property
+	{
+			T value;
+			std::function<void(const T&)> on_change;
 
-        public:
-            using ptr = s_ptr<DragNDropPackage>;
-            using wptr = w_ptr<DragNDropPackage>;
+			Property<T>& operator=(const Property<T>&) = delete;
+		public:
+			std::function<T(const T&)> filter_func;
 
+			Property(std::function<void(const T&)> change_func = nullptr): value()
+			{
+				on_change = change_func;
+			}
 
-            std::string name;
-            w_ptr<Base> element;
-
-    };
-
-    namespace Elements
-    {
-        class ParameterWindow;
-
-    }
-    class ParameterHolder
-    {
-        public:
-            virtual ~ParameterHolder();
-
-            using ptr = ParameterHolder*;
-            virtual void init_properties(Elements::ParameterWindow* wnd) = 0;
-
-    };
-
-
-    template <class T>
-    class Property
-    {
-            T value;
-            std::function<void(const T&)> on_change;
-
-            Property<T>& operator=(const Property<T>&) = delete;
-        public:
-            std::function<T(const T&)> filter_func;
-
-            Property(std::function<void(const T&)> change_func = nullptr): value()
-            {
-                on_change = change_func;
-             /*   filter_func = [](const T & e)->const T &
-                {
-                    return e;
-                };*/
-            }
-
-
-            operator T() const
-            {
-                return value;
-            }
+			operator T() const
+			{
+				return value;
+			}
 
 #pragma warning(disable:4172)
-            const T operator=(const T& r)
-            {
-                const T& filtered = filter_func?filter_func(r):r;
+			const T operator=(const T& r)
+			{
+				const T& filtered = filter_func?filter_func(r):r;
 
-                if (value != filtered)
-                {
-                    value = filtered;
-                    on_change(value);
-                }
+				if (value != filtered)
+				{
+					value = filtered;
+					on_change(value);
+				}
 
-                return filtered;
-            }
+				return filtered;
+			}
 #pragma warning(default:4172)
 
-            bool operator==(const T& r) const
-            {
-                return value == r;
-            }
+			bool operator==(const T& r) const
+			{
+				return value == r;
+			}
 
-            const T* operator->() const
-            {
-                return &value;
-            }
+			const T* operator->() const
+			{
+				return &value;
+			}
 
-            const T& get() const
-            {
-                return value;
-            }
+			const T& get() const
+			{
+				return value;
+			}
+	};
 
-    };
+	class UserInterface;
 
-    class UserInterface;
+	namespace Elements
+	{
+		namespace BoxLayouts
+		{
+			class Horizontal;
+		}
+	}
 
-    namespace Elements
-    {
-        namespace BoxLayouts
-        {
-            class Horizontal;
-        }
-    }
-
-   
-    struct Texture
-    {
-        HAL::Texture2DView texture;
-        sizer margins;
-        sizer padding;
-        sizer tc;
+	struct Texture
+	{
+		HAL::Texture2DView texture;
+		sizer margins;
+		sizer padding;
+		sizer tc;
 		bool tiled = false;
 
 		// The texture holds linear light (the main viewport's tonemapped
 		// result) rather than sRGB-encoded UI art; see vertex_input::linearSource.
 		bool linear_source = false;
 
-        float4 mul_color;
-        float4 add_color;
-        Texture();
+		float4 mul_color;
+		float4 add_color;
+		Texture();
 
-        void operator=(const HAL::Texture2DView& texture);
-    };
-	
-    // Touch input. A separate path from the mouse one (InputHandler): UserInterface::on_touch_event
-    // and the elements' on_touch_action / on_touch_move. Ported from the NDK GUI.
-    struct Touch
-    {
-        vec2 pos;
-        int id = 0;
-        bool catched = false;
-    };
+		void operator=(const HAL::Texture2DView& texture);
+	};
 
-    // One platform touch message: flags is MOVE, DOWN or UP, touches the fingers it concerns.
-    struct TouchEvent
-    {
-        static constexpr int move = 1 << 0;
-        static constexpr int down = 1 << 1;
-        static constexpr int up   = 1 << 2;
+	// Touch input. A separate path from the mouse one (InputHandler): UserInterface::on_touch_event
+	// and the elements' on_touch_action / on_touch_move. Ported from the NDK GUI.
+	struct Touch
+	{
+		vec2 pos;
+		int id = 0;
+		bool catched = false;
+	};
 
-        struct Finger
-        {
-            int   id;
-            float x;
-            float y;
-        };
+	// One platform touch message: flags is MOVE, DOWN or UP, touches the fingers it concerns.
+	struct TouchEvent
+	{
+		static constexpr int move = 1 << 0;
+		static constexpr int down = 1 << 1;
+		static constexpr int up   = 1 << 2;
 
-        int                 flags = 0;
-        std::vector<Finger> touches;
-    };
+		struct Finger
+		{
+			int   id;
+			float x;
+			float y;
+		};
 
-    class DragNDrop;
-    class Base : public Tree<Base, my_unique_vector<std::shared_ptr<Base>>>, public events::prop_handler //, public Graphics::renderable
-    {
-            friend TreeBase;
-            friend class UserInterface;
-            friend class DragNDrop;
-            friend class Elements::BoxLayouts::Horizontal;
-        public:
+		int                 flags = 0;
+		std::vector<Finger> touches;
+	};
 
-            using Context = GUIInfo;
-            using ptr = s_ptr<Base>;
-            using wptr = w_ptr<Base>;
-             bool debug=false;
-        protected:
+	class DragNDrop;
+	class Base : public Tree<Base, my_unique_vector<std::shared_ptr<Base>>>, public events::prop_handler
+	{
+			friend TreeBase;
+			friend class UserInterface;
+			friend class DragNDrop;
+			friend class Elements::BoxLayouts::Horizontal;
+		public:
 
-            using Guard = std::lock_guard<std::mutex>;
+			using Context = GUIInfo;
+			using ptr = s_ptr<Base>;
+			using wptr = w_ptr<Base>;
+			 bool debug=false;
+		protected:
 
+			using Guard = std::lock_guard<std::mutex>;
 
-            std::recursive_mutex childs_locker_mutex;
-            std::lock_guard<std::recursive_mutex> lock();
+			std::recursive_mutex childs_locker_mutex;
+			std::lock_guard<std::recursive_mutex> lock();
 
-            virtual void think(float dt);;
-            DragNDropPackage::ptr package;
-            bool need_update_layout = false;
-            
+			virtual void think(float dt);;
+			DragNDropPackage::ptr package;
+			bool need_update_layout = false;
 
-            Property<rect> render_bounds;
+			Property<rect> render_bounds;
 			rect local_bounds;
-            bool pressed = false;
-            bool thinkable = false;
-            CursorStyle cursor = CursorStyle::Arrow;
+			bool pressed = false;
+			bool thinkable = false;
+			CursorStyle cursor = CursorStyle::Arrow;
 
-            UserInterface* user_ui = nullptr;
-            sizer_long parent_sizer;
+			UserInterface* user_ui = nullptr;
+			sizer_long parent_sizer;
 			std::set<Base*> listeners;
-            virtual std::vector<ptr> find_control(vec2 at, bool click_only);
+			virtual std::vector<ptr> find_control(vec2 at, bool click_only);
 
-            // Touch variant of find_control: every element a finger is over, with the fingers over it.
-            virtual std::vector<std::pair<ptr, std::vector<Touch*>>> find_control(std::vector<Touch>& at, bool click_only);
-            virtual std::vector<std::pair<ptr, std::vector<Touch*>>> find_childs_control(std::vector<Touch>& touches, bool click_only);
+			// Touch variant of find_control: every element a finger is over, with the fingers over it.
+			virtual std::vector<std::pair<ptr, std::vector<Touch*>>> find_control(std::vector<Touch>& at, bool click_only);
+			virtual std::vector<std::pair<ptr, std::vector<Touch*>>> find_childs_control(std::vector<Touch>& touches, bool click_only);
 
-            bool point_in(vec2 at);
+			bool point_in(vec2 at);
 
-            virtual bool test_local_visible();
+			virtual bool test_local_visible();
 
-            virtual void draw_recursive(Context&, Base* = nullptr);
+			virtual void draw_recursive(Context&, Base* = nullptr);
 
-            virtual void pre_draw(HAL::CommandList::ptr list); // override;;
-           
+			virtual void pre_draw(HAL::CommandList::ptr list);
 
+			void run_on_ui(std::function<void()> f);
+		public:
 
-     
+		 virtual void draw(Context&);
+			virtual void draw_after(Context&);;
 
-            /*	virtual std::vector<property_base*> get_properties() override
-            	{
-            		std::vector<property_base*> res;
+			// The element's effect stack (see `effect`), drawn by draw_before around
+			// draw(). Empty for most elements. Set up when the element is built;
+			// it is read by the draw-list thread, so don't change it while the
+			// element is in the tree.
+			std::vector<std::unique_ptr<Effect>> effects;
 
-            		res.push_back(&size);
-            		res.push_back(&pos);
-            		res.push_back(&docking);
-            		res.push_back(&visible);
-            		res.push_back(&margin);
-            		res.push_back(&padding);
+			// The effect of type T, or null.
+			template<class T>
+			T* find_effect() const
+			{
+				for (auto& e : effects)
+					if (auto* t = dynamic_cast<T*>(e.get()))
+						return t;
+				return nullptr;
+			}
 
+			// Appends a T to the stack (or returns the one already there) and returns it.
+			template<class T>
+			T& add_effect()
+			{
+				if (auto* t = find_effect<T>())
+					return *t;
+				effects.push_back(std::make_unique<T>());
+				return static_cast<T&>(*effects.back());
+			}
 
-            		return res;
-            	}*/
-            void run_on_ui(std::function<void()> f);
-        public:
+			// Whether the element's backdrop blur is on and drawing right now. Elements
+			// use it to switch to a translucent look.
+			bool backdrop_active(const Context& c) const;
 
-         virtual void draw(Context&); // override;;
-            virtual void draw_after(Context&);;
+			// The parent without get_ptr(): get_parent() throws for a root that no
+			// shared_ptr owns (a UserInterface on the stack in the GUI tests).
+			Base* get_raw_parent() const { return parent; }
 
-            // The element's effect stack (see `effect`), drawn by draw_before around
-            // draw(). Empty for most elements. Set up when the element is built;
-            // it is read by the draw-list thread, so don't change it while the
-            // element is in the tree.
-            std::vector<std::unique_ptr<Effect>> effects;
+			friend class Effect;
+			friend class BackdropBlur;
+			friend class Shadow;
+			friend class Glow;
+			friend class LightOverlay;
 
-            // The effect of type T, or null.
-            template<class T>
-            T* find_effect() const
-            {
-                for (auto& e : effects)
-                    if (auto* t = dynamic_cast<T*>(e.get()))
-                        return t;
-                return nullptr;
-            }
+			float fade_from = 1.0f;
+			float fade_target = 1.0f;
+			float fade_t = 1.0f;            // 0..1 along the fade, 1 = not fading
+			float fade_duration = 0.1f;
 
-            // Appends a T to the stack (or returns the one already there) and returns it.
-            template<class T>
-            T& add_effect()
-            {
-                if (auto* t = find_effect<T>())
-                    return *t;
-                effects.push_back(std::make_unique<T>());
-                return static_cast<T&>(*effects.back());
-            }
-
-            // Whether the element's backdrop blur is on and drawing right now. Elements
-            // use it to switch to a translucent look.
-            bool backdrop_active(const Context& c) const;
-
-            // The parent without get_ptr(): get_parent() throws for a root that no
-            // shared_ptr owns (a UserInterface on the stack in the GUI tests).
-            Base* get_raw_parent() const { return parent; }
-
-            friend class Effect;
-            friend class BackdropBlur;
-            friend class Shadow;
-            friend class Glow;
-            friend class LightOverlay;
-
-            float fade_from = 1.0f;
-            float fade_target = 1.0f;
-            float fade_t = 1.0f;            // 0..1 along the fade, 1 = not fading
-            float fade_duration = 0.1f;
-
-            // Group opacity: while below 1 the element and everything inside it
-            // is drawn as one unit and blended back with this opacity
-            // (Renderer::begin_layer). fade_to animates it.
-            float layer_opacity = 1.0f;
-            // Runs once, as a UI task (not inside the draw walk, which iterates
-            // the parent's children), when the current fade reaches its target.
-            std::function<void()> on_fade_end;
-            void  fade_to(float target, float seconds);
-            void  update_fade(float dt);
-            bool  layer_wanted() const;
-            // Windows and graph nodes set this: when added they fade in as a group.
-            bool  fade_on_add = false;
-            // Fades out as a group and removes the element when the fade ends (it
-            // stays in the tree and keeps drawing until then). Without fades it is
-            // removed at once. Repeated calls are harmless.
-            void  fade_close();
-            // Changed mind mid fade_close(): fade back in and stay.
-            void  cancel_fade_close();
-            bool  is_fade_closing() const { return fade_closing; }
-            bool  fade_closing = false;
-            bool  layer_open = false;       // between draw_before and draw_end
-            // draw_after, then closes the layer opened by draw_before.
-            void  draw_end(Context& c);
-            // Background opacity for a control: the nearest ancestor's
-            // BackdropBlur::glass_opacity while its blur is active, else 1.
-            float control_opacity(const Context& c);
-            void draw_before(Context& c);
+			// Group opacity: while below 1 the element and everything inside it
+			// is drawn as one unit and blended back with this opacity
+			// (Renderer::begin_layer). fade_to animates it.
+			float layer_opacity = 1.0f;
+			// Runs once, as a UI task (not inside the draw walk, which iterates
+			// the parent's children), when the current fade reaches its target.
+			std::function<void()> on_fade_end;
+			void  fade_to(float target, float seconds);
+			void  update_fade(float dt);
+			bool  layer_wanted() const;
+			// Windows and graph nodes set this: when added they fade in as a group.
+			bool  fade_on_add = false;
+			// Fades out as a group and removes the element when the fade ends (it
+			// stays in the tree and keeps drawing until then). Without fades it is
+			// removed at once. Repeated calls are harmless.
+			void  fade_close();
+			// Changed mind mid fade_close(): fade back in and stay.
+			void  cancel_fade_close();
+			bool  is_fade_closing() const { return fade_closing; }
+			bool  fade_closing = false;
+			bool  layer_open = false;       // between draw_before and draw_end
+			// draw_after, then closes the layer opened by draw_before.
+			void  draw_end(Context& c);
+			// Background opacity for a control: the nearest ancestor's
+			// BackdropBlur::glass_opacity while its blur is active, else 1.
+			float control_opacity(const Context& c);
+			void draw_before(Context& c);
 			virtual sizer update_layout(sizer r, float scale);
-            virtual void update_childs_layout(sizer& r, float scale);
-              virtual void update_childs_layout_after(sizer &r, float scale);
+			virtual void update_childs_layout(sizer& r, float scale);
+			  virtual void update_childs_layout_after(sizer &r, float scale);
 
+			float scale = 1;
+			float result_scale = 1;
+			bool clip_child  = true;
+			bool can_multitouch = false;   // wants all of its fingers in one on_touch_move call
+			int  touch_id = -1;            // the finger this element is currently pressed by
+			bool clickable;
+			// What the window frame makes of a press on this element when the window draws
+			// its own title bar (UserInterface::hit_test_window). The tab bar is `caption`,
+			// the window buttons are minimize / maximize / close.
+			WindowHit window_region = WindowHit::Client;
+			bool draw_helper = false;
+			bool map_to_pixels = false;
+			bool drag_listener = false;
 
-            float scale = 1;
-            float result_scale = 1;
-            bool clip_child  = true;
-            bool can_multitouch = false;   // wants all of its fingers in one on_touch_move call
-            int  touch_id = -1;            // the finger this element is currently pressed by
-            bool clickable;
-            // What the window frame makes of a press on this element when the window draws
-            // its own title bar (UserInterface::hit_test_window). The tab bar is `caption`,
-            // the window buttons are minimize / maximize / close.
-            WindowHit window_region = WindowHit::Client;
-            bool draw_helper = false;
-            bool map_to_pixels = false;
-            bool drag_listener = false;
+			virtual void set_update_layout();
 
-            virtual void set_update_layout();
+		public:
+			virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods);
+			virtual void on_char(char32_t ch);
+			virtual bool on_mouse_move(vec2 pos);
 
+			// Touch. Like the mouse handlers, but per finger: DOWN, then UP when the finger lifts inside
+			// the element or CANCEL when it slid off, with on_touch_move in between. The defaults hand a
+			// single finger to the mouse handlers, as the original GUI did; override them for real touch
+			// behaviour (multi-touch elements set can_multitouch).
+			virtual bool on_touch_action(MouseAction action, Touch& t);
+			virtual bool on_long_pressed(const Touch& t);
+			virtual void on_touch_move(std::vector<Touch*>& e);
+			virtual void on_mouse_enter(vec2 pos);
+			virtual void on_mouse_leave(vec2 pos);
+			virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos);
+			virtual bool on_wheel(MouseWheel type, float value, vec2 pos);;
+		public:
+			virtual void add_child(ptr obj) override;
+			virtual void remove_child(ptr obj) override;
 
-        public:
-            virtual void on_key_action(KeyAction action, KeyCode key, KeyMods mods);
-            virtual void on_char(char32_t ch);
-            virtual bool on_mouse_move(vec2 pos);
+			CursorStyle update_cursor() const;
 
-            // Touch. Like the mouse handlers, but per finger: DOWN, then UP when the finger lifts inside
-            // the element or CANCEL when it slid off, with on_touch_move in between. The defaults hand a
-            // single finger to the mouse handlers, as the original GUI did; override them for real touch
-            // behaviour (multi-touch elements set can_multitouch).
-            virtual bool on_touch_action(MouseAction action, Touch& t);
-            virtual bool on_long_pressed(const Touch& t);
-            virtual void on_touch_move(std::vector<Touch*>& e);
-            virtual void on_mouse_enter(vec2 pos);
-            virtual void on_mouse_leave(vec2 pos);
-            virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos);
-            virtual bool on_wheel(MouseWheel type, float value, vec2 pos);;
-        public:
-            virtual void add_child(ptr obj) override;
-            virtual void remove_child(ptr obj) override;
+			void focus();
 
-            CursorStyle update_cursor() const;
+			void unfocus();
 
-            void focus();
+			bool is_focused();
 
-            void unfocus();
+			// Keyboard focus gained or lost; UI thread. focus() on another
+			// element, or a press outside this one, takes it away.
+			virtual void on_focus_changed(bool focused);
+		protected:
+			virtual void on_add(Base* parent) override;
+			virtual void on_remove() override;
 
-            bool is_focused();
+			void set_movable(bool value);
 
-            // Keyboard focus gained or lost; UI thread. focus() on another
-            // element, or a press outside this one, takes it away.
-            virtual void on_focus_changed(bool focused);
-        protected:
-            virtual void on_add(Base* parent) override;
-            virtual void on_remove() override;
+			virtual vec2 get_desired_size(vec2 cur);
 
-            void set_movable(bool value);
+			bool drag_n_drop_copy = true;
+			// drag n drop
+		public:
+			virtual bool need_drag_drop();
+			virtual void on_dragdrop_start(DragNDropPackage::ptr);
+			virtual void generate_container(Base::ptr obj);
 
-            virtual vec2 get_desired_size(vec2 cur);
+			virtual void on_dragdrop_end();
 
-            bool drag_n_drop_copy = true;
-            // drag n drop
-        public:
-            virtual bool need_drag_drop();
-            virtual void on_dragdrop_start(DragNDropPackage::ptr);
-            virtual void generate_container(Base::ptr obj);
+			virtual void on_drag_start();
 
-            virtual void on_dragdrop_end();
+			virtual void on_drag_end();
 
-            virtual void on_drag_start();
+			virtual void set_package(std::string name);
+			virtual void on_parent_size_changed(const rect& r);
+			virtual bool can_accept(DragNDropPackage::ptr);
+			virtual void on_drop_enter(DragNDropPackage::ptr);
 
-            virtual void on_drag_end();
+			virtual void on_drop_move(DragNDropPackage::ptr, vec2);
 
-            virtual void set_package(std::string name);
-            virtual void on_parent_size_changed(const rect& r);
-            virtual bool can_accept(DragNDropPackage::ptr);
-            virtual void on_drop_enter(DragNDropPackage::ptr);
+			virtual void on_drop_leave(DragNDropPackage::ptr);
 
-            virtual void on_drop_move(DragNDropPackage::ptr, vec2);
+			virtual bool on_drop(DragNDropPackage::ptr, vec2);
+			virtual DragNDropPackage::ptr get_package();
+		public:
 
-            virtual void on_drop_leave(DragNDropPackage::ptr);
+			virtual void on_pre_render(Context& context);
+			rect get_render_bounds();
 
-            virtual bool on_drop(DragNDropPackage::ptr, vec2);
-            virtual DragNDropPackage::ptr get_package();
-        public:
+			UserInterface* get_user_ui();
 
-            virtual void on_pre_render(Context& context);
-            rect get_render_bounds();
+			virtual bool is_hovered();
 
-            UserInterface* get_user_ui();
+			virtual bool is_pressed();
 
-            virtual bool is_hovered();
+			bool is_on_top();
 
-            virtual bool is_pressed();
+			virtual bool is_menu_component();
 
-            bool is_on_top();
+			virtual void close_menus();
 
-
-            virtual bool is_menu_component();
-
-            virtual void close_menus();
-
-            Property<vec2> size;
-            Property<vec2> pos;
-            Property<Dock> docking;
-            Property<bool> visible;
-            Property<sizer> margin;
-            Property<sizer> padding;
+			Property<vec2> size;
+			Property<vec2> pos;
+			Property<Dock> docking;
+			Property<bool> visible;
+			Property<sizer> margin;
+			Property<sizer> padding;
 			Property<vec2> scaled_size;
 
-            vec2 minimal_size; //todo: property?
+			vec2 minimal_size; //todo: property?
 
-            Base* width_sticks = nullptr;
-            Base* height_sticks = nullptr;
+			Base* width_sticks = nullptr;
+			Base* height_sticks = nullptr;
 
-            SizeType height_size = SizeType::None;
-            SizeType width_size = SizeType::None;
-            PosXType x_type = PosXType::Center;
-            PosYType y_type = PosYType::Center;
-            vec2 childs_size;
+			SizeType height_size = SizeType::None;
+			SizeType width_size = SizeType::None;
+			PosXType x_type = PosXType::Center;
+			PosYType y_type = PosYType::Center;
+			vec2 childs_size;
 
-            ParentClamp clamp_to_parent = ParentClamp::None;
-            std::optional<rect> child_scissor;
-            std::optional<rect> self_scissor;
+			ParentClamp clamp_to_parent = ParentClamp::None;
+			std::optional<rect> child_scissor;
+			std::optional<rect> self_scissor;
 
-            std::string tooltip;
-            /*	protected:
-            	int get_max_z*/
+			std::string tooltip;
 
-        protected:
+		protected:
 
-            virtual void on_touch();
+			virtual void on_touch();
 
-            virtual void on_child_touched(ptr child);
+			virtual void on_child_touched(ptr child);
 
-        protected:
-            virtual void on_bounds_changed(const rect& r);
+		protected:
+			virtual void on_bounds_changed(const rect& r);
 			virtual void on_local_size_changed(const vec2& r);
 
-            virtual void on_size_changed(const vec2& r);
+			virtual void on_size_changed(const vec2& r);
 
-            virtual void on_pos_changed(const vec2& r);
+			virtual void on_pos_changed(const vec2& r);
 
-            virtual void on_dock_changed(const Dock& r);
+			virtual void on_dock_changed(const Dock& r);
 
-            virtual void on_visible_changed(const bool& r);
+			virtual void on_visible_changed(const bool& r);
 
-            virtual void on_padding_changed(const sizer& r);
+			virtual void on_padding_changed(const sizer& r);
 
-            virtual void on_margin_changed(const sizer& r);
-        public:
-            Base();
-             virtual ~Base() = default;
-            vec2 to_global(vec2 p);
+			virtual void on_margin_changed(const sizer& r);
+		public:
+			Base();
+			 virtual ~Base() = default;
+			vec2 to_global(vec2 p);
 
-            vec2 to_local(vec2 p);
+			vec2 to_local(vec2 p);
 
-            virtual void to_front();
+			virtual void to_front();
 
-            void register_listener(Base* listener);
+			void register_listener(Base* listener);
 			void unregister_listener(Base* listener);
-            virtual void on_base_change(Base*);
-            /*
-            bool mouse_action_event(mouse_action action, mouse_button button, vec2 pos)
-            {
+			virtual void on_base_change(Base*);
+	};
 
-            }*/
-    };
+	class DragHolder : public Base
+	{
+		protected:
+			virtual std::vector<Base::ptr> find_control(vec2 at, bool click_only) override;
 
-    class DragHolder : public Base
-    {
-        protected:
-            virtual std::vector<Base::ptr> find_control(vec2 at, bool click_only) override;
+		public:
+			using ptr = s_ptr<DragHolder>;
+			DragHolder();
+	};
+	class DragNDrop
+	{
+			friend class UserInterface;   // the touch path asks whether a drag is pressed
+			Base::wptr pressed;
+			Base::wptr hovered;
+			DragNDropPackage::wptr package;
+			bool dragging = false;
+			vec2 start_pos;
+			vec2 cur_pos;
+			UserInterface* user_ui;
+		public:
+			DragHolder::ptr holder;
+			DragNDrop(UserInterface* ui);
+			virtual ~DragNDrop();
 
-        public:
-            using ptr = s_ptr<DragHolder>;
-            DragHolder();
-    };
-    class DragNDrop
-    {
-            friend class UserInterface;   // the touch path asks whether a drag is pressed
-            Base::wptr pressed;
-            Base::wptr hovered;
-            DragNDropPackage::wptr package;
-            bool dragging = false;
-            vec2 start_pos;
-            vec2 cur_pos;
-            UserInterface* user_ui;
-        public:
-            DragHolder::ptr holder;
-            DragNDrop(UserInterface* ui);
-            virtual ~DragNDrop();
+			std::set<Base*> dragdrop;
 
-            std::set<Base*> dragdrop;
+			virtual void draw(Base::Context& c);
 
-            virtual void draw(Base::Context& c);
+			void on_drop(vec2 at) const;
 
-            void on_drop(vec2 at) const;
+			void update_hovered(Base::ptr elem, vec2 pos);
 
-            void update_hovered(Base::ptr elem, vec2 pos);
+			bool start_new_drag(Base::ptr elem, vec2 pos);
 
-            bool start_new_drag(Base::ptr elem, vec2 pos);
+			virtual void mouse_move_event(Base::ptr elem, vec2 pos);
+			virtual void mouse_action_event(Base::ptr elem, MouseAction action, MouseButton button, vec2 pos);
+	};
 
-            virtual void mouse_move_event(Base::ptr elem, vec2 pos);
-            virtual void mouse_action_event(Base::ptr elem, MouseAction action, MouseButton button, vec2 pos);
+	struct DrawInfo
+	{
+		sizer clip;
+		sizer_long scissors;
+		float scale;
+		Base* elem;
+		vec2 offset;
+		bool before;
+		// The element is a group-opacity layer: its before entry opens the
+		// layer, its after entry closes it. Everything in between must be
+		// recorded in the same command list.
+		bool layer = false;
+		// Captured with the entry: the render thread reads these, not the
+		// element's live state, which the GUI thread is already updating for
+		// the next frame.
+		uint32_t layer_slot = 0;
+		float layer_opacity = 1.0f;
+		// The element's render bounds when the entry was collected. Draws use
+		// these (see DrawBoundsScope), so geometry matches the clip above.
+		rect bounds;
+	};
 
-    };
+	// While alive on a draw thread, owner->get_render_bounds() returns `bounds`
+	// (the geometry captured when the draw list was built) instead of the live
+	// value. The GUI thread lays the next frame out while this one is still being
+	// recorded, so a moving element's live bounds run ahead of the clip rectangles
+	// in the draw list: its blur, shadow and fill would then be placed against
+	// different edges. Layout code runs on other threads and is unaffected.
+	class DrawBoundsScope
+	{
+			const Base* previous_owner;
+			rect        previous_bounds;
+		public:
+			DrawBoundsScope(const Base* owner, const rect& bounds);
+			~DrawBoundsScope();
+	};
 
+	struct UIContext
+	{
+		std::vector<DrawInfo> draw_infos;
+		// [begin, end) ranges of draw_infos, one per UI_Render instance, never
+		// splitting a layer.
+		std::vector<std::pair<uint32_t, uint32_t>> chunks;
+		std::vector<Base*> pre_draw_infos;
 
-    struct DrawInfo
-    {
-        sizer clip;
-        sizer_long scissors;
-        float scale;
-        Base* elem;
-        vec2 offset;
-        bool before;
-        // The element is a group-opacity layer: its before entry opens the
-        // layer, its after entry closes it. Everything in between must be
-        // recorded in the same command list.
-        bool layer = false;
-        // Captured with the entry: the render thread reads these, not the
-        // element's live state, which the GUI thread is already updating for
-        // the next frame.
-        uint32_t layer_slot = 0;
-        float layer_opacity = 1.0f;
-        // The element's render bounds when the entry was collected. Draws use
-        // these (see DrawBoundsScope), so geometry matches the clip above.
-        rect bounds;
-    };
+		float dt = 0;
+		vec2  scaled_size;
+		// Visible part of the target when it is larger than the window (oversized
+		// swapchain). {0,0} = the whole target.
+		ivec2 target_size = { 0, 0 };
+	};
 
-    // While alive on a draw thread, owner->get_render_bounds() returns `bounds`
-    // (the geometry captured when the draw list was built) instead of the live
-    // value. The GUI thread lays the next frame out while this one is still being
-    // recorded, so a moving element's live bounds run ahead of the clip rectangles
-    // in the draw list: its blur, shadow and fill would then be placed against
-    // different edges. Layout code runs on other threads and is unaffected.
-    class DrawBoundsScope
-    {
-            const Base* previous_owner;
-            rect        previous_bounds;
-        public:
-            DrawBoundsScope(const Base* owner, const rect& bounds);
-            ~DrawBoundsScope();
-    };
+	class UserInterface : public Base, public InputHandler, public events::runner
+	{
+			friend class Base;
+			float dt = 0;
+			std::set<Base*> components;
+			std::set<Base*> thinking;
 
-    struct UIContext
-    {
-        std::vector<DrawInfo> draw_infos;
-        // [begin, end) ranges of draw_infos, one per UI_Render instance, never
-        // splitting a layer.
-        std::vector<std::pair<uint32_t, uint32_t>> chunks;
-        std::vector<Base*> pre_draw_infos;
+			void add_base(Base* object);
 
-        float dt = 0;
-        vec2  scaled_size;
-        // Visible part of the target when it is larger than the window (oversized
-        // swapchain). {0,0} = the whole target.
-        ivec2 target_size = { 0, 0 };
-    };
+			void remove_base(Base* object);
 
-    class UserInterface : public Base, public InputHandler, public events::runner
-    {
-            friend class Base;
-            float dt = 0;
-            std::set<Base*> components;
-            std::set<Base*> thinking;
+			Base::ptr back;
+			Base::wptr hovered;
+			Base::wptr mouse_focus;
+			vec2 last_mouse_pos;
 
-            void add_base(Base* object);
+			std::array<std::vector<Base::wptr>, 3> pressed;
+			std::vector<Base::wptr> hovered_controls;
+			Base::wptr focused;
 
-            void remove_base(Base* object);
+			struct TouchInfo
+			{
+				std::vector<Base::ptr> pressed;
+				int64_t start_time = 0;
+				vec2    pos = { 0, 0 };
 
-            Base::ptr back;
-            Base::wptr hovered;
-            Base::wptr mouse_focus;
-            vec2 last_mouse_pos;
+				bool was_long_pressed = false;
+			};
+			std::map<int, TouchInfo> touch_infos;
 
-            std::array<std::vector<Base::wptr>, 3> pressed;
-            std::vector<Base::wptr> hovered_controls;
-            Base::wptr focused;
+			DragNDrop drag;
 
-            struct TouchInfo
-            {
-                std::vector<Base::ptr> pressed;
-                int64_t start_time = 0;
-                vec2    pos = { 0, 0 };
+			std::array<bool, 3> press_interpret;
+			std::array<bool, 3> release_interpret;
 
-                bool was_long_pressed = false;
-            };
-            std::map<int, TouchInfo> touch_infos;
+			bool is_updating_layout = false;
 
-    
-            DragNDrop drag;
+			my_unique_vector<FrameGraph::GraphGenerator*> frame_generators;
+			CursorStyle cursor = CursorStyle::Arrow;
 
-          
+		public:
 
-            std::array<bool, 3> press_interpret;
-            std::array<bool, 3> release_interpret;
+			std::vector<Base*> pre_draw_infos;
+			std::vector<DrawInfo> draw_infos;
 
-            bool is_updating_layout = false;
+			// Backdrop blur (any element with backdrop_blur set). Not a
+			// VariableContext base: UserInterface is already a GUI::Base and
+			// its add_child would become ambiguous.
+			std::unique_ptr<VariableContext> backdrop_context = VariableContext::create(L"UI Backdrop");
+			Variable<bool>  backdrop_enabled    = { true, "Blur backgrounds", backdrop_context.get() };
+			Variable<float> backdrop_radius     = { 3.0f, "Blur radius (px)", backdrop_context.get(), 0.0f, 96.0f };
+			Variable<float> backdrop_saturation = { 1.0f, "Blur saturation", backdrop_context.get(), 0.0f, 2.0f };
+			Variable<float> backdrop_tint       = { 0.12f, "Blur tint strength", backdrop_context.get(), 0.0f, 1.0f };
+			// Acrylic finish: luminosity pull toward the tint, and static grain.
+			Variable<float> backdrop_luminosity = { 0.25f, "Blur luminosity", backdrop_context.get(), 0.0f, 1.0f };
+			Variable<float> backdrop_noise      = { 0.03f, "Blur grain", backdrop_context.get(), 0.0f, 0.2f };
 
-            my_unique_vector<FrameGraph::GraphGenerator*> frame_generators;
-            CursorStyle cursor = CursorStyle::Arrow;
-         
-        public:
+			// Procedural shadows and glow (ShadowStyle on elements).
+			std::unique_ptr<VariableContext> effects_context = VariableContext::create(L"UI Effects");
+			Variable<bool>  shadows_enabled  = { true, "Shadows", effects_context.get() };
+			Variable<float> shadow_opacity   = { 0.45f, "Shadow opacity", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> shadow_blur      = { 10.0f, "Shadow softness (px)", effects_context.get(), 0.5f, 48.0f };
+			Variable<float> shadow_offset    = { 3.0f, "Shadow offset (px)", effects_context.get(), 0.0f, 24.0f };
+			Variable<bool>  glow_enabled     = { true, "Glow", effects_context.get() };
+			Variable<float> glow_strength    = { 0.8f, "Glow strength", effects_context.get(), 0.0f, 2.0f };
+			Variable<float> glow_size        = { 5.0f, "Glow size (px)", effects_context.get(), 0.5f, 32.0f };
 
+			// Cursor-driven light effects (OverlayFx on elements).
+			Variable<bool>  reveal_enabled   = { true, "Reveal highlight", effects_context.get() };
+			Variable<float> reveal_strength  = { 0.16f, "Reveal strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> reveal_size      = { 48.0f, "Reveal size (px)", effects_context.get(), 4.0f, 200.0f };
+			Variable<bool>  border_enabled   = { true, "Edge light", effects_context.get() };
+			Variable<float> border_strength  = { 0.8f, "Edge light strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> border_size      = { 70.0f, "Edge light size (px)", effects_context.get(), 4.0f, 300.0f };
+			Variable<bool>  shine_enabled    = { true, "Shine sweep", effects_context.get() };
+			Variable<float> shine_strength   = { 0.28f, "Shine strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> shine_duration   = { 0.7f, "Shine duration (s)", effects_context.get(), 0.1f, 3.0f };
+			Variable<bool>  ripple_enabled   = { true, "Press ripple", effects_context.get() };
+			Variable<float> ripple_strength  = { 0.25f, "Ripple strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> ripple_duration  = { 0.55f, "Ripple duration (s)", effects_context.get(), 0.1f, 2.0f };
+			Variable<bool>  focus_enabled    = { true, "Focus ring", effects_context.get() };
+			Variable<float> focus_strength   = { 0.9f, "Focus ring strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<bool>  inner_enabled    = { true, "Inner shadow", effects_context.get() };
+			Variable<float> inner_strength   = { 0.35f, "Inner shadow strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> inner_size       = { 10.0f, "Inner shadow size (px)", effects_context.get(), 1.0f, 48.0f };
 
-            std::vector<Base*> pre_draw_infos;
-            std::vector<DrawInfo> draw_infos;
+			// Group fades (base::layer_opacity): menu popups and message boxes fade in.
+			Variable<bool>  fade_enabled     = { true, "Group fades", effects_context.get() };
+			Variable<float> fade_in_duration = { 0.14f, "Fade-in duration (s)", effects_context.get(), 0.02f, 1.5f };
+			Variable<float> fade_out_duration = { 0.10f, "Fade-out duration (s)", effects_context.get(), 0.02f, 1.5f };
+			Variable<bool>  window_animations = { true, "Window open/close fades", effects_context.get() };
 
-            // Backdrop blur (any element with backdrop_blur set). Not a
-            // VariableContext base: UserInterface is already a GUI::Base and
-            // its add_child would become ambiguous.
-            std::unique_ptr<VariableContext> backdrop_context = VariableContext::create(L"UI Backdrop");
-            Variable<bool>  backdrop_enabled    = { true, "Blur backgrounds", backdrop_context.get() };
-            Variable<float> backdrop_radius     = { 3.0f, "Blur radius (px)", backdrop_context.get(), 0.0f, 96.0f };
-            Variable<float> backdrop_saturation = { 1.0f, "Blur saturation", backdrop_context.get(), 0.0f, 2.0f };
-            Variable<float> backdrop_tint       = { 0.12f, "Blur tint strength", backdrop_context.get(), 0.0f, 1.0f };
-            // Acrylic finish: luminosity pull toward the tint, and static grain.
-            Variable<float> backdrop_luminosity = { 0.25f, "Blur luminosity", backdrop_context.get(), 0.0f, 1.0f };
-            Variable<float> backdrop_noise      = { 0.03f, "Blur grain", backdrop_context.get(), 0.0f, 0.2f };
+			// A soft shadow under every label's text (one extra text draw per label): the
+			// default for labels that have no shadow of their own.
+			Variable<bool>  text_shadow_enabled  = { true, "Text shadow", effects_context.get() };
+			Variable<float> text_shadow_strength = { 0.45f, "Text shadow strength", effects_context.get(), 0.0f, 1.0f };
+			Variable<float> text_shadow_offset   = { 1.0f, "Text shadow offset (px)", effects_context.get(), 0.0f, 4.0f };
+			// How far the shadow's five-tap blur reaches; 0 is a crisp copy of the text.
+			Variable<float> text_shadow_softness = { 1.0f, "Text shadow softness (px)", effects_context.get(), 0.0f, 3.0f };
 
-            // Procedural shadows and glow (ShadowStyle on elements).
-            std::unique_ptr<VariableContext> effects_context = VariableContext::create(L"UI Effects");
-            Variable<bool>  shadows_enabled  = { true, "Shadows", effects_context.get() };
-            Variable<float> shadow_opacity   = { 0.45f, "Shadow opacity", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> shadow_blur      = { 10.0f, "Shadow softness (px)", effects_context.get(), 0.5f, 48.0f };
-            Variable<float> shadow_offset    = { 3.0f, "Shadow offset (px)", effects_context.get(), 0.0f, 24.0f };
-            Variable<bool>  glow_enabled     = { true, "Glow", effects_context.get() };
-            Variable<float> glow_strength    = { 0.8f, "Glow strength", effects_context.get(), 0.0f, 2.0f };
-            Variable<float> glow_size        = { 5.0f, "Glow size (px)", effects_context.get(), 0.5f, 32.0f };
+			// Hands each backdrop element its own snapshot slot for the frame:
+			// two elements recorded into different command lists must not
+			// share a texture. Reset when the draw list is collected.
+			uint32_t backdrop_counter = 0;
+			// The same for group-opacity layers (one snapshot texture each).
+			uint32_t layer_counter = 0;
 
-            // Cursor-driven light effects (OverlayFx on elements).
-            Variable<bool>  reveal_enabled   = { true, "Reveal highlight", effects_context.get() };
-            Variable<float> reveal_strength  = { 0.16f, "Reveal strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> reveal_size      = { 48.0f, "Reveal size (px)", effects_context.get(), 4.0f, 200.0f };
-            Variable<bool>  border_enabled   = { true, "Edge light", effects_context.get() };
-            Variable<float> border_strength  = { 0.8f, "Edge light strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> border_size      = { 70.0f, "Edge light size (px)", effects_context.get(), 4.0f, 300.0f };
-            Variable<bool>  shine_enabled    = { true, "Shine sweep", effects_context.get() };
-            Variable<float> shine_strength   = { 0.28f, "Shine strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> shine_duration   = { 0.7f, "Shine duration (s)", effects_context.get(), 0.1f, 3.0f };
-            Variable<bool>  ripple_enabled   = { true, "Press ripple", effects_context.get() };
-            Variable<float> ripple_strength  = { 0.25f, "Ripple strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> ripple_duration  = { 0.55f, "Ripple duration (s)", effects_context.get(), 0.1f, 2.0f };
-            Variable<bool>  focus_enabled    = { true, "Focus ring", effects_context.get() };
-            Variable<float> focus_strength   = { 0.9f, "Focus ring strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<bool>  inner_enabled    = { true, "Inner shadow", effects_context.get() };
-            Variable<float> inner_strength   = { 0.35f, "Inner shadow strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> inner_size       = { 10.0f, "Inner shadow size (px)", effects_context.get(), 1.0f, 48.0f };
+			// Where the window frame should treat clicks as title bar or window buttons.
+			// The tree walk records every visible element that has a window_region or is
+			// clickable, in draw order, into building_regions (UI thread); at the end of the
+			// walk the list is published to window_regions under the mutex, which the
+			// window thread reads. The last one under the point wins (it is on top).
+			struct FrameRegion
+			{
+				rect       bounds;
+				WindowHit hit;
+			};
+			std::vector<FrameRegion> building_regions;
+			std::vector<FrameRegion> window_regions;
+			std::mutex                window_regions_mutex;
 
-            // Group fades (base::layer_opacity): menu popups and message boxes fade in.
-            Variable<bool>  fade_enabled     = { true, "Group fades", effects_context.get() };
-            Variable<float> fade_in_duration = { 0.14f, "Fade-in duration (s)", effects_context.get(), 0.02f, 1.5f };
-            Variable<float> fade_out_duration = { 0.10f, "Fade-out duration (s)", effects_context.get(), 0.02f, 1.5f };
-            Variable<bool>  window_animations = { true, "Window open/close fades", effects_context.get() };
+			using ptr = s_ptr<UserInterface>;
+			using wptr = w_ptr<UserInterface>;
+			std::mutex m;
 
-            // A soft shadow under every label's text (one extra text draw per label): the
-            // default for labels that have no shadow of their own.
-            Variable<bool>  text_shadow_enabled  = { true, "Text shadow", effects_context.get() };
-            Variable<float> text_shadow_strength = { 0.45f, "Text shadow strength", effects_context.get(), 0.0f, 1.0f };
-            Variable<float> text_shadow_offset   = { 1.0f, "Text shadow offset (px)", effects_context.get(), 0.0f, 4.0f };
-            // How far the shadow's five-tap blur reaches; 0 is a crisp copy of the text.
-            Variable<float> text_shadow_softness = { 1.0f, "Text shadow softness (px)", effects_context.get(), 0.0f, 3.0f };
+			std::function<void(bool)> set_capture;
+			std::function<std::wstring()> get_clipboard;
+			std::function<void(std::wstring_view)> set_clipboard;
+			UserInterface();
+			~UserInterface();
 
-            // Hands each backdrop element its own snapshot slot for the frame:
-            // two elements recorded into different command lists must not
-            // share a texture. Reset when the draw list is collected.
-            uint32_t backdrop_counter = 0;
-            // The same for group-opacity layers (one snapshot texture each).
-            uint32_t layer_counter = 0;
+			Base::wptr get_hovered() const { return hovered; }
+			// Whether some element has the keyboard focus (a text field being edited).
+			bool has_focused_element() const { return !focused.expired(); }
+			vec2       get_mouse_pos() const { return last_mouse_pos; }
 
-            // Where the window frame should treat clicks as title bar or window buttons.
-            // The tree walk records every visible element that has a window_region or is
-            // clickable, in draw order, into building_regions (UI thread); at the end of the
-            // walk the list is published to window_regions under the mutex, which the
-            // window thread reads. The last one under the point wins (it is on top).
-            struct FrameRegion
-            {
-                rect       bounds;
-                WindowHit hit;
-            };
-            std::vector<FrameRegion> building_regions;
-            std::vector<FrameRegion> window_regions;
-            std::mutex                window_regions_mutex;
+			void mouse_move_event_internal(vec2 pos);
+			void mouse_action_event_internal(MouseAction action, MouseButton button, vec2 pos);
+			void mouse_wheel_event_internal(MouseWheel type, float value, vec2 pos);
+			void key_action_event_internal(KeyAction action, KeyCode key, KeyMods mods);
+			void char_event_internal(char32_t ch);
 
-            using ptr = s_ptr<UserInterface>;
-            using wptr = w_ptr<UserInterface>;
-            std::mutex m;
+			// Touch input, deliberately not routed through the mouse handlers below. Returns whether an
+			// element took the touch.
+			bool on_touch_event(const TouchEvent& event);
 
-            std::function<void(bool)> set_capture;
-            std::function<std::wstring()> get_clipboard;
-            std::function<void(std::wstring_view)> set_clipboard;
-            UserInterface();
-            ~UserInterface();
+			virtual void mouse_move_event(vec2 pos);
+			virtual void mouse_action_event(MouseAction action, MouseButton button, vec2 pos);
+			virtual void mouse_wheel_event(MouseWheel type, float value, vec2 pos);
+			virtual void key_action_event(KeyAction action, KeyCode key, KeyMods mods);
+			virtual void char_event(char32_t ch);
+			virtual void apply_cursor() override;
 
-            Base::wptr get_hovered() const { return hovered; }
-            // Whether some element has the keyboard focus (a text field being edited).
-            bool has_focused_element() const { return !focused.expired(); }
-            vec2       get_mouse_pos() const { return last_mouse_pos; }
+			// The window frame's hit test, answered from window_regions (see below).
+			virtual WindowHit hit_test_window(vec2 pos) override;
 
-            void mouse_move_event_internal(vec2 pos);
-            void mouse_action_event_internal(MouseAction action, MouseButton button, vec2 pos);
-            void mouse_wheel_event_internal(MouseWheel type, float value, vec2 pos);
-            void key_action_event_internal(KeyAction action, KeyCode key, KeyMods mods);
-            void char_event_internal(char32_t ch);
+			// Set by the application when the window draws its own title bar: the UI's
+			// minimise / maximise / close buttons call the handler; the query says
+			// whether the window is maximised (the maximise button shows "restore").
+			std::function<void(WindowCommand)> window_command_handler;
+			std::function<bool()>               window_maximized;
 
-
-            // Touch input, deliberately not routed through the mouse handlers below. Returns whether an
-            // element took the touch.
-            bool on_touch_event(const TouchEvent& event);
-
-            virtual void mouse_move_event(vec2 pos);
-            virtual void mouse_action_event(MouseAction action, MouseButton button, vec2 pos);
-            virtual void mouse_wheel_event(MouseWheel type, float value, vec2 pos);
-            virtual void key_action_event(KeyAction action, KeyCode key, KeyMods mods);
-            virtual void char_event(char32_t ch);
-            virtual void apply_cursor() override;
-
-            // The window frame's hit test, answered from window_regions (see below).
-            virtual WindowHit hit_test_window(vec2 pos) override;
-
-            // Set by the application when the window draws its own title bar: the UI's
-            // minimise / maximise / close buttons call the handler; the query says
-            // whether the window is maximised (the maximise button shows "restore").
-            std::function<void(WindowCommand)> window_command_handler;
-            std::function<bool()>               window_maximized;
-
-            // Key hooks see every key event before the focused element does, and a mouse
-            // press as a key of -1 (the result of that one is ignored): for things that
-            // listen to the keyboard without focus, such as the ribbon's Alt key tips. A
-            // hook that returns true consumes the key. The owner is held weakly; a hook
-            // whose owner is gone is skipped. While keys_captured is set, typed characters
-            // go nowhere (they would otherwise land in the focused text field).
-            using KeyHookFn = std::function<bool(KeyAction, KeyCode, KeyMods)>;
-            void add_key_hook(Base::ptr owner, KeyHookFn hook);
-            bool keys_captured = false;
-            std::vector<std::pair<Base::wptr, KeyHookFn>> key_hooks;
-
-         //   virtual void draw_ui(Context&);
+			// Key hooks see every key event before the focused element does, and a mouse
+			// press as a key of -1 (the result of that one is ignored): for things that
+			// listen to the keyboard without focus, such as the ribbon's Alt key tips. A
+			// hook that returns true consumes the key. The owner is held weakly; a hook
+			// whose owner is gone is skipped. While keys_captured is set, typed characters
+			// go nowhere (they would otherwise land in the focused text field).
+			using KeyHookFn = std::function<bool(KeyAction, KeyCode, KeyMods)>;
+			void add_key_hook(Base::ptr owner, KeyHookFn hook);
+			bool keys_captured = false;
+			std::vector<std::pair<Base::wptr, KeyHookFn>> key_hooks;
 
 			virtual void process_ui(float dt);
 			virtual void create_graph(FrameGraph::Graph& graph);
 
-            // Walks the tree into draw_infos / pre_draw_infos. create_graph does this for the FrameGraph
-            // passes; a host without the graph calls it directly and replays the lists itself.
-            void collect_draw_infos();
+			// Walks the tree into draw_infos / pre_draw_infos. create_graph does this for the FrameGraph
+			// passes; a host without the graph calls it directly and replays the lists itself.
+			void collect_draw_infos();
 
-            void add_task(std::function<void()> f);
+			void add_task(std::function<void()> f);
 
-            void process_graph(FrameGraph::Graph& graph);
+			void process_graph(FrameGraph::Graph& graph);
 
-            // base::pre_draw is protected (only UserInterface is a friend) — this
-            // bridges it for the UI_PreDraw FrameGraph pass, which isn't a member.
-            static void run_pre_draw(std::vector<Base*>& infos, HAL::CommandList::ptr list);
+			// base::pre_draw is protected (only UserInterface is a friend) — this
+			// bridges it for the UI_PreDraw FrameGraph pass, which isn't a member.
+			static void run_pre_draw(std::vector<Base*>& infos, HAL::CommandList::ptr list);
 
+			std::shared_future<bool> message_box(std::string title, std::string text, std::function<void(bool)> f);
 
-
-            std::shared_future<bool> message_box(std::string title, std::string text, std::function<void(bool)> f);
-
-            virtual void on_size_changed(const vec2& r) override;
-
-
-            /*
-             virtual void close_menus()
-             {
-                 run_on_ui([this]
-                 {
-                     base::close_menus();
-                 });
-             }	  */
-    };
+			virtual void on_size_changed(const vec2& r) override;
+	};
 }
 }

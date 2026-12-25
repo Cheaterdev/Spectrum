@@ -3,7 +3,6 @@ export module Graphics:BRDF;
 import :TextureAsset;
 import :Asset;
 
-
 export class BRDF: public TextureAsset
 {
 public:

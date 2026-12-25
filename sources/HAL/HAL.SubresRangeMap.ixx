@@ -61,8 +61,8 @@ export namespace HAL
 				return Box{ 0, mip_count, 0, slice_count, 0, plane_count };
 
 			return Box{ r.first_mip,   r.first_mip   + r.num_mips,
-			            r.first_slice, r.first_slice + r.num_slices,
-			            r.first_plane, r.first_plane + r.num_planes };
+						r.first_slice, r.first_slice + r.num_slices,
+						r.first_plane, r.first_plane + r.num_planes };
 		}
 
 		SubresRange to_range(const Box& b) const
@@ -78,22 +78,22 @@ export namespace HAL
 				return SubresRange::all();
 
 			return SubresRange{ b.mip_lo, b.mip_hi - b.mip_lo,
-			                    b.sl_lo,  b.sl_hi  - b.sl_lo,
-			                    b.pl_lo,  b.pl_hi  - b.pl_lo };
+								b.sl_lo,  b.sl_hi  - b.sl_lo,
+								b.pl_lo,  b.pl_hi  - b.pl_lo };
 		}
 
 		static bool overlaps(const Box& a, const Box& b)
 		{
 			return a.mip_lo < b.mip_hi && b.mip_lo < a.mip_hi
-			    && a.sl_lo  < b.sl_hi  && b.sl_lo  < a.sl_hi
-			    && a.pl_lo  < b.pl_hi  && b.pl_lo  < a.pl_hi;
+				&& a.sl_lo  < b.sl_hi  && b.sl_lo  < a.sl_hi
+				&& a.pl_lo  < b.pl_hi  && b.pl_lo  < a.pl_hi;
 		}
 
 		static Box intersect(const Box& a, const Box& b)
 		{
 			return Box{ std::max(a.mip_lo, b.mip_lo), std::min(a.mip_hi, b.mip_hi),
-			            std::max(a.sl_lo,  b.sl_lo),  std::min(a.sl_hi,  b.sl_hi),
-			            std::max(a.pl_lo,  b.pl_lo),  std::min(a.pl_hi,  b.pl_hi) };
+						std::max(a.sl_lo,  b.sl_lo),  std::min(a.sl_hi,  b.sl_hi),
+						std::max(a.pl_lo,  b.pl_lo),  std::min(a.pl_hi,  b.pl_hi) };
 		}
 
 		// a MINUS b, as up to six disjoint boxes.

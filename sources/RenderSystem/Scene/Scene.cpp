@@ -9,13 +9,13 @@ using namespace HAL;
 
 void Scene::iterate_meshes(MeshType mesh_type, std::function<void(SceneObject::ptr)> f)
 {
-    if (mesh_type & MeshType::Static)
-        for (auto& instance : static_objects)
-            f(instance->get_ptr<SceneObject>());
+	if (mesh_type & MeshType::Static)
+		for (auto& instance : static_objects)
+			f(instance->get_ptr<SceneObject>());
 
-    if (mesh_type & MeshType::Dynamic)
-        for (auto& instance : dynamic_objects)
-            f(instance->get_ptr<SceneObject>());
+	if (mesh_type & MeshType::Dynamic)
+		for (auto& instance : dynamic_objects)
+			f(instance->get_ptr<SceneObject>());
 }
 
 Scene::~Scene()
@@ -26,8 +26,8 @@ Scene::~Scene()
 Scene::Scene()
 {
 	scene = this;
-	// controller = this;
-	on_element_add.register_handler(this, [this](SceneObject* object) {
+	on_element_add.register_handler(this, [this](SceneObject* object)
+		{
 		PROFILE(L"scene_on_element_add");
 
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
@@ -43,8 +43,8 @@ Scene::Scene()
 		invalidate_scene_caches();
 		});
 
-	on_element_remove.register_handler(this, [this](SceneObject* object) {
-
+	on_element_remove.register_handler(this, [this](SceneObject* object)
+		{
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
@@ -55,11 +55,13 @@ Scene::Scene()
 		if (render_object->type == MeshType::Dynamic)
 			dynamic_objects.erase(render_object);
 
+		// Here and not in the object's on_remove(), which is not called for the children of a removed object.
+		render_object->remove_rtx_instance();
 		invalidate_scene_caches();
 		});
 
-	on_moved.register_handler(this, [this](SceneObject* object) {
-
+	on_moved.register_handler(this, [this](SceneObject* object)
+		{
 		auto render_object = dynamic_cast<MeshAssetInstance*>(object);
 
 		if (!render_object) return;
@@ -73,12 +75,62 @@ Scene::Scene()
 	mesh_infos = std::make_shared< VirtualGPUBuffer<Table::Meshes::MeshCommandData>>(RenderSystem::get().get_device(), 1024 * 1024);
 	raytrace = std::make_shared<VirtualGPUBuffer<HAL::InstanceDesc>>(RenderSystem::get().get_device(), 1024 * 1024);
 
-
 	if (RenderSystem::get().get_device().is_ray_query_supported())
 	{
 		std::vector<InstanceDesc>  desc;
 		raytrace_scene = std::make_shared<RaytracingAccelerationStructure>(RenderSystem::get().get_device(), desc);
 	}
+}
+
+void Scene::write_raytracing(typed_handle<HAL::InstanceDesc>& handle, std::vector<HAL::InstanceDesc>& instances, bool same_instances)
+{
+	std::lock_guard<std::mutex> g(raytracing_mutex);
+	if (!handle)
+	{
+		raytrace->allocate(handle, instances.size());
+		same_instances = false;
+	}
+	handle.write(0, instances);
+	raytracing_changed = true;
+	raytracing_same_instances &= same_instances;
+}
+
+void Scene::remove_raytracing(typed_handle<HAL::InstanceDesc>& handle)
+{
+	if (!handle) return;
+
+	std::lock_guard<std::mutex> g(raytracing_mutex);
+	// The structure is built over every slot up to the highest one used, so a free slot has to be an empty instance.
+	std::vector<HAL::InstanceDesc> empty(handle.get_size());
+	handle.write(0, empty);
+	handle.free();
+	handle = {};
+	raytracing_changed = true;
+	raytracing_same_instances = false;
+}
+
+void Scene::begin_raytracing_frame()
+{
+	std::lock_guard<std::mutex> g(raytracing_mutex);
+	raytracing_builds_this_frame = raytracing_changed;
+	raytrace_scene->new_frame(raytracing_changed);
+}
+
+void Scene::update_raytracing(CommandList::ptr& list)
+{
+	std::lock_guard<std::mutex> g(raytracing_mutex);
+	last_raytracing_build = HAL::RaytracingAccelerationStructure::Build::None;
+	// A change that came after begin_raytracing_frame() waits for the next frame: this one's passes already read the
+	// structure of the last build.
+	if (!raytracing_builds_this_frame) return;
+
+	PROFILE(L"scene_raytracing_build");
+	raytrace->prepare(list);
+	last_raytracing_build = raytrace_scene->update(list, static_cast<uint>(raytrace->max_size()),
+		raytrace->buffer.get_resource_address(), raytracing_same_instances);
+	raytracing_builds_this_frame = false;
+	raytracing_changed = false;
+	raytracing_same_instances = true;
 }
 
 void Scene::invalidate_scene_caches()
@@ -395,8 +447,7 @@ bool Scene::init_ras(HAL::CommandList::ptr& list)
 
 void Scene::update(HAL::FrameResources& frame)
 {
-
-	  	PROFILE(L"Scene::update");
+		PROFILE(L"Scene::update");
 
 	{
 		PROFILE(L"scene_collect");
@@ -416,7 +467,6 @@ void Scene::update(HAL::FrameResources& frame)
 		}
 	}
 
-
 	{
 		PROFILE(L"SceneData");
 		Slots::Frame::SceneData scene_data;
@@ -427,26 +477,20 @@ scene_data.GetRaytraceInstanceInfo() = UniversalRTXManager::get().buffer;
 		compiled_scene = scene_data.compile(frame);
 	}
 
-
-	auto build = [&](my_unique_vector<uint>& data, Slots::Meshes::GatherPipelineGlobal::Compiled& target) {
-
-
-
+	auto build = [&](my_unique_vector<uint>& data, Slots::Meshes::GatherPipelineGlobal::Compiled& target)
+	{
 		{
-			//	auto timer = list.start(L"GatherMat");
 			Slots::Meshes::GatherPipelineGlobal gather_global;
 			{
 				PROFILE(L"gather_count_view");
-				//	gather_global.GetMeshes_count() = data.size();
-
 
 				auto info = frame.place_raw(uint(data.size()));
 				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,CounterType::None }).structured_buffer;
 				gather_global.GetMeshes_count() = srv;
 			}
 
-
-			if (data.size()) {
+			if (data.size())
+			{
 				PROFILE(L"gather_commands_view");
 				auto info = frame.place_raw(data);
 				auto srv = info.resource->create_view<HAL::StructuredBufferView<uint>>(frame, StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size, CounterType::None }).structured_buffer;
@@ -457,10 +501,7 @@ scene_data.GetRaytraceInstanceInfo() = UniversalRTXManager::get().buffer;
 				PROFILE(L"gather_compile");
 				target = gather_global.compile(frame);
 			}
-
 		}
-
-
 	};
 
 	{
@@ -475,6 +516,4 @@ scene_data.GetRaytraceInstanceInfo() = UniversalRTXManager::get().buffer;
 		PROFILE(L"scene_gather_all");
 		build(command_ids[(int)MeshType::All], compiled_gather[(int)MeshType::All]);
 	}
-
-
 }

@@ -6,8 +6,8 @@ import HAL;
 import :Texture;
 import :TextureStreaming;
 
-export{
-
+export
+{
 	class TextureAsset;
 	class TextureAssetRenderer : public singleton<TextureAssetRenderer>
 	{
@@ -18,7 +18,6 @@ export{
 	public:
 		void render(TextureAsset* asset, HAL::Texture::ptr target, HAL::CommandList::ptr c);
 	};
-
 
 	class TextureAsset : public Asset
 	{
@@ -55,7 +54,6 @@ export{
 		bool can_stream(const HAL::Texture::ptr& candidate) const;
 
 	public:
-
 
 		using ptr = s_ptr<TextureAsset>;
 		using ref = AssetReference<TextureAsset>;
@@ -94,7 +92,5 @@ export{
 
 	private:
 		SERIALIZE_DECL();
-
 	};
-
 }

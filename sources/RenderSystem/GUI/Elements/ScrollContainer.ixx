@@ -2,12 +2,10 @@
 import :Base;
 import :ScrollBar;
 
-
 export namespace GUI
 {
 	namespace Elements
 	{
-
 		class ScrollContainer : public Base
 		{
 		public:
@@ -35,22 +33,15 @@ export namespace GUI
 
 			virtual sizer update_layout(sizer r, float scale) override;
 
-		
 			virtual void moving(vec2 pos);
 
 			// Two-finger pinch over the content: ratio is the distance change since the last call,
 			// center is in pixels; ended is set once when the fingers lift.
 			virtual void on_pinch(vec2 center, float ratio, bool ended) {}
 
-
 			virtual	bool on_wheel(MouseWheel type, float value, vec2 pos) override;
 
-
 			virtual void think(float dt) override;
-
-
 		};
-
 	}
-
 }

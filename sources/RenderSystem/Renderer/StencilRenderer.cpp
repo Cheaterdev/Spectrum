@@ -16,7 +16,6 @@ using namespace FrameGraph;
 import :Materials.PreviewSession;
 import :AssetExplorer;
 
-
 using namespace HAL;
 void StencilRenderer::select_current()
 {
@@ -27,7 +26,6 @@ void StencilRenderer::select_current()
 		selected.push_back(mouse_on_object);
 		auto& draw = mouse_on_object.first->rendering[mouse_on_object.second];
 		pivot_pos = -(draw.primitive->get_min() + draw.primitive->get_max()) / 2;
-		//  center_pos = mouse_on_object.first->nodes[draw.node_index]->mesh_matrix[3] - pivot_pos
 		center_pos = vec3(mouse_on_object.first->local_transform[3].xyz) - pivot_pos;
 	}
 }
@@ -109,25 +107,21 @@ bool StencilRenderer::on_mouse_action(MouseAction action, MouseButton button, ve
 					}
 					GUI::Elements::FlowGraph::Manager::get().register_tab(g, btn);
 				}
-
 			};
 
 			menu->add_item("create material")->on_click = [this](MenuListElement::ptr e)
 			{
 				if (mouse_on_object.first)
 				{
-
-					auto make_material = [](float3 color, float roughness, float metallic) {
+					auto make_material = [](float3 color, float roughness, float metallic)
+					{
 						MaterialGraph::ptr graph(new MaterialGraph);
 
-
 						{
-
 							auto value_node = std::make_shared<VectorNode>(vec4(color, 1));
 							graph->register_node(value_node);
 							value_node->get_output(0)->link(graph->get_base_color());
 						}
-
 
 						{
 							auto value_node = std::make_shared<ScalarNode>(roughness);
@@ -139,24 +133,16 @@ bool StencilRenderer::on_mouse_action(MouseAction action, MouseButton button, ve
 							auto value_node = std::make_shared<ScalarNode>(metallic);
 							graph->register_node(value_node);
 							value_node->get_output(0)->link(graph->get_mettalic());
-
 						}
 
-
 						Materials::UniversalMaterial* m = (new Materials::UniversalMaterial(graph));
-						//m->generate_material();
 						m->register_new();
 						return m->get_ptr<MaterialAsset>();
 					};
 
-
-
 					MaterialAsset::ptr base_mat = make_material({ 1,1,1 }, 1, 0);
 
 					auto& draw = mouse_on_object.first->rendering[mouse_on_object.second];
-					//mouse_on_object.first->overrided_material.emplace_back();// [draw.mesh->material];
-
-					//draw.mesh->material = mouse_on_object.first->overrided_material.size() - 1;
 
 					// fix me
 				//	draw.mesh->material = mouse_on_object.first->register_material(base_mat);
@@ -191,7 +177,6 @@ bool StencilRenderer::on_mouse_action(MouseAction action, MouseButton button, ve
 		else
 			selected.clear();
 	}
-
 
 	return Base::on_mouse_action(action, button, pos) | true;
 }
@@ -231,7 +216,8 @@ bool StencilRenderer::on_mouse_move(vec2 pos)
 		if (selected.size() && dphi != 0.0f)
 		{
 			quat q(axis, dphi);
-			run_on_ui([this, q]() {
+			run_on_ui([this, q]()
+				{
 				quat  lq = q;
 				auto& T  = selected[0].first->local_transform;
 				for (int c = 0; c < 3; c++)
@@ -250,7 +236,8 @@ bool StencilRenderer::on_mouse_move(vec2 pos)
 		if (selected.size())
 		{
 			auto& draw = selected[0].first->rendering[selected[0].second];
-			run_on_ui([this]() {
+			run_on_ui([this]()
+				{
 				selected[0].first->local_transform[3] = float4(center_pos + pivot_pos, 1);
 				selected[0].first->update_layout();
 				});
@@ -286,7 +273,6 @@ float3 StencilRenderer::get_axis(int axis)
 
 float3 StencilRenderer::get_current_pos()
 {
-	//    plane p(get_normal(selected_axis), center_pos);
 	ray r(cam.position, direction);
 	vec3 res;
 	r.intersect(current_plane, res);
@@ -336,12 +322,10 @@ bool StencilRenderer::on_drop(GUI::DragNDropPackage::ptr p, vec2 m)
 
 	if (asset->get_type() == AssetType::Mesh)
 	{
-
-
 		auto mesh = std::static_pointer_cast<MeshAsset>(item->asset->get_asset());
 
-
-		user_ui->message_box("static?", "static?", [this, mesh](bool v) {
+		user_ui->message_box("static?", "static?", [this, mesh](bool v)
+			{
 			// 60 frames on: what the add queues for the render thread (scene caches, VSM, GI, uploads) lands in the capture.
 			PROFILE_CAPTURE("add mesh instance", 60);
 			std::shared_ptr<MeshAssetInstance> instance;
@@ -355,29 +339,19 @@ bool StencilRenderer::on_drop(GUI::DragNDropPackage::ptr p, vec2 m)
 				scene->add_child(instance);
 			}
 			});
-
-
 	}
 
 	if (asset->get_type() == AssetType::Material)
 	{
 		auto material = item->asset->get_asset()->get_ptr<MaterialAsset>();
 
-		//	MeshAssetInstance::ptr m(new MeshAssetInstance(mesh));
-
-		//scene->add_child(m);
 		if (mouse_on_object.first)
 		{
-
 			mouse_on_object.first->override_material(mouse_on_object.second, material);
-			//.	auto& draw = mouse_on_object.first->rendering[mouse_on_object.second];
-			//	mouse_on_object.first->override_material(draw.mesh->material, material);
 		}
-
 	}
 
 	return true;
-	//throw std::runtime_error("The method or operation is not implemented.");
 }
 
 void StencilRenderer::build_rings(float radius, float thickness)

@@ -1,34 +1,10 @@
 module Graphics:Materials.Values;
 
-
 import GUI;
 
 import :Asset;
 import :TextureAsset;
 import :AssetExplorer;
-
-/*
-int get_size(FlowGraph::data_types v)
-{
-	if (v == types::float1)
-		return 1;
-
-	if (v == types::float2)
-		return 2;
-
-	if (v == types::float3)
-		return 3;
-
-	if (v == types::float4)
-		return 4;
-
-	if (v == types::vector)
-		return 4;
-
-	return 0;
-}
-
-*/
 
 std::string ShaderParameter::to_string()
 {
@@ -38,19 +14,6 @@ ShaderParameter::ShaderParameter(std::string str, ShaderParamType type)
 {
 	this->type = type;
 	name = str;
-	/*
-				if (type == types::float1)
-					name = other.name + ".x";
-
-				if (type == types::float2)
-					name = other.name + ".xy";
-
-				if (type == types::float3)
-					name = other.name + ".xyz";
-
-				if (type == types::float4)
-					name = other.name + ".xyzw";
-					*/
 }
 
 void MaterialContext::clear_parameters()
@@ -58,7 +21,6 @@ void MaterialContext::clear_parameters()
 	shader_parameter_uniform.clear();
 	shader_parameter_srv.clear();
 	textures.clear();
-	//tiled_textures.clear();
 	texture_counter = 0;
 	unordered_counter = 0;
 
@@ -80,30 +42,10 @@ ShaderParameter MaterialContext::create_value(Uniform::ptr f)
 		uniform_struct += " ";
 		uniform_struct += shader_name;
 
-		//uniform_struct += ":packoffset(c" + std::to_string(uniform_offset / 4) + ")";
-
 		uniform_struct += ";\n";
-		//uniform_offset += 4;// get_size(f->type);
 	}
 	else
 		shader_name = it->second;
-
-
-
-
-	/*uniform_struct += ":";
-	uniform_struct += "packoffset(c";
-
-
-	uniform_struct += std::to_string(uniform_offset/4);
-	int fr=(uniform_offset)%4;
-	if (fr == 1)    uniform_struct += ".y";
-	if(fr==2)    uniform_struct += ".z";
-	if (fr == 3)    uniform_struct += ".w";
-	//if (fr == 4)    uniform_struct += ".w";
-
-
-	uniform_struct += ")";*/
 
 	// The preview build binds MaterialPreviewInfo (its own SIG table, see
 	// material_preview.prism), not the production MaterialInfo -- same CB
@@ -123,7 +65,6 @@ std::string MaterialContext::get_texture(TextureSRVParams::ptr& p)
 	auto it = shader_parameter_srv.find(p);
 	if (it != shader_parameter_srv.end())
 	{
-
 		return it->second;
 	}
 
@@ -146,15 +87,10 @@ ShaderParameter MaterialContext::get_texture(TextureSRVParams::ptr& p, ShaderPar
 	str += ")";
 	auto val = graph->add_value(types::float4, str);
 	return val;
-	//textures.push_back(asset);
-	//return std::string("textures[") + std::to_string(textures.size() - 1) + std::string("]");
 }
-
 
 std::string MaterialContext::generate_uniform_struct()
 {
-
-
 	std::string result = "struct MaterialCB\n{\n";
 	result += uniform_struct;
 
@@ -179,7 +115,6 @@ void MaterialContext::start(std::string orig_file, MaterialGraph* graph)
 	uniform_struct = "";
 	clear_parameters();
 	text = "";//file->get_data();
-	// std::string universal = file->get_data();
 	functions.clear();
 
 	params = 0;
@@ -198,11 +133,7 @@ void MaterialContext::start(std::string orig_file, MaterialGraph* graph)
 
 	transparent = graph->get_opacity()->has_input();
 
-
-
 	{
-
-
 		if (functions.find(graph) != functions.end())
 		{
 			pixel_shader.macros.emplace_back("COMPILED_FUNC", graph->func_name);
@@ -210,26 +141,17 @@ void MaterialContext::start(std::string orig_file, MaterialGraph* graph)
 			hit_shader.macros.emplace_back("COMPILED_FUNC", graph->func_name);
 		}
 
-
-
-
 		pixel_shader.text = text;
 		voxel_shader.text = text;
 		hit_shader.text = text;
 
-
 		if (textures.empty())
 		{
-			//	hit_shader.macros.emplace_back("REFRACTION", "");
 		}
 	}
 
-
-
-
 	if (graph->get_tess_displacement()->has_input())
 	{
-
 		text = "";
 		functions.clear();
 
@@ -252,7 +174,6 @@ void MaterialContext::start(std::string orig_file, MaterialGraph* graph)
 		}
 
 		tess_shader.text = text;
-
 	}
 
 	// Third pass: same reachable node set as the pixel path (so every node
@@ -438,17 +359,10 @@ std::list<FlowGraph::Node::ptr>  MaterialFunction::on_drop(my_variant value)
 
 	if (item->asset->get_type() == AssetType::TiledTexture)
 	{
-		//	TiledTextureNode::ptr node(new TiledTextureNode(item->asset->get_asset()->get_ptr<TiledTexture>()));
-		//	register_node(node);
-		//	result.push_back(node);
 	}
 
-
 	return result;
-
 }
-
-
 
 void MaterialFunction::on_finish()
 {
@@ -480,15 +394,7 @@ void MaterialFunction::on_finish()
 	if (owner)
 	{
 		auto mat_graph = static_cast<MaterialFunction*>(owner);
-		//			mat_graph->add_value();
 		mat_graph->add_function(func_call);
-		/*
-				o_vec4->put(val);
-				o_r->put(ShaderParameter(val.name + ".r", types::float1));
-				o_g->put(ShaderParameter(val.name + ".g", types::float1));
-				o_b->put(ShaderParameter(val.name + ".b", types::float1));
-				o_a->put(ShaderParameter(val.name + ".a", types::float1));
-				*/
 	}
 
 	for (auto o : output_parametres)
@@ -805,7 +711,6 @@ REGISTER_TYPE(TiledTextureNode);
 REGISTER_TYPE(MaterialGraph);
 REGISTER_TYPE(SpecToMetNode);
 REGISTER_TYPE(ReconstructNormalZNode);
-//REGISTER_TYPE(TextureSRVParams);
 REGISTER_TYPE(ShaderParamType);
 REGISTER_TYPE(VectorType);
 
@@ -855,7 +760,6 @@ CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       SpecToMetNode);
 CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       ReconstructNormalZNode);
 CEREAL_FORCE_REGISTER_RELATION(MaterialNode,       TiledTextureNode);
 CEREAL_FORCE_REGISTER_RELATION(::FlowGraph::Graph, MaterialGraph);
-
 
 MaterialGraph::MaterialGraph()
 {
@@ -955,19 +859,15 @@ FlowGraph::Output::ptr MaterialGraph::get_roughness()
 	return i_roughness;
 }
 
-
 FlowGraph::Output::ptr MaterialGraph::get_normals()
 {
 	return i_normal;
 }
 
-
 FlowGraph::Output::ptr MaterialGraph::get_glow()
 {
 	return i_glow;
 }
-
-
 
 FlowGraph::Output::ptr MaterialGraph::get_tess_displacement()
 {
@@ -1239,7 +1139,6 @@ void MaterialGraph::start(MaterialContext* context)
 		on_finish();
 }
 
-
 TextureAssetNode::TextureAssetNode(TextureAsset::ptr _asset, bool to_linear)
 {
 	// Nodes created via the palette (FlowSystem::create) get their title
@@ -1259,7 +1158,6 @@ TextureAssetNode::TextureAssetNode()
 
 TextureAssetNode::~TextureAssetNode()
 {
-
 }
 
 void TextureAssetNode::operator()(MaterialContext* context)
@@ -1372,13 +1270,13 @@ GUI::Base::ptr MaterialGraph::create_editor_window()
 GUI::Base::ptr VectorNode::create_editor_window()
 {
 	auto picker = std::make_shared<GUI::Elements::ColorPicker>();
-	picker->on_change.register_handler(nullptr, [this](float4 color) {
+	picker->on_change.register_handler(nullptr, [this](float4 color)
+		{
 		// color.x/y/z/w are R/G/B/A in [0,1]
 		uniform->value.f4_value = color;
 		uniform->on_change(uniform.get());
 		});
 	picker->set_color(uniform->value.f4_value); // start red
-
 
 	return picker;
 }
@@ -1452,11 +1350,6 @@ void MulNode::operator()(MaterialContext* c)
 	auto val = i_vec->get<ShaderParameter>();
 	auto pow = i_power->get<ShaderParameter>();
 	auto res = mat_graph->add_value(val.type, "(" + val.name + "*" + pow.name + ")");
-	/* Uniform v;
-	 v.name = "some_val";
-	 v.def_value = 5.0f;
-	 v.type = types::float1;
-	 auto res = c->create_value(v);*/
 	o_value->put(res);
 }
 
@@ -1483,19 +1376,6 @@ void ReconstructNormalZNode::operator()(MaterialContext* c)
 
 	o_normal->put(packed);
 }
-/*
-TiledTextureNode::TiledTextureNode(TiledTexture::ptr _Asset) : asset(this)
-{
-	asset = register_asset(_Asset);
-	i_tc = register_input("tc", types::float2);
-	o_vec4 = register_output("vec4", types::float4);
-	o_r = register_output( "r", types::float1);
-	o_g = register_output("g", types::float1);
-	o_b = register_output( "b"), types::float1;
-	o_a = register_output("a", types::float1);
-	++::FlowGraph::counter;
-}
-*/
 
 TiledTextureNode::TiledTextureNode()/* : asset(this)*/
 {
@@ -1507,24 +1387,13 @@ TiledTextureNode::~TiledTextureNode()
 
 void TiledTextureNode::operator()(MaterialContext* context)
 {
-	//  auto val = mat_graph->add_value(types::float4, "float4(1,0,0,1)");
-
-
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-/*	auto val = context->get_texture(*asset, i_tc->get<ShaderParameter>());
-	o_vec4->put(val);
-	o_r->put(ShaderParameter(val.name + ".r", types::float1));
-	o_g->put(ShaderParameter(val.name + ".g", types::float1));
-	o_b->put(ShaderParameter(val.name + ".b", types::float1));
-	o_a->put(ShaderParameter(val.name + ".a", types::float1));*/
 	//	mat_graph
 }
-
 
 // gui part
 using namespace GUI;
 using namespace Elements;
-
 
 GUI::Base::ptr TextureAssetNode::create_editor_window()
 {
@@ -1545,18 +1414,11 @@ GUI::Base::ptr TextureAssetNode::create_editor_window()
 	img_inner->size = { 64, 64 };
 	img->add_child(img_inner);
 
-
-
 	auto back = std::make_shared<Base>();
 	back->width_size = SizeType::MatchChildren;
 	back->height_size = SizeType::MatchChildren;
 
-
 	back->add_child(img);
-
-
-
-
 
 	auto chk_srgb = std::make_shared<CheckBoxText>();
 
@@ -1565,8 +1427,8 @@ GUI::Base::ptr TextureAssetNode::create_editor_window()
 	chk_srgb->get_label()->text = "linear";
 
 	chk_srgb->get_check()->set_checked(texture_info->to_linear);
-	chk_srgb->on_check = [this, asset](bool v) {
-
+	chk_srgb->on_check = [this, asset](bool v)
+	{
 		texture_info->to_linear = v;
 		//	asset->get_texture()->texture_2d().srv(texture_info->to_linear ? PixelSpace::MakeLinear : PixelSpace::MakeSRGB)(img_inner->texture.srv[0]);
 			//	owner->co
@@ -1645,38 +1507,38 @@ REGISTER_TYPE(MaterialContext);
 
 bool ShaderParamType::operator==(const ShaderParamType& t) const
 {
-    return m == t.m && n == t.n;
+	return m == t.m && n == t.n;
 }
 
 int ShaderParamType::get_size()
 {
-    return m * n * sizeof(float);
+	return m * n * sizeof(float);
 }
 
 bool VectorType::can_cast(ParameterType* other)
 {
-    VectorType* vtype = dynamic_cast<VectorType*>(other);
+	VectorType* vtype = dynamic_cast<VectorType*>(other);
 
-    if (vtype) return true;
+	if (vtype) return true;
 
-    ShaderParamType* type = dynamic_cast<ShaderParamType*>(other);
+	ShaderParamType* type = dynamic_cast<ShaderParamType*>(other);
 
-    if (type) return type->m == 1;
+	if (type) return type->m == 1;
 
-    return false;
+	return false;
 }
 
 Uniform::Value::Value()
 {
-    raw_data[0] = 0;
-    raw_data[1] = 0;
-    raw_data[2] = 0;
-    raw_data[3] = 0;
+	raw_data[0] = 0;
+	raw_data[1] = 0;
+	raw_data[2] = 0;
+	raw_data[3] = 0;
 }
 
 Uniform::Uniform()
 {
-    name = "unknown";
+	name = "unknown";
 }
 
 TextureSRVParams::TextureSRVParams() : asset(nullptr), to_linear(false)
@@ -1684,40 +1546,40 @@ TextureSRVParams::TextureSRVParams() : asset(nullptr), to_linear(false)
 }
 
 TextureSRVParams::TextureSRVParams(Asset::ref&& asset, bool to_linear)
-    : asset(std::move(asset)), to_linear(to_linear)
+	: asset(std::move(asset)), to_linear(to_linear)
 {
 }
 
 SpecToMetNode::SpecToMetNode()
 {
-    // Explicit types are required here, not cosmetic: register_input/
-    // register_output default to StrictParameter when omitted, and
-    // StrictParameter::can_cast() is permissive as a *source* type (any
-    // destination accepts it) but ShaderParamType::can_cast() -- which runs
-    // when THIS node's outputs are the source being linked INTO a strictly
-    // typed destination like MaterialGraph's base_color/metallic -- only
-    // recognizes VectorType/ShaderParamType sources, so an untyped
-    // StrictParameter output there silently fails can_link() (link()
-    // returns false, no exception, no connection made).
-    inputs.albedo   = register_input("albedo", types::vector);
-    inputs.specular = register_input("specular", types::vector);
+	// Explicit types are required here, not cosmetic: register_input/
+	// register_output default to StrictParameter when omitted, and
+	// StrictParameter::can_cast() is permissive as a *source* type (any
+	// destination accepts it) but ShaderParamType::can_cast() -- which runs
+	// when THIS node's outputs are the source being linked INTO a strictly
+	// typed destination like MaterialGraph's base_color/metallic -- only
+	// recognizes VectorType/ShaderParamType sources, so an untyped
+	// StrictParameter output there silently fails can_link() (link()
+	// returns false, no exception, no connection made).
+	inputs.albedo   = register_input("albedo", types::vector);
+	inputs.specular = register_input("specular", types::vector);
 
-    outputs.albedo   = register_output("albedo", types::float4);
-    outputs.metallic = register_output("metallic", types::float1);
+	outputs.albedo   = register_output("albedo", types::float4);
+	outputs.metallic = register_output("metallic", types::float1);
 }
 
 void SpecToMetNode::operator()(MaterialContext* c)
 {
-    auto mat_graph = static_cast<MaterialFunction*>(owner);
+	auto mat_graph = static_cast<MaterialFunction*>(owner);
 
-    auto res1 = mat_graph->add_value(types::float4);
-    auto res2 = mat_graph->add_value(types::float1);
+	auto res1 = mat_graph->add_value(types::float4);
+	auto res2 = mat_graph->add_value(types::float1);
 
-    auto val1 = inputs.albedo->get<ShaderParameter>();
-    auto val2 = inputs.specular->get<ShaderParameter>();
+	auto val1 = inputs.albedo->get<ShaderParameter>();
+	auto val2 = inputs.specular->get<ShaderParameter>();
 
-    mat_graph->add_function(std::string("spec_to_metallic(") + val1.name + "," + val2.name + "," + res1.name + "," + res2.name + ")");
+	mat_graph->add_function(std::string("spec_to_metallic(") + val1.name + "," + val2.name + "," + res1.name + "," + res2.name + ")");
 
-    outputs.albedo->put(res1);
-    outputs.metallic->put(res2);
+	outputs.albedo->put(res1);
+	outputs.metallic->put(res2);
 }

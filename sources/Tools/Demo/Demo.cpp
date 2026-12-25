@@ -2,7 +2,6 @@ module Demo;
 
 import Core;
 import HAL;
-import RenderSystem;
 import Graphics;
 import FrameGraph;
 import GUI;
@@ -331,7 +330,8 @@ namespace
 		g_main_renderer = std::make_shared<MainRenderer>();
 		g_main_renderer->register_renderer(std::make_shared<MeshRenderer>());
 
-		auto place = [](EngineAsset<MeshAsset>& asset, vec3 position, float scale) {
+		auto place = [](EngineAsset<MeshAsset>& asset, vec3 position, float scale)
+		{
 			auto instance = asset.get_asset()->create_instance();
 			instance->local_transform.scaling(scale);
 			instance->local_transform.a41 = position.x;
@@ -432,7 +432,8 @@ namespace
 			b->get_label()->text = names[i];
 			b->get_label()->font_size = GUI::FontSizes::regular;
 			b->get_label()->magnet_text = FW1_CENTER | FW1_VCENTER | FW1_NOWORDWRAP;
-			b->on_click = [i](GUI::Elements::Button::ptr button) {
+			b->on_click = [i](GUI::Elements::Button::ptr button)
+			{
 				const char* name = names[i];
 				button->get_label()->text = std::string(name) + "  " + std::to_string(++g_clicks[i]);
 			};
@@ -451,7 +452,8 @@ namespace
 		g_body->font_size = GUI::FontSizes::regular;
 		g_window_el->add_child(g_body);
 
-		auto make_graph = [](const char* title, const char* unit, float min_range, float4 color) {
+		auto make_graph = [](const char* title, const char* unit, float min_range, float4 color)
+		{
 			auto g = std::make_shared<GUI::Elements::StatGraph>();
 			g->title = title;
 			g->unit = unit;
@@ -610,11 +612,13 @@ namespace
 			g_pipeline->add_passes(graph);
 
 			// FrameInfo is what the sky shader reads the camera from.
-			graph.add_slot_generator([](FrameGraph::Graph& graph) {
+			graph.add_slot_generator([](FrameGraph::Graph& graph)
+			{
 				graph.register_slot_setter(make_frame_info(graph).compile(*graph.builder.current_frame));
 			});
 			// The scene's tables (nodes, meshes, materials) the geometry stage reads.
-			graph.add_slot_generator([](FrameGraph::Graph& graph) {
+			graph.add_slot_generator([](FrameGraph::Graph& graph)
+			{
 				graph.register_slot_setter(graph.get_context<SceneInfo>().scene->compiled_scene);
 			});
 			// After every pass exists: per-resource state is sized from the pass count at creation.

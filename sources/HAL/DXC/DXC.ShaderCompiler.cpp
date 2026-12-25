@@ -1,4 +1,3 @@
-
 module HAL:ShaderCompiler;
 import wrl;
 import Core;
@@ -16,41 +15,42 @@ import crc32c;
 // declaration has module linkage and is visible to whichever one is compiled.
 namespace HAL
 {
-    void reflect_shader(IDxcUtils* library, const DxcBuffer& reflection_buffer,
-                        const std::string& entry_point, const std::set<std::string>& included_names,
-                        CompiledShader& out);
+	void reflect_shader(IDxcUtils* library, const DxcBuffer& reflection_buffer,
+						const std::string& entry_point, const std::set<std::string>& included_names,
+						CompiledShader& out);
 
-    // Backend-specific extra DXC compilation flags.
-    // D3D12 backend: returns {} (no-op).
-    // Vulkan backend: returns { L"-spirv", L"-fvk-use-dx-layout", ... }.
-    std::vector<std::wstring> get_extra_compile_args(const std::string& target);
+	// Backend-specific extra DXC compilation flags.
+	// D3D12 backend: returns {} (no-op).
+	// Vulkan backend: returns { L"-spirv", L"-fvk-use-dx-layout", ... }.
+	std::vector<std::wstring> get_extra_compile_args(const std::string& target);
 }
 
 #define DXC_MICROCOM_REF_FIELD(ref_count)                                        \
   volatile std::atomic_int ref_count = {0};
 #define DXC_MICROCOM_ADDREF_IMPL(ref_count)                                      \
   ULONG AddRef() override {                                  \
-    return (ULONG)++ref_count;                                                   \
+	return (ULONG)++ref_count;                                                   \
   }
 #define DXC_MICROCOM_ADDREF_RELEASE_IMPL(ref_count)                              \
   DXC_MICROCOM_ADDREF_IMPL(ref_count)                                            \
   ULONG Release() override {                                 \
-    ULONG result = (ULONG)--ref_count;                                           \
-    if (result == 0)                                                           \
-      delete this;                                                             \
-    return result;                                                             \
+	ULONG result = (ULONG)--ref_count;                                           \
+	if (result == 0)                                                           \
+	  delete this;                                                             \
+	return result;                                                             \
   }
 
-
-
 	template<typename TObject>
-	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object) {
+	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object)
+	{
 		return to_native(WinResult::NoInterface);
 	}
 	template<typename TObject, typename TInterface, typename... Ts>
-	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object) {
+	HRESULT basic_query_interface_recurse(TObject* self, const IID& iid, void** object)
+	{
 		if (object == nullptr) return to_native(WinResult::BadPointer);
-		if (IsEqualGUID(iid, __uuidof(TInterface))) {
+		if (IsEqualGUID(iid, __uuidof(TInterface)))
+		{
 			*(TInterface**)object = self;
 			self->AddRef();
 			return to_native(WinResult::None);
@@ -58,12 +58,14 @@ namespace HAL
 		return basic_query_interface_recurse<TObject, Ts...>(self, iid, object);
 	}
 	template<typename... Ts, typename TObject>
-	HRESULT basic_query_interface(TObject* self, const IID& iid, void** object) {
+	HRESULT basic_query_interface(TObject* self, const IID& iid, void** object)
+	{
 		if (object == nullptr) return to_native(WinResult::BadPointer);
 
 		// Support INoMarshal to void GIT shenanigans.
 		if (IsEqualGUID(iid, __uuidof(IUnknown)) ||
-			IsEqualGUID(iid, __uuidof(INoMarshal))) {
+			IsEqualGUID(iid, __uuidof(INoMarshal)))
+		{
 			*object = reinterpret_cast<IUnknown*>(self);
 			reinterpret_cast<IUnknown*>(self)->AddRef();
 			return to_native(WinResult::None);
@@ -72,15 +74,10 @@ namespace HAL
 		return basic_query_interface_recurse<TObject, Ts...>(self, iid, object);
 	}
 
-
-
 namespace HAL
 {
-
 	namespace API
 	{
-
-
 		class DxilShaderInclude : public IDxcIncludeHandler
 		{
 			HAL::ShaderInclude* includer;
@@ -95,15 +92,14 @@ namespace HAL
 		public:
 			explicit DxilShaderInclude(HAL::ShaderInclude* includer) : includer(includer)
 			{
-
 			}
 
 			DXC_MICROCOM_ADDREF_RELEASE_IMPL(ref_count)
 				virtual ~DxilShaderInclude() {}
-			HRESULT QueryInterface(const IID& riid, void** object) {
+			HRESULT QueryInterface(const IID& riid, void** object)
+			{
 				return basic_query_interface<::IDxcIncludeHandler>(this, riid, object);
 			}
-
 
 			virtual HRESULT LoadSource(
 				LPCWSTR include_name,          // Candidate filename.
@@ -131,10 +127,8 @@ namespace HAL
 				*include_source = include_source_blob.Detach();
 				return to_native(WinResult::None);
 			}
-
 		};
 	}
-
 
 	// Rewrites every Log("format string", ...) call in already-preprocessed
 	// HLSL text (macros expanded, includes flattened -- see the preprocess
@@ -349,7 +343,6 @@ namespace HAL
 
 	std::optional<CompiledShader>  ShaderCompiler::compile_shader(std::string shader_text, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer, std::string file_name, std::string* errors)
 	{
-
 		if (file_name.empty())
 			file_name = "shaders/unknown";
 
@@ -364,7 +357,6 @@ namespace HAL
 
 		if (!includer)includer = &in;
 
-
 		static std::mutex m;
 		std::lock_guard<std::mutex> g(m);
 		std::vector<std::wstring> vdefines;
@@ -376,7 +368,6 @@ namespace HAL
 		{
 			vdefines.push_back(convert(m.name));
 			vdefines.push_back(convert(m.value));
-
 		}
 
 		int i = 0;
@@ -395,7 +386,6 @@ namespace HAL
 			defines.push_back(DxcDefine{ no_macro.c_str(), no_def.c_str() });
 		}
 
-
 		DxcBuffer source_buffer
 		{
 			.Ptr = shader_text.data(),
@@ -404,13 +394,10 @@ namespace HAL
 		};
 		std::vector<std::wstring> compilation_arguments;
 
-
-
 		if (entry_point.size())
 		{
 			compilation_arguments.emplace_back(L"-E");
 			compilation_arguments.emplace_back(convert(entry_point));
-
 		}
 		compilation_arguments.emplace_back(L"-T");
 		compilation_arguments.emplace_back(convert(target));
@@ -447,12 +434,10 @@ namespace HAL
 		}
 		std::vector<LPCWSTR> native_compilation_arguments;
 
-
 		for (auto& e : compilation_arguments)
 		{
 			native_compilation_arguments.emplace_back(e.c_str());
 		}
-
 
 		API::DxilShaderInclude dxil_include(includer);
 		dxil_include.AddRef();
@@ -511,7 +496,6 @@ namespace HAL
 			source_buffer.Size = shader_text.size();
 		}
 
-		// Compile the shader.
 		Microsoft::WRL::ComPtr<IDxcResult> compiled_shader_buffer{};
 		HRESULT hr = compiler->Compile(&source_buffer,
 			native_compilation_arguments.data(),
@@ -519,8 +503,6 @@ namespace HAL
 			&dxil_include,
 			IID_PPV_ARGS(&compiled_shader_buffer));
 
-
-		// Verify the result
 		compiled_shader_buffer->GetStatus(&hr);
 		if (failed(hr))
 		{
@@ -560,7 +542,6 @@ namespace HAL
 		CompiledShader blob_str;
 		blob_str.blob.assign(static_cast<std::byte*>(result_blob->GetBufferPointer()), static_cast<std::byte*>(result_blob->GetBufferPointer()) + result_blob->GetBufferSize());
 
-
 		ComPtr<IDxcBlob> reflection_blob{};
 		compiled_shader_buffer->GetOutput(DXC_OUT_REFLECTION, IID_PPV_ARGS(&reflection_blob), nullptr);
 
@@ -578,9 +559,7 @@ namespace HAL
 		blob_str.entry_point = entry_point; // store so pipeline creation can use it
 		blob_str.debug_log_formats = std::move(debug_log_formats);
 		return std::move(blob_str);
-
 	}
-
 
 	const CLSID _CLSID_DxcCompiler = {
 	   0x73e22d93,
@@ -597,18 +576,10 @@ namespace HAL
 
 	ShaderCompiler::ShaderCompiler()
 	{
-
 		auto hr = DxcDllHelper.Initialize();
-		//	Utils::Validate(hr, L"Failed to initialize DxCDllSupport!");
 
-		//::DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&compiler))
 		DxcDllHelper.CreateInstance(_CLSID_DxcCompiler, &compiler);
-		//	Utils::Validate(hr, L"Failed to create DxcCompiler!");
 
 		DxcDllHelper.CreateInstance(_CLSID_DxcLibrary, &library);
-		//	Utils::Validate(hr, L"Failed to create DxcLibrary!");
-		\
-
-
 	}
 }

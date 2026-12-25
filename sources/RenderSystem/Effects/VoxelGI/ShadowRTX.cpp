@@ -58,4 +58,3 @@ void PassDefault<Passes::Shadows::ShadowRTX>::render(
 		RTX::get().render<Shadows::ShadowRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
 	}
 }
-

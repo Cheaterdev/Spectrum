@@ -2,19 +2,16 @@ module HAL:Shader;
 
 namespace HAL
 {
+	template<> const char* Shader<PixelShader>::compile_code = "ps_5_1";
+	template<> const char* Shader<VertexShader>::compile_code = "vs_5_1";
+	template<> const char* Shader<GeometryShader>::compile_code = "gs_5_1";
+	template<> const char* Shader<DomainShader>::compile_code = "ds_5_1";
+	template<> const char* Shader<HullShader>::compile_code = "hs_5_1";
+	template<> const char* Shader<ComputeShader>::compile_code = "cs_5_1";
 
-    template<> const char* Shader<PixelShader>::compile_code = "ps_5_1";
-    template<> const char* Shader<VertexShader>::compile_code = "vs_5_1";
-    template<> const char* Shader<GeometryShader>::compile_code = "gs_5_1";
-    template<> const char* Shader<DomainShader>::compile_code = "ds_5_1";
-    template<> const char* Shader<HullShader>::compile_code = "hs_5_1";
-    template<> const char* Shader<ComputeShader>::compile_code = "cs_5_1";
-	
 	template<> const char* Shader<LibraryShader>::compile_code = "";
-    template<> const char* Shader<MeshShader>::compile_code = "";
-    template<> const char* Shader<AmplificationShader>::compile_code = "";
-
-	
+	template<> const char* Shader<MeshShader>::compile_code = "";
+	template<> const char* Shader<AmplificationShader>::compile_code = "";
 
 	template<> const char* Shader<PixelShader>::compile_code_dxil = "ps_6_8";
 	template<> const char* Shader<VertexShader>::compile_code_dxil = "vs_6_8";
@@ -23,24 +20,20 @@ namespace HAL
 	template<> const char* Shader<HullShader>::compile_code_dxil = "hs_6_8";
 	template<> const char* Shader<ComputeShader>::compile_code_dxil = "cs_6_8";
 
-    template<> const char* Shader<MeshShader>::compile_code_dxil = "ms_6_8";
-    template<> const char* Shader<AmplificationShader>::compile_code_dxil = "as_6_8";
+	template<> const char* Shader<MeshShader>::compile_code_dxil = "ms_6_8";
+	template<> const char* Shader<AmplificationShader>::compile_code_dxil = "as_6_8";
 
-	
 	template<> const char* Shader<LibraryShader>::compile_code_dxil = "lib_6_8";
 
-
-    const VertexShader::ptr VertexShader::null(new VertexShader());
-    const PixelShader::ptr PixelShader::null(new PixelShader());
-    const GeometryShader::ptr GeometryShader::null(new GeometryShader());
-    const DomainShader::ptr DomainShader::null(new DomainShader());
-    const HullShader::ptr HullShader::null(new HullShader());
-    const ComputeShader::ptr ComputeShader::null(new ComputeShader());
+	const VertexShader::ptr VertexShader::null(new VertexShader());
+	const PixelShader::ptr PixelShader::null(new PixelShader());
+	const GeometryShader::ptr GeometryShader::null(new GeometryShader());
+	const DomainShader::ptr DomainShader::null(new DomainShader());
+	const HullShader::ptr HullShader::null(new HullShader());
+	const ComputeShader::ptr ComputeShader::null(new ComputeShader());
 	const LibraryShader::ptr LibraryShader::null(new LibraryShader());
-    const MeshShader::ptr MeshShader::null(new MeshShader());
-    const AmplificationShader::ptr AmplificationShader::null(new AmplificationShader());
-
-
+	const MeshShader::ptr MeshShader::null(new MeshShader());
+	const AmplificationShader::ptr AmplificationShader::null(new AmplificationShader());
 
 	ShaderMacro::ShaderMacro(std::string name, std::string value /*= "1"*/)
 	{
@@ -48,13 +41,10 @@ namespace HAL
 		this->value = value;
 	}
 
-
-
-
 	ShaderInclude::ShaderInclude(std::string dir, ResourceFileDepender& _depender) : depender(_depender)
 	{
-
-		std::transform(dir.begin(), dir.end(), dir.begin(), [](char s) {
+		std::transform(dir.begin(), dir.end(), dir.begin(), [](char s)
+			{
 			if (s == '/') return '\\';
 			return s;
 			});
@@ -72,11 +62,9 @@ namespace HAL
 		std::string file_name = dir + name;
 
 		auto file = FileSystem::get().get_file(convert(file_name));
-		
+
 		if (!file)
 			file = FileSystem::get().get_file(convert(name));
-
-
 
 		std::filesystem::path p = name;
 
@@ -88,12 +76,6 @@ namespace HAL
 			if(!p.has_parent_path()) break;
 			p = p.parent_path().parent_path() / p.filename();
 		}
-
-
-
-
-	
-
 
 		if (!file)
 		{
@@ -116,9 +98,7 @@ namespace HAL
 		auto data = file->load_all();
 
 		return std::make_unique<std::string>(std::move(data));
-
 	}
-
 
 	void LibraryShader::init() {}
 	void PixelShader::init() {}
@@ -133,14 +113,11 @@ namespace HAL
 	template<class _shader_type>
 	std::shared_ptr<_shader_type> Shader<_shader_type>::load_native(const HAL::ShaderHeader& header, ResourceFileDepender& depender)
 	{
-
 		std::optional<CompiledShader> res_blob;
-
 
 		while (!res_blob)
 		{
 			depender.clear();
-
 
 			if (header.contains_text)
 			{
@@ -160,7 +137,7 @@ namespace HAL
 				for (auto& m : header.macros)
 					macros += " " + m.name + "=" + m.value;
 				Log::get() << Log::level_error << "missing precompiled shader cache/" << get_backend_name() << "/" << hasher::file_name(header)
-				           << ".bin: " << header.file_name << " " << header.entry_point << macros << Log::endl;
+						   << ".bin: " << header.file_name << " " << header.entry_point << macros << Log::endl;
 
 				auto empty = std::make_shared<_shader_type>();
 				empty->header = header;

@@ -7,17 +7,12 @@ import :Types;
 
 export
 {
-
 	namespace HAL
 	{
-
-	
-		
 		namespace API
 		{
 			class SwapChain
 			{
-				
 			protected:
 				ComPtr<IDXGISwapChain3> swap_chain;
 				DXGI_SWAP_CHAIN_DESC desc;
@@ -25,11 +20,9 @@ export
 
 				using native_container = ComPtr<IDXGISwapChain3>;
 			public:
-				
+
 				virtual ~SwapChain() = default;
 			};
 		}
-
-		
 	}
 }

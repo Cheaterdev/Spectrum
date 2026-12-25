@@ -11,7 +11,8 @@ import HAL;
 import RenderSystem;
 import Graphics;
 
-SETUP_CATEGORY(TextureStreaming, []() {
+SETUP_CATEGORY(TextureStreaming, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("TextureStreaming", "no suitable GPU device found");
 	else if (!TextureStreaming::Manager::supported())
@@ -20,7 +21,8 @@ SETUP_CATEGORY(TextureStreaming, []() {
 		TextureStreaming::Manager::set_resident_size(0);   // the tests below start from the coarsest mip alone
 });
 
-TEARDOWN_CATEGORY(TextureStreaming, []() {
+TEARDOWN_CATEGORY(TextureStreaming, []()
+{
 	GraphicsSystem::reset();
 });
 
@@ -117,7 +119,6 @@ namespace
 
 export namespace Test
 {
-
 // Only the coarsest mip and the mips that do not fill a tile are there at first; asking for finer mips streams them in,
 // and every texel that lands on the GPU is the one the source holds.
 TEST(TextureStreaming, MipsStreamInAndMatchTheSource)
@@ -664,5 +665,4 @@ TEST(TextureStreaming, TileFileLoadsThroughDirectStorage)
 
 	std::filesystem::remove(path);
 }
-
 }

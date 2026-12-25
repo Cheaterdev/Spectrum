@@ -5,12 +5,14 @@ import :Utils;
 import d3d12;
 import Core;
 
-export namespace HAL {
-
-    namespace API {
-        class CommandAllocator {
-        public:
-            D3D::CommandAllocator command_allocator;
-        };
-    }
+export namespace HAL
+{
+	namespace API
+	{
+		class CommandAllocator
+		{
+		public:
+			D3D::CommandAllocator command_allocator;
+		};
+	}
 }

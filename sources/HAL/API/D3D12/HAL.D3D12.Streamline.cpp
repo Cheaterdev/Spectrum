@@ -28,7 +28,7 @@ namespace Nvidia::API
 		if (res != sl::Result::eOk)
 		{
 			Log::get() << (std::string("[Streamline] slSetD3DDevice failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 			return false;
 		}
 		return true;

@@ -8,20 +8,16 @@ export
 {
 	class UsedSlots
 	{
-
 	public:
 		std::set<SlotID> slots_usage;
 		void merge(SlotID id)
 		{
 			slots_usage.insert(id);
-
 		}
-
 
 		void merge(UsedSlots& other)
 		{
 			slots_usage.insert(other.slots_usage.begin(), other.slots_usage.end());
-
 		}
 		void clear()
 		{

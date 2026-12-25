@@ -59,7 +59,6 @@ class GraphRender : public GUI::NativeWindow, public GUI::UserInterface
 	std::shared_ptr<FrameFlowGraph> frame_flow_graph;
 	GUI::Base::ptr area;
 
-
 	size_t graph_usage = 0;
 		Pipelines::UI::UIPipeline pipeline;
 public:

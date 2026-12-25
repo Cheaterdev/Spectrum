@@ -1,15 +1,13 @@
 module GUI:Tree;
 import :Renderer;
 
-
 bool GUI::Elements::ToggleIcon::on_mouse_action(MouseAction action, MouseButton button, vec2 pos)
 {
-    if (button == MouseButton::Left)
-        if (action == MouseAction::Up)
+	if (button == MouseButton::Left)
+		if (action == MouseAction::Up)
 			on_toogle();
 
-	
-    return true;
+	return true;
 }
 
 GUI::Elements::ToggleIcon::ToggleIcon() : VectorIcon("chevron_right")
@@ -18,7 +16,7 @@ GUI::Elements::ToggleIcon::ToggleIcon() : VectorIcon("chevron_right")
 	width_size = SizeType::Fixed;
 	height_size = SizeType::Fixed;
 
-    clickable = true;
+	clickable = true;
 	thinkable = true;   // turns the arrow
 }
 

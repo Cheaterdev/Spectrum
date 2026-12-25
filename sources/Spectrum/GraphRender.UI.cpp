@@ -23,7 +23,6 @@ GraphRender::GraphRender()
 	// from AssetRenderer/SceneTextureRenderer's own Graph members.
 	graph_context->add_child(&graph);
 
-	//scale = 1.25f;
 	NativeWindow::input_handler = this;
 
 	// The window draws its own title bar (NativeWindow::custom_frame): the ribbon's minimise,
@@ -61,7 +60,6 @@ GraphRender::GraphRender()
 
 	on_resize(get_size());
 
-
 	{
 		GUI::Elements::Image::ptr back(new GUI::Elements::Image);
 		back->texture = Skin::get().fill;
@@ -72,7 +70,6 @@ GraphRender::GraphRender()
 	}
 
 	log_event("Start UI");
-	// 		if (false)
 	{
 		area.reset(new GUI::Base());
 		area->docking = GUI::Dock::Fill;
@@ -108,16 +105,7 @@ GraphRender::GraphRender()
 		}
 
 		{
-			//	auto text = std::make_shared<GUI::Elements::MultiLineLabel>();
-			////	auto f = FileSystem::get().get_file(to_path(L"main.cpp"))->load_all();
-
-
-				//text->text = f;
-				///d->get_tabs()->add_page("text", text);
 		}
-
-
-
 
 		{
 			GUI::Elements::ListBox::ptr l(new GUI::Elements::ListBox());
@@ -128,7 +116,6 @@ GraphRender::GraphRender()
 
 			{
 				auto b = std::make_shared<GUI::Base>();
-
 
 				auto folders = std::make_shared<GUI::Elements::TreeView<VariableContext>>();
 				folders->size = { 200, 150 };
@@ -156,18 +143,10 @@ GraphRender::GraphRender()
 				dock->get_tabs()->add_page("Properties", b);
 			}
 			dock->get_tabs()->add_page("output", std::make_shared<GUI::Elements::Debug::OutputWindow>());
-			//       GUI::Elements::TreeView::ptr t(new GUI::Elements::TreeView());
-			//                    t->init(drawer->scene.get());
-			//                    dock->get_tabs()->add_page("Scene", t);
 			{
-				//	GUI::Elements::Debug::TimerWatcher::ptr t(new GUI::Elements::Debug::TimerWatcher());
-				//	t->init(&Profiler::get());
-				//	dock->get_tabs()->add_page("Profiler", t);
-
 				GUI::Elements::Debug::TimeGraph::ptr t2(new GUI::Elements::Debug::TimeGraph());
 
 				dock->get_tabs()->add_page("Graph", t2);
-
 
 				frame_flow_graph = std::make_shared<FrameFlowGraph>();
 
@@ -241,16 +220,13 @@ GraphRender::GraphRender()
 
 				edit->add_item("Debug Graph")->on_click = [this](GUI::Elements::MenuListElement::ptr elem)
 					{
-
 						docker->get_tabs()->add_page("GraphDebug", FrameGraphDebug::create_debug_layout(graph));
-
 					};
 
 				auto add = edit->add_item("Add smth")->get_menu();
 				add->add_item("Mesh");
 				add->add_item("Material");
 				add->add_item("Sound");
-				//->get_menu()->add_item("12454");
 
 				// Text-stack playground: an unfiltered EditText (full Unicode, undo,
 				// word selection) plus a label mirroring what's typed into it.
@@ -350,7 +326,6 @@ GraphRender::GraphRender()
 				add_child(bar);
 			}
 
-
 			{
 				log_event("Start Asset Explorer");
 				auto dock = d->get_dock(GUI::Dock::Right);
@@ -371,5 +346,4 @@ GraphRender::GraphRender()
 
 GraphRender::~GraphRender()
 {
-
 }

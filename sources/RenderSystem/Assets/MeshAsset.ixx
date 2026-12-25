@@ -1,6 +1,5 @@
 export module Graphics:MeshAsset;
 
-
 import Core;
 import :SceneObject;
 import :MaterialAsset;
@@ -12,9 +11,9 @@ import :QuantaAsset;
 import :QuantaResidency;
 
 import stl.core;
-export{
+export
+{
 	class MeshAssetInstance;
-
 
 	template <typename T>
 	struct InlineMeshlet
@@ -33,11 +32,8 @@ export{
 			ar& NVP(unique_vertex_indices);
 			ar& NVP(primitive_indices);
 			ar& NVP(cull_data);
-
 		}
-
 	};
-
 
 	struct MeshInfo
 	{
@@ -57,8 +53,6 @@ export{
 		// LOD hierarchy levels; FirstCluster is relative to this mesh (see MeshletGroup).
 		std::vector<Table::Meshes::MeshletGroup> lod_groups;
 		std::vector<Table::Meshes::MeshletGroup> lod_nodes;
-
-
 
 	private:
 		SERIALIZE_DECL();
@@ -156,7 +150,6 @@ export{
 	};
 	class MeshAssetInstance;
 
-
 	class MeshAsset : public Asset
 	{
 			MeshAsset();
@@ -169,9 +162,7 @@ export{
 
 		HAL::Buffer::ptr buffer;
 
-
 		typed_handle<HAL::InstanceDesc> ras_handle;
-
 
 		HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input>		vertex_buffer_view;
 		HAL::StructuredBufferView<uint>						index_buffer_view;
@@ -208,7 +199,6 @@ export{
 		virtual AssetStorage::ptr  register_new(std::wstring name = L"", Guid g = Guid());
 		virtual void reload_resource() override;
 
-
 		void init_gpu();
 
 		// The BLAS builds are submitted when the asset loads and not waited for there. Whatever hands a BLAS to a TLAS
@@ -225,7 +215,6 @@ export{
 		std::vector<HAL::RaytracingAccelerationStructure::ptr> retired_ras;
 
 		SERIALIZE_DECL();
-
 	};
 
 	class MeshAssetInstance : public SceneObject, public AssetHolder, public Graphics::Renderable
@@ -234,7 +223,6 @@ export{
 		friend class GPUMeshRenderer;
 		friend class GPUCachedRenderer;
 
-
 		friend class StencilRenderer;
 
 			Slots::Meshes::MeshInstanceInfo::Compiled mesh_instance_info;
@@ -242,13 +230,13 @@ export{
 		void init_asset();
 		void update_nodes();
 
-
 		bool ras_inited = false;
-		//std::vector<RaytracingAccelerationStructure::ptr> raytracing_as;
 
 		typed_handle<Table::Meshes::MeshCommandData::Compiled> meshpart_handle;
 		typed_handle<Table::Meshes::RaytraceInstanceInfo::Compiled> instance_handle;
 		typed_handle<HAL::InstanceDesc> ras_handle;
+		// What ras_handle's slots hold, to tell what a new write changes.
+		std::vector<HAL::InstanceDesc> written_ras;
 
 		size_t nodes_count;
 		size_t rendering_count;
@@ -268,14 +256,12 @@ export{
 			MeshAssetNode(MeshNode* node);
 		};
 
-
 		typed_handle<Table::Meshes::node_data::Compiled> nodes_handle;
 		// Every part's range in UniversalMeshletMaskManager (MeshInfo::
 		// meshlet_mask_offset), one allocation for the whole instance.
 		typed_handle<uint> meshlet_mask_handle;
 		struct RenderInfo
 		{
-
 			std::shared_ptr<::primitive> primitive;
 			std::shared_ptr<::primitive> primitive_global;
 			Slots::Meshes::MeshInfo mesh_info;
@@ -298,7 +284,6 @@ export{
 
 			HAL::StructuredBufferView<Table::Meshes::mesh_vertex_input> vertex_buffer_view;
 			HAL::StructuredBufferView<uint> index_buffer_view;
-
 		};
 
 		// This instance's copy of each of mesh_asset->quanta in the shared GPU buffers (null where the
@@ -311,11 +296,6 @@ export{
 
 		std::vector<MaterialAsset::ref> overrided_material;
 
-
-
-		//std::vector<RaytracingAccelerationStructure::ptr> create_raytracing_as();
-
-
 		bool init_ras(HAL::CommandList::ptr list);
 		using ptr = s_ptr<MeshAssetInstance>;
 		virtual ~MeshAssetInstance();
@@ -326,19 +306,18 @@ export{
 
 		virtual void on_asset_change(Asset::ptr asset);
 
-
 		virtual void on_add(SceneObject* parent) override;
 
 		virtual void on_remove() override;
 		virtual	bool update_transforms()override;
 
 		void update_rtx_instance();
+		void remove_rtx_instance();
 	private:
 
 		MeshAssetInstance();
 
 		SERIALIZE();
-
 	};
 
 	class UniversalRTXManager :public singleton<UniversalRTXManager>, public HAL::VirtualGPUBuffer<Table::Meshes::RaytraceInstanceInfo>
@@ -355,14 +334,12 @@ export{
 		UniversalMeshInstanceManager();
 	};
 
-
 	class UniversalNodesManager :public singleton<UniversalNodesManager>, public HAL::VirtualGPUBuffer<Table::Meshes::node_data>
 	{
 		static const size_t max_nodes_size = 100_mb / sizeof(Table::Meshes::node_data);
 	public:
 		UniversalNodesManager();
 	};
-
 
 	// Per-meshlet cull results the debug view's capture records (see
 	// MeshletCaptureWrite in meshrender.prism): one frame-tagged entry per
@@ -385,20 +362,7 @@ export{
 
 	class SceneFrameManager :public singleton<SceneFrameManager>
 	{
-
 	public:
 		void prepare(HAL::CommandList::ptr& command_list, Scene& scene);
 	};
-
-
-
-
-
-
-
-	//BOOST_CLASS_TRACKING(material_holder, boost::serialization::track_never);
-	// REGISTER_TYPE(MeshAssetInstance);
-	// REGISTER_TYPE(MeshAsset);
-	// REGISTER_TYPE(AssetReference<MeshAsset>);
-
 }

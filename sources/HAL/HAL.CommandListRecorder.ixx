@@ -126,7 +126,8 @@ export namespace HAL
 				struct { Resource* dst; Resource* src; }                       copy_res;
 				const Resource*                                                discard_res;
 				uint                                                           stencil_ref;
-				struct {
+				struct
+				{
 					HAL::PrimitiveTopologyType topo;
 					HAL::PrimitiveTopologyFeed feed;
 					bool adjusted; uint cpoints;
@@ -217,18 +218,20 @@ export namespace HAL
 		void write_tiles(const HAL::Resource* resource, uint3 first_tile, uint3 tile_count, uint sub_resource, ResourceAddress source);
 
 		void func_barrier(Barriers* barriers, uint op_index = 0, bool after_op = false,
-		                  HAL::BarrierSync op_type = HAL::BarrierSync::NONE);
+						  HAL::BarrierSync op_type = HAL::BarrierSync::NONE);
 		const std::vector<CommandRecord>& get_debug_records() const;
 		std::vector<CommandRecord> take_debug_records();
 
 		template<class Hit, class Miss, class Raygen>
-		void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer) {
+		void dispatch_rays(ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer)
+		{
 			if constexpr (BuildOptions::dev)
 				debug_recorder.push_back({CommandType::DispatchRays,
 					"DispatchRays " + std::to_string(size.x) + "x" + std::to_string(size.y) + "x" + std::to_string(size.z)});
 			Cmd cmd; cmd.type = CommandType::DispatchRays;
 			cmd.fn_idx = static_cast<uint32_t>(fn_pool.size());
-			fn_pool.emplace_back([=](API::CommandList& list) {
+			fn_pool.emplace_back([=](API::CommandList& list)
+			{
 				list.dispatch_rays(sizeof(Hit), sizeof(Miss), sizeof(Raygen), size, hit_buffer, hit_count, miss_buffer, miss_count, raygen_buffer);
 			});
 			tasks.push_back(cmd);

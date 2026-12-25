@@ -8,7 +8,6 @@ import :API.Heap;
 
 using namespace HAL;
 
-
 export namespace HAL
 {
 	struct HeapDesc
@@ -38,4 +37,3 @@ export namespace HAL
 		std::shared_ptr<Buffer> as_buffer();
 	};
 }
-

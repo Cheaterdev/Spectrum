@@ -12,13 +12,11 @@ import FrameGraph;
 import HAL;
 import :Texture;
 
-//class GBufferDownsampler;
 export class PSSM;
 export class VSM;
 
 using namespace HAL;
 using namespace FrameGraph;
-
 
 export class Texture3DMultiTiles
 {
@@ -28,15 +26,12 @@ public:
 	HAL::Texture::ptr tex_dynamic;
 	HAL::Texture::ptr tex_static;
 
-
 	HAL::Texture::ptr tex_result;
-
 
 	void flush(HAL::CommandList& list);
 	void set(HAL::ResourceDesc desc);
 	void zero_tiles(HAL::CommandList& list);
 };
-
 
 export class Texture3DRefTiles
 {
@@ -48,7 +43,6 @@ export class Texture3DRefTiles
 public:
 	HAL::Texture::ptr tex_result;
 
-
 	void flush(HAL::CommandList& list);
 	void set(HAL::ResourceDesc desc);
 	void load_static(std::list<uint3>& tiles);
@@ -57,7 +51,6 @@ public:
 	void zero_dynamic(std::list<uint3>& tiles);
 	void zero_tiles(HAL::CommandList& list);
 };
-
 
 export class VoxelGI : public events::prop_handler, VariableContext
 {
@@ -74,7 +67,6 @@ public:
 	float3 size;
 
 private:
-//	std::shared_ptr<GBufferDownsampler> downsampler;
 
 	VisibilityBufferUniversal::ptr visibility;
 
@@ -105,7 +97,7 @@ private:
 
 	bool recreate_static = false;
 
-	// private render helpers (defined in VoxelGIGraph.cpp, use <RenderSystem.h> symbols)
+	// private render helpers (defined in VoxelGIGraph.cpp)
 	void voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& graph);
 
 	// Pass function members — bodies defined in VoxelGIGraph.cpp. Render only:
@@ -142,7 +134,6 @@ public:
 	// ReflCombine (NRD REBLUR_SPECULAR path, see [[project-nrd-integration]]);
 	// the old FFX-denoised legacy path it used to also gate is gone.
 	Variable<bool> reflecton = {true, "reflecton", this};
-
 
 	void pass_data(FrameGraph::TaskBuilder& builder);
 

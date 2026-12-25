@@ -41,10 +41,10 @@ export namespace Nvidia
 		// produces (see UpscalingDLSSRR.prism); `specular_hit_distance` reuses
 		// VoxelReflectionNoise's alpha channel (RGB=hit color, A=hit distance).
 		void denoise(HAL::CommandList& list, const FrameToken& frame, const FrameConstants& constants,
-		             const mat4x4& world_to_view, DLSSMode mode, bool hdr, uint32_t viewport,
-		             HAL::Resource* color_in, HAL::Resource* depth,
-		             HAL::Resource* motion_vectors, HAL::Resource* color_out,
-		             HAL::Resource* albedo, HAL::Resource* normal_roughness,
-		             HAL::Resource* specular_hit_distance, HAL::Resource* specular_albedo) const;
+					 const mat4x4& world_to_view, DLSSMode mode, bool hdr, uint32_t viewport,
+					 HAL::Resource* color_in, HAL::Resource* depth,
+					 HAL::Resource* motion_vectors, HAL::Resource* color_out,
+					 HAL::Resource* albedo, HAL::Resource* normal_roughness,
+					 HAL::Resource* specular_hit_distance, HAL::Resource* specular_albedo) const;
 	};
 }

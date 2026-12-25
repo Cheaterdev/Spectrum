@@ -13,7 +13,6 @@ namespace HAL
 	{
 		for (auto&& q : queues)
 			q = nullptr;
-
 	}
 
 	Device::~Device()
@@ -101,8 +100,6 @@ namespace HAL
 	Device::Device(HAL::DeviceDesc desc)
 	{
 		init(desc);
-
-
 	}
 
 	void Device::init_managers()
@@ -110,10 +107,9 @@ namespace HAL
 		for (auto type : magic_enum::enum_values<CommandListType>())
 			queues[type] = std::make_shared<HAL::Queue>(type, *this);
 
-
-		//auto another_direct = std::make_shared<HAL::Queue>(CommandListType::DIRECT, this);
 		ds_queue = std::make_unique<DirectStorageQueue>(*this);
-		auto forced_off = [](const char* var, const char* feature) {
+		auto forced_off = [](const char* var, const char* feature)
+		{
 			const char* v = std::getenv(var);
 			bool off = v && *v && *v != '0';
 			if (off)
@@ -136,8 +132,6 @@ namespace HAL
 		descriptor_heap_factory = std::make_unique<DescriptorHeapFactory>(*this);
 		query_heap_factory = std::make_unique<QueryHeapFactory>(*this);
 
-
-
 		frame_manager = std::make_unique<FrameResourceManager>(*this);
 		static_gpu_data = std::make_unique<StaticCompiledGPUData>(*this);
 
@@ -155,12 +149,11 @@ namespace HAL
 
 		for (auto type : magic_enum::enum_values<CommandListType>())
 		{
-			command_allocators[type].create_func = [this, type]() {
+			command_allocators[type].create_func = [this, type]()
+			{
 				return std::make_shared<CommandAllocator>(*this, type);
 			};
 		}
-
-
 	}
 	FrameResourceManager& Device::get_frame_manager() const
 	{
@@ -171,7 +164,6 @@ namespace HAL
 	{
 		return *heap_factory;
 	}
-
 
 	StaticCompiledGPUData& Device::get_static_gpu_data() const
 	{
@@ -195,7 +187,6 @@ namespace HAL
 	QueryHeapFactory& Device::get_query_heap_factory() const
 	{
 		return *query_heap_factory;
-
 	}
 	DescriptorHeapFactory& Device::get_descriptor_heap_factory() const
 	{
@@ -212,7 +203,8 @@ namespace HAL
 		command_allocators[e->get_type()].put(e);
 	}
 
-	std::shared_ptr<CommandAllocator> Device::get_ca(CommandListType type) {
+	std::shared_ptr<CommandAllocator> Device::get_ca(CommandListType type)
+	{
 		return command_allocators[type].get();
 	}
 

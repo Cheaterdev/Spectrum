@@ -102,7 +102,7 @@ namespace Nvidia
 		// LoadWithAlteredSearchPath so sl.interposer resolves its own
 		// siblings (sl.common, sl.dlss, ...) out of the same directory.
 		auto* module_handle = ::LoadLibraryExW(interposer.c_str(), nullptr,
-		                                       Windows::LoadWithAlteredSearchPath);
+											   Windows::LoadWithAlteredSearchPath);
 		if (!module_handle)
 		{
 			Log::get() << "[Streamline] sl.interposer.dll not found - DLSS disabled" << Log::endl;
@@ -114,21 +114,21 @@ namespace Nvidia
 		{
 			// All Streamline entry points are extern "C", so no name mangling.
 			fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(
-			         ::GetProcAddress(module_handle, name));
+					 ::GetProcAddress(module_handle, name));
 			return fn != nullptr;
 		};
 
 		if (!resolve(fn_init,                 "slInit") ||
-		    !resolve(fn_shutdown,             "slShutdown") ||
-		    !resolve(fn_is_feature_supported, "slIsFeatureSupported") ||
-		    !resolve(fn_get_feature_function, "slGetFeatureFunction") ||
-		    !resolve(fn_get_new_frame_token,  "slGetNewFrameToken") ||
-		    !resolve(fn_set_constants,        "slSetConstants") ||
-		    !resolve(fn_set_tag_for_frame,    "slSetTagForFrame") ||
-		    !resolve(fn_evaluate_feature,     "slEvaluateFeature") ||
-		    !resolve(fn_allocate_resources,   "slAllocateResources") ||
-		    !resolve(fn_upgrade_interface,    "slUpgradeInterface") ||
-		    !resolve_api(module_handle))   // backend half (slSetD3DDevice / slSetVulkanInfo)
+			!resolve(fn_shutdown,             "slShutdown") ||
+			!resolve(fn_is_feature_supported, "slIsFeatureSupported") ||
+			!resolve(fn_get_feature_function, "slGetFeatureFunction") ||
+			!resolve(fn_get_new_frame_token,  "slGetNewFrameToken") ||
+			!resolve(fn_set_constants,        "slSetConstants") ||
+			!resolve(fn_set_tag_for_frame,    "slSetTagForFrame") ||
+			!resolve(fn_evaluate_feature,     "slEvaluateFeature") ||
+			!resolve(fn_allocate_resources,   "slAllocateResources") ||
+			!resolve(fn_upgrade_interface,    "slUpgradeInterface") ||
+			!resolve_api(module_handle))   // backend half (slSetD3DDevice / slSetVulkanInfo)
 		{
 			Log::get() << "[Streamline] entry points missing - DLSS disabled" << Log::endl;
 			return;
@@ -159,8 +159,8 @@ namespace Nvidia
 		// proxy D3D12CreateDevice/CreateDXGIFactory2. OTA is deliberately not
 		// enabled (non-reproducible builds).
 		pref.flags = sl::PreferenceFlags::eUseManualHooking
-		           | sl::PreferenceFlags::eDisableCLStateTracking
-		           | sl::PreferenceFlags::eUseFrameBasedResourceTagging;
+				   | sl::PreferenceFlags::eDisableCLStateTracking
+				   | sl::PreferenceFlags::eUseFrameBasedResourceTagging;
 
 		// Logging to file is off; messages come back through logMessageCallback
 		// into the engine log instead.
@@ -170,7 +170,7 @@ namespace Nvidia
 		if (res != sl::Result::eOk)
 		{
 			Log::get() << (std::string("[Streamline] slInit failed (")
-			              + std::to_string((int)res) + ") - DLSS disabled") << Log::endl;
+						  + std::to_string((int)res) + ") - DLSS disabled") << Log::endl;
 			return;
 		}
 
@@ -283,11 +283,11 @@ namespace Nvidia
 		const sl::Result res = fn_set_constants(sl_constants, *static_cast<sl::FrameToken*>(frame.token), sl::ViewportHandle(viewport));
 		if (res != sl::Result::eOk)
 			Log::get() << (std::string("[Streamline] set_constants failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 	}
 
 	void Streamline::set_tag(const FrameToken& frame, BufferType type, void* native_resource,
-	                          uint32_t d3d12_state, HAL::API::CommandList* native_command_list, uint32_t viewport) const
+							  uint32_t d3d12_state, HAL::API::CommandList* native_command_list, uint32_t viewport) const
 	{
 		if (!initialized || !frame.valid() || !native_resource) return;
 
@@ -298,7 +298,7 @@ namespace Nvidia
 		const sl::Result res = fn_set_tag_for_frame(*static_cast<sl::FrameToken*>(frame.token), sl::ViewportHandle(viewport), &tag, 1, native_list);
 		if (res != sl::Result::eOk)
 			Log::get() << (std::string("[Streamline] set_tag(") + std::to_string((int)type)
-			              + std::string(") failed (") + std::to_string((int)res) + ")") << Log::endl;
+						  + std::string(") failed (") + std::to_string((int)res) + ")") << Log::endl;
 	}
 
 	bool Streamline::evaluate(Feature feature, const FrameToken& frame, HAL::API::CommandList* native_command_list, uint32_t viewport) const
@@ -313,12 +313,12 @@ namespace Nvidia
 
 		void* native_list = native_command_list ? native_command_list->get_native_handle() : nullptr;
 		const sl::Result res = fn_evaluate_feature(to_sl(feature),
-		                                            *static_cast<sl::FrameToken*>(frame.token),
-		                                            inputs, 1, native_list);
+													*static_cast<sl::FrameToken*>(frame.token),
+													inputs, 1, native_list);
 		if (res != sl::Result::eOk)
 		{
 			Log::get() << (std::string("[Streamline] evaluate failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 			return false;
 		}
 		return true;
@@ -332,7 +332,7 @@ namespace Nvidia
 		if (res != sl::Result::eOk)
 		{
 			Log::get() << (std::string("[Streamline] upgrade_interface failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 			return false;
 		}
 		return true;
@@ -366,7 +366,7 @@ namespace Nvidia
 		if (res != sl::Result::eOk)
 		{
 			Log::get() << (std::string("[Streamline] allocate_resources failed (")
-			              + std::to_string((int)res) + ")") << Log::endl;
+						  + std::to_string((int)res) + ")") << Log::endl;
 			return false;
 		}
 		return true;

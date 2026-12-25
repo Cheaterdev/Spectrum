@@ -237,7 +237,7 @@ namespace Test
 			for (size_t c = 0; c < ch; ++c)
 			{
 				int d = std::abs((int)(uint8_t)act_data[p * bpp_act + c]
-				               - (int)(uint8_t)ref_data[p * bpp_ref + c]);
+							   - (int)(uint8_t)ref_data[p * bpp_ref + c]);
 				if (d > max_diff) max_diff = d;
 				if (d > (int)compare.tolerance)
 					pixel_mismatch = true;

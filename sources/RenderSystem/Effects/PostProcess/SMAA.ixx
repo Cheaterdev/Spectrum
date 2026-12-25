@@ -1,6 +1,5 @@
 export module Graphics:SMAA;
 
-
 import FrameGraph;
 import HAL;
 import :FrameGraphContext;

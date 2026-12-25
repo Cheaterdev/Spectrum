@@ -1,11 +1,8 @@
 ﻿module Graphics:BRDF;
 import RenderSystem;
 
-
 import :TextureAsset;
 import :Asset;
-
-
 
 REGISTER_TYPE(BRDF);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(TextureAsset, BRDF);
@@ -14,15 +11,11 @@ CEREAL_FORCE_REGISTER(BRDF);
 CEREAL_FORCE_REGISTER_RELATION(TextureAsset, BRDF);
 import HAL;
 
-
-
 void BRDF::create_new()
 {
-
 	texture.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex3d(HAL::Format::R16G16B16A16_FLOAT, { 64, 64, 64 }, 1, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess)));
 	HAL::CommandList::ptr list(new HAL::CommandList(HAL::CommandListType::DIRECT, RenderSystem::get().get_device()));
 	list->begin(L"BRDF");
-
 
 	HAL::ComputeContext& compute_context = list->get_compute();
 
@@ -38,12 +31,10 @@ void BRDF::create_new()
 	list->execute_and_wait();
 }
 
-
 template<class Archive>
 void BRDF::serialize(Archive& ar)
 {
 	SAVE_PARENT(TextureAsset);
-
 }
 
 // A named function rather than a lambda: Clang fails to build a std::function from a

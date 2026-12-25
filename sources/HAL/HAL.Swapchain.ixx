@@ -42,7 +42,7 @@ export namespace HAL
 		void present();
 		uint frame_index;
 		FenceWaiter get_fence();
-				 
+
 		const std::shared_ptr<TextureResource>& get_current_frame();
 		const std::shared_ptr<TextureResource>& get_prev_frame();
 		void resize(ivec2 size);

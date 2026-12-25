@@ -7,63 +7,63 @@ import TextEngine;
 // A TTF/OTF file the text engine can draw with. Its preview shows the font in use.
 export class FontAsset : public Asset
 {
-        std::string data;
-        std::wstring file_name;
-        ResourceFileDepender file_depends;
+		std::string data;
+		std::wstring file_name;
+		ResourceFileDepender file_depends;
 
-        std::shared_ptr<bool> tester;
-        Text::FontId font = 0;   // registered with the engine on first use, see get_font()
+		std::shared_ptr<bool> tester;
+		Text::FontId font = 0;   // registered with the engine on first use, see get_font()
 
-        FontAsset();
-    public:
+		FontAsset();
+	public:
 
-        virtual ~FontAsset();
-        using ptr = s_ptr<FontAsset>;
-        using ref = AssetReference<FontAsset>;
+		virtual ~FontAsset();
+		using ptr = s_ptr<FontAsset>;
+		using ref = AssetReference<FontAsset>;
 
-        FontAsset(std::wstring file_name);
+		FontAsset(std::wstring file_name);
 
-        const std::string& get_data() const { return data; }
+		const std::string& get_data() const { return data; }
 
-        // The font as a Text::Style::font. Changes when the file is reloaded.
-        Text::FontId get_font();
+		// The font as a Text::Style::font. Changes when the file is reloaded.
+		Text::FontId get_font();
 
-        // What the preview (thumbnail and window) draws: size is for the window, thumbnail_size
-        // for the 256x256 thumbnail (0 = not in the thumbnail).
-        struct Sample
-        {
-            std::string text;
-            float       size;
-            float       thumbnail_size;
-        };
-        // An emoji font (it has U+1F600) gets emoji instead of letters: it has no Latin glyphs.
-        bool is_emoji();
-        const std::vector<Sample>& samples();
+		// What the preview (thumbnail and window) draws: size is for the window, thumbnail_size
+		// for the 256x256 thumbnail (0 = not in the thumbnail).
+		struct Sample
+		{
+			std::string text;
+			float       size;
+			float       thumbnail_size;
+		};
+		// An emoji font (it has U+1F600) gets emoji instead of letters: it has no Latin glyphs.
+		bool is_emoji();
+		const std::vector<Sample>& samples();
 
-        virtual AssetType get_type();
-        virtual void update_preview(HAL::Texture::ptr preview);
-        virtual void try_register();
-        virtual void reload_resource() override;
-    private:
+		virtual AssetType get_type();
+		virtual void update_preview(HAL::Texture::ptr preview);
+		virtual void try_register();
+		virtual void reload_resource() override;
+	private:
 
-        void release_font();
+		void release_font();
 
-        SERIALIZE()
-        {
-            SAVE_PARENT(Asset);
-            ar& NVP(data);
-            ar& NVP(file_depends);
-            ar& NVP(file_name);
+		SERIALIZE()
+		{
+			SAVE_PARENT(Asset);
+			ar& NVP(data);
+			ar& NVP(file_depends);
+			ar& NVP(file_name);
 
-            IF_LOAD()
-            {
-                reload_resource();
-                std::weak_ptr<bool> r = tester;
-                FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
-                {
-                    if (r.lock())
-                        reload_resource();
-                });
-            }
-        }
+			IF_LOAD()
+			{
+				reload_resource();
+				std::weak_ptr<bool> r = tester;
+				FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
+				{
+					if (r.lock())
+						reload_resource();
+				});
+			}
+		}
 };

@@ -1,6 +1,5 @@
 module Core:StateContext;
 
-import stl.core;
 import :IdGenerator;
 
 void context_generator::generate(state_context* context)

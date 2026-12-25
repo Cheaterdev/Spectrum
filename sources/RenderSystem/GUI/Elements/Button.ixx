@@ -6,53 +6,47 @@ import :VectorIcon;
 
 export namespace GUI
 {
-    namespace Elements
-    {
+	namespace Elements
+	{
+		class Button : public Base
+		{
+				Label::ptr label_text;
+				Image::ptr im;
+				VectorIcon::ptr vec_icon;
 
-        class Button : public Base
-        {
+			public:
+				enum class ViewStyle
+				{
+					Default, NoBackground, Flat
+				};
 
-                Label::ptr label_text;
-                Image::ptr im;
-                VectorIcon::ptr vec_icon;
+				enum class ClickStyles
+				{
+					Default, Immediately
+				};
 
-            public:
-                enum class ViewStyle
-                {
-                    Default, NoBackground, Flat
-                };
+				using ptr = s_ptr<Button>;
+				using wptr = w_ptr<Button>;
+			   events::event<ptr> on_click;
+				ViewStyle background_style = ViewStyle::Default;
+				ClickStyles click_style = ClickStyles::Default;
+				Skin::Button skin;
 
-                enum class ClickStyles
-                {
-                    Default, Immediately
-                };
+				Button();
 
-                using ptr = s_ptr<Button>;
-                using wptr = w_ptr<Button>;
-               events::event<ptr> on_click;
-                ViewStyle background_style = ViewStyle::Default;
-                ClickStyles click_style = ClickStyles::Default;
-                Skin::Button skin;
+				virtual void draw(Context& c) override;
 
+				virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
 
+				virtual void on_bounds_changed(const rect& r) override;
 
-                Button();
+				Label::ptr get_label();
 
-                virtual void draw(Context& c) override;
+				Image::ptr get_image();
 
-                virtual bool on_mouse_action(MouseAction action, MouseButton button, vec2 pos) override;
-
-                virtual void on_bounds_changed(const rect& r) override;
-
-                Label::ptr get_label();
-
-                Image::ptr get_image();
-
-                // Shows a built-in vector icon (see VectorIcon) filling the
-                // button instead of the label and image. UI thread.
-                void set_icon(std::string name);
-
-        };
-    }
-
+				// Shows a built-in vector icon (see VectorIcon) filling the
+				// button instead of the label and image. UI thread.
+				void set_icon(std::string name);
+		};
+	}
 }

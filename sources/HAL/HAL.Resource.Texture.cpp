@@ -1,11 +1,9 @@
 module HAL:Resource.Texture;
 
-
 import :HeapAllocators;
 import :API.Device;
 import :API.Resource;
 
-import :TiledMemoryManager;
 import :ResourceStates;
 import :FrameManager;
 import :CommandList;
@@ -64,7 +62,6 @@ SERIALIZE_IMPL(HAL::TextureResource)
 
 namespace HAL
 {
-
 	std::vector<std::byte>  TextureResource::read(uint i)
 	{
 		std::vector<std::byte> data;
@@ -76,9 +73,7 @@ namespace HAL
 		task = list->get_copy().read_texture(this, i, [&data](std::span<std::byte> memory, TextureFootprint layout)
 			{
 				data.assign(memory.begin(), memory.end());
-
 			});
-
 
 		list->end();
 		list->execute();
@@ -147,7 +142,4 @@ namespace HAL
 	{
 		init();
 	}
-
 }
-
-

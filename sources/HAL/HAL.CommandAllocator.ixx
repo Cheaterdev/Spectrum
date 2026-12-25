@@ -5,11 +5,10 @@ import :Types;
 
 import :API.CommandAllocator;
 
-export{
-
+export
+{
 	namespace HAL
 	{
-
 		class CommandAllocator : public API::CommandAllocator
 		{
 			Device& device;
@@ -20,7 +19,5 @@ export{
 			void reset();
 			CommandListType get_type() const;
 		};
-
 	}
-
 }

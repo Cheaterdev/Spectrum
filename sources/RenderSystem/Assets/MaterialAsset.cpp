@@ -1,23 +1,22 @@
 module Graphics:MaterialAsset;
 
-
 import :AssetRenderer;
 
 SERIALIZE_IMPL(Materials::Pipeline)
 {
-    ar& NVP(hash);
-    ar& NVP(id);
+	ar& NVP(hash);
+	ar& NVP(id);
 }
 
 SERIALIZE_IMPL(Materials::Material)
 {
-    ar& NVP(pipeline_id);
+	ar& NVP(pipeline_id);
 }
 
 SERIALIZE_IMPL(MaterialAsset)
 {
-    SAVE_PARENT(Asset);
-    SAVE_PARENT(Materials::Material);
+	SAVE_PARENT(Asset);
+	SAVE_PARENT(Materials::Material);
 }
 
 REGISTER_TYPE(MaterialAsset);
@@ -31,47 +30,45 @@ CEREAL_FORCE_DYNAMIC_INIT(UniversalMaterial);
 //////////////////////////////////////////////////////////////////////////
 AssetType MaterialAsset::get_type()
 {
-    return AssetType::Material;
+	return AssetType::Material;
 }
 
 MaterialAsset::MaterialAsset(Materials::Material::ptr m)
 {
-
-    mark_changed();
+	mark_changed();
 }
 
 void MaterialAsset::update_preview(HAL::Texture::ptr preview)
 {
-    // get() would construct an AssetRenderer on a backend where GraphicsSystem
-    // deliberately doesn't create one (Vulkan: no material pipelines yet).
-    if (!AssetRenderer::is_good()) return;
-    auto self = get_ptr<MaterialAsset>();
+	// get() would construct an AssetRenderer on a backend where GraphicsSystem
+	// deliberately doesn't create one (Vulkan: no material pipelines yet).
+	if (!AssetRenderer::is_good()) return;
+	auto self = get_ptr<MaterialAsset>();
 
-    // Previews are drawn on the render thread, which must not wait: a material whose shaders are still
-    // compiling draws nothing, so say so and let the caller come back. A loaded material only makes its
-    // pipeline on its first draw, so that draw is made (its image is thrown away) to get it started.
-    if (!is_ready_to_draw())
-    {
-        if (!has_pipeline())
-            AssetRenderer::get().draw(self, preview);
+	// Previews are drawn on the render thread, which must not wait: a material whose shaders are still
+	// compiling draws nothing, so say so and let the caller come back. A loaded material only makes its
+	// pipeline on its first draw, so that draw is made (its image is thrown away) to get it started.
+	if (!is_ready_to_draw())
+	{
+		if (!has_pipeline())
+			AssetRenderer::get().draw(self, preview);
 
-        AssetRenderer::defer_preview();
-        return;
-    }
+		AssetRenderer::defer_preview();
+		return;
+	}
 
-    AssetRenderer::get().draw(self, preview);
+	AssetRenderer::get().draw(self, preview);
 }
 
 namespace Materials
 {
-
 Pipeline::Pipeline(uint id) : id(id)
 {
 }
 
 uint Pipeline::get_id()
 {
-    return id;
+	return id;
 }
 
 void Material::set(MeshType type, MeshRenderContext::ptr&)
@@ -92,8 +89,6 @@ void Material::update()
 
 size_t Material::get_pipeline_id()
 {
-    return pipeline_id;
+	return pipeline_id;
 }
-
 }
-

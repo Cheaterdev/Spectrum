@@ -438,7 +438,6 @@ public:
 		setup_elem(*owner);
 	}
 
-
 	GENERATE(compute_pso_definition)
 	{
 		setup_map(get_elem<Parsed>().compute_pso);
@@ -483,7 +482,6 @@ public:
 		setup_map(get_elem<ParamHolder>().params);
 	}
 
-
 	// index is assigned after all files are merged (assign_rtx_ids in Main.cpp).
 	GENERATE(rtx_pass_definition)
 	{
@@ -495,18 +493,15 @@ public:
 		setup_map(get_elem<Parsed>().raytrace_gen);
 	}
 
-
 	GENERATE(root_sig)
 	{
 		setup_elem(get_elem<RootHolder>().root_sig);
 	}
 
-
 	GENERATE(shader)
 	{
 		setup_map(get_elem<ShaderHolder>().shaders);
 	}
-
 
 	GENERATE(options_assign)
 	{
@@ -514,12 +509,10 @@ public:
 		setup_elem(owner.value_atom);
 	}
 
-
 	GENERATE(define_declaration)
 	{
 		setup_map(get_elem<PSO>().defines);
 	}
-
 
 	GENERATE(rtv_formats_declaration)
 	{
@@ -533,12 +526,10 @@ public:
 		setup_elem(owner.blend);
 	}
 
-
 	GENERATE(pso_param)
 	{
 		setup_map(get_elem<ParamHolder>().params);
 	}
-
 
 	GENERATE(array_value_holder)
 	{
@@ -821,7 +812,6 @@ public:
 		}
 	}
 
-
 	ENTER(insert_block)
 	{
 		auto str = text_of(ctx);
@@ -830,7 +820,6 @@ public:
 		elem.inserted = str.substr(2, str.size() - 4);
 		elem.hlsl_loc = loc_of(ctx);
 	}
-
 
 	ENTER(shader_type)
 	{

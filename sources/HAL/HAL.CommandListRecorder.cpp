@@ -1,6 +1,5 @@
 module HAL:CommandListRecorder;
 
-
 import :Device;
 import Core;
 
@@ -51,8 +50,8 @@ namespace HAL
 
 				case CommandType::DrawIndexed:
 					list.draw_indexed(cmd.draw_indexed.ic, cmd.draw_indexed.ioff,
-					                  cmd.draw_indexed.vo, cmd.draw_indexed.inst,
-					                  cmd.draw_indexed.io);
+									  cmd.draw_indexed.vo, cmd.draw_indexed.inst,
+									  cmd.draw_indexed.io);
 					break;
 
 				case CommandType::Dispatch:
@@ -97,7 +96,7 @@ namespace HAL
 
 				case CommandType::SetTopology:
 					list.set_topology(cmd.set_topology.topo, cmd.set_topology.feed,
-					                  cmd.set_topology.adjusted, cmd.set_topology.cpoints);
+									  cmd.set_topology.adjusted, cmd.set_topology.cpoints);
 					break;
 
 				case CommandType::StartEvent:
@@ -139,7 +138,7 @@ namespace HAL
 	// `barriers` must outlive compile(); the groups are owned by the list's
 	// `operations` deque, whose entries never move.
 	void DelayedCommandList::func_barrier(Barriers* barriers, uint op_index, bool after_op,
-	                                     HAL::BarrierSync op_type)
+										 HAL::BarrierSync op_type)
 	{
 		if constexpr (BuildOptions::dev)
 		{
@@ -164,7 +163,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::GlobalBarrier, "GlobalBarrier"});
-		push_fn(CommandType::GlobalBarrier, [](API::CommandList& list) {
+		push_fn(CommandType::GlobalBarrier, [](API::CommandList& list)
+		{
 			list.global_barrier();
 		});
 	}
@@ -173,7 +173,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearUAV, "ClearUAV"});
-		push_fn(CommandType::ClearUAV, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearUAV, [=](API::CommandList& list)
+		{
 			list.clear_uav(h, clear_color);
 		});
 	}
@@ -182,7 +183,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearUAV, "ClearUAVUint"});
-		push_fn(CommandType::ClearUAV, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearUAV, [=](API::CommandList& list)
+		{
 			list.clear_uav_uint(h, clear_color);
 		});
 	}
@@ -191,7 +193,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearRTV, "ClearRTV"});
-		push_fn(CommandType::ClearRTV, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearRTV, [=](API::CommandList& list)
+		{
 			list.clear_rtv(h, clear_color);
 		});
 	}
@@ -201,7 +204,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearStencil,
 				"ClearStencil s=" + std::to_string(stencil)});
-		push_fn(CommandType::ClearStencil, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearStencil, [=](API::CommandList& list)
+		{
 			list.clear_stencil(dsv, stencil);
 		});
 	}
@@ -211,7 +215,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearDepth,
 				"ClearDepth d=" + std::to_string(depth)});
-		push_fn(CommandType::ClearDepth, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearDepth, [=](API::CommandList& list)
+		{
 			list.clear_depth(dsv, depth);
 		});
 	}
@@ -221,7 +226,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ClearDepth,
 				"ClearDepthRects d=" + std::to_string(depth) + " n=" + std::to_string(rects.size())});
-		push_fn(CommandType::ClearDepth, [dsv, depth, rc = std::move(rects)](API::CommandList& list) {
+		push_fn(CommandType::ClearDepth, [dsv, depth, rc = std::move(rects)](API::CommandList& list)
+		{
 			list.clear_depth_rects(dsv, depth, rc);
 		});
 	}
@@ -233,7 +239,8 @@ namespace HAL
 				std::string("ClearDepthStencil") +
 				(depth   ? " d=" + std::to_string(fdepth)  : "") +
 				(stencil ? " s=" + std::to_string(fstencil) : "")});
-		push_fn(CommandType::ClearDepthStencil, [=](API::CommandList& list) {
+		push_fn(CommandType::ClearDepthStencil, [=](API::CommandList& list)
+		{
 			list.clear_depth_stencil(dsv, depth, stencil, fdepth, fstencil);
 		});
 	}
@@ -273,7 +280,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::InsertTime, "InsertTime off=" + std::to_string(offset)});
-		push_fn(CommandType::InsertTime, [=](API::CommandList& list) {
+		push_fn(CommandType::InsertTime, [=](API::CommandList& list)
+		{
 			list.insert_time(handle, offset);
 		});
 	}
@@ -291,7 +299,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetGraphicsSignature, "SetGraphicsSignature"});
-		push_fn(CommandType::SetGraphicsSignature, [=](API::CommandList& list) {
+		push_fn(CommandType::SetGraphicsSignature, [=](API::CommandList& list)
+		{
 			list.set_graphics_signature(s);
 		});
 	}
@@ -300,7 +309,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetComputeSignature, "SetComputeSignature"});
-		push_fn(CommandType::SetComputeSignature, [=](API::CommandList& list) {
+		push_fn(CommandType::SetComputeSignature, [=](API::CommandList& list)
+		{
 			list.set_compute_signature(s);
 		});
 	}
@@ -335,7 +345,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetIndexBuffer, "SetIndexBuffer"});
-		push_fn(CommandType::SetIndexBuffer, [=](API::CommandList& list) {
+		push_fn(CommandType::SetIndexBuffer, [=](API::CommandList& list)
+		{
 			list.set_index_buffer(index);
 		});
 	}
@@ -402,7 +413,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetScissor, "SetScissor"});
-		push_fn(CommandType::SetScissor, [=](API::CommandList& list) {
+		push_fn(CommandType::SetScissor, [=](API::CommandList& list)
+		{
 			list.set_scissors(rect);
 		});
 	}
@@ -411,7 +423,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetScissor, "SetScissor"});
-		push_fn(CommandType::SetScissor, [rc = std::move(rects)](API::CommandList& list) {
+		push_fn(CommandType::SetScissor, [rc = std::move(rects)](API::CommandList& list)
+		{
 			list.set_scissors(rc);
 		});
 	}
@@ -420,7 +433,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetViewport, "SetViewport"});
-		push_fn(CommandType::SetViewport, [vp = std::move(viewports)](API::CommandList& list) {
+		push_fn(CommandType::SetViewport, [vp = std::move(viewports)](API::CommandList& list)
+		{
 			list.set_viewports(vp);
 		});
 	}
@@ -439,7 +453,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyBuffer,
 				"CopyBuffer sz=" + std::to_string(size)});
-		push_fn(CommandType::CopyBuffer, [=](API::CommandList& list) {
+		push_fn(CommandType::CopyBuffer, [=](API::CommandList& list)
+		{
 			list.copy_buffer(dest, dest_offset, source, source_offset, size);
 		});
 	}
@@ -450,7 +465,8 @@ namespace HAL
 			debug_recorder.push_back({CommandType::SetPipeline,
 				"SetPipeline " + std::string(pipeline->name.begin(), pipeline->name.end())});
 		auto info = pipeline->get_tracked();
-		push_fn(CommandType::SetPipeline, [info](API::CommandList& list) {
+		push_fn(CommandType::SetPipeline, [info](API::CommandList& list)
+		{
 			list.set_pipeline(info);
 		});
 	}
@@ -460,7 +476,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ExecuteIndirect,
 				"ExecuteIndirect max=" + std::to_string(max_commands)});
-		push_fn(CommandType::ExecuteIndirect, [=](API::CommandList& list) {
+		push_fn(CommandType::ExecuteIndirect, [=](API::CommandList& list)
+		{
 			list.execute_indirect(command_types, max_commands, command_buffer, command_offset, counter_buffer, counter_offset);
 		});
 	}
@@ -469,7 +486,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetRTV, "SetRTV count=" + std::to_string(c)});
-		push_fn(CommandType::SetRTV, [=](API::CommandList& list) {
+		push_fn(CommandType::SetRTV, [=](API::CommandList& list)
+		{
 			list.set_rtv(c, rt, h);
 		});
 	}
@@ -495,7 +513,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::BuildRAS, "BuildRAS BLAS"});
-		push_fn(CommandType::BuildRAS, [=](API::CommandList& list) {
+		push_fn(CommandType::BuildRAS, [=](API::CommandList& list)
+		{
 			list.build_ras(build_desc, bottom);
 		});
 	}
@@ -504,7 +523,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::BuildRAS, "BuildRAS TLAS"});
-		push_fn(CommandType::BuildRAS, [=](API::CommandList& list) {
+		push_fn(CommandType::BuildRAS, [=](API::CommandList& list)
+		{
 			list.build_ras(build_desc, top);
 		});
 	}
@@ -514,7 +534,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyTexture,
 				"CopyTexture subres " + std::to_string(source_subres) + "->" + std::to_string(dest_subres)});
-		push_fn(CommandType::CopyTexture, [=](API::CommandList& list) {
+		push_fn(CommandType::CopyTexture, [=](API::CommandList& list)
+		{
 			list.copy_texture(dest, dest_subres, source, source_subres);
 		});
 	}
@@ -523,7 +544,8 @@ namespace HAL
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::CopyTexture, "CopyTexture region"});
-		push_fn(CommandType::CopyTexture, [=](API::CommandList& list) {
+		push_fn(CommandType::CopyTexture, [=](API::CommandList& list)
+		{
 			list.copy_texture(to, to_pos, from, from_pos, size);
 		});
 	}
@@ -533,7 +555,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::UpdateTexture,
 				"UpdateTexture subres=" + std::to_string(sub_resource)});
-		push_fn(CommandType::UpdateTexture, [=](API::CommandList& list) {
+		push_fn(CommandType::UpdateTexture, [=](API::CommandList& list)
+		{
 			list.update_texture(resource, offset, box, sub_resource, address, layout);
 		});
 	}
@@ -543,7 +566,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ReadTexture,
 				"ReadTexture subres=" + std::to_string(sub_resource)});
-		push_fn(CommandType::ReadTexture, [=](API::CommandList& list) {
+		push_fn(CommandType::ReadTexture, [=](API::CommandList& list)
+		{
 			list.read_texture(resource, offset, box, sub_resource, target, layout);
 		});
 	}
@@ -553,7 +577,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::ReadTiles,
 				"ReadTiles subres=" + std::to_string(sub_resource)});
-		push_fn(CommandType::ReadTiles, [=](API::CommandList& list) {
+		push_fn(CommandType::ReadTiles, [=](API::CommandList& list)
+		{
 			list.read_tiles(resource, first_tile, tile_count, sub_resource, target);
 		});
 	}
@@ -563,7 +588,8 @@ namespace HAL
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::WriteTiles,
 				"WriteTiles subres=" + std::to_string(sub_resource)});
-		push_fn(CommandType::WriteTiles, [=](API::CommandList& list) {
+		push_fn(CommandType::WriteTiles, [=](API::CommandList& list)
+		{
 			list.write_tiles(resource, first_tile, tile_count, sub_resource, source);
 		});
 	}

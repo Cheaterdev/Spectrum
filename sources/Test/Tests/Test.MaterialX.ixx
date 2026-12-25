@@ -24,12 +24,14 @@ import Graphics;
 // One GPU category for the node and importer tests: creating and resetting the
 // graphics system twice in a row (one category each) crashed intermittently
 // when the second create followed the first reset.
-SETUP_CATEGORY(MaterialX.GPU, []() {
+SETUP_CATEGORY(MaterialX.GPU, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("MaterialX.GPU", "no suitable GPU device found");
 });
 
-TEARDOWN_CATEGORY(MaterialX.GPU, []() {
+TEARDOWN_CATEGORY(MaterialX.GPU, []()
+{
 	GraphicsSystem::reset();
 });
 

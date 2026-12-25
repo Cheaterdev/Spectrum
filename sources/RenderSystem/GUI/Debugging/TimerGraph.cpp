@@ -109,7 +109,8 @@ namespace GUI
 				int   i  = int(hh) % 6;
 				float f  = hh - float(int(hh));
 				float p = v*(1-s), q = v*(1-s*f), t = v*(1-s*(1-f));
-				switch (i) {
+				switch (i)
+				{
 					case 0: return {v,t,p,1};
 					case 1: return {q,v,p,1};
 					case 2: return {p,v,t,1};
@@ -130,7 +131,8 @@ namespace GUI
 				int   i  = int(hh) % 6;
 				float f  = hh - float(int(hh));
 				float p = v*(1-s), q = v*(1-s*f), t = v*(1-s*(1-f));
-				switch (i) {
+				switch (i)
+				{
 					case 0: return {v, t, p, 1};
 					case 1: return {q, v, p, 1};
 					case 2: return {p, v, t, 1};
@@ -643,7 +645,8 @@ namespace GUI
 					btn_dec->width_size  = SizeType::Fixed;
 					btn_dec->height_size = SizeType::Fixed;
 					btn_dec->size        = {44, 40};
-					btn_dec->on_click    = [this](Button::ptr) {
+					btn_dec->on_click    = [this](Button::ptr)
+					{
 						auto& ml = Profiler::get().max_level;
 						if (ml > 1 && ml != std::numeric_limits<int>::max()) --ml;
 						max_level_lbl->text = ml == std::numeric_limits<int>::max() ? "inf" : std::to_string(ml);
@@ -668,7 +671,8 @@ namespace GUI
 					btn_inc->width_size  = SizeType::Fixed;
 					btn_inc->height_size = SizeType::Fixed;
 					btn_inc->size        = {44, 40};
-					btn_inc->on_click    = [this](Button::ptr) {
+					btn_inc->on_click    = [this](Button::ptr)
+					{
 						auto& ml = Profiler::get().max_level;
 						if (ml == std::numeric_limits<int>::max()) ml = 1;
 						else ++ml;
@@ -683,7 +687,8 @@ namespace GUI
 					btn_inf->width_size  = SizeType::Fixed;
 					btn_inf->height_size = SizeType::Fixed;
 					btn_inf->size        = {48, 40};
-					btn_inf->on_click    = [this](Button::ptr) {
+					btn_inf->on_click    = [this](Button::ptr)
+					{
 						Profiler::get().max_level = std::numeric_limits<int>::max();
 						max_level_lbl->text = "inf";
 					};
@@ -750,8 +755,6 @@ namespace GUI
 					d.end_time   = static_cast<double>(timer.get_end())   / clock_info[timer.queue_type].frequency;
 					d.queue_type = timer.queue_type;
 				});
-
-				
 			}
 		}
 	}

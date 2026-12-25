@@ -121,4 +121,3 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 		RTX::get().render<GI::IndirectRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
 	}
 }
-

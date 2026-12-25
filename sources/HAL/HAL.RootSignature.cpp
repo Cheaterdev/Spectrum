@@ -4,7 +4,6 @@ import :Types;
 
 namespace HAL
 {
-
 	DescriptorTable::DescriptorTable(DescriptorRange _range, ShaderVisibility _visibility, uint _offset, uint _count, uint space)
 		: range(_range), space(space), visibility(_visibility), offset(_offset), count(_count)
 	{
@@ -65,5 +64,4 @@ namespace HAL
 		: RootSignature(device, desc), layout(layout)
 	{
 	}
-
 }

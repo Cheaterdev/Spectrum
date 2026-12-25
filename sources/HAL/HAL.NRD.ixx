@@ -79,7 +79,7 @@ export namespace Nvidia
 		// camera::camera_cb.current/prev (Table::Frame::Camera) by the caller,
 		// which already carries both in the layout this engine's own HLSL
 		// mul(M,v) convention expects -- unverified against NRD's exact
-        // convention beyond that; see the plan's "Known risks" (matrix
+		// convention beyond that; see the plan's "Known risks" (matrix
 		// convention needs a visual check, not just a compile check).
 		float world_to_view[16];
 		float world_to_view_prev[16];

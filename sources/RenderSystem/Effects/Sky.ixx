@@ -1,11 +1,9 @@
 export module Graphics:Sky;
 
-
 import :FrameGraphContext;
 import FrameGraph;
 import HAL;
 import :Texture;
-
 
 export class SkyRender
 {

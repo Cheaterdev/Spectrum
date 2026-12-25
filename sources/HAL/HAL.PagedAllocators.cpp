@@ -75,7 +75,6 @@ namespace Allocators
 	{
 		typename AllocationPolicy::LockPolicy::guard g(m);
 		page->inner_heap_page_handle.free_and_clear();
-		//	free_heaps[index].push_back(page);
 	}
 
 	template class PageCache<HAL::ResourceContext, HAL::GlobalAllocationPolicy>;

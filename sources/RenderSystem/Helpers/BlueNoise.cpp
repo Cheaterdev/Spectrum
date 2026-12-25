@@ -2,7 +2,6 @@
 import RenderSystem;
 import :FrameGraphContext;
 
-
 import HAL;
 
 using namespace HAL;
@@ -25,7 +24,6 @@ const blue_noise_sampler_state =
 	const_cast<std::remove_const<decltype(_1spp::rankingTile)>::type&>(_1spp::rankingTile),
 	const_cast<std::remove_const<decltype(_1spp::scramblingTile)>::type&>(_1spp::scramblingTile)
 };
-
 
 BlueNoise::BlueNoise()
 {

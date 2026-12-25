@@ -21,8 +21,6 @@ namespace GUI
 		if (index_buffer)
 			return;
 
-	//	index_buffer = {};  // release buffer from old device
-
 		std::vector<unsigned int> index_data(9 * 2 * 3);
 		auto* data = index_data.data();
 		for (int i = 0; i < 3; i++)
@@ -39,7 +37,6 @@ namespace GUI
 		if (current_state && current_state != pipeline_state)
 		{
 			flush(c);
-
 		}
 
 		bool added = false;
@@ -54,9 +51,7 @@ namespace GUI
 		}
 		if(!added)
 		{
-//			ASSERT(false && "NinePatch::draw: null texture2D handle — item.texture was never set (cache_resource not created?)");
 			textures_handles.emplace_back(HAL::Texture2DView{}.texture_2d);
-
 		}
 		current_state = pipeline_state;
 
@@ -94,15 +89,16 @@ namespace GUI
 		{
 			new_tc.right = r.w / item.texture.get_size().x;
 			new_tc.bottom = r.h / item.texture.get_size().y;
-
 		}
 
-		if (new_tc.right < new_tc.left) {
+		if (new_tc.right < new_tc.left)
+		{
 			tl = -tl;
 			tr = -tr;
 		}
 
-		if (new_tc.bottom < new_tc.top) {
+		if (new_tc.bottom < new_tc.top)
+		{
 			tt = -tt;
 			tb = -tb;
 		}
@@ -118,119 +114,125 @@ namespace GUI
 		float4 x_tc = { new_tc.left, new_tc.left + tl, new_tc.right - tr, new_tc.right };
 		float4 y_tc = { new_tc.top, new_tc.top + tt, new_tc.bottom - tb, new_tc.bottom };
 
-		if (clip.left_top.x < x_pos.w && clip.left_top.x > x_pos.x) {
+		if (clip.left_top.x < x_pos.w && clip.left_top.x > x_pos.x)
+		{
 			float new_tc = x_tc.x;
-			if (clip.left_top.x < x_pos.y) {
+			if (clip.left_top.x < x_pos.y)
+			{
 				float l = (clip.left_top.x - x_pos.x) / (x_pos.y - x_pos.x);
 				new_tc = x_tc.x * (1 - l) + x_tc.y * (l);
 				x_pos.x = clip.left_top.x;
 				x_tc.x = new_tc;
-
 			}
-			else if (clip.left_top.x < x_pos.z) {
+			else if (clip.left_top.x < x_pos.z)
+			{
 				float l = (clip.left_top.x - x_pos.y) / (x_pos.z - x_pos.y);
 				new_tc = x_tc.y * (1 - l) + x_tc.z * (l);
 				x_pos.x = x_pos.y = clip.left_top.x;
 				x_tc.x = x_tc.y = new_tc;
-
 			}
-			else {
+			else
+			{
 				float l = (clip.left_top.x - x_pos.z) / (x_pos.w - x_pos.z);
 				new_tc = x_tc.z * (1 - l) + x_tc.w * (l);
 
 				x_pos.x = x_pos.y = x_pos.z = clip.left_top.x;
 				x_tc.z = x_tc.x = x_tc.y = new_tc;
-
 			}
 		}
 
-		if (clip.right_bottom.x < x_pos.w && clip.right_bottom.x > x_pos.x) {
+		if (clip.right_bottom.x < x_pos.w && clip.right_bottom.x > x_pos.x)
+		{
 			float new_tc = x_tc.x;
-			if (clip.right_bottom.x < x_pos.y) {
+			if (clip.right_bottom.x < x_pos.y)
+			{
 				float l = (clip.right_bottom.x - x_pos.x) / (x_pos.y - x_pos.x);
 				new_tc = x_tc.x * (1 - l) + x_tc.y * (l);
 				x_pos.y = x_pos.z = x_pos.w = clip.right_bottom.x;
 				x_tc.y = x_tc.z = x_tc.w = new_tc;
-
 			}
-			else if (clip.right_bottom.x < x_pos.z) {
+			else if (clip.right_bottom.x < x_pos.z)
+			{
 				float l = (clip.right_bottom.x - x_pos.y) / (x_pos.z - x_pos.y);
 				new_tc = x_tc.y * (1 - l) + x_tc.z * (l);
 				x_pos.z = x_pos.w = clip.right_bottom.x;
 				x_tc.z = x_tc.w = new_tc;
-
 			}
-			else {
+			else
+			{
 				float l = (clip.right_bottom.x - x_pos.z) / (x_pos.w - x_pos.z);
 				new_tc = x_tc.z * (1 - l) + x_tc.w * (l);
 
 				x_pos.w = clip.right_bottom.x;
 				x_tc.w = new_tc;
-
 			}
 		}
 
-		if (clip.left_top.y < y_pos.w && clip.left_top.y > y_pos.x) {
+		if (clip.left_top.y < y_pos.w && clip.left_top.y > y_pos.x)
+		{
 			float new_tc = y_tc.x;
-			if (clip.left_top.y < y_pos.y) {
+			if (clip.left_top.y < y_pos.y)
+			{
 				float l = (clip.left_top.y - y_pos.x) / (y_pos.y - y_pos.x);
 				new_tc = y_tc.x * (1 - l) + y_tc.y * (l);
 				y_pos.x = clip.left_top.y;
 				y_tc.x = new_tc;
-
 			}
-			else if (clip.left_top.y < y_pos.z) {
+			else if (clip.left_top.y < y_pos.z)
+			{
 				float l = (clip.left_top.y - y_pos.y) / (y_pos.z - y_pos.y);
 				new_tc = y_tc.y * (1 - l) + y_tc.z * (l);
 				y_pos.x = y_pos.y = clip.left_top.y;
 				y_tc.x = y_tc.y = new_tc;
-
 			}
-			else {
+			else
+			{
 				float l = (clip.left_top.y - y_pos.z) / (y_pos.w - y_pos.z);
 				new_tc = y_tc.z * (1 - l) + y_tc.w * (l);
 
 				y_pos.x = y_pos.y = y_pos.z = clip.left_top.y;
 				y_tc.z = y_tc.x = y_tc.y = new_tc;
-
 			}
 		}
 
-		if (clip.right_bottom.y < y_pos.w && clip.right_bottom.y > y_pos.x) {
+		if (clip.right_bottom.y < y_pos.w && clip.right_bottom.y > y_pos.x)
+		{
 			float new_tc = y_tc.x;
-			if (clip.right_bottom.y < y_pos.y) {
+			if (clip.right_bottom.y < y_pos.y)
+			{
 				float l = (clip.right_bottom.y - y_pos.x) / (y_pos.y - y_pos.x);
 				new_tc = y_tc.x * (1 - l) + y_tc.y * (l);
 				y_pos.y = y_pos.z = y_pos.w = clip.right_bottom.y;
 				y_tc.y = y_tc.z = y_tc.w = new_tc;
-
 			}
-			else if (clip.right_bottom.y < y_pos.z) {
+			else if (clip.right_bottom.y < y_pos.z)
+			{
 				float l = (clip.right_bottom.y - y_pos.y) / (y_pos.z - y_pos.y);
 				new_tc = y_tc.y * (1 - l) + y_tc.z * (l);
 				y_pos.z = y_pos.w = clip.right_bottom.y;
 				y_tc.z = y_tc.w = new_tc;
-
 			}
-			else {
+			else
+			{
 				float l = (clip.right_bottom.y - y_pos.z) / (y_pos.w - y_pos.z);
 				new_tc = y_tc.z * (1 - l) + y_tc.w * (l);
 
 				y_pos.w = clip.right_bottom.y;
 				y_tc.w = new_tc;
-
 			}
 		}
 
-		if (x_pos.x >= x_pos.w || y_pos.x >= y_pos.w) {
-			//	LOGE("```` ARE Y RESIOUS?");
+		if (x_pos.x >= x_pos.w || y_pos.x >= y_pos.w)
+		{
 		}
 
-		if (y_pos.y > y_pos.z) {
+		if (y_pos.y > y_pos.z)
+		{
 			y_pos.y = y_pos.z = (y_pos.y + y_pos.z) / 2;
 		}
 
-		if (x_pos.y > x_pos.z) {
+		if (x_pos.y > x_pos.z)
+		{
 			x_pos.y = x_pos.z = (x_pos.y + x_pos.z) / 2;
 		}
 		_vertexes[0].pos = float2(x_pos.x, y_pos.x);
@@ -293,10 +295,8 @@ namespace GUI
 		graphics.set_pipeline(current_state);
 
 		{
-		
 		auto data = c.command_list->place_data(sizeof(Vertex) * vertexes.size(), sizeof(Vertex));
 		c.command_list->write<Vertex>(data, vertexes);
-
 
 		auto view = data.resource->create_view<HAL::StructuredBufferView<::Table::UI::vertex_input>>(*c.command_list, StructuredBufferViewDesc{ (uint)data.resource_offset, (uint)data.size,CounterType::None });
 
@@ -307,7 +307,7 @@ namespace GUI
 			graphics.set(patch_data);
 		}
 	}
-	
+
 		graphics.draw_indexed(9 * 2 * 3, 0, 0, uint(vertexes.size() / 16));
 
 		current_state = nullptr;
@@ -353,5 +353,4 @@ namespace GUI
 		GUI::Texture item;
 		draw(c, item, r, pipeline_state);
 	}
-
 }

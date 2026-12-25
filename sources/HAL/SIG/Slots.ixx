@@ -4,7 +4,6 @@ import :ResourceViews;
 import :Concepts;
 import :DescriptorHeap;
 import :Enums;
-//import :Buffer;
 import :SIG;
 import :UsedSlots;
 	import :Utils;
@@ -14,10 +13,8 @@ struct PlacementInfo
 	uint size;
 	SERIALIZE()
 	{
-
 		ar& NVP(offset);
-		 	ar& NVP(size);
-
+			ar& NVP(size);
 	}
 };
 export std::optional<SlotID> get_slot(std::string_view slot_name);   // autogen.ixx exports it too; every declaration must agree (Clang)
@@ -65,7 +62,7 @@ inline void fail_unbound_slot(const char* member)
 	}
 
 	Log::get() << Log::level_error << "[sig] unbound table member without [Auto]: "
-	           << (member ? member : "<unnamed>") << Log::endl;
+			   << (member ? member : "<unnamed>") << Log::endl;
 	// Also straight to stderr: the assert terminates before the log file is flushed.
 	std::cerr << "[sig] unbound table member without [Auto]: " << (member ? member : "<unnamed>") << std::endl;
 	ASSERT(!"unbound table member without [Auto] -- bind it, or mark it [Auto] in the .prism");
@@ -230,7 +227,6 @@ public:
 	std::stringstream s;
 	SlotCompiler() :s(std::stringstream::out | std::stringstream::binary)
 	{
-
 	}
 
 	// compile() for a member the .prism marked [Auto = ..._Null]. When the member
@@ -350,11 +346,10 @@ public:
 			compile(handles[i], member);
 			pad();
 		}
-
 	}
 
 	template<SigTypes::Table T>
-	void compile(const T& t, const char* = nullptr) //equires (std::is_base_of_v<T, Handle>)
+	void compile(const T& t, const char* = nullptr)
 	{
 		pad();
 		t.compile(*this);
@@ -370,9 +365,8 @@ public:
 	{
 		uint offset = 0;
 
-
-		if (!t.empty()) {
-
+		if (!t.empty())
+		{
 			std::vector<uint> offsets;
 			for (uint i = 0; i < t.size(); i++)
 			{
@@ -393,22 +387,17 @@ public:
 				}
 			}
 
-
 			auto info = context->place_raw(offsets);
 			auto srv = info.resource->template create_view<HAL::StructuredBufferView<uint>>(*context, HAL::StructuredBufferViewDesc{ (uint)info.resource_offset, (uint)info.size,HAL::CounterType::None }).structured_buffer;
 			if (srv.get_storage()->can_free())
 				descriptors.insert(srv.get_storage());
 			offset = srv.get_offset();
-
 		}
 		s.write(reinterpret_cast<const char*>(&offset), sizeof(offset));
-
 	}
 
-
-
 	template<class T, uint N>
-	void compile(const T(&t)[N], const char* = nullptr) //equires (std::is_base_of_v<T, Handle>)
+	void compile(const T(&t)[N], const char* = nullptr)
 	{
 		pad();
 
@@ -418,9 +407,6 @@ public:
 			pad();
 		}
 	}
-
-
-
 
 	template<class T>
 	PlacementInfo compile(const T& t, const char* = nullptr)
@@ -436,7 +422,6 @@ public:
 		s.write(reinterpret_cast<const char*>(&t), sizeof(T));
 
 		return {uint(st), sizeof(T)};
-		//	t.compile(*this);
 	}
 
 	template<>
@@ -447,9 +432,8 @@ public:
 };
 
 template<class T> concept IsSlotCompiler = std::is_base_of_v<SlotCompiler<typename T::Context>, T>;
-export {
-
-
+export
+{
 	template<class Table, class _Slot>
 	struct CompiledData
 	{
@@ -472,8 +456,6 @@ export {
 	template<class _SlotTable, SlotID _ID, class Table, class _Slot = Table::Slot>
 	struct DataHolder : public Table
 	{
-	
-
 		using Table::Table;
 		using Slot = _Slot;
 		using SlotTable = _SlotTable;
@@ -485,17 +467,13 @@ export {
 		void compile(Compiler& compiler) const
 	{
 				Table::compile(compiler);
-
-
 	}
 		template<IsGPUEntityStorageInterface Context>
 		Compiled compile(Context& context) const  requires (std::is_base_of_v<GPUEntityStorageInterface,Context>)
 		{
-
 			SlotCompiler<Context> slot_compiler;
 			slot_compiler.context = &context;
 			Table::compile(slot_compiler);
-
 
 			Compiled compiled;
 
@@ -511,16 +489,13 @@ export {
 			compiled.resources = std::move(slot_compiler.resources);
 			compiled.descriptors = std::move(slot_compiler.descriptors);
 
-
 			auto hlsl = context.alloc_descriptor(1, HAL::DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible });
 
 			compiled.const_buffer = HLSL::ConstantBuffer<Table>(hlsl[0]);
 			compiled.const_buffer.create(info.resource->get_ptr(), info.resource_offset, info.size);
 
-
 			if (compiled.const_buffer.get_storage()->can_free())
 				compiled.descriptors.insert(compiled.const_buffer.get_storage());
-
 
 			return compiled;
 		}
@@ -529,21 +504,16 @@ export {
 	 template<class Context>
 	struct EntryPoints
 	{
-
 		Context* context;
-		
-		
 
 			 EntryPoints(Context*context):context(context)
 			 {
-				 
 			 }
 		struct Record
 		{
 			SlotCompiler<Context> slot_compiler;
 			uint stride = 0;
 			uint count = 0;
-
 		};
 
 		uint num_records = 0;
@@ -562,9 +532,7 @@ export {
 			++rec.count;
 			rec.stride = sizeof(Table);
 			ASSERT(end - beg == sizeof(Table));
-
 		}
-
 
 		HAL::ResourceAddress compile() const
 		{
@@ -578,8 +546,6 @@ export {
 			uint i = 0;
 			for (auto& [id, id_records] : records)
 			{
-
-
 				HAL::NodeGPUInput& input = rec_cpu[i];
 				input.entrypoint_index = id;
 				input.num_records = id_records.count;
@@ -591,10 +557,8 @@ export {
 				input.records.start_address = to_native(gpu_binary);
 				input.records.stride_in_bytes = id_records.stride;
 
-
 				++i;
 			}
-
 
 			auto res = context->place_data(sizeof(HAL::MultiNodeGPUInput), 256);
 
@@ -604,36 +568,7 @@ export {
 			t.node_inputs.start_address = to_native(id_rec_data);
 
 			t.node_inputs.stride_in_bytes = sizeof(HAL::NodeGPUInput);
-			//	std::memcpy(info2.get_cpu_data(), &t, sizeof(t));
 
-
-
-			//{
-			//	HAL::NodeGPUInput t;
-
-
-			//	t.entrypoint_index = 0;
-			//	t.num_records = 1;
-			//	t.records.start_address = compiled.const_buffer.address;
-			//	t.records.stride_in_bytes = sizeof(input);
-			//	std::memcpy(info2.get_cpu_data(), &t, sizeof(t));
-			//}
-
-
-			//auto info3 = context.place_data(math::round_up(sizeof(HAL::MultiNodeGPUInput), 256), 256);
-
-
-			//{
-			//	HAL::MultiNodeGPUInput t;
-
-
-			//	t.num_node_inputs = 1;
-			//	t.node_inputs.start_address = to_native(info2);
-
-			//	t.node_inputs.stride_in_bytes = sizeof(HAL::NodeGPUInput);
-
-			//	std::memcpy(info3.get_cpu_data(), &t, sizeof(t));
-			//}
 			return res;
 		}
 	};
@@ -642,6 +577,4 @@ export {
 								 {
 			   return   EntryPoints<T>(&context);
 								 }
-
-
 }

@@ -1,6 +1,5 @@
 export module Graphics:MaterialAsset;
 
-
 import Core;
 import HAL;
 import :Texture;
@@ -11,7 +10,6 @@ import :Asset;
 export class MaterialAsset;   // defined below as exported; every declaration must agree (Clang)
 export namespace Materials
 {
-
 	// A material always builds its mesh-shader pipelines; the vertex-stage GBuffer pipeline (for GPUs without
 	// mesh shaders) is built where mesh shaders are missing, and also when an offline tool asks for it so
 	// that the asset it saves carries it for such a device.
@@ -25,10 +23,10 @@ export namespace Materials
 		uint id;
 	public:
 		using ptr = std::shared_ptr<Pipeline>;
-        unsigned int hash;
+		unsigned int hash;
 		Pipeline(uint id);
-        Pipeline() = default;
-        virtual ~Pipeline() = default;
+		Pipeline() = default;
+		virtual ~Pipeline() = default;
 
 		// capture_meshlets: the GBuffer draw records per-meshlet cull results for
 		// the debug view (GBufferDraw's CaptureMeshlets permutation).
@@ -54,62 +52,54 @@ export namespace Materials
 		virtual void set_vertex_front_end(HAL::GraphicsContext& graphics) {}
 		virtual bool has_vertex_front_end() const { return false; }
 
-        uint get_id();
+		uint get_id();
 		// The id only means something within one run (the gather routes draws by it): a loaded pipeline is given a
 		// new one by PipelineManager, the id in its file was handed out in another session and can repeat.
 		void set_id(uint v) { id = v; }
 	private:
 
-        SERIALIZE_DECL();
-    
-    };
+		SERIALIZE_DECL();
+	};
 
+	class Material
+	{
+		protected:
+			size_t pipeline_id = 0;
+		public:
+			using ptr = s_ptr<Material>;
+			virtual void set(MeshType type, MeshRenderContext::ptr&);
+			virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion);
+			virtual ~Material() = default;
+			virtual void compile();
+			virtual void update();
 
-    class Material
-    {
-        protected:
-            size_t pipeline_id = 0;
-        public:
-            using ptr = s_ptr<Material>;
-            virtual void set(MeshType type, MeshRenderContext::ptr&);
-            virtual void set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion);
-            virtual ~Material() = default;
-            virtual void compile();
-            virtual void update();
+			// Whether a draw with this material would render now, not be skipped
+			// because its pipeline is still compiling.
+			virtual bool is_ready_to_draw() const { return true; }
 
-            // Whether a draw with this material would render now, not be skipped
-            // because its pipeline is still compiling.
-            virtual bool is_ready_to_draw() const { return true; }
+			// Whether the pipeline exists yet (a loaded material makes it on its first update),
+			// so a caller knows waiting for is_ready_to_draw() can end.
+			virtual bool has_pipeline() const { return true; }
 
-            // Whether the pipeline exists yet (a loaded material makes it on its first update),
-            // so a caller knows waiting for is_ready_to_draw() can end.
-            virtual bool has_pipeline() const { return true; }
-
-            size_t get_pipeline_id();
-            SERIALIZE_DECL();
-
-    };
-
+			size_t get_pipeline_id();
+			SERIALIZE_DECL();
+	};
 }
 
-// REGISTER_TYPE(Materials::Material);
 export class MaterialAsset : public Asset, public Materials::Material
 {
-    public:
-        using ptr = s_ptr<MaterialAsset>;
-        using ref = AssetReference<MaterialAsset>;
+	public:
+		using ptr = s_ptr<MaterialAsset>;
+		using ref = AssetReference<MaterialAsset>;
 
-        MaterialAsset(Materials::Material::ptr);
+		MaterialAsset(Materials::Material::ptr);
 
-        virtual AssetType get_type() override;
-        virtual void update_preview(HAL::Texture::ptr preview);
-        virtual ~MaterialAsset() = default;
-    protected:
-        MaterialAsset() = default;
-    private:
+		virtual AssetType get_type() override;
+		virtual void update_preview(HAL::Texture::ptr preview);
+		virtual ~MaterialAsset() = default;
+	protected:
+		MaterialAsset() = default;
+	private:
 
-        SERIALIZE_DECL();
-
+		SERIALIZE_DECL();
 };
-
-//CEREAL_REGISTER_TYPE2(MaterialAsset);

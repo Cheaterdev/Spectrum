@@ -1,8 +1,8 @@
 export module Graphics:TileDynamicGenerator;
 
 import Core;
-export {
-
+export
+{
 	class TileDynamicGenerator
 	{
 		uint3 tile_count;

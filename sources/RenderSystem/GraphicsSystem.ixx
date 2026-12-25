@@ -8,13 +8,13 @@ import HAL;
 // Returns nullptr from create() if no suitable GPU is found.
 export class GraphicsSystem : public singleton<GraphicsSystem>
 {
-    friend class singleton<GraphicsSystem>;
+	friend class singleton<GraphicsSystem>;
 
 public:
-    static std::shared_ptr<GraphicsSystem> create_singleton();
+	static std::shared_ptr<GraphicsSystem> create_singleton();
 
-    GraphicsSystem() = default;
-    ~GraphicsSystem() override;
+	GraphicsSystem() = default;
+	~GraphicsSystem() override;
 
-    static HAL::Device& get_device();
+	static HAL::Device& get_device();
 };

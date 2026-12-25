@@ -23,16 +23,12 @@ SERIALIZE_IMPL(HAL::StructuredBufferViewDesc)
 
 namespace HAL
 {
-
 	RTXSceneView::RTXSceneView(const Resource::ptr& resource, GPUEntityStorageInterface& frame) :BufferView(std::static_pointer_cast<Buffer>(resource))
 	{
-		/*	init_desc();*/
 		scene = HLSL::RaytracingAccelerationStructure(frame.alloc_descriptor(1, DescriptorHeapIndex{ HAL::DescriptorHeapType::CBV_SRV_UAV, HAL::DescriptorHeapFlags::ShaderVisible }));
-		
+
 		scene.create(resource);
 	}
-
-
 
 	Texture2DView Texture2DView::create_2d_slice(uint slice, GPUEntityStorageInterface& frame)
 	{
@@ -68,12 +64,10 @@ namespace HAL
 		return CubeView(resource, frame, desc);
 	}
 
-
 	ResourceView::operator bool() const
 	{
 		return !!get_resource();
 	}
-
 
 	Resource* BufferView::get_resource() const
 	{
@@ -89,7 +83,6 @@ namespace HAL
 		return nullptr;
 	}
 
-
 	TextureResource* TextureView::get_resource() const
 	{
 		return resource.get();
@@ -104,7 +97,6 @@ namespace HAL
 		return nullptr;
 	}
 
-
 	void Texture2DView::init(GPUEntityStorageInterface& frame, TextureViewDesc _view_desc)
 	{
 		view_desc = _view_desc;
@@ -117,9 +109,9 @@ namespace HAL
 		}
 
 		auto hlsl = frame.alloc_descriptor(5, DescriptorHeapIndex{
-			                                   HAL::DescriptorHeapType::CBV_SRV_UAV,
-			                                   HAL::DescriptorHeapFlags::ShaderVisible
-		                                   });
+											   HAL::DescriptorHeapType::CBV_SRV_UAV,
+											   HAL::DescriptorHeapFlags::ShaderVisible
+										   });
 
 		PROFILE(L"create_views");
 
@@ -132,12 +124,10 @@ namespace HAL
 			rw_texture_2d_array = HLSL::RWTexture2DArray<>(hlsl[4]);
 		}
 
-
 		if (check(get_desc().flags & HAL::ResFlags::Virtual))
 		{
 			feedback = HLSL::FeedbackTexture2DMip(hlsl[3]);
 		}
-
 
 		if (check(get_desc().flags & HAL::ResFlags::ShaderResource))
 		{
@@ -145,9 +135,7 @@ namespace HAL
 				texture_2d.create(resource, view_desc.mip_slice, view_desc.mip_levels, view_desc.first_array_slice, view_desc.format);
 			else if (desc.is_2d())
 				texture_2d_array.create(resource, view_desc.mip_slice, view_desc.mip_levels,
-				                      view_desc.first_array_slice, view_desc.array_size);
-				//	else if (desc.is_3d())
-				//		texture_3d.create(resource, view_desc.mip_slice, view_desc.mip_levels);
+									  view_desc.first_array_slice, view_desc.array_size);
 			else
 				ASSERT(false);
 		}
@@ -158,8 +146,6 @@ namespace HAL
 				rw_texture_2d.create(resource, view_desc.mip_slice, view_desc.first_array_slice);
 			else if (desc.is_2d())
 				rw_texture_2d_array.create(resource, view_desc.mip_slice, 1, view_desc.first_array_slice, view_desc.array_size);
-				//	else if (desc.is_3d())
-				//		rw_texture_3d.create(resource, view_desc.mip_slice);
 			else
 				ASSERT(false);
 		}
@@ -167,11 +153,10 @@ namespace HAL
 		if (check(get_desc().flags & HAL::ResFlags::RenderTarget))
 		{
 			auto rtv = frame.alloc_descriptor(1, DescriptorHeapIndex{
-				                                  HAL::DescriptorHeapType::RTV, HAL::DescriptorHeapFlags::None
-			                                  });
+												  HAL::DescriptorHeapType::RTV, HAL::DescriptorHeapFlags::None
+											  });
 
 			render_target = HLSL::RenderTarget<>(rtv[0]);
-			//	place_rtv(render_target);
 			if (desc.is_2d() && view_desc.array_size == 1 && view_desc.first_array_slice == 0)
 			{
 				render_target.create_from_2d(resource, view_desc.mip_slice);
@@ -185,8 +170,8 @@ namespace HAL
 		if (check(get_desc().flags & HAL::ResFlags::DepthStencil))
 		{
 			auto dsv = frame.alloc_descriptor(1, DescriptorHeapIndex{
-				                                  HAL::DescriptorHeapType::DSV, HAL::DescriptorHeapFlags::None
-			                                  });
+												  HAL::DescriptorHeapType::DSV, HAL::DescriptorHeapFlags::None
+											  });
 			depth_stencil = HLSL::DepthStencil<>(dsv[0]);
 
 			if (desc.is_2d() && view_desc.array_size == 1 && view_desc.first_array_slice == 0)
@@ -212,7 +197,7 @@ namespace HAL
 	}
 
 	Texture2DView::Texture2DView(const TextureResource::ptr& resource, GPUEntityStorageInterface& frame,
-	                             TextureViewDesc vdesc) : TextureView(resource)
+								 TextureViewDesc vdesc) : TextureView(resource)
 	{
 		init(frame, vdesc);
 	}
@@ -222,7 +207,6 @@ namespace HAL
 		auto& texture_desc = get_desc().as_texture();
 
 		uint scaler = 1 << view_desc.mip_slice;
-
 
 		Viewport p;
 		p.size = float2::max(float2{1.0f, 1.0f}, float2(texture_desc.dimensions.xy) / scaler);
@@ -257,7 +241,6 @@ namespace HAL
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.dimensions.xy) / scaler);
 	}
 
-
 	void Texture3DView::init(GPUEntityStorageInterface& frame, Texture3DViewDesc _view_desc)
 	{
 		view_desc = _view_desc;
@@ -269,12 +252,11 @@ namespace HAL
 			view_desc.mip_levels = desc.mip_levels - view_desc.mip_slice;
 		}
 		auto hlsl = frame.alloc_descriptor(1 + view_desc.mip_levels * 2, DescriptorHeapIndex{
-			                                   HAL::DescriptorHeapType::CBV_SRV_UAV,
-			                                   HAL::DescriptorHeapFlags::ShaderVisible
-		                                   });
+											   HAL::DescriptorHeapType::CBV_SRV_UAV,
+											   HAL::DescriptorHeapFlags::ShaderVisible
+										   });
 
 		ASSERT(desc.is_3d());
-
 
 		uint offset = 0;
 		mips.resize(view_desc.mip_levels);
@@ -310,7 +292,7 @@ namespace HAL
 	}
 
 	Texture3DView::Texture3DView(const TextureResource::ptr& resource, GPUEntityStorageInterface& frame,
-	                             Texture3DViewDesc vdesc) : TextureView(resource)
+								 Texture3DViewDesc vdesc) : TextureView(resource)
 	{
 		init(frame, vdesc);
 	}
@@ -320,7 +302,6 @@ namespace HAL
 		auto& texture_desc = get_desc().as_texture();
 
 		uint scaler = 1 << view_desc.mip_slice;
-
 
 		Viewport p;
 		p.size = float2::max(float2{1.0f, 1.0f}, float2(texture_desc.dimensions.xy) / scaler);
@@ -354,7 +335,6 @@ namespace HAL
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.dimensions.xy) / scaler);
 	}
 
-
 	void CubeView::init(GPUEntityStorageInterface& frame, CubeViewDesc _view_desc)
 	{
 		view_desc = _view_desc;
@@ -366,18 +346,17 @@ namespace HAL
 			view_desc.mip_levels = desc.mip_levels - view_desc.mip_slice;
 		}
 		auto hlsl = frame.alloc_descriptor(1, DescriptorHeapIndex{
-			                                   HAL::DescriptorHeapType::CBV_SRV_UAV,
-			                                   HAL::DescriptorHeapFlags::ShaderVisible
-		                                   });
+											   HAL::DescriptorHeapType::CBV_SRV_UAV,
+											   HAL::DescriptorHeapFlags::ShaderVisible
+										   });
 		ASSERT(desc.is_2d());
 		texture_cube = HLSL::TextureCube<>(hlsl[0]);
-
 
 		if (check(get_desc().flags & HAL::ResFlags::ShaderResource))
 		{
 			ASSERT(desc.is_2d());
 			texture_cube.create(resource, view_desc.mip_slice, view_desc.mip_levels,
-			                   view_desc.first_array_slice / 6);
+							   view_desc.first_array_slice / 6);
 		}
 
 		if (check(get_desc().flags & HAL::ResFlags::UnorderedAccess))
@@ -387,7 +366,6 @@ namespace HAL
 			desc.mip_slice = view_desc.mip_slice;
 			desc.mip_levels = view_desc.mip_levels;
 			desc.array_size = 1;
-
 
 			for (uint i = 0; i < 6; i++)
 			{
@@ -406,7 +384,7 @@ namespace HAL
 	}
 
 	CubeView::CubeView(const TextureResource::ptr& resource, GPUEntityStorageInterface& frame,
-	                   CubeViewDesc vdesc) : TextureView(resource)
+					   CubeViewDesc vdesc) : TextureView(resource)
 	{
 		init(frame, vdesc);
 	}
@@ -416,7 +394,6 @@ namespace HAL
 		auto& texture_desc = get_desc().as_texture();
 
 		uint scaler = 1 << view_desc.mip_slice;
-
 
 		Viewport p;
 		p.size = float2::max(float2{1.0f, 1.0f}, float2(texture_desc.dimensions.xy) / scaler);
@@ -446,13 +423,12 @@ namespace HAL
 		return uint2::max(uint2{1, 1}, uint2(texture_desc.dimensions.xy) / scaler);
 	}
 
-
 	ByteBufferView::ByteBufferView(const Resource::ptr& resource, GPUEntityStorageInterface& frame, ByteBufferViewDesc viewdesc) : BufferView(std::static_pointer_cast<Buffer>(resource))
 	{
 		auto hlsl = frame.alloc_descriptor(2, DescriptorHeapIndex{
-			                                   HAL::DescriptorHeapType::CBV_SRV_UAV,
-			                                   HAL::DescriptorHeapFlags::ShaderVisible
-		                                   });
+											   HAL::DescriptorHeapType::CBV_SRV_UAV,
+											   HAL::DescriptorHeapFlags::ShaderVisible
+										   });
 
 		byte_buffer = HLSL::ByteAddressBuffer(hlsl[0]);
 		rw_byte_buffer = HLSL::RWByteAddressBuffer(hlsl[1]);
@@ -470,14 +446,13 @@ namespace HAL
 		}
 	}
 
-
 	CounterView::CounterView(const Resource::ptr& resource, GPUEntityStorageInterface& frame, uint64 offset) :
 		BufferView(std::static_pointer_cast<Buffer>(resource)), offset(offset)
 	{
 		auto hlsl = frame.alloc_descriptor(3, DescriptorHeapIndex{
-			                                   HAL::DescriptorHeapType::CBV_SRV_UAV,
-			                                   HAL::DescriptorHeapFlags::ShaderVisible
-		                                   });
+											   HAL::DescriptorHeapType::CBV_SRV_UAV,
+											   HAL::DescriptorHeapFlags::ShaderVisible
+										   });
 
 		structured_buffer = HLSL::StructuredBuffer<uint>(hlsl[0]);
 		rw_structured_buffer = HLSL::RWStructuredBuffer<uint>(hlsl[1]);

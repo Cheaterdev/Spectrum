@@ -26,12 +26,14 @@ import FrameGraph;
 // is copied into a passed FGT_Sink texture and checked by CPU readback against
 // exact colors.
 
-SETUP_CATEGORY(RenderSystem.FrameGraph, []() {
+SETUP_CATEGORY(RenderSystem.FrameGraph, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("RenderSystem.FrameGraph", "no suitable GPU device found");
 });
 
-TEARDOWN_CATEGORY(RenderSystem.FrameGraph, []() {
+TEARDOWN_CATEGORY(RenderSystem.FrameGraph, []()
+{
 	GraphicsSystem::reset();
 });
 
@@ -68,7 +70,8 @@ export namespace Test
 		auto sink = make_sink();
 		FGT_RoundTripPipeline p;
 		p.fGT_ProduceRTV.render_func      = rtv_clear(fA, kBlue);
-		p.fGT_ComputeCopyAToB.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_ComputeCopyAToB.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_B.info->resource, 0, data.FGT_A.info->resource, 0);
 		};
 		p.fGT_CopyBToSink.render_func     = copy_to_sink(fB);
@@ -227,6 +230,33 @@ export namespace Test
 			expect_color(*read_sink(sinks[frame].get()), kPalette[frame], "frame " + std::to_string(frame));
 	}
 
+	// After the GPU finishes a frame, the queue's thread still runs the readback callbacks and then releases what the
+	// command lists tracked, descriptors of the graph's own pool included. Destroying the graph has to wait for that.
+	TEST(RenderSystem.FrameGraph, Destroy_WaitsForQueueCleanup)
+	{
+		std::atomic<bool> cleaned_up = false;
+		HAL::StructuredBufferView<uint> buffer(RenderSystem::get().get_device(), 1);
+		auto sink = make_sink();
+		{
+			FGT_GraphicsPipeline p;
+			p.fGT_ProduceRTV.render_func  = rtv_clear(fA, kGreen);
+			p.fGT_CopyAToSink.render_func = [&](auto& data, FrameContext& ctx)
+			{
+				copy_to_sink(fA)(data, ctx);
+				ctx.get_list()->get_copy().read_buffer(buffer.resource.get(), 0, sizeof(uint), [&](std::span<std::byte>)
+				{
+					std::this_thread::sleep_for(std::chrono::milliseconds(100));
+					cleaned_up = true;
+				});
+			};
+			GraphRunner r;
+			r.run(p, sink);
+		}
+		const bool waited = cleaned_up;
+		RenderSystem::get().get_device().wait_idle();   // the callback uses this function's locals
+		ASSERT_TRUE(waited);
+	}
+
 	// Mip 0 written on the direct queue, mips 1..3 on async compute, each
 	// through its own single-mip UAV: the graph and the HAL must track the mips
 	// separately and hand the half-written texture across queues.
@@ -235,10 +265,12 @@ export namespace Test
 		constexpr uint mips = 4;
 		auto sink = make_sink(W, H, 1, mips);
 		FGT_MipsPipeline p;
-		p.fGT_WriteMip0.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_WriteMip0.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(0, *ctx.get_list()).rw_texture_2d, kPalette[0].linear());
 		};
-		p.fGT_WriteUpperMips.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_WriteUpperMips.render_func = [](auto& data, FrameContext& ctx)
+		{
 			for (uint m = 1; m < mips; ++m)
 				ctx.get_list()->clear_uav(data.FGT_Mips->create_mip(m, *ctx.get_list()).rw_texture_2d, kPalette[m].linear());
 		};
@@ -258,11 +290,13 @@ export namespace Test
 		constexpr uint slices = 3;
 		auto sink = make_sink(W, H, slices, 1);
 		FGT_ArrayPipeline p;
-		p.fGT_WriteSlicesUAV.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_WriteSlicesUAV.render_func = [](auto& data, FrameContext& ctx)
+		{
 			for (uint s = 0; s < 2; ++s)
 				ctx.get_list()->clear_uav(data.FGT_Array->create_2d_slice(s, *ctx.get_list()).rw_texture_2d, kPalette[s].linear());
 		};
-		p.fGT_WriteSliceRTV.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_WriteSliceRTV.render_func = [](auto& data, FrameContext& ctx)
+		{
 			HAL::CompiledRT rt;
 			rt.table_rtv = data.FGT_Array->create_2d_slice(2, *ctx.get_list()).render_target;
 			ctx.get_list()->get_graphics().set_rtv(rt,
@@ -284,7 +318,8 @@ export namespace Test
 		constexpr int size = 32;
 		auto sink = make_sink(size, size, 6, 1);
 		FGT_CubePipeline p;
-		p.fGT_WriteCubeFaces.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_WriteCubeFaces.render_func = [](auto& data, FrameContext& ctx)
+		{
 			for (uint f = 0; f < 6; ++f)
 				ctx.get_list()->clear_uav(data.FGT_Cube->faces[f].rw_texture_2d, kPalette[f].linear());
 		};
@@ -309,10 +344,12 @@ export namespace Test
 		HAL::Resource::ptr result;
 		auto sink = make_sink();   // unused by this pipeline; the runner always passes one
 		FGT_BufferPipeline p;
-		p.fGT_UploadBuffer.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_UploadBuffer.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().update<uint>(*data.FGT_BufA, 0, std::span<uint>(expected));
 		};
-		p.fGT_CopyBuffer.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_CopyBuffer.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			result = data.FGT_BufB.info->resource;
 			ctx.get_list()->get_copy().copy_buffer(data.FGT_BufB.info->resource.get(), 0,
 				data.FGT_BufA.info->resource.get(), 0, count * sizeof(uint));
@@ -323,7 +360,8 @@ export namespace Test
 
 		std::vector<uint> actual(count);
 		auto list = RenderSystem::get().get_device().get_upload_list();
-		auto done = list->get_copy().read_buffer(result.get(), 0, count * sizeof(uint), [&](std::span<std::byte> bytes) {
+		auto done = list->get_copy().read_buffer(result.get(), 0, count * sizeof(uint), [&](std::span<std::byte> bytes)
+		{
 			std::memcpy(actual.data(), bytes.data(), std::min(bytes.size(), actual.size() * sizeof(uint)));
 		});
 		list->execute_and_wait();
@@ -346,11 +384,13 @@ export namespace Test
 
 		auto sink = make_sink(size, size, 1, mips);
 		FGT_MipGenPipeline p;
-		p.fGT_UploadMipPattern.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_UploadMipPattern.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().update_texture(data.FGT_MipChain.info->resource, ivec3(0, 0, 0),
 				ivec3(size, size, 1), 0, reinterpret_cast<const char*>(level0.data()), size * 4);
 		};
-		p.fGT_GenerateMips.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_GenerateMips.render_func = [](auto& data, FrameContext& ctx)
+		{
 			MipMapGenerator::get().generate(ctx.get_list()->get_compute(), *data.FGT_MipChain);
 		};
 		p.fGT_CopyMipChainToSink.render_func = copy_subresources_to_sink(fMipChain, mips);
@@ -382,12 +422,14 @@ export namespace Test
 
 		auto sink = make_sink(size, size, 6, mips);
 		FGT_CubeMipGenPipeline p;
-		p.fGT_UploadCubeMipPattern.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_UploadCubeMipPattern.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			for (uint f = 0; f < 6; ++f)
 				ctx.get_list()->get_copy().update_texture(data.FGT_CubeMipChain.info->resource, ivec3(0, 0, 0),
 					ivec3(size, size, 1), f * mips, reinterpret_cast<const char*>(level0[f].data()), size * 4);
 		};
-		p.fGT_GenerateCubeMips.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_GenerateCubeMips.render_func = [](auto& data, FrameContext& ctx)
+		{
 			MipMapGenerator::get().generate_cube(ctx.get_list()->get_compute(), *data.FGT_CubeMipChain);
 		};
 		p.fGT_CopyCubeMipChainToSink.render_func = copy_subresources_to_sink(fCubeMipChain, 6 * mips);
@@ -427,7 +469,8 @@ export namespace Test
 
 			FGT_SkyPipeline p;
 			SkyRender sky(p);
-			p.fGT_CopySkyToSink.render_func = [diffuse](auto& data, FrameContext& ctx) {
+			p.fGT_CopySkyToSink.render_func = [diffuse](auto& data, FrameContext& ctx)
+			{
 				auto& copy = ctx.get_list()->get_copy();
 				const auto& cube = diffuse ? data.sky_cubemap_filtered_diffuse.info->resource : data.sky_cubemap_filtered.info->resource;
 				const uint mips = cube->get_desc().as_texture().mip_levels;
@@ -466,11 +509,13 @@ export namespace Test
 		auto sink = make_sink(w, h, 1, 1, HAL::Format::R16G16B16A16_FLOAT);
 
 		FGT_TonemapPipeline p;
-		p.fGT_UploadHDR.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_UploadHDR.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().update_texture(data.ResultTexture.info->resource, ivec3(0, 0, 0),
 				ivec3(w, h, 1), 0, reinterpret_cast<const char*>(input.data()), w * 4 * sizeof(uint16_t));
 		};
-		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, 0, data.ResultTexture.info->resource, 0);
 		};
 
@@ -484,7 +529,8 @@ export namespace Test
 
 		// Linear readback of the FP16 output for the range/monotonic checks.
 		auto& mip = result->array[0]->mips[0];
-		auto  lum = [&](int x, int y) {
+		auto  lum = [&](int x, int y)
+		{
 			auto px = reinterpret_cast<const uint16_t*>(mip->data.data() + (size_t)y * mip->width_stride) + x * 4;
 			auto half = [](uint16_t v) { return std::bit_cast<float>(((v & 0x8000u) << 16) | (((v >> 10) & 0x1Fu) ? ((((v >> 10) & 0x1Fu) + 112u) << 23) : 0u) | ((v & 0x3FFu) << 13)); };
 			return 0.2126f * half(px[0]) + 0.7152f * half(px[1]) + 0.0722f * half(px[2]);
@@ -550,18 +596,21 @@ export namespace Test
 		auto sink = make_sink(w, h, 1, 1, HAL::Format::R16G16B16A16_FLOAT);
 
 		FGT_BloomPipeline p;
-		p.fGT_UploadHDR.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_UploadHDR.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().update_texture(data.ResultTexture.info->resource, ivec3(0, 0, 0),
 				ivec3(w, h, 1), 0, reinterpret_cast<const char*>(input.data()), w * 4 * sizeof(uint16_t));
 		};
-		p.fGT_ProduceBloomInputs.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_ProduceBloomInputs.render_func = [](auto& data, FrameContext& ctx)
+		{
 			HAL::CompiledRT rt;
 			rt.table_rtv = data.GBuffer_Speed->render_target;
 			rt.table_dsv = data.GBuffer_Depth->depth_stencil;
 			ctx.get_list()->get_graphics().set_rtv(rt,
 				HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth, 0.0f, 0, vec4(0, 0, 0, 0));
 		};
-		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, 0, data.ResultTexture.info->resource, 0);
 		};
 
@@ -574,7 +623,8 @@ export namespace Test
 		auto result = read_sink(sink.get());
 
 		auto& mip = result->array[0]->mips[0];
-		auto  lum = [&](int x, int y) {
+		auto  lum = [&](int x, int y)
+		{
 			auto px = reinterpret_cast<const uint16_t*>(mip->data.data() + (size_t)y * mip->width_stride) + x * 4;
 			auto half = [](uint16_t v) { return std::bit_cast<float>(((v & 0x8000u) << 16) | (((v >> 10) & 0x1Fu) ? ((((v >> 10) & 0x1Fu) + 112u) << 23) : 0u) | ((v & 0x3FFu) << 13)); };
 			return 0.2126f * half(px[0]) + 0.7152f * half(px[1]) + 0.0722f * half(px[2]);

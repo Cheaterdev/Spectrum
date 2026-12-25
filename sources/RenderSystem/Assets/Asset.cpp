@@ -42,8 +42,6 @@ CEREAL_FORCE_DYNAMIC_INIT(FontAsset);
 
 AssetManager::AssetManager()
 {
-	//has_worker = false;
-
 	tree_folders.reset(new FolderItem(std::wstring(L"All assets")));
 	std::function<void(std::filesystem::path, FolderItem::ptr)> iter;
 	iter = [this, &iter](std::filesystem::path name, FolderItem::ptr  w)
@@ -103,7 +101,6 @@ namespace
 AssetManager::~AssetManager()
 {
 	preview_executor.stop_and_wait();
-	//  std::lock_guard<std::mutex> g(m);
 	tree_folders = nullptr;
 
 	// Previews never drawn hold their assets, which must not outlive the device.
@@ -111,12 +108,6 @@ AssetManager::~AssetManager()
 		std::lock_guard<std::mutex> g(preview_jobs_mutex);
 		preview_jobs.clear();
 	}
-	/*  while (assets.size())
-	  {
-		  Log::get() << "delete " << assets.begin()->second->get_name() << Log::endl;
-		  assets.erase(assets.begin());
-	  }
-	*/
 	funcs.clear();
 }
 
@@ -162,7 +153,8 @@ void AssetManager::add_preview(Asset::ptr asset)
 
 		// Published on the render thread, so resource state tracking is coherent. Written to the file off it: that
 		// reads the texture back and does file IO.
-		add_func([this, asset, finished = *target]() {
+		add_func([this, asset, finished = *target]()
+		{
 			asset->holder->editor->preview = finished;
 			asset->holder->on_preview(asset->holder->get_preview());
 
@@ -274,7 +266,6 @@ void AssetManager::reload_resources()
 			asset->reload_resource();
 }
 
-
 FolderItem::ptr AssetManager::get_folders()
 {
 	return tree_folders;
@@ -335,9 +326,6 @@ void AssetManager::tact()
 
 void AssetManager::save(edit_object* obj)
 {
-	// std::lock_guard<std::mutex> g(m);
-	//  funcs.push_back([obj]()
-	//  {
 	AssetStorage* asset = static_cast<AssetStorage*>(obj);
 	run_save([storage = asset->get_ptr()]()
 		{
@@ -345,8 +333,6 @@ void AssetManager::save(edit_object* obj)
 			if (storage->is_loaded())
 				save_with_references(storage);
 		});
-	//  FileSystem::get().save_data("assets\\" + asset->name + ".asset", serializer::serialize(asset->get_ptr()));
-	//  });
 }
 
 void AssetManager::save_new(AssetStorage::ptr storage)
@@ -381,13 +367,11 @@ void AssetManager::remove_listener(AssetListener* l)
 	AssetManagerHolder::remove_listener(l);
 }
 
-
 //////////////////////////////////////////////////////////////////////////
 void Asset::save()
 {
 	if (holder)	holder->save();
 }
-
 
 void AssetReferenceBase::destroy()
 {
@@ -420,7 +404,6 @@ AssetReferenceBase::~AssetReferenceBase()
 void Asset::add_reference(AssetReferenceBase* ref)
 {
 	m.lock();
-	//	ASSERT(ref->owner==this);
 	references.insert(ref);
 	m.unlock();
 }
@@ -460,19 +443,6 @@ void Asset::set_name(std::wstring name)
 {
 	this->name = name;
 }
-/*
-void Asset::set_name(std::string name)
-{
-	holder->name = name;
-	mark_changed();
-}
-
-void Asset::set_id(Guid id)
-{
-	if (!holder->id.is_good())
-		holder->id = id;
-}
-*/
 Guid Asset::get_id()
 {
 	return holder->header->id;
@@ -501,7 +471,6 @@ void  Asset::end_changing_contents(bool notify)
 		mark_contents_changed();
 }
 
-
 void Asset::mark_contents_changed()
 {
 	if (!changing_state)
@@ -520,46 +489,6 @@ void Asset::mark_contents_changed()
 	}
 }
 
-/*
-template<class T>
-template<class Archive>
-void AssetReference<T>::serialize(Archive &ar, const unsigned int)
-{
-	ar &NVP(boost::serialization::base_object<AssetReferenceBase>(*this));
-
-	if (Archive::is_loading::value)
-	{
-		Guid id;
-		ar &NVP(id);
-
-		if (id.is_good())
-			asset = std::static_pointer_cast<T>(AssetManager::get().get(id));
-	}
-	else
-	{
-		if (asset)
-		{
-			if (asset->is_changed())
-			{
-				AssetManager::get().save(asset.get());
-			}
-
-			ar &NVP(asset->get_id());
-		}
-		else
-			ar &NVP(Guid());
-	}
-
-	//        ar &NVP(data);
-}*/
-/*
-template<class T>
-AssetReference<T>::AssetReference(const std::shared_ptr<T> &_asset) : asset(const_cast<std::shared_ptr<T> &>(_asset))
-{
-
-}
-*/
-
 bool  Asset::is_changed()
 {
 	if (holder)
@@ -570,10 +499,6 @@ bool  Asset::is_changed()
 
 AssetStorage::AssetStorage(File::ptr f)
 {
-	//my_file = f;
-
-	//	stream = str;
-	//	archive = arch;
 	file_path = f->file_name;
 	header.create_func = [this]()->Header
 	{
@@ -583,7 +508,7 @@ AssetStorage::AssetStorage(File::ptr f)
 			universal_context load_ctx;
 					if (RenderSystem::is_good())
 						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
-	
+
 		Header res = archive->get<Header>("header", &load_ctx);
 		return res;
 	};
@@ -594,9 +519,9 @@ AssetStorage::AssetStorage(File::ptr f)
 					universal_context load_ctx;
 					if (RenderSystem::is_good())
 						load_ctx.get_context<HAL::Device*>() = &RenderSystem::get().get_device();
-	
+
 		auto res = archive->get<Editor>("editor",&load_ctx);
-	
+
 		on_preview(res.preview);
 		return res;
 	};
@@ -676,7 +601,6 @@ AssetStorage::~AssetStorage()
 		asset->shutdown();
 
 	asset = nullptr;
-
 }
 
 FolderItem* AssetStorage::get_folder()
@@ -700,18 +624,6 @@ AssetStorage::ptr AssetStorage::try_load(File::ptr f)
 	if (is_asset)
 		return AssetStorage::ptr(new AssetStorage(f));
 
-	//ZipArchive::Ptr archive = ZipArchive::Create(f->get_new_stream());
-
-	//if (archive->GetEntry("header"))
-	//	if (archive->GetEntry("editor"))
-	//		if (archive->GetEntry("asset"))
-	//		{
-	//			archive = nullptr;
-
-	//			return AssetStorage::ptr(new AssetStorage(f));
-	//		}
-
-
 	return nullptr;
 }
 
@@ -724,10 +636,6 @@ void AssetStorage::update_preview()
 {
 	if (Application::test_mode) return;
 	AssetManager::get().add_preview(get_asset());
-
-	//.add_func([this]() { get_asset()->update_preview(preview);});
-	//	AssetManager::get(). get_asset()->update_preview(preview);
-//	thread_pool::get().enqueue();
 }
 std::wstring AssetStorage::get_name()
 {
@@ -843,7 +751,6 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 						s << "loading " << r;
 						auto task = task_info_manager::get().create_task(convert(s.str()));
 
-
 						if (!storage)
 							return false;
 
@@ -884,7 +791,6 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 							}
 
 						auto t = CounterManager::get().start_count<AssetStorage>(convert(header->name));
-
 
 						universal_context load_ctx;
 						if (RenderSystem::is_good())
@@ -1043,12 +949,6 @@ void AssetStorage::save()
 
 		std::lock_guard<std::mutex> s(stream_mutex);
 		archive = nullptr;   // it holds the old file's partition table
-		//auto archive = ZipArchive::Create();
-		//
-		//data_packer::create_entry(archive, "header", serializer::serialize(*header.get()));
-		//data_packer::create_entry(archive, "editor", serializer::serialize(*editor.get()));
-		//data_packer::create_entry(archive, "asset", serializer::serialize(asset));
-		//FileSystem::get().save_data(file_path, data_packer::zip_to_string(archive));
 	}
 
 	catch (const std::exception& e)
@@ -1270,8 +1170,6 @@ void FolderItem::iterate_assets(std::function<void(AssetStorage::ptr)> f)
 FolderItem::ptr FolderItem::get_folder(std::filesystem::path name)
 {
 	std::lock_guard<std::mutex> g(m);
-	//	name = name.substr(0, name.find_last_of(L"\\") + 1);
-	//	int delim = name.find_first_of(L"\\");
 
 	if (std::filesystem::is_regular_file(name))
 		return get_ptr();
@@ -1281,16 +1179,12 @@ FolderItem::ptr FolderItem::get_folder(std::filesystem::path name)
 		return get_ptr();
 	auto other_name = std::filesystem::relative(name, folder_name);
 
-	//if (folder_name.empty())
-	//	return get_ptr();
-
 	for (auto p : childs)
 	{
 		if (p->get_name() == folder_name)
 			return p->get_folder(other_name);
 	}
 
-	//	std::wstring next_folder_name = other_name.substr(0, other_name.find_first_of(L"\\"));
 	FolderItem::ptr p(new FolderItem(folder_name));
 	add_child(p);
 	return p->get_folder(other_name);

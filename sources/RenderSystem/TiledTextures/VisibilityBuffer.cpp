@@ -1,7 +1,5 @@
-﻿
-module Graphics:VisibilityBuffer;
+﻿module Graphics:VisibilityBuffer;
 import RenderSystem;
-
 
 import HAL;
 
@@ -14,19 +12,9 @@ VisibilityBuffer::VisibilityBuffer(uint3 sizes) :sizes(sizes)
 
 	load_tiles_buffer = HAL::StructuredBufferView<uint4>(RenderSystem::get().get_device(), sizes.x * sizes.y * sizes.z, HAL::CounterType::HelpBuffer, HAL::ResFlags::ShaderResource | HAL::ResFlags::UnorderedAccess);
 }
-/*
-void VisibilityBuffer::wait_for_results()
-{
-	if (waiter.valid())
-		waiter.get();
-}
-*/
-
 
 std::future<VisibilityUpdate> VisibilityBuffer::update(HAL::CommandList::ptr& list)
 {
-
-
 	auto promise = std::make_shared<std::promise<VisibilityUpdate>>();
 	auto future = promise->get_future();
 	auto& compute = list->get_compute();
@@ -39,7 +27,6 @@ std::future<VisibilityUpdate> VisibilityBuffer::update(HAL::CommandList::ptr& li
 
 	list->get_compute().clear_counter(load_tiles_buffer);
 
-
 	{
 		Slots::GI::Voxel::VoxelVisibility data;
 
@@ -51,13 +38,11 @@ std::future<VisibilityUpdate> VisibilityBuffer::update(HAL::CommandList::ptr& li
 	compute.set_pipeline<PSOS::GI::Voxel::VoxelVisibility>();
 	compute.dispatch(ivec3(sizes));
 
-
 	auto info = std::make_shared<Info>();
 	copy.read_counter(load_tiles_buffer, [this, info](uint size)
 	{
 		info->size = size;
 	});
-
 
 	copy.read<uint4>(load_tiles_buffer, 0, sizes.x * sizes.y * sizes.z, [this, info, promise](std::span<uint4> tiles)
 		{
@@ -70,7 +55,6 @@ std::future<VisibilityUpdate> VisibilityBuffer::update(HAL::CommandList::ptr& li
 
 			promise->set_value(update);
 		});
-
 
 	list->clear_uav(buffer->texture_3d().mips[0].rw_texture_3d);
 

@@ -47,7 +47,8 @@ HAL::ComputePipelineState::ptr SimpleComputePSO::create(HAL::Device& device)
 {
 	// [Requires = Raytracing] on a compute/graphics PSO means inline RayQuery:
 	// ray tracing pipelines are state objects, not PSOs.
-	auto report = [this](PSOBuildResult r) {
+	auto report = [this](PSOBuildResult r)
+	{
 		if (auto& f = PSOBuildObserver::compute()) f(*this, r);
 	};
 
@@ -88,14 +89,16 @@ HAL::PipelineState::ptr SimpleGraphicsPSO::create(HAL::Device&device)
 
 std::optional<HAL::PipelineStateDesc> SimpleGraphicsPSO::make_desc(HAL::Device& device)
 {
-	auto report = [this](PSOBuildResult r) {
+	auto report = [this](PSOBuildResult r)
+	{
 		if (auto& f = PSOBuildObserver::graphics()) f(*this, r);
 	};
 
 	HAL::PipelineStateDesc desc;
 	desc.layout = root_signature;
 
-	auto load_shaders = [&]() {
+	auto load_shaders = [&]()
+	{
 		if (!vertex.entry_point.empty())	desc.vertex = HAL::VertexShader::get_resource(vertex);
 		if (!pixel.entry_point.empty())	desc.pixel = HAL::PixelShader::get_resource(pixel);
 

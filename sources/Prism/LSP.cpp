@@ -437,7 +437,7 @@ namespace
 
 			std::error_code ec;
 			for (auto it = std::filesystem::recursive_directory_iterator(root, ec);
-			     !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+				 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
 			{
 				if (!it->is_regular_file() || it->path().extension() != ".prism")
 					continue;
@@ -506,7 +506,7 @@ namespace
 				size_t line = d.loc.line ? d.loc.line - 1 : 0;
 				size_t col = d.loc.column ? d.loc.column - 1 : 0;
 				auto [c0, c1] = d.fix ? std::pair<size_t, size_t>{ col, col + d.fix->length }
-				              : texts.count(key) ? word_range(texts[key], d.loc.line, col) : std::pair<size_t, size_t>{ col, col + 1 };
+							  : texts.count(key) ? word_range(texts[key], d.loc.line, col) : std::pair<size_t, size_t>{ col, col + 1 };
 
 				file_diags[key].push_back({ line, c0, c1, d.message, d.fix });
 				per_file[key].push_back(std::format(
@@ -528,7 +528,7 @@ namespace
 			{
 				auto doc = open_docs.find(key);
 				std::string uri = doc != open_docs.end() ? doc->second.uri
-				                : files.count(key) ? path_to_uri(files[key]) : path_to_uri(key);
+								: files.count(key) ? path_to_uri(files[key]) : path_to_uri(key);
 				publish(uri, diags);
 				now_published[key] = uri;
 			}
@@ -552,7 +552,7 @@ namespace
 		};
 
 		static constexpr int kind_method = 2, kind_field = 5, kind_class = 7, kind_module = 9, kind_property = 10, kind_enum = 13,
-		                     kind_keyword = 14, kind_file = 17, kind_enum_member = 20, kind_constant = 21, kind_struct = 22;
+							 kind_keyword = 14, kind_file = 17, kind_enum_member = 20, kind_constant = 21, kind_struct = 22;
 
 		// Declaration keyword -> KNOWN_OPTIONS kind of that declaration.
 		inline static const std::map<std::string, std::string> DECL_KIND = {
@@ -1022,7 +1022,7 @@ namespace
 			std::vector<std::string> out;
 			std::error_code ec;
 			for (auto it = std::filesystem::recursive_directory_iterator(shaders, ec);
-			     !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+				 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
 				if (it->is_regular_file() && it->path().extension() == ".hlsl")
 					out.push_back(std::filesystem::relative(it->path(), shaders).generic_string());
 			std::sort(out.begin(), out.end());
@@ -1045,7 +1045,7 @@ namespace
 					break;
 				}
 				out += "\n" + (m.kind == kind_method ? m.detail + ";"
-				             : m.detail.empty() || m.kind == kind_enum_member ? m.name : m.detail + " " + m.name);
+							 : m.detail.empty() || m.kind == kind_enum_member ? m.name : m.detail + " " + m.name);
 			}
 			return out;
 		}
@@ -1374,7 +1374,7 @@ namespace
 			std::map<std::string, int> types;
 			for (const auto& d : declarations())
 				types.emplace(d.name, d.kind == 23 ? StructToken : d.kind == 10 ? EnumToken : d.kind == 3 ? NamespaceToken
-				                    : d.kind == 14 ? VariableToken : ClassToken);
+									: d.kind == 14 ? VariableToken : ClassToken);
 
 			std::string data;
 			size_t prev_line = 0, prev_col = 0, line = 0, line_start = 0;

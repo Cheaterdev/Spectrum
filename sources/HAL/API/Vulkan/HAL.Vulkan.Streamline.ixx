@@ -4,7 +4,6 @@
 // slSetVulkanInfo here and bind the VkInstance/VkPhysicalDevice/VkDevice.
 export module HAL:API.Streamline;
 
-import :Utils;
 import vulkan;
 
 export namespace Nvidia

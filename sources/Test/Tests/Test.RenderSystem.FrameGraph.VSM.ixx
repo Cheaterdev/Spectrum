@@ -42,7 +42,8 @@ export namespace Test
 		FGT_VSMUnshadowedPipeline p;
 		VSM vsm(p);
 		p.fGT_ProduceGBuffer.render_func   = [&](auto& data, FrameContext& ctx) { gbuffer.upload(data, ctx); };
-		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, 0, data.ResultTexture.info->resource, 0);
 		};
 
@@ -59,8 +60,10 @@ export namespace Test
 		cam.target   = vec3(0.0f, 0.0f, 0.0f);
 		cam.set_projection_params(math::pi / 4, kReferenceAspect, 0.1f, 1000.0f);
 		cam.update();
-		r.on_frame = [&](Graph& g) {
-			g.add_slot_generator([&](Graph& g) {
+		r.on_frame = [&](Graph& g)
+		{
+			g.add_slot_generator([&](Graph& g)
+			{
 				Slots::Frame::FrameInfo fi;
 				fi.GetSunDir().xyz     = g.get_context<SkyInfo>().sun_dir;
 				fi.GetCamera()         = cam.camera_cb.current;
@@ -83,7 +86,7 @@ export namespace Test
 				const float exp[3] = { want.x, want.y, want.z };
 				for (int c = 0; c < 3; ++c)
 					if (gbuffer.metallic(x, y) ? got[c] < exp[c] - (2e-3f + 2e-3f * exp[c])
-					                          : std::abs(got[c] - exp[c]) > 2e-3f + 2e-3f * exp[c])
+											  : std::abs(got[c] - exp[c]) > 2e-3f + 2e-3f * exp[c])
 						throw Test::TestFailure("pixel (" + std::to_string(x) + "," + std::to_string(y) + ") channel "
 							+ std::to_string(c) + " is " + std::to_string(got[c]) + ", expected " + std::to_string(exp[c]));
 			}
@@ -121,7 +124,8 @@ export namespace Test
 		{
 			auto sink = make_sink(w, h, 1, 1, HAL::Format::R16G16B16A16_FLOAT);
 			pipeline.fGT_ProduceGBuffer.render_func   = [&](auto& data, FrameContext& ctx) { gbuffer.upload(data, ctx); };
-			pipeline.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx) {
+			pipeline.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx)
+			{
 				ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, 0, data.ResultTexture.info->resource, 0);
 			};
 			setup(pipeline);
@@ -133,8 +137,10 @@ export namespace Test
 			r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().supported = false;
 			r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().shadow_source = rtx_reference ? Shadows::VSM::ShadowSource::RTXReference : Shadows::VSM::ShadowSource::VSM;
 			r.graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported = rtx_reference;
-			r.on_frame = [&](Graph& g) {
-				g.add_slot_generator([&](Graph& g) {
+			r.on_frame = [&](Graph& g)
+			{
+				g.add_slot_generator([&](Graph& g)
+				{
 					Slots::Frame::FrameInfo fi;
 					fi.GetSunDir().xyz     = sun;
 					fi.GetCamera()         = cam.camera_cb.current;
@@ -154,8 +160,10 @@ export namespace Test
 
 		const std::vector<uint8_t> lit(size_t(w) * h, 255);
 		FGT_NRDShadowCombinePipeline nrd_pipeline;
-		auto nrd_result = render(nrd_pipeline, true, [&](auto& p) {
-			p.fGT_ProduceShadow.render_func = [&](auto& data, FrameContext& ctx) {
+		auto nrd_result = render(nrd_pipeline, true, [&](auto& p)
+		{
+			p.fGT_ProduceShadow.render_func = [&](auto& data, FrameContext& ctx)
+			{
 				ctx.get_list()->get_copy().update_texture(data.VSM_ShadowDenoised.info->resource, ivec3(0, 0, 0), ivec3(w, h, 1), 0,
 					reinterpret_cast<const char*>(lit.data()), w);
 			};
@@ -232,8 +240,10 @@ export namespace Test
 		r.graph.get_context<Table::Shadows::VSM::VSMSelectors>().supported = true;
 		r.graph.get_context<ViewportInfo>().frame_size   = { w, h };
 		r.graph.get_context<ViewportInfo>().upscale_size = { w, h };
-		r.on_frame = [&](Graph& g) {
-			g.add_slot_generator([&](Graph& g) {
+		r.on_frame = [&](Graph& g)
+		{
+			g.add_slot_generator([&](Graph& g)
+			{
 				Slots::Frame::FrameInfo fi;
 				fi.GetCamera()         = cam.camera_cb.current;
 				fi.GetPrevCamera()     = cam.camera_cb.current;
@@ -249,7 +259,6 @@ export namespace Test
 			throw Test::TestFailure("measured texel size " + std::to_string(measured)
 				+ ", expected " + std::to_string(expected));
 	}
-
 }
 
 namespace
@@ -321,7 +330,7 @@ namespace
 					const vec3  r    = q + sun * ((occluder_y - q.y) / sun.y);
 					const float edge = std::max(std::abs(r.x), std::abs(r.z)) - occluder_half;
 					expect[i] = edge < -penumbra_margin ? Expect::Shadowed
-					          : edge >  penumbra_margin ? Expect::Lit : Expect::None;
+							  : edge >  penumbra_margin ? Expect::Lit : Expect::None;
 				}
 		}
 	};
@@ -350,7 +359,8 @@ namespace
 		VSMShadowScene world;
 
 		Camera cam;
-		auto place_camera = [&](int frame) {
+		auto place_camera = [&](int frame)
+		{
 			const float a = move_camera ? 0.05f * frame : 0.0f;
 			cam.position = vec3(-9.0f * std::sin(a), 7.0f, -9.0f * std::cos(a));
 			cam.target   = vec3(0.0f, 0.0f, 0.0f);
@@ -365,7 +375,8 @@ namespace
 		vsm.attach_scene(world.scene);
 		vsm.set_position(sun);
 		p.fGT_ProduceGBuffer.render_func   = [&](auto& data, FrameContext& ctx) { gbuffer.upload(data, ctx); };
-		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx) {
+		p.fGT_CopyResultToSink.render_func = [](auto& data, FrameContext& ctx)
+		{
 			ctx.get_list()->get_copy().copy_texture(data.FGT_Sink.info->resource, 0, data.ResultTexture.info->resource, 0);
 		};
 
@@ -376,18 +387,21 @@ namespace
 		r.graph.get_context<SceneInfo>().scene           = world.scene;
 		r.graph.get_context<CameraInfo>().cam            = &cam;
 		int frame = 0;
-		r.on_frame_start = [&](Graph& g) {
+		r.on_frame_start = [&](Graph& g)
+		{
 			place_camera(frame++);
 			world.fill(gbuffer, cam, sun);
 			world.scene->update(*g.builder.current_frame);
 			if (RenderSystem::get().get_device().is_rtx_supported())
 				RTX::get().update();
 		};
-		r.on_frame = [&](Graph& g) {
+		r.on_frame = [&](Graph& g)
+		{
 			vsm.update_frame(g);
 			vsm.pass_data(g.builder);
 			g.add_slot_generator([&](Graph& g) { vsm.plan_frame(g); });
-			g.add_slot_generator([&](Graph& g) {
+			g.add_slot_generator([&](Graph& g)
+			{
 				Slots::Frame::FrameInfo fi;
 				fi.GetSunDir().xyz     = sun;
 				fi.GetCamera()         = cam.camera_cb.current;
@@ -495,7 +509,8 @@ export namespace Test
 
 		auto sink = make_sink();   // unused by this pipeline
 		FGT_TileListPipeline p;
-		p.fGT_AppendTiles.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_AppendTiles.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			auto& compute = ctx.get_list()->get_compute();
 			compute.clear_counter(*data.FGT_TileList);
 			Slots::FrameGraphTests::FGTAppendTiles tiles;
@@ -505,7 +520,8 @@ export namespace Test
 			compute.set_pipeline<PSOS::FrameGraphTests::FGTAppendTiles>();
 			compute.dispatch(ivec2(gx, gy), ivec2{ 8, 8 });
 		};
-		p.fGT_CopyTileList.render_func = [&](auto& data, FrameContext& ctx) {
+		p.fGT_CopyTileList.render_func = [&](auto& data, FrameContext& ctx)
+		{
 			result = data.FGT_TileListCopy.info->resource;
 			auto* list = data.FGT_TileList.info->resource.get();
 			bytes = list->get_desc().as_buffer().size_in_bytes;
@@ -518,7 +534,8 @@ export namespace Test
 
 		std::vector<std::byte> raw(bytes);
 		auto list = RenderSystem::get().get_device().get_upload_list();
-		auto done = list->get_copy().read_buffer(result.get(), 0, bytes, [&](std::span<std::byte> data) {
+		auto done = list->get_copy().read_buffer(result.get(), 0, bytes, [&](std::span<std::byte> data)
+		{
 			std::memcpy(raw.data(), data.data(), std::min(data.size(), raw.size()));
 		});
 		list->execute_and_wait();

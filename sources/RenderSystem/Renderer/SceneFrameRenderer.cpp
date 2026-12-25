@@ -89,8 +89,8 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 		// before using it. Falls back to /1.5 (the FSR path).
 		Nvidia::DLSSOptimalSettings settings{};
 		if (Nvidia::DLSS::get().available() &&
-		    Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
-		    settings.render_size.x > 0 && settings.render_size.y > 0)
+			Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
+			settings.render_size.x > 0 && settings.render_size.y > 0)
 		{
 			if (upscaling_dlss_scale_override >= 0.0f)
 			{

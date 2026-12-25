@@ -4,8 +4,8 @@ export module ppl;
 
 import stl.core;
 
-export namespace concurrency {
-
+export namespace concurrency
+{
 // ---- tasks: the part of ppltasks.h the engine uses (create_task / then / wait / when_all).
 // Each task runs on its own detached thread (PPL uses a pool); results are shared so a
 // task can be copied and waited on from several places, like PPL's.
@@ -19,108 +19,108 @@ template<class T>
 class task_completion_event
 {
 public:
-    bool set(T value) const
-    {
-        if (state_->completed.exchange(true))
-            return false;
-        state_->promise.set_value(std::move(value));
-        return true;
-    }
+	bool set(T value) const
+	{
+		if (state_->completed.exchange(true))
+			return false;
+		state_->promise.set_value(std::move(value));
+		return true;
+	}
 
-    bool set_exception(std::exception_ptr error) const
-    {
-        if (state_->completed.exchange(true))
-            return false;
-        state_->promise.set_exception(error);
-        return true;
-    }
+	bool set_exception(std::exception_ptr error) const
+	{
+		if (state_->completed.exchange(true))
+			return false;
+		state_->promise.set_exception(error);
+		return true;
+	}
 
 private:
-    friend class task<T>;
+	friend class task<T>;
 
-    struct State
-    {
-        std::promise<T> promise;
-        std::shared_future<T> future = promise.get_future().share();
-        std::atomic<bool> completed = false;
-    };
-    std::shared_ptr<State> state_ = std::make_shared<State>();
+	struct State
+	{
+		std::promise<T> promise;
+		std::shared_future<T> future = promise.get_future().share();
+		std::atomic<bool> completed = false;
+	};
+	std::shared_ptr<State> state_ = std::make_shared<State>();
 };
 
 template<class T>
 class task
 {
 public:
-    using result_type = T;
+	using result_type = T;
 
-    task() = default;
-    explicit task(std::shared_future<T> future) : future_(std::move(future)) {}
-    // A template, so that task<void> does not instantiate task_completion_event<void>, which has no value to set.
-    template<class U> requires std::same_as<U, T>
-    explicit task(const task_completion_event<U>& event) : future_(event.state_->future) {}
+	task() = default;
+	explicit task(std::shared_future<T> future) : future_(std::move(future)) {}
+	// A template, so that task<void> does not instantiate task_completion_event<void>, which has no value to set.
+	template<class U> requires std::same_as<U, T>
+	explicit task(const task_completion_event<U>& event) : future_(event.state_->future) {}
 
-    T get() const { return future_.get(); }
-    // Like PPL's, rethrows an exception the task died with; std::future::wait() alone would
-    // swallow it and leave whatever the task was filling in (an engine PSO) silently null.
-    void wait() const { future_.get(); }
+	T get() const { return future_.get(); }
+	// Like PPL's, rethrows an exception the task died with; std::future::wait() alone would
+	// swallow it and leave whatever the task was filling in (an engine PSO) silently null.
+	void wait() const { future_.get(); }
 
-    template<class F>
-    auto then(F f) const
-    {
-        auto previous = future_;
-        // A continuation taking the task itself also runs when that task failed, and sees the exception from get().
-        if constexpr (std::is_invocable_v<F&, task<T>>)
-            return create_task([previous, f = std::move(f)]() mutable { previous.wait(); return f(task<T>(previous)); });
-        else if constexpr (std::is_void_v<T>)
-            return create_task([previous, f = std::move(f)]() mutable { previous.get(); return f(); });
-        else
-            return create_task([previous, f = std::move(f)]() mutable { return f(previous.get()); });
-    }
+	template<class F>
+	auto then(F f) const
+	{
+		auto previous = future_;
+		// A continuation taking the task itself also runs when that task failed, and sees the exception from get().
+		if constexpr (std::is_invocable_v<F&, task<T>>)
+			return create_task([previous, f = std::move(f)]() mutable { previous.wait(); return f(task<T>(previous)); });
+		else if constexpr (std::is_void_v<T>)
+			return create_task([previous, f = std::move(f)]() mutable { previous.get(); return f(); });
+		else
+			return create_task([previous, f = std::move(f)]() mutable { return f(previous.get()); });
+	}
 
 private:
-    std::shared_future<T> future_;
+	std::shared_future<T> future_;
 };
 
 template<class F>
 auto create_task(F f)
 {
-    using R = std::invoke_result_t<F>;
-    auto job = std::make_shared<std::packaged_task<R()>>(std::move(f));
-    std::shared_future<R> future = job->get_future().share();
-    std::thread([job] { (*job)(); }).detach();
-    return task<R>(std::move(future));
+	using R = std::invoke_result_t<F>;
+	auto job = std::make_shared<std::packaged_task<R()>>(std::move(f));
+	std::shared_future<R> future = job->get_future().share();
+	std::thread([job] { (*job)(); }).detach();
+	return task<R>(std::move(future));
 }
 
 template<class T>
 task<T> task_from_result(T value)
 {
-    task_completion_event<T> done;
-    done.set(std::move(value));
-    return task<T>(done);
+	task_completion_event<T> done;
+	done.set(std::move(value));
+	return task<T>(done);
 }
 
 template<class T>
 task<T> task_from_exception(std::exception_ptr error)
 {
-    task_completion_event<T> done;
-    done.set_exception(error);
-    return task<T>(done);
+	task_completion_event<T> done;
+	done.set_exception(error);
+	return task<T>(done);
 }
 
 template<class It>
 auto when_all(It first, It last)
 {
-    using T = typename std::iterator_traits<It>::value_type::result_type;
-    std::vector<task<T>> tasks(first, last);
-    if constexpr (std::is_void_v<T>)
-        return create_task([tasks] { for (auto& t : tasks) t.wait(); });
-    else
-        return create_task([tasks] {
-            std::vector<T> results;
-            results.reserve(tasks.size());
-            for (auto& t : tasks) results.push_back(t.get());
-            return results;
-        });
+	using T = typename std::iterator_traits<It>::value_type::result_type;
+	std::vector<task<T>> tasks(first, last);
+	if constexpr (std::is_void_v<T>)
+		return create_task([tasks] { for (auto& t : tasks) t.wait(); });
+	else
+		return create_task([tasks]
+		{
+			std::vector<T> results;
+			results.reserve(tasks.size());
+			for (auto& t : tasks) results.push_back(t.get());
+			return results;
+		});
 }
-
 }

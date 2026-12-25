@@ -9,7 +9,6 @@ import :PagedAllocators;
 import :API.Device;
 using namespace HAL;
 
-
 export namespace HAL
 {
 	struct HeapIndex
@@ -20,7 +19,7 @@ export namespace HAL
 		unsigned int offset = 0;
 		GEN_DEF_COMP(HeapIndex);
 	};
-	
+
 	struct ResourceContext
 	{
 		using HeapPageType = HAL::Heap;
@@ -31,13 +30,10 @@ export namespace HAL
 		static const size_t garbage_count = 10;
 	};
 
-
 	using ResourceHandle = Allocators::PagedAllocation<HAL::Heap>;
-
 
 	struct TileHeapPosition
 	{
-
 		ResourceHandle handle;
 		Heap::ptr heap;
 		uint offset;
@@ -71,7 +67,6 @@ export namespace HAL
 		TileHeapPosition heap_position;
 	};
 
-
 	class HeapFactory :public Allocators::PageCache<ResourceContext, GlobalAllocationPolicy>
 	{
 		using Base = Allocators::PageCache<ResourceContext, GlobalAllocationPolicy>;
@@ -100,11 +95,9 @@ export namespace HAL
 		uint size;
 	};
 
-
 	template<class AllocationPolicy>
 	class GPUMemoryAllocator:public Allocators::PagedAllocator<ResourceContext, AllocationPolicy>
 	{
-
 	public:
 		using Allocators::PagedAllocator<ResourceContext, AllocationPolicy>::alloc;
 
@@ -112,12 +105,6 @@ export namespace HAL
 
 		GPUMemoryAllocator(Device&device):Allocators::PagedAllocator<ResourceContext, AllocationPolicy>(device.get_heap_factory())
 		{
-			
 		}
-	
-
 	};
-
-
 }
-

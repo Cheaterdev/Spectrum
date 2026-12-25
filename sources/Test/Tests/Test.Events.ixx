@@ -16,7 +16,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> called(0);
 
-		event.register_handler(nullptr, [&called](int value) {
+		event.register_handler(nullptr, [&called](int value)
+		{
 			called.store(value, std::memory_order_relaxed);
 		});
 
@@ -29,7 +30,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> result(0);
 
-		event.register_handler(nullptr, [&result](int val) {
+		event.register_handler(nullptr, [&result](int val)
+		{
 			result.store(val * 2, std::memory_order_relaxed);
 		});
 
@@ -42,13 +44,16 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> count(0);
 
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(1, std::memory_order_relaxed);
 		});
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(1, std::memory_order_relaxed);
 		});
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(1, std::memory_order_relaxed);
 		});
 
@@ -64,7 +69,8 @@ export namespace Test
 		std::string captured_string;
 		std::mutex str_mutex;
 
-		event.register_handler(nullptr, [&int_val, &float_match, &captured_string, &str_mutex](int i, float f, const std::string& s) {
+		event.register_handler(nullptr, [&int_val, &float_match, &captured_string, &str_mutex](int i, float f, const std::string& s)
+		{
 			int_val.store(i, std::memory_order_relaxed);
 			if (std::abs(f - 3.14f) < 0.01f)
 				float_match.store(1, std::memory_order_relaxed);
@@ -89,7 +95,8 @@ export namespace Test
 		event<const std::vector<int>&> event;
 		std::atomic<int> size(0);
 
-		event.register_handler(nullptr, [&size](const std::vector<int>& vec) {
+		event.register_handler(nullptr, [&size](const std::vector<int>& vec)
+		{
 			size.store(static_cast<int>(vec.size()), std::memory_order_relaxed);
 		});
 
@@ -104,7 +111,8 @@ export namespace Test
 		event<Point> event;
 		std::atomic<int> sum(0);
 
-		event.register_handler(nullptr, [&sum](Point p) {
+		event.register_handler(nullptr, [&sum](Point p)
+		{
 			sum.store(p.x + p.y, std::memory_order_relaxed);
 		});
 
@@ -119,7 +127,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> invocation_count(0);
 
-		event.register_handler(nullptr, [&invocation_count](int val) {
+		event.register_handler(nullptr, [&invocation_count](int val)
+		{
 			invocation_count.fetch_add(val, std::memory_order_relaxed);
 		});
 
@@ -135,7 +144,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> called(0);
 
-		auto handler = event.register_handler(nullptr, [&called](int) {
+		auto handler = event.register_handler(nullptr, [&called](int)
+		{
 			called.fetch_add(1, std::memory_order_relaxed);
 		});
 
@@ -154,17 +164,20 @@ export namespace Test
 		std::vector<int> execution_order;
 		std::mutex order_mutex;
 
-		event.register_handler(nullptr, [&execution_order, &order_mutex]() {
+		event.register_handler(nullptr, [&execution_order, &order_mutex]()
+		{
 			std::lock_guard<std::mutex> lock(order_mutex);
 			execution_order.push_back(1);
 		});
 
-		event.register_handler(nullptr, [&execution_order, &order_mutex]() {
+		event.register_handler(nullptr, [&execution_order, &order_mutex]()
+		{
 			std::lock_guard<std::mutex> lock(order_mutex);
 			execution_order.push_back(2);
 		});
 
-		event.register_handler(nullptr, [&execution_order, &order_mutex]() {
+		event.register_handler(nullptr, [&execution_order, &order_mutex]()
+		{
 			std::lock_guard<std::mutex> lock(order_mutex);
 			execution_order.push_back(3);
 		});
@@ -183,7 +196,8 @@ export namespace Test
 		int multiplier = 5;
 		std::atomic<int> result(0);
 
-		event.register_handler(nullptr, [&result, multiplier](int val) {
+		event.register_handler(nullptr, [&result, multiplier](int val)
+		{
 			result.store(val * multiplier, std::memory_order_relaxed);
 		});
 
@@ -196,7 +210,8 @@ export namespace Test
 		event<> event;
 		std::atomic<int> called(0);
 
-		event.register_handler(nullptr, [&called]() {
+		event.register_handler(nullptr, [&called]()
+		{
 			called.store(1, std::memory_order_relaxed);
 		});
 
@@ -212,15 +227,18 @@ export namespace Test
 		std::atomic<int> handler2_val(0);
 		std::atomic<int> handler3_val(0);
 
-		event.register_handler(nullptr, [&handler1_val](int val) {
+		event.register_handler(nullptr, [&handler1_val](int val)
+		{
 			handler1_val.store(val, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&handler2_val](int val) {
+		event.register_handler(nullptr, [&handler2_val](int val)
+		{
 			handler2_val.store(val * 2, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&handler3_val](int val) {
+		event.register_handler(nullptr, [&handler3_val](int val)
+		{
 			handler3_val.store(val * 3, std::memory_order_relaxed);
 		});
 
@@ -236,7 +254,8 @@ export namespace Test
 		event<int, int, int> event;
 		std::atomic<int> sum(0);
 
-		event.register_handler(nullptr, [&sum](int a, int b, int c) {
+		event.register_handler(nullptr, [&sum](int a, int b, int c)
+		{
 			sum.store(a + b + c, std::memory_order_relaxed);
 		});
 
@@ -250,11 +269,13 @@ export namespace Test
 		event<int> event2;
 		std::atomic<int> final_result(0);
 
-		event1.register_handler(nullptr, [&event2](int val) {
+		event1.register_handler(nullptr, [&event2](int val)
+		{
 			event2(val * 2);
 		});
 
-		event2.register_handler(nullptr, [&final_result](int val) {
+		event2.register_handler(nullptr, [&final_result](int val)
+		{
 			final_result.store(val, std::memory_order_relaxed);
 		});
 
@@ -269,7 +290,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			event.register_handler(nullptr, [&counter](int) {
+			event.register_handler(nullptr, [&counter](int)
+			{
 				counter.fetch_add(1, std::memory_order_relaxed);
 			});
 		}
@@ -284,12 +306,14 @@ export namespace Test
 		std::vector<std::string> log;
 		std::mutex log_mutex;
 
-		event.register_handler(nullptr, [&log, &log_mutex](const std::string& msg) {
+		event.register_handler(nullptr, [&log, &log_mutex](const std::string& msg)
+		{
 			std::lock_guard<std::mutex> lock(log_mutex);
 			log.push_back("Handler1:" + msg);
 		});
 
-		event.register_handler(nullptr, [&log, &log_mutex](const std::string& msg) {
+		event.register_handler(nullptr, [&log, &log_mutex](const std::string& msg)
+		{
 			std::lock_guard<std::mutex> lock(log_mutex);
 			log.push_back("Handler2:" + msg);
 		});
@@ -308,7 +332,8 @@ export namespace Test
 		event<int, int> event;
 		std::atomic<int> checksum(0);
 
-		event.register_handler(nullptr, [&checksum](int a, int b) {
+		event.register_handler(nullptr, [&checksum](int a, int b)
+		{
 			checksum.store(a * 10 + b, std::memory_order_relaxed);
 		});
 
@@ -332,7 +357,8 @@ export namespace Test
 
 		std::atomic<int> result(0);
 
-		event.register_handler(nullptr, [&result](int val) {
+		event.register_handler(nullptr, [&result](int val)
+		{
 			result.store(val * 2, std::memory_order_relaxed);
 		});
 
@@ -350,15 +376,18 @@ export namespace Test
 
 		std::atomic<int> count(0);
 
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(1, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(2, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&count](int) {
+		event.register_handler(nullptr, [&count](int)
+		{
 			count.fetch_add(3, std::memory_order_relaxed);
 		});
 
@@ -376,7 +405,8 @@ export namespace Test
 
 		std::atomic<int> sum(0);
 
-		event.register_handler(nullptr, [&sum](int val) {
+		event.register_handler(nullptr, [&sum](int val)
+		{
 			sum.fetch_add(val, std::memory_order_relaxed);
 		});
 
@@ -397,7 +427,8 @@ export namespace Test
 
 		std::atomic<int> result(0);
 
-		event.register_handler(nullptr, [&result](int val) {
+		event.register_handler(nullptr, [&result](int val)
+		{
 			result.store(val * 2, std::memory_order_relaxed);
 		});
 
@@ -420,7 +451,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> counter(0);
 
-		event.register_handler(nullptr, [&counter](int) {
+		event.register_handler(nullptr, [&counter](int)
+		{
 			counter.fetch_add(1, std::memory_order_relaxed);
 		});
 
@@ -428,7 +460,8 @@ export namespace Test
 
 		for (int i = 0; i < 10; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event]() {
+			futures.push_back(thread_pool::get().enqueue([&event]()
+			{
 				event(0);
 			}));
 		}
@@ -446,15 +479,18 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> counter(0);
 
-		event.register_handler(nullptr, [&counter](int) {
+		event.register_handler(nullptr, [&counter](int)
+		{
 			counter.fetch_add(1, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&counter](int) {
+		event.register_handler(nullptr, [&counter](int)
+		{
 			counter.fetch_add(1, std::memory_order_relaxed);
 		});
 
-		event.register_handler(nullptr, [&counter](int) {
+		event.register_handler(nullptr, [&counter](int)
+		{
 			counter.fetch_add(1, std::memory_order_relaxed);
 		});
 
@@ -462,7 +498,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event]() {
+			futures.push_back(thread_pool::get().enqueue([&event]()
+			{
 				event(0);
 			}));
 		}
@@ -480,7 +517,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> sum(0);
 
-		event.register_handler(nullptr, [&sum](int val) {
+		event.register_handler(nullptr, [&sum](int val)
+		{
 			sum.fetch_add(val, std::memory_order_relaxed);
 		});
 
@@ -488,7 +526,8 @@ export namespace Test
 
 		for (int i = 1; i <= 10; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event, i]() {
+			futures.push_back(thread_pool::get().enqueue([&event, i]()
+			{
 				event(i);
 			}));
 		}
@@ -506,7 +545,8 @@ export namespace Test
 		event<int> event;
 		std::atomic<int> processed(0);
 
-		event.register_handler(nullptr, [&processed](int val) {
+		event.register_handler(nullptr, [&processed](int val)
+		{
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 			processed.fetch_add(val, std::memory_order_relaxed);
 		});
@@ -515,7 +555,8 @@ export namespace Test
 
 		for (int i = 0; i < 20; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event, i]() {
+			futures.push_back(thread_pool::get().enqueue([&event, i]()
+			{
 				event(1);
 			}));
 		}
@@ -534,11 +575,13 @@ export namespace Test
 		event<int> event2;
 		std::atomic<int> final_result(0);
 
-		event1.register_handler(nullptr, [&event2](int val) {
+		event1.register_handler(nullptr, [&event2](int val)
+		{
 			event2(val * 2);
 		});
 
-		event2.register_handler(nullptr, [&final_result](int val) {
+		event2.register_handler(nullptr, [&final_result](int val)
+		{
 			final_result.store(val, std::memory_order_relaxed);
 		});
 
@@ -546,7 +589,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event1]() {
+			futures.push_back(thread_pool::get().enqueue([&event1]()
+			{
 				event1(21);
 			}));
 		}
@@ -567,7 +611,8 @@ export namespace Test
 
 		std::atomic<int> processed(0);
 
-		event.register_handler(nullptr, [&processed](int val) {
+		event.register_handler(nullptr, [&processed](int val)
+		{
 			processed.fetch_add(val, std::memory_order_relaxed);
 		});
 
@@ -575,7 +620,8 @@ export namespace Test
 
 		for (int i = 1; i <= 5; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event, i]() {
+			futures.push_back(thread_pool::get().enqueue([&event, i]()
+			{
 				event(i);
 			}));
 		}
@@ -601,11 +647,13 @@ export namespace Test
 
 		std::atomic<int> result(0);
 
-		producer_event.register_handler(nullptr, [&worker_event](int val) {
+		producer_event.register_handler(nullptr, [&worker_event](int val)
+		{
 			worker_event(val * 2);
 		});
 
-		worker_event.register_handler(nullptr, [&result](int val) {
+		worker_event.register_handler(nullptr, [&result](int val)
+		{
 			result.store(val + 10, std::memory_order_relaxed);
 		});
 
@@ -613,7 +661,8 @@ export namespace Test
 
 		for (int i = 0; i < 5; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&producer_event]() {
+			futures.push_back(thread_pool::get().enqueue([&producer_event]()
+			{
 				producer_event(16);
 			}));
 		}
@@ -644,7 +693,8 @@ export namespace Test
 		event<int> event;
 		EventListener listener;
 
-		event.register_handler(&listener, [&listener](int val) {
+		event.register_handler(&listener, [&listener](int val)
+		{
 			listener.on_event(val);
 		});
 
@@ -668,7 +718,8 @@ export namespace Test
 
 		{
 			EventListener listener;
-			event.register_handler(&listener, [&listener](int val) {
+			event.register_handler(&listener, [&listener](int val)
+			{
 				listener.handle_event(val);
 			});
 
@@ -708,11 +759,13 @@ export namespace Test
 		Listener1 listener1;
 		Listener2 listener2;
 
-		event.register_handler(&listener1, [&listener1](int val) {
+		event.register_handler(&listener1, [&listener1](int val)
+		{
 			listener1.on_event(val);
 		});
 
-		event.register_handler(&listener2, [&listener2](int val) {
+		event.register_handler(&listener2, [&listener2](int val)
+		{
 			listener2.on_event(val);
 		});
 
@@ -746,11 +799,13 @@ export namespace Test
 		event<int> event2;
 		EventManager manager;
 
-		event1.register_handler(&manager, [&manager](int val) {
+		event1.register_handler(&manager, [&manager](int val)
+		{
 			manager.on_event1(val);
 		});
 
-		event2.register_handler(&manager, [&manager](int val) {
+		event2.register_handler(&manager, [&manager](int val)
+		{
 			manager.on_event2(val);
 		});
 
@@ -783,7 +838,8 @@ export namespace Test
 		{
 			ScopedListener listener;
 
-			event.register_handler(&listener, [&listener](int val) {
+			event.register_handler(&listener, [&listener](int val)
+			{
 				listener.on_event(val);
 			});
 
@@ -817,7 +873,8 @@ export namespace Test
 		event<int> event;
 		ThreadedListener listener;
 
-		event.register_handler(&listener, [&listener](int val) {
+		event.register_handler(&listener, [&listener](int val)
+		{
 			listener.handle(val);
 		});
 
@@ -825,7 +882,8 @@ export namespace Test
 
 		for (int i = 0; i < 10; ++i)
 		{
-			futures.push_back(thread_pool::get().enqueue([&event]() {
+			futures.push_back(thread_pool::get().enqueue([&event]()
+			{
 				event(0);
 			}));
 		}
@@ -847,7 +905,8 @@ export namespace Test
 
 			AutoCleanupListener(event<int>* evt) : event_ptr(evt)
 			{
-				event_ptr->register_handler(this, [this](int val) {
+				event_ptr->register_handler(this, [this](int val)
+				{
 					process(val);
 				});
 			}
@@ -899,7 +958,8 @@ export namespace Test
 		int added = 0;
 		bool done = false;
 
-		event.register_handler(nullptr, [&](int) {
+		event.register_handler(nullptr, [&](int)
+		{
 			if (!done)
 				event.register_handler(nullptr, [&](int) { added++; });
 			done = true;

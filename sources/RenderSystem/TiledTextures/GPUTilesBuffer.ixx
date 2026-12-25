@@ -3,8 +3,8 @@ export module Graphics:GPUTilesBuffer;
 import Core;
 import HAL;
 
-export {
-
+export
+{
 	class GPUTilesBuffer
 	{
 		bool tiles_updated = false;
@@ -30,5 +30,4 @@ export {
 
 		void update(HAL::CommandList::ptr list);
 	};
-
 }

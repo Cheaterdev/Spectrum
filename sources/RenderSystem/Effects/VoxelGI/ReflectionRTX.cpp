@@ -126,4 +126,3 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 		RTX::get().render<Reflections::ReflectionRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
 	}
 }
-

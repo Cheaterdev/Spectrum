@@ -72,7 +72,7 @@ export namespace Test
 		Pipelines::UI::UIPipeline pipeline;
 
 		graph.start_new_frame();
-	
+
 		pipeline.add_passes(graph);
 		graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, rt);
 

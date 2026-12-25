@@ -16,12 +16,14 @@ extern "C++" Quanta::Mesh BuildQuanta(const uint32_t* indices, uint32_t index_co
 
 // Importing a model creates its materials, which need the graphics system (and leak GPU objects if it is
 // never torn down).
-SETUP_CATEGORY(Quanta.Import, []() {
+SETUP_CATEGORY(Quanta.Import, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("Quanta.Import", "no suitable GPU device found");
 });
 
-TEARDOWN_CATEGORY(Quanta.Import, []() {
+TEARDOWN_CATEGORY(Quanta.Import, []()
+{
 	GraphicsSystem::reset();
 });
 

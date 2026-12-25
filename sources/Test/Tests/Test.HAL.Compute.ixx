@@ -12,12 +12,14 @@ import Graphics;
 // Compute shaders against real GPU memory: the Append/counter path the VSM tile lists rely on, checked from
 // the CPU. Written to find why those lists stay empty on some GPUs.
 
-SETUP_CATEGORY(Core.Compute, []() {
+SETUP_CATEGORY(Core.Compute, []()
+{
 	if (!GraphicsSystem::create())
 		Test::TestRegistry::Instance().SkipCategory("Core.Compute", "no suitable GPU device found");
 });
 
-TEARDOWN_CATEGORY(Core.Compute, []() {
+TEARDOWN_CATEGORY(Core.Compute, []()
+{
 	GraphicsSystem::reset();
 });
 
@@ -72,7 +74,8 @@ export namespace Test
 		std::vector<std::future<bool>> pending;
 		// The elements start after the counter's room at the front of the buffer, and read() offsets from the buffer start.
 		const uint prefix_elements = uint(device.counter_prefix(sizeof(uint2)) / sizeof(uint2));
-		pending.push_back(list->get_copy().read<uint2>(out, 0, N + prefix_elements, [&](std::span<uint2> r) {
+		pending.push_back(list->get_copy().read<uint2>(out, 0, N + prefix_elements, [&](std::span<uint2> r)
+		{
 			items.assign(r.begin() + prefix_elements, r.end());
 			counter_direct = reinterpret_cast<const uint*>(r.data())[0];   // the counter sits at the very start of the buffer
 		}));

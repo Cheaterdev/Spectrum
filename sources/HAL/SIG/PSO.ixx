@@ -1,6 +1,6 @@
 export module HAL:PSO;
 
-import ppl;			
+import ppl;
 import Core;
 import :PipelineState;
 import :RootSignature;
@@ -10,23 +10,20 @@ using namespace concurrency;
 
 export
 {
-
-
-struct Nullable {
+struct Nullable
+{
 	static const bool value = true;
 
 		SERIALIZE()
 			{
-				
 			}
 };
 
-struct NonNullable {
-
+struct NonNullable
+{
 	static const bool value = false;
 		SERIALIZE()
 			{
-				
 			}
 };
 
@@ -36,7 +33,6 @@ struct NoValue
 
 		SERIALIZE()
 			{
-				
 			}
 };
 
@@ -46,7 +42,6 @@ struct KeyValue
 	using Type = T;
 	bool use;
 	Type value;
-
 
 	static inline const std::array<T, sizeof...(Args)> values = { Args... };
 
@@ -68,12 +63,10 @@ struct KeyValue
 		{
 			return std::vector<Wrapper>{ Wrapper(true, Args)... };
 		}
-
 	}
 
-	KeyValue() :value(), use(false) {
-
-
+	KeyValue() :value(), use(false)
+	{
 	}
 
 	void set(bool use, Type value)
@@ -84,10 +77,12 @@ struct KeyValue
 
 		if constexpr (sizeof...(Args) > 0)
 		{
-			if (use) {
+			if (use)
+			{
 				bool find = false;
 				for (auto e : { Args... })
-					if (e == value) {
+					if (e == value)
+					{
 						find = true;
 						break;
 					}
@@ -95,7 +90,6 @@ struct KeyValue
 				ASSERT(find);
 			}
 		}
-
 	}
 
 	GEN_DEF_COMP(KeyValue);
@@ -118,17 +112,18 @@ struct KeyPair
 	KeyPair(const Key& key) : keys() { key.modify(keys); }
 
 	template<class Key>
-	KeyPair& operator|(const Key& key) {
+	KeyPair& operator|(const Key& key)
+	{
 		key.modify(keys);
 		return *this;
 	};
 
 	template<class Key>
-	KeyPair& operator|=(const Key& key) {
+	KeyPair& operator|=(const Key& key)
+	{
 		key.modify(keys);
 		return *this;
 	};
-
 
 	Keys get_key()
 	{
@@ -142,9 +137,9 @@ T get_pointer_type(T C::* v);
 template <class C, typename T>
 C get_member_type(T C::* v);
 
-
 template<auto Member>
-struct Key {
+struct Key
+{
 	using KeyType = decltype(get_pointer_type(Member));
 	using KeysType = decltype(get_member_type(Member));
 	using Type = typename KeyType::Type;
@@ -154,8 +149,8 @@ struct Key {
 	Type value;
 	Key() = delete;
 
-	Key(bool use, Type value = Type()) :use(use), value(value) {
-
+	Key(bool use, Type value = Type()) :use(use), value(value)
+	{
 	};
 
 	template <class OtherKey>
@@ -180,7 +175,6 @@ struct KeyGenerator
 
 	KeyGenerator()
 	{
-
 	}
 
 	Key<Member> use(bool v) const
@@ -193,18 +187,16 @@ struct KeyGenerator
 		return KeyType::template  available<Key<Member>>();
 	}
 
-	Key<Member> operator()(Type v = Type(), bool use = true) const { 
+	Key<Member> operator()(Type v = Type(), bool use = true) const
+	{
 		if constexpr (direct)
 		{
 			return Key<Member>(use, v);
-
 		}
 		else
 		{
 			return Key<Member>(use, KeyType::values[v]);
-
 		}
-		
 	};
 
 	template <class OtherKey>
@@ -212,35 +204,33 @@ struct KeyGenerator
 	{
 		return KeyPairType(this->operator()()) | other;
 	};
-
 };
 
-
 template<typename T> concept CanEnumToString =
-requires (T t) {
+requires (T t)
+{
 	std::string(magic_enum::enum_name(t));
 };
 
-
 template<typename T> concept CanToString =
-requires (T t) {
+requires (T t)
+{
 	std::to_string(t);
 };
 
-
 template<typename T> concept CanToStringSelf =
-requires (T t) {
+requires (T t)
+{
 	t.to_string();
 };
-
-
 
 // create() returns null for a PSO the device can't run -- a mesh/amplification
 // stage without mesh shaders, or requires_raytracing (inline RayQuery; set from
 // the .prism's [Requires = Raytracing]) without raytracing. Passes using such a
 // PSO must be gated on the same feature; get_pso() asserts on the null entry
 // of an eager set (a lazy one returns null, see PSOVariantMap).
-struct SimpleComputePSO {
+struct SimpleComputePSO
+{
 	Layouts root_signature;
 	HAL::ShaderHeader compute;
 	std::string name;
@@ -249,16 +239,13 @@ struct SimpleComputePSO {
 
 	SimpleComputePSO(std::string name) :name(name)
 	{
-	//	Log::get() << "PSO: " << name << Log::endl;
-
 	}
 
 	HAL::ComputePipelineState::ptr create(HAL::Device& device);
 };
 
-				 
-
-struct  SimpleGraphicsPSO {
+struct  SimpleGraphicsPSO
+{
 	Layouts root_signature;
 	HAL::ShaderHeader pixel;
 	HAL::ShaderHeader vertex;
@@ -267,7 +254,6 @@ struct  SimpleGraphicsPSO {
 	HAL::ShaderHeader domain;
 	HAL::ShaderHeader mesh;
 	HAL::ShaderHeader amplification;
-
 
 	std::vector<HAL::Format> rtv_formats;
 	std::vector<HAL::RenderTarget> blend;
@@ -297,7 +283,6 @@ struct  SimpleGraphicsPSO {
 
 	SimpleGraphicsPSO(std::string name) :name(name)
 	{
-		//Log::get() << "PSO: " << name << Log::endl;
 		ds = HAL::Format::UNKNOWN;
 		conservative = false;
 		depth_write = true;
@@ -315,7 +300,6 @@ struct  SimpleGraphicsPSO {
 	// device can't run, which is reported to the observer as Unsupported here.
 	std::optional<HAL::PipelineStateDesc> make_desc(HAL::Device& device);
 };
-
 
 enum class PSOBuildResult
 {
@@ -677,7 +661,6 @@ struct ShaderDefine
 	const char* str;
 	ShaderDefine(const char* str) :str(str)
 	{
-
 	}
 	template<class PSO, auto Shader>
 	void apply_one(PSO& pso, HAL::ShaderMacro& m) const
@@ -696,7 +679,6 @@ struct ShaderDefine
 		{
 			HAL::ShaderMacro m;
 
-
 			using KeyType = std::remove_cvref_t<decltype(keys.*Member)>;
 			using ValueType = std::remove_cvref_t<decltype((keys.*Member).value)>;
 
@@ -713,7 +695,6 @@ struct ShaderDefine
 			else
 				m = { std::string(str), "1" };
 
-			//(apply<PSO,Args>(pso, m),...);
 			(apply_one<PSO, Args>(pso, m), ...);
 
 			pso.name += std::string("_") + m.name + "_" + m.value;
@@ -759,7 +740,8 @@ protected:
 	template<class F, class K, class T, class ...Args>
 	static void gen_pairs(const F& f, K& k, const T& t, const Args&...args)
 	{
-		gen_pairs([&](K k) {
+		gen_pairs([&](K k)
+			{
 			gen_pairs(f, k, args...);
 			}, k, t);
 	}
@@ -768,12 +750,12 @@ protected:
 	static void shuffle_pairs(const F& f, const T& t, const Args&...args)
 	{
 		typename T::KeyPairType keys;
-		gen_pairs([f](auto k) {
+		gen_pairs([f](auto k)
+			{
 			auto key = k.get_key();
 			f(key);
 			}, keys, t, args...);
 	}
-
 
 	template<class P,class F>
 	static void shuffle_pairs(const F& f)
@@ -788,7 +770,6 @@ public:
 	{
 		return create_task([&device, &slot]()
 		{
-		//		PROFILE(convert(typeid(T).name()));
 				// A throw here would only surface at PSOSetBuild::wait() (or, with PPL, never), leaving
 				// the slot null; name the PSO so the cause is in the log.
 				try
@@ -887,5 +868,4 @@ public:
 		return commands[command];
 	}
 };
-
 }

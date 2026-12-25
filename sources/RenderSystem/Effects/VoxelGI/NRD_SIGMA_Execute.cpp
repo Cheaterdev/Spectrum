@@ -32,8 +32,8 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph:
 		|| (shadow_source == Shadows::VSM::ShadowSource::VSM && graph.get_context<Table::Shadows::VSM::VSMSelectors>().use_vsm_penumbra);
 
 	if (graph.get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type == Post::Upscale::UpscalerType::DLSSRR ||
-	    !graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported ||
-	    !wants_sigma)
+		!graph.get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported ||
+		!wants_sigma)
 		return;
 
 	auto& frame = graph.get_context<ViewportInfo>();

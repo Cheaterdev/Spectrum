@@ -2,27 +2,19 @@ export module GUI:Table;
 
 import :Base;
 import :ScrollContainer;
-import :Image;
 import :Label;
 import :Resizer;
 
 
-import :Button;
-
 import :ComboBox;
 export namespace GUI
 {
-
-    namespace Elements
-    {
-
-
+	namespace Elements
+	{
 		class Table :public GUI::Elements::ScrollContainer
 		{
 			Base::ptr top_row;
 			Base::ptr left_column;
-
-
 
 		public:
 
@@ -32,7 +24,6 @@ export namespace GUI
 				Skin::StatusBar skin;
 			public:
 				using ptr = std::shared_ptr<Header>;
-				//	Elements::Label::ptr header;
 				Elements::Resizer::ptr dragger;
 
 				void init_label(const std::string& name);
@@ -44,9 +35,6 @@ export namespace GUI
 				virtual void on_bounds_changed(const rect& r) override;
 			};
 
-
-
-
 			std::vector<Header::ptr> columns;
 			std::vector<Header::ptr> rows;
 			std::vector<Base::ptr> cells;
@@ -54,9 +42,7 @@ export namespace GUI
 			Base::ptr layer2;
 			Base::ptr layer3;
 
-
 			void recalculate();
-
 
 			Table();
 
@@ -67,7 +53,6 @@ export namespace GUI
 			void set_cell(uint2 pos, Base::ptr elem);
 
 			void init_test();
-
 		};
-    }
+	}
 }

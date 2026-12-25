@@ -32,10 +32,10 @@ namespace
 		VkPhysicalDeviceFeatures supported{};
 		vkGetPhysicalDeviceFeatures(pd, &supported);
 		Log::get() << Log::level_info << "SPARSE features: binding=" << (int)supported.sparseBinding
-		           << " residencyBuffer=" << (int)supported.sparseResidencyBuffer
-		           << " residencyImage2D=" << (int)supported.sparseResidencyImage2D
-		           << " residencyImage3D=" << (int)supported.sparseResidencyImage3D
-		           << " aliased=" << (int)supported.sparseResidencyAliased << Log::endl;
+				   << " residencyBuffer=" << (int)supported.sparseResidencyBuffer
+				   << " residencyImage2D=" << (int)supported.sparseResidencyImage2D
+				   << " residencyImage3D=" << (int)supported.sparseResidencyImage3D
+				   << " aliased=" << (int)supported.sparseResidencyAliased << Log::endl;
 
 		uint32_t family_count = 0;
 		vkGetPhysicalDeviceQueueFamilyProperties(pd, &family_count, nullptr);
@@ -45,7 +45,7 @@ namespace
 		for (uint32_t i = 0; i < family_count; ++i)
 		{
 			Log::get() << Log::level_info << "SPARSE queue family " << i << " flags=" << hex(families[i].queueFlags)
-			           << " count=" << families[i].queueCount << Log::endl;
+					   << " count=" << families[i].queueCount << Log::endl;
 			if (family == ~0u && (families[i].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT))
 				family = i;
 		}
@@ -59,7 +59,7 @@ namespace
 		vkGetPhysicalDeviceMemoryProperties(pd, &mem);
 		for (uint32_t i = 0; i < mem.memoryTypeCount; ++i)
 			Log::get() << Log::level_info << "SPARSE memory type " << i << " heap=" << mem.memoryTypes[i].heapIndex
-			           << " flags=" << hex(mem.memoryTypes[i].propertyFlags) << Log::endl;
+					   << " flags=" << hex(mem.memoryTypes[i].propertyFlags) << Log::endl;
 
 		float priority = 1.0f;
 		VkDeviceQueueCreateInfo qci{ VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
@@ -83,9 +83,10 @@ namespace
 		}
 
 		uint32_t intersection = ~0u;
-		auto report = [&](const char* what, bool created, const VkMemoryRequirements& req) {
+		auto report = [&](const char* what, bool created, const VkMemoryRequirements& req)
+		{
 			Log::get() << Log::level_info << "SPARSE " << what << ": " << (created ? "created" : "NOT supported")
-			           << " alignment=" << req.alignment << " memoryTypeBits=" << hex(req.memoryTypeBits) << Log::endl;
+					   << " alignment=" << req.alignment << " memoryTypeBits=" << hex(req.memoryTypeBits) << Log::endl;
 			if (created)
 				intersection &= req.memoryTypeBits;
 		};
@@ -124,7 +125,7 @@ namespace
 
 			uint32_t props = 0;
 			vkGetPhysicalDeviceSparseImageFormatProperties(pd, k.format, k.type, VK_SAMPLE_COUNT_1_BIT, ici.usage,
-			                                               VK_IMAGE_TILING_OPTIMAL, &props, nullptr);
+														   VK_IMAGE_TILING_OPTIMAL, &props, nullptr);
 			VkImage image = VK_NULL_HANDLE;
 			VkMemoryRequirements req{};
 			const bool ok = props && vkCreateImage(device, &ici, nullptr, &image) == VK_SUCCESS;
@@ -134,7 +135,7 @@ namespace
 		}
 
 		Log::get() << Log::level_info << "SPARSE intersection of all supported kinds: " << hex(intersection)
-		           << (intersection ? "" : "  (EMPTY: this is the engine's failure)") << Log::endl;
+				   << (intersection ? "" : "  (EMPTY: this is the engine's failure)") << Log::endl;
 		vkDestroyDevice(device, nullptr);
 	}
 
@@ -193,7 +194,6 @@ namespace
 		Log::get() << Log::level_info << "density = " << std::to_string(g_density) << Log::endl;
 	}
 
-
 	std::mutex g_touch_mutex;
 	GUI::TouchEvent g_touch_pending;
 
@@ -239,7 +239,7 @@ namespace
 		{
 			g_window.window = surface_to_window(env, surface);
 			Log::get() << Log::level_info << "surface: generation " << generation << " ANativeWindow=" << hex((uint64_t)g_window.window)
-			           << " size=" << native_window_width(g_window.window) << "x" << native_window_height(g_window.window) << Log::endl;
+					   << " size=" << native_window_width(g_window.window) << "x" << native_window_height(g_window.window) << Log::endl;
 
 			HAL::SwapChainDesc desc{};
 			desc.format = HAL::Format::R8G8B8A8_UNORM;   // SDR surface; the UI is rendered to FP16 and converted
@@ -291,7 +291,8 @@ namespace
 
 			// get_pso asserts on a null entry (DEV), so a missing UI pipeline shows up as a trap here.
 			auto& psos = g_device->get_engine_pso_holder();
-			auto report = [](const char* name, auto pso) {
+			auto report = [](const char* name, auto pso)
+			{
 				Log::get() << Log::level_info << "UI PSO " << name << ": " << (pso ? "ok" : "MISSING") << Log::endl;
 			};
 			report("NinePatch", psos.get_pso<PSOS::UI::NinePatch>());
@@ -308,14 +309,15 @@ namespace
 
 		HAL::Adapter::ptr chosen;
 		int index = 0;
-		HAL::Adapters::get().enumerate([&](HAL::Adapter::ptr adapter) {
+		HAL::Adapters::get().enumerate([&](HAL::Adapter::ptr adapter)
+		{
 			const auto p = HAL::Device::probe(adapter);
 			Log::get() << Log::level_info << "GPU adapter " << index++ << ": " << p.name
-			           << " | full_bindless=" << p.full_bindless << " mesh_shader=" << p.mesh_shader
-			           << " ray_query=" << p.ray_query << " rtx_pipeline=" << p.rtx
-			           << " tiled_3d=" << p.tiled_3d << " tiled_depth=" << p.tiled_depth
-			           << " direct_gpu_upload_heap=" << p.direct_gpu_upload_heap
-			           << " min_storage_buffer_offset_alignment=" << p.min_storage_buffer_offset_alignment << Log::endl;
+					   << " | full_bindless=" << p.full_bindless << " mesh_shader=" << p.mesh_shader
+					   << " ray_query=" << p.ray_query << " rtx_pipeline=" << p.rtx
+					   << " tiled_3d=" << p.tiled_3d << " tiled_depth=" << p.tiled_depth
+					   << " direct_gpu_upload_heap=" << p.direct_gpu_upload_heap
+					   << " min_storage_buffer_offset_alignment=" << p.min_storage_buffer_offset_alignment << Log::endl;
 			if (!chosen && p.full_bindless)
 				chosen = adapter;
 		});
@@ -398,7 +400,8 @@ extern "C"
 
 		auto& registry = Test::TestRegistry::Instance();
 		// MainActivity paints this file as a progress bar on the screen: "done total current-test" (current is "-" once finished), then one failed test per line.
-		registry.SetProgress([](size_t done, size_t total, const std::vector<std::string>& failed, const std::string& current) {
+		registry.SetProgress([](size_t done, size_t total, const std::vector<std::string>& failed, const std::string& current)
+		{
 			std::ofstream out("test_progress.txt", std::ios::trunc);
 			out << done << ' ' << total << ' ' << (current.empty() ? "-" : current) << '\n';
 			for (const auto& name : failed)
@@ -418,7 +421,7 @@ extern "C"
 				++failed;
 		}
 		Log::get() << Log::level_info << "TESTS: " << std::to_string(results.size()) << " total, " << std::to_string(passed)
-		           << " passed, " << std::to_string(failed) << " failed, " << std::to_string(skipped) << " skipped" << Log::endl;
+				   << " passed, " << std::to_string(failed) << " failed, " << std::to_string(skipped) << " skipped" << Log::endl;
 	}
 
 	// MainActivity.nativeTouchPoint / nativeTouchFlush: Android's touch, as one GUI::TouchEvent per

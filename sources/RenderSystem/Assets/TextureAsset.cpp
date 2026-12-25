@@ -1,7 +1,6 @@
 ﻿module Graphics:TextureAsset;
 import RenderSystem;
 
-
 import Core;
 import :MipMapGenerator;
 
@@ -45,7 +44,6 @@ CEREAL_FORCE_REGISTER_RELATION(Asset, TextureAsset);
 
 TextureAssetRenderer::TextureAssetRenderer()
 {
-
 }
 TextureAssetRenderer::~TextureAssetRenderer() {}
 
@@ -55,7 +53,6 @@ void TextureAssetRenderer::render(TextureAsset* asset, HAL::Texture::ptr target,
 	MipMapGenerator::get().copy_texture_2d_slow(c->get_graphics(), target, asset->get_texture()->texture_2d());
 	MipMapGenerator::get().generate(c->get_compute(), target->texture_2d());
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 AssetType TextureAsset::get_type()
@@ -327,7 +324,6 @@ void TextureAsset::update_preview(HAL::Texture::ptr preview)
 
 bool TextureAsset::compress()
 {
-
 	auto task = task_info_manager::get().create_task(std::wstring(L"compressing") + name);
 	Log::get() << std::wstring(L"compressing") + name << Log::endl;
 	auto new_texture = get_texture()->compress();

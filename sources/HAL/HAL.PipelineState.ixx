@@ -80,15 +80,8 @@ export namespace HAL
 		const  PipelineStateDesc desc;
 		void on_change() override;
 
-
 		static ptr create(Device& device, PipelineStateDesc& desc, std::string name);
 	};
-
-
-
-
-
-
 
 	struct ComputePipelineStateDesc
 	{
@@ -104,8 +97,6 @@ export namespace HAL
 		SERIALIZE_DECL();
 	};
 
-
-
 	class ComputePipelineState : public PipelineStateBase
 	{
 		void on_change() override;
@@ -117,14 +108,8 @@ export namespace HAL
 		using ptr = s_ptr<ComputePipelineState>;
 		const ComputePipelineStateDesc desc;
 
-
-
-
 		static ptr create(Device& device, ComputePipelineStateDesc& desc, std::string name);
-
 	};
-
-
 
 	class PipelineStateCache
 	{
@@ -142,13 +127,7 @@ export namespace HAL
 
 		PipelineState::ptr get_cache(PipelineStateDesc& desc, std::string name = "");
 		ComputePipelineState::ptr get_cache(ComputePipelineStateDesc& desc, std::string name = "");
-
 	};
-
-
-
-
-
 
 	struct HitGroup
 	{
@@ -159,9 +138,7 @@ export namespace HAL
 		std::wstring any_hit_shader;
 		std::wstring intersection_shader;
 		std::wstring closest_hit_shader;
-
 	};
-
 
 	struct LibraryObject
 	{
@@ -169,7 +146,6 @@ export namespace HAL
 		std::map<std::wstring, std::wstring> exports;
 
 		void export_shader(std::wstring name, std::wstring as = L"");
-
 	};
 
 	class StateObject;
@@ -181,7 +157,6 @@ export namespace HAL
 	};
 	struct StateObjectDesc
 	{
-
 		StateObjectType type = StateObjectType::Raytracing;
 
 		RootSignature::ptr global_root;
@@ -194,13 +169,10 @@ export namespace HAL
 		uint max_trace_recursion_depth = 0;
 		uint max_payload_size_in_bytes = 0;
 		uint max_attribute_size_in_bytes = 0;
-
 	};
 
 	class StateObject :public PipelineStateBase, public  API::StateObject, public TypedObject<StateObject>
 	{
-
-
 		void on_change() override;
 
 		static HAL::ShaderIdentifier identify(void* data);
@@ -246,7 +218,6 @@ export namespace HAL
 	public:
 		Wrapper(std::shared_ptr<T>& pso) :pso(pso)
 		{
-
 		}
 		SERIALIZE()
 		{
@@ -257,9 +228,7 @@ export namespace HAL
 				Device* _dev = nullptr;
 				if constexpr (requires { cereal::get_user_data<universal_context>(ar); })
 					_dev = cereal::get_user_data<universal_context>(ar).template get_context<Device*>();
-			//	if (!_dev) _dev = &Device::get();
 				pso = HAL::PipelineState::create(*_dev, desc, desc.name);
-
 			}
 			else
 			{
@@ -276,7 +245,6 @@ export namespace HAL
 	public:
 		WrapperMap(std::map<K, T>& pso) :pso(pso)
 		{
-
 		}
 		SERIALIZE()
 		{
@@ -299,8 +267,6 @@ export namespace HAL
 
 					pso[k] = HAL::PipelineState::create(*_dev, desc, desc.name);
 				}
-
-
 			}
 			else
 			{
@@ -315,13 +281,11 @@ export namespace HAL
 		}
 	};
 
-
 	template<class T>
 	auto wrap(std::shared_ptr<T>& ptr)
 	{
 		return Wrapper<T>(ptr);
 	}
-
 
 	template<class K, class T>
 	auto wrap(std::map<K, T>& ptr)
@@ -329,4 +293,3 @@ export namespace HAL
 		return WrapperMap<K, T>(ptr);
 	}
 }
-

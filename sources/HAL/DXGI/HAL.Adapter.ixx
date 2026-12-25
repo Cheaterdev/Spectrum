@@ -9,10 +9,8 @@ import Core;
 
 export namespace HAL
 {
-
 	struct AdapterDesc
 	{
-
 	};
 
 	class Adapter
@@ -25,13 +23,11 @@ export namespace HAL
 	public:
 		using ptr = std::shared_ptr<Adapter>;
 
-
 		const DXGI_ADAPTER_DESC& get_desc() const;
 		AdapterInfo get_info() const;
 	private:
 
 		friend class Adapters;
-
 	};
 
 	struct DeviceDesc

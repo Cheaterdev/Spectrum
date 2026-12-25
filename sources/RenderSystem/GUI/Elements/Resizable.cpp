@@ -1,6 +1,4 @@
 module GUI:Resizable;
-import :Renderer;
-
 
 void GUI::Elements::Resizable::allow_resize(bool value)
 {
@@ -26,13 +24,11 @@ GUI::Elements::Resizable::Resizable()
 	resizers[1]->target = this;
 	resizers[2]->add_child(resizers[1]);
 
-
 	resizers[3].reset(new Resizer());
 	resizers[3]->docking = Dock::Right;
 	resizers[3]->dir = Direction::RightBottom;
 	resizers[3]->target = this;
 	resizers[2]->add_child(resizers[3]);
-
 
 	resizers[8].reset(new Resizer());
 	resizers[8]->docking = Dock::Top;
@@ -40,22 +36,17 @@ GUI::Elements::Resizable::Resizable()
 	resizers[8]->target = this;
 	add_child(resizers[8]);
 
-
-
 	resizers[7].reset(new Resizer());
 	resizers[7]->docking = Dock::Left;
 	resizers[7]->dir = Direction::LeftTop;
 	resizers[7]->target = this;
 	resizers[8]->add_child(resizers[7]);
 
-
-
 	resizers[9].reset(new Resizer());
 	resizers[9]->docking = Dock::Right;
 	resizers[9]->dir = Direction::RightTop;
 	resizers[9]->target = this;
 	resizers[8]->add_child(resizers[9]);
-
 
 	resizers[4].reset(new Resizer());
 	resizers[4]->docking = Dock::Left;

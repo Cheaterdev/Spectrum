@@ -4,69 +4,59 @@ import :Base;
 
 export struct Skin: public singleton<Skin>
 {
-    struct Button
-    {
-        GUI::Texture normal;
-        GUI::Texture hover;
-        GUI::Texture pressed;
-    } default_button, tab_button;
-
-    struct Window
-    {
-        GUI::Texture active;
-        GUI::Texture inactive;
-
-    } default_window, flow_window, flow_comment;
-
-
-    struct TabStrip
-    {
-        GUI::Texture normal;
-
-    } default_tab_strip;
-
-    struct ImagePanel
-    {
-        GUI::Texture normal;
+	struct Button
+	{
+		GUI::Texture normal;
 		GUI::Texture hover;
+		GUI::Texture pressed;
+	} default_button, tab_button;
 
-    } default_image_panel;
+	struct Window
+	{
+		GUI::Texture active;
+		GUI::Texture inactive;
+	} default_window, flow_window, flow_comment;
 
-    struct ComboBox
-    {
-        GUI::Texture normal;
-        GUI::Texture hover;
-        GUI::Texture pressed;
-    } default_combo_box;
+	struct TabStrip
+	{
+		GUI::Texture normal;
+	} default_tab_strip;
 
-    struct StatusBar
-    {
-        GUI::Texture normal;
+	struct ImagePanel
+	{
+		GUI::Texture normal;
+		GUI::Texture hover;
+	} default_image_panel;
 
-    } default_status_bar;
+	struct ComboBox
+	{
+		GUI::Texture normal;
+		GUI::Texture hover;
+		GUI::Texture pressed;
+	} default_combo_box;
 
-    struct CheckBox
-    {
-        GUI::Texture normal;
-        GUI::Texture checked;
+	struct StatusBar
+	{
+		GUI::Texture normal;
+	} default_status_bar;
 
-    } default_check_box, default_option_box;
+	struct CheckBox
+	{
+		GUI::Texture normal;
+		GUI::Texture checked;
+	} default_check_box, default_option_box;
 
-    struct EditBox
-    {
-        GUI::Texture normal;
-        GUI::Texture cursor;
-
-
-    } default_edit_box;
+	struct EditBox
+	{
+		GUI::Texture normal;
+		GUI::Texture cursor;
+	} default_edit_box;
 
   struct CircleSelector
-    {
-        GUI::Texture main;
-        GUI::Texture inner;
-   
-    } default_circle_selector;
-
+	{
+		GUI::Texture main;
+		GUI::Texture inner;
+	} default_circle_selector;
 
   GUI::Texture window_close_button;
   GUI::Texture background;
@@ -79,7 +69,5 @@ export struct Skin: public singleton<Skin>
   GUI::Texture edit;
   GUI::Texture fill;
 
-
-    Skin();
+	Skin();
 };
-

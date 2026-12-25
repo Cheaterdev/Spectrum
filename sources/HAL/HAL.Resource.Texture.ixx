@@ -11,15 +11,13 @@ import :Resource;
 
 import Core;
 
-export{
+export
+{
 	namespace HAL
 	{
-
-
 		class TextureResource: public Resource
 		{
 			void init();
-		//	std::vector<std::byte> read();
 		std::vector<std::byte> read(uint i);
 		// Reads [first_subresource, first_subresource+count) into one buffer laid
 		// out per Device::get_texture_range_layout (the same on every backend), so
@@ -38,9 +36,5 @@ export{
 			std::vector<GPUBinaryData<true>> load_subresources; // TODO: make shared temp
 			SERIALIZE_DECL();
 		};
-
 	}
-
-
 }
-

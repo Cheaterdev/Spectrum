@@ -3,19 +3,17 @@ export module Graphics:VisibilityBuffer;
 import Core;
 import HAL;
 import :Texture;
-export {
-
+export
+{
 	struct VisibilityUpdate
 	{
 		std::list<uint3> tiles_to_load;
 		std::list<uint3> tiles_to_remove;
-
 	};
 	class VisibilityBuffer
 	{
 		std::vector<unsigned char> clear_data;
 		uint3 sizes;
-
 
 	protected:
 		virtual void process_tile_readback(uint3 pos, char level) = 0;
@@ -30,11 +28,7 @@ export {
 
 		std::future<VisibilityUpdate> waiter;
 
-		//void wait_for_results();
-
 		std::future<VisibilityUpdate> update(HAL::CommandList::ptr& list);
-
-
 	};
 
 	class VisibilityBufferUniversal : public VisibilityBuffer
@@ -47,7 +41,5 @@ export {
 		using ptr = std::shared_ptr<VisibilityBufferUniversal>;
 
 		std::function<void(uint3, int)> on_process;
-
 	};
-
 }

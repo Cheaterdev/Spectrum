@@ -4,4 +4,3 @@
 export module Graphics:UpscalingDLSSRR;
 
 import HAL;
-import :UpscalingDLSS;

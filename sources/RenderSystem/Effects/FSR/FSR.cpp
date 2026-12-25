@@ -1,6 +1,5 @@
 module Graphics:FSR;
 
-
 import :FrameGraphContext;
 import :UpscalingDLSS;
 

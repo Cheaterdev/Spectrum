@@ -88,7 +88,8 @@ Materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 	// DRAW_ID_INPUT: behind a mesh shader (no tessellation), the pixel shader
 	// takes the draw id per primitive -- Vulkan's only way to get it there. The
 	// tessellation front ends output no such attribute.
-	auto with_draw_id = [](std::vector<HAL::ShaderMacro> macros) {
+	auto with_draw_id = [](std::vector<HAL::ShaderMacro> macros)
+	{
 		macros.emplace_back("DRAW_ID_INPUT", "1");
 		return macros;
 	};
@@ -118,7 +119,8 @@ Materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, pixel_macros, true };
 
-		if (!tess.empty()) {
+		if (!tess.empty())
+		{
 			target.hull = { tess, "HS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.domain = { tess, "DS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.topology = HAL::PrimitiveTopologyType::PATCH;
@@ -134,7 +136,8 @@ Materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS", HAL::ShaderOptions::None, gbuffer_macros, true };
 
-		if (!tess.empty()) {
+		if (!tess.empty())
+		{
 			target.hull = { tess, "HS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.domain ={ tess, "DS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.topology = HAL::PrimitiveTopologyType::PATCH;
@@ -150,7 +153,8 @@ Materials::PipelinePasses::PipelinePasses(uint id, std::string pixel, std::strin
 		target.name += std::to_string(id);
 		target.pixel = { pixel, "PS_VOXEL", HAL::ShaderOptions::None, voxel_macros, true };
 
-		if (!tess.empty()) {
+		if (!tess.empty())
+		{
 			target.hull = { tess, "HS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.domain = { tess, "DS", HAL::ShaderOptions::None,context->get_tess_result().macros, true };
 			target.topology = HAL::PrimitiveTopologyType::PATCH;
@@ -235,7 +239,8 @@ void Materials::PipelinePasses::warm_variants() const
 
 bool Materials::PipelinePasses::is_built() const
 {
-	auto ready = [this](const auto& set) {
+	auto ready = [this](const auto& set)
+	{
 		if (!set)
 			return true;
 		return eager ? set->psos.all_settled() : set->psos.warm(true);
@@ -311,7 +316,6 @@ bool Materials::PipelinePasses::bind(RenderType render_type, MeshType type, HAL:
 	return true;
 }
 
-
 // ---------------------------------------------------------------------------
 // PipelineManager
 // ---------------------------------------------------------------------------
@@ -373,5 +377,4 @@ Materials::PipelineSimple::PipelineSimple(uint id, PixelShader::ptr pixel) : Pip
 
 void Materials::PipelineSimple::set(RenderType render_type, MeshType type, HAL::GraphicsContext& graphics, bool hiz_occlusion, bool capture_meshlets, bool cluster_lod)
 {
-	//	pipeline.pixel = pixel;
 }

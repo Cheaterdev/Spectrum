@@ -11,11 +11,10 @@ import :Resource;
 
 import Core;
 
-
-export{
+export
+{
 	namespace HAL
 	{
-
 		class Buffer : public Resource
 		{
 			void init();
@@ -60,9 +59,5 @@ export{
 		private:
 			SERIALIZE_DECL();
 		};
-
-
 	}
-
-
 }

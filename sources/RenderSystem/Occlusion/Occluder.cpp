@@ -10,11 +10,9 @@ SERIALIZE_IMPL(Occluder)
 
 bool Occluder::is_inside(const frustum& f)
 {
- //   return true;
-
    if (!primitive) return true;
 
-    return intersect(f, primitive_global.get()) != intersect_type::FullOut;
+	return intersect(f, primitive_global.get()) != intersect_type::FullOut;
 }
 
 void Occluder::set_primitive(primitive::ptr primitive)

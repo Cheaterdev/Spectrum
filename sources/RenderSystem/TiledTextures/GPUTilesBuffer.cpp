@@ -1,7 +1,6 @@
 ﻿module Graphics:GPUTilesBuffer;
 import RenderSystem;
 
-
 void GPUTilesBuffer::set_size(ivec3 size, ivec3 shape)
 {
 	this->shape = shape;
@@ -61,7 +60,8 @@ void GPUTilesBuffer::erase(ivec3 pos)
 void GPUTilesBuffer::update(HAL::CommandList::ptr list)
 {
 	std::lock_guard<std::mutex> g(m);
-	if (tiles_updated) {
+	if (tiles_updated)
+	{
 		// An emptied list writes an empty dispatch too: the old count would run over tiles no longer in the list.
 		if (!used_tiles.empty())
 			list->get_copy().update(buffer, 0, used_tiles);

@@ -13,48 +13,48 @@ using namespace HAL;
 
 export namespace HAL
 {
-    // Backend identifier used to segregate per-backend caches (shaders, PSOs, textures).
-    inline std::string get_backend_name() { return "d3d12"; }
+	// Backend identifier used to segregate per-backend caches (shaders, PSOs, textures).
+	inline std::string get_backend_name() { return "d3d12"; }
 }
 
 static_assert(D3D12::SHADER_IDENTIFIER_SIZE_IN_BYTES == 32);
 
 export namespace D3D
 {
-    using ResourceDesc = D3D12_RESOURCE_DESC1;
+	using ResourceDesc = D3D12_RESOURCE_DESC1;
 
-    using Heap = ComPtr<ID3D12Heap>;
-    using Resource = ComPtr<ID3D12Resource>;
-    using Device = ComPtr<ID3D12Device14>;
-    using Fence = ComPtr<ID3D12Fence>;
-    using CommandList = ComPtr<ID3D12GraphicsCommandList10>;
-    using CommandAllocator = ComPtr<ID3D12CommandAllocator>;
-    using CommandSignature = ComPtr<ID3D12CommandSignature>;
-    using PipelineState = ComPtr<ID3D12PipelineState>;
-    using StateObject = ComPtr<ID3D12StateObject>;
-    using StateObjectProperties = ComPtr<ID3D12StateObjectProperties>;
-    using Blob = ComPtr<ID3DBlob>;
-    using DescriptorHeap = ComPtr<ID3D12DescriptorHeap>;
-    using QueryHeap = ComPtr<ID3D12QueryHeap>;
-    using RootSignature = ComPtr<ID3D12RootSignature>;
-    using CommandQueue = ComPtr<ID3D12CommandQueue>;
+	using Heap = ComPtr<ID3D12Heap>;
+	using Resource = ComPtr<ID3D12Resource>;
+	using Device = ComPtr<ID3D12Device14>;
+	using Fence = ComPtr<ID3D12Fence>;
+	using CommandList = ComPtr<ID3D12GraphicsCommandList10>;
+	using CommandAllocator = ComPtr<ID3D12CommandAllocator>;
+	using CommandSignature = ComPtr<ID3D12CommandSignature>;
+	using PipelineState = ComPtr<ID3D12PipelineState>;
+	using StateObject = ComPtr<ID3D12StateObject>;
+	using StateObjectProperties = ComPtr<ID3D12StateObjectProperties>;
+	using Blob = ComPtr<ID3DBlob>;
+	using DescriptorHeap = ComPtr<ID3D12DescriptorHeap>;
+	using QueryHeap = ComPtr<ID3D12QueryHeap>;
+	using RootSignature = ComPtr<ID3D12RootSignature>;
+	using CommandQueue = ComPtr<ID3D12CommandQueue>;
 
-    using Debug = ComPtr<ID3D12Debug1>;
-    using InfoQueue = ComPtr<ID3D12InfoQueue>;
+	using Debug = ComPtr<ID3D12Debug1>;
+	using InfoQueue = ComPtr<ID3D12InfoQueue>;
 
-    using StorageFactory = ComPtr<IDStorageFactory>;
-    using StorageFile = ComPtr<IDStorageFile>;
-    using StorageQueue = ComPtr<IDStorageQueue2>;
+	using StorageFactory = ComPtr<IDStorageFactory>;
+	using StorageFile = ComPtr<IDStorageFile>;
+	using StorageQueue = ComPtr<IDStorageQueue2>;
 }
 
 export namespace DXGI
 {
-    using Adapter = ComPtr<IDXGIAdapter4>;
-    using Swapchain = ComPtr<IDXGISwapChain4>;
-    using Surface = ComPtr<IDXGISurface2>;
-    using Device = ComPtr<IDXGIDevice2>;
-    using Factory = ComPtr<IDXGIFactory7>;
-    using Output = ComPtr<IDXGIOutput6>;
+	using Adapter = ComPtr<IDXGIAdapter4>;
+	using Swapchain = ComPtr<IDXGISwapChain4>;
+	using Surface = ComPtr<IDXGISurface2>;
+	using Device = ComPtr<IDXGIDevice2>;
+	using Factory = ComPtr<IDXGIFactory7>;
+	using Output = ComPtr<IDXGIOutput6>;
 }
 
 export D3D12_TEXTURE_ADDRESS_MODE to_native(TextureAddressMode mode);
@@ -128,8 +128,7 @@ export D3D12_RAYTRACING_GEOMETRY_FLAGS   to_native(GeometryFlags flags);
 
 export struct RaytracingDescNative : public D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS
 {
-    std::vector<D3D12_RAYTRACING_GEOMETRY_DESC> descs;
-
+	std::vector<D3D12_RAYTRACING_GEOMETRY_DESC> descs;
 };
 
 export RaytracingDescNative to_native(const RaytracingBuildDescBottomInputs& inputs);
@@ -144,30 +143,29 @@ export CD3DX12_RESOURCE_DESC1  to_native(const ResourceDesc& desc);
 
 export namespace cereal
 {
-    template<class Archive>
-    void serialize(Archive& ar, D3D12_AUTO_BREADCRUMB_NODE& g, const unsigned int)
-    {
-        std::wstring command_list_debug_name = g.pCommandListDebugNameW ? g.pCommandListDebugNameW : L"";
-        std::wstring command_queue_debug_name = g.pCommandQueueDebugNameW ? g.pCommandQueueDebugNameW : L"";
-        ar& NVP(command_list_debug_name);
-        ar& NVP(command_queue_debug_name);
-        if (g.pLastBreadcrumbValue && *g.pLastBreadcrumbValue < g.BreadcrumbCount - 1)
-        {
-            ar& NP("FAILED", true);
-        }
+	template<class Archive>
+	void serialize(Archive& ar, D3D12_AUTO_BREADCRUMB_NODE& g, const unsigned int)
+	{
+		std::wstring command_list_debug_name = g.pCommandListDebugNameW ? g.pCommandListDebugNameW : L"";
+		std::wstring command_queue_debug_name = g.pCommandQueueDebugNameW ? g.pCommandQueueDebugNameW : L"";
+		ar& NVP(command_list_debug_name);
+		ar& NVP(command_queue_debug_name);
+		if (g.pLastBreadcrumbValue && *g.pLastBreadcrumbValue < g.BreadcrumbCount - 1)
+		{
+			ar& NP("FAILED", true);
+		}
 
-        std::vector<D3D12_AUTO_BREADCRUMB_OP> ops;
-        ops.assign(g.pCommandHistory, g.pCommandHistory + g.BreadcrumbCount);
+		std::vector<D3D12_AUTO_BREADCRUMB_OP> ops;
+		ops.assign(g.pCommandHistory, g.pCommandHistory + g.BreadcrumbCount);
 
-        uint offset = g.pLastBreadcrumbValue ? (*g.pLastBreadcrumbValue) : g.BreadcrumbCount;
+		uint offset = g.pLastBreadcrumbValue ? (*g.pLastBreadcrumbValue) : g.BreadcrumbCount;
 
-        for (uint i = 0; i < ops.size(); i++)
-        {
-            auto op = ops[i];
-            if (i <= offset) ar& NP("DONE", op);
-            if (i == offset + 1) ar& NP("FAILED", op);
-            if (i > offset + 1) ar& NP("WAITING", op);
-
-        }
-    }
+		for (uint i = 0; i < ops.size(); i++)
+		{
+			auto op = ops[i];
+			if (i <= offset) ar& NP("DONE", op);
+			if (i == offset + 1) ar& NP("FAILED", op);
+			if (i > offset + 1) ar& NP("WAITING", op);
+		}
+	}
 }

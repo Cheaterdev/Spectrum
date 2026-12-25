@@ -1,6 +1,5 @@
 module Graphics:UpscalingDLSS;
 
-
 import :FrameGraphContext;
 import :Camera;
 
@@ -52,7 +51,7 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	// into pixel units.
 	const auto& cb_jitter = cam.camera_cb.current.jitter;
 	constants.jitter_offset = {  cb_jitter.x * float(frame.frame_size.x),
-	                            -cb_jitter.y * float(frame.frame_size.y) };
+								-cb_jitter.y * float(frame.frame_size.y) };
 	// `constants` is passed by value to DLSS::upscale() below, which calls
 	// set_constants() itself alongside set_tag/evaluate.
 
@@ -72,7 +71,6 @@ void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	last_mode = mode;
 
 	Nvidia::DLSS::get().upscale(*context.get_list(), frame_token, constants, mode, hdr,
-	                             context.graph->get_upscaler_viewport(),
-	                             result_texture, gbuffer_depth, gbuffer_speed, result_texture_new);
+								 context.graph->get_upscaler_viewport(),
+								 result_texture, gbuffer_depth, gbuffer_speed, result_texture_new);
 }
-

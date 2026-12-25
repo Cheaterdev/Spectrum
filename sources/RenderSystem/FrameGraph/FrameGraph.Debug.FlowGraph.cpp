@@ -1,5 +1,4 @@
 module FrameGraphDebug;
-import RenderSystem;
 
 import Core;
 import HAL;
@@ -43,7 +42,6 @@ void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 	std::map<Pass*, float> pass_positions;
 	std::map<CommandListType, float> list_positions;
 
-
 	for (auto& chain : graph.builder.alloc_resources)
 	{
 		if (chain.empty()) continue;
@@ -86,7 +84,6 @@ void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 
 		node->pos = { my_pos + 800, check(pass->flags & PassFlags::Compute) * 500 };
 
-
 		pass_positions[pass] = node->pos.x;
 		list_positions[pass_type] = node->pos.x;
 
@@ -116,7 +113,6 @@ void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 			}
 		}
 
-
 		for (auto& [version, resource_flags] : pass->used.resources)
 		{
 			auto* info = graph.builder.get(version);
@@ -129,7 +125,6 @@ void FrameFlowGraph::fill(FrameGraph::Graph& graph)
 			}
 		}
 	}
-
 
 	for (auto& chain : graph.builder.alloc_resources)
 	{

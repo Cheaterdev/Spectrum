@@ -82,8 +82,8 @@ namespace Nvidia
 	{
 		const nrd::LibraryDesc& lib = *nrd::GetLibraryDesc();
 		Log::get() << "[NRD] library v" << (int)lib.versionMajor << "." << (int)lib.versionMinor
-		           << "." << (int)lib.versionBuild << ", " << lib.supportedDenoisersNum
-		           << " denoisers supported" << Log::endl;
+				   << "." << (int)lib.versionBuild << ", " << lib.supportedDenoisersNum
+				   << " denoisers supported" << Log::endl;
 
 		// Two independent Instances, not one shared 3-denoiser Instance -- see
 		// HAL.NRD.ixx's own comment on why (independent SetupConditions,
@@ -142,17 +142,17 @@ namespace Nvidia
 		{
 			const nrd::InstanceDesc& idesc = *nrd::GetInstanceDesc(*reblur_instance);
 			Log::get() << "[NRD] REBLUR instance desc: " << idesc.pipelinesNum << " pipelines, "
-			           << idesc.permanentPoolSize << " permanent pool textures, "
-			           << idesc.transientPoolSize << " transient pool textures, "
-			           << idesc.constantBufferMaxDataSize << " max CB bytes" << Log::endl;
+					   << idesc.permanentPoolSize << " permanent pool textures, "
+					   << idesc.transientPoolSize << " transient pool textures, "
+					   << idesc.constantBufferMaxDataSize << " max CB bytes" << Log::endl;
 		}
 		if (sigma_resolved)
 		{
 			const nrd::InstanceDesc& idesc = *nrd::GetInstanceDesc(*sigma_instance);
 			Log::get() << "[NRD] SIGMA instance desc: " << idesc.pipelinesNum << " pipelines, "
-			           << idesc.permanentPoolSize << " permanent pool textures, "
-			           << idesc.transientPoolSize << " transient pool textures, "
-			           << idesc.constantBufferMaxDataSize << " max CB bytes" << Log::endl;
+					   << idesc.permanentPoolSize << " permanent pool textures, "
+					   << idesc.transientPoolSize << " transient pool textures, "
+					   << idesc.constantBufferMaxDataSize << " max CB bytes" << Log::endl;
 		}
 	}
 
@@ -221,7 +221,7 @@ namespace Nvidia
 		sigma_needs_history_reset = true;
 
 		Log::get() << "[NRD] pools allocated: " << total_permanent << " permanent, "
-		           << total_transient << " transient, at " << render_size.x << "x" << render_size.y << Log::endl;
+				   << total_transient << " transient, at " << render_size.x << "x" << render_size.y << Log::endl;
 	}
 
 	// PERMANENT_POOL/TRANSIENT_POOL resolve to the real pool textures, from

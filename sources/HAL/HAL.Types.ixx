@@ -22,7 +22,6 @@ export namespace HAL
 		using LockPolicy = thread::lockable;
 	};
 
-
 	struct FrameAllocationPolicy
 	{
 		using AllocatorType = linear_allocator;
@@ -39,7 +38,6 @@ export namespace HAL
 	class Buffer;
 	class Device;
 	class Queue;
-
 
 	using GPUAddressPtr = uint64;
 
@@ -124,10 +122,8 @@ export namespace HAL
 		BUFFERS_ONLY,
 		TEXTURES_ONLY,
 		RTDS_ONLY
-
 	};
 	void enum_flags(HeapFlags);
-
 
 	enum class ResourceType : int
 	{
@@ -135,14 +131,10 @@ export namespace HAL
 	Texture
 	};
 
-
 	enum class TextureLayout : uint
 	{
-
-	
-		NONE = 0,		
+		NONE = 0,
 		PRESENT = 1 << 0,
-	//	GENERIC_READ,
 		RENDER_TARGET= 1 << 1,
 		UNORDERED_ACCESS= 1 << 2,
 		DEPTH_STENCIL_WRITE= 1 << 3,
@@ -178,7 +170,7 @@ export namespace HAL
 	};
 	ENUM_MAX(TextureLayout, 256)
 	void enum_flags(TextureLayout);
-	
+
 	CommandListType get_best_cmd_type(TextureLayout layout);
 	enum class BarrierSync : uint
 	{
@@ -212,7 +204,7 @@ export namespace HAL
 		BUILD_RAYTRACING_ACCELERATION_STRUCTURE = 1<<16,
 		COPY_RAYTRACING_ACCELERATION_STRUCTURE =  1<<17,
 		SPLIT = 1<<18,
-	
+
 			DRAW = INDEX_INPUT | VERTEX_SHADING | PIXEL_SHADING | DEPTH_STENCIL | RENDER_TARGET,
 	ALL_SHADING = VERTEX_SHADING | PIXEL_SHADING | COMPUTE_SHADING,
 	NON_PIXEL_SHADING = COMPUTE_SHADING | VERTEX_SHADING,
@@ -269,12 +261,10 @@ struct ResourceState
 
 	constexpr TextureLayout get_layout() const { return layout; }
 
-
 	ResourceState operator |(const ResourceState& state)const;
 	ResourceState operator &(const ResourceState& state)const;
 	const ResourceState& operator |=(const ResourceState& state);
 	const ResourceState& operator &=(const ResourceState& state);
-
 
 	CommandListType get_best_cmd_type() const;
 	bool has_write_bits() const;
@@ -292,13 +282,10 @@ private:
 		ar& NVP(access);
 		ar& NVP(layout);
 	}
-
-
 };
 
 	namespace ResourceStates
 	{
-
 			extern const  ResourceState INDEX_BUFFER ;//= { BarrierSync::INDEX_INPUT, BarrierAccess::INDEX_BUFFER, TextureLayout::UNDEFINED };
 		extern const   ResourceState COPY_SOURCE;// = { BarrierSync::COPY, BarrierAccess::COPY_SOURCE, TextureLayout::COPY_SOURCE };
 		extern const   ResourceState COPY_DEST;// = { BarrierSync::COPY, BarrierAccess::COPY_DEST, TextureLayout::COPY_DEST };
@@ -316,7 +303,7 @@ private:
 		extern const  ResourceState NO_ACCESS;
 		extern const  ResourceState UNKNOWN;
 	}
-		
+
 	enum class HandleType : char
 	{
 		CBV,
@@ -334,7 +321,6 @@ private:
 	};
 	void enum_flags(DescriptorHeapFlags);
 
-
 	enum class DescriptorHeapType : char
 	{
 		CBV_SRV_UAV,
@@ -342,9 +328,6 @@ private:
 		RTV,
 		DSV
 	};
-
-
-
 
 	enum class CullMode : char
 	{
@@ -465,17 +448,14 @@ private:
 		bool operator==(const BlendState&) const;
 		std::strong_ordering operator<=>(const  BlendState& r)  const;
 
-
 	private:
 		SERIALIZE_DECL();
 	};
-
 
 	struct RenderTargetState
 	{
 		bool enable_depth = false;
 		bool enable_depth_write = true;
-
 
 		Format ds_format = Format::UNKNOWN;
 		std::vector<Format> rtv_formats;
@@ -497,9 +477,7 @@ private:
 		std::strong_ordering operator<=>(const  RenderTargetState& r)  const;
 	private:
 		SERIALIZE_DECL();
-
 	};
-
 
 	enum class RTOptions :uint
 	{
@@ -576,7 +554,6 @@ private:
 		return subres % mip_levels;
 		}
 
-
 		uint get_array(uint subres) const
 		{
 		return subres/ mip_levels;
@@ -588,7 +565,6 @@ private:
 		}
 	private:
 		SERIALIZE_DECL();
-
 	};
 
 	struct BufferDesc
@@ -606,7 +582,6 @@ private:
 	{
 		Resource* texture;
 
-
 		bool operator==(const FeedbackDesc&) const;
 		std::strong_ordering operator<=>(const FeedbackDesc&)  const;
 
@@ -621,7 +596,6 @@ private:
 
 		bool operator==(const ResourceDesc&) const;
 		std::strong_ordering operator<=>(const ResourceDesc&)  const;
-
 
 		static ResourceDesc buffer(size_t size_in_bytes, ResFlags flags = ResFlags::ShaderResource)
 		{
@@ -690,9 +664,7 @@ private:
 		}
 	private:
 		SERIALIZE_DECL();
-
 	};
-
 
 	struct ResourceAllocationInfo
 	{
@@ -700,7 +672,6 @@ private:
 		size_t alignment;
 		HeapFlags flags;
 	};
-
 
 struct TextureFootprint
 {
@@ -744,7 +715,6 @@ struct TextureRangeLayout
 // The layout above computed from the format alone, as GetCopyableFootprints computes it for single-plane formats
 // (two-plane depth-stencil formats get a 512-byte pitch there and are not covered).
 TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subresource, uint count);
-
 
 		enum class CounterType :int
 		{
@@ -812,7 +782,6 @@ TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subre
 		std::unique_ptr<std::string> load_file(std::string filename);
 	};
 
-
 	struct ResourceAddress
 	{
 		Buffer* resource = nullptr;
@@ -830,7 +799,6 @@ TextureRangeLayout copyable_footprints(const TextureDesc& desc, uint first_subre
 		GPUAddressPtr get_ptr() const;// { return resource ? (resource->get_address() + resource_offset) : 0;}
 		std::byte* get_cpu_data() const;
 	};
-
 
 	enum class QueryType:uint
 	{
@@ -899,7 +867,6 @@ PROCEDURAL
 		}
 	};
 
-
 	enum class RaytracingBuildFlags:uint
 	{
 		NONE = 0,
@@ -916,7 +883,6 @@ PROCEDURAL
 	{
 		RaytracingBuildFlags flags;
 		std::vector<GeometryDesc> geometry;
-
 	};
 
 	struct RaytracingBuildDescTopInputs

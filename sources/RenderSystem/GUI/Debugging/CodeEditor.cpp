@@ -114,7 +114,7 @@ void GUI::Elements::Debug::open_code_editor(GUI::Elements::DockBase& docker, std
 			const size_t error_count = std::count_if(diagnostics.begin(), diagnostics.end(), [](auto& d) { return !d.warning; });
 			if (auto s = status_weak.lock())
 				s->text = result ? "Compiled OK" + (diagnostics.empty() ? std::string() : " (" + std::to_string(diagnostics.size()) + " warnings)")
-				                 : std::to_string(error_count) + " error(s), hover the red marks for details";
+								 : std::to_string(error_count) + " error(s), hover the red marks for details";
 
 			code->set_diagnostics(std::move(diagnostics));
 		};

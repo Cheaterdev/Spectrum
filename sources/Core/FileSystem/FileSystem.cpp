@@ -3,7 +3,6 @@ module Core:FileSystem;
 import stl.core;
 import :Log;
 import :Utils;
-import :Scheduler;
 import :Application;
 
 // ---- file -------------------------------------------------------------------

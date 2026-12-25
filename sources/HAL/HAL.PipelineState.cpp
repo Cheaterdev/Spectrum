@@ -34,7 +34,6 @@ SERIALIZE_IMPL(HAL::ComputePipelineStateDesc)
 
 namespace HAL
 {
-
 	PipelineState::ptr PipelineState::create(Device& device, PipelineStateDesc& desc, std::string name)
 	{
 		return device.get_pipeline_state_cache().get_cache(desc, name);
@@ -44,7 +43,6 @@ namespace HAL
 	{
 		return device.get_pipeline_state_cache().get_cache(desc, name);
 	}
-
 
 	PipelineState::PipelineState(Device& device, PipelineStateDesc _desc, std::string cache) : desc(_desc)
 	{
@@ -59,9 +57,7 @@ namespace HAL
 
 		register_shader(desc.mesh);
 		register_shader(desc.amplification);
-
 	}
-
 
 	PipelineStateCache::~PipelineStateCache()
 	{
@@ -111,7 +107,6 @@ namespace HAL
 				binary = key.empty() ? "" : binary_cache[key];
 			}
 
-			//Log::get() << desc << Log::endl;
 			PipelineState::ptr state;
 			{
 				PROFILE(L"pso_create_graphics");
@@ -125,7 +120,6 @@ namespace HAL
 			}
 
 			return state;
-
 		}), compute_cache([this](const ComputePipelineStateDesc& desc)
 			{
 				const std::string key = blob_key(desc.name, desc.shader);
@@ -135,7 +129,6 @@ namespace HAL
 					binary = key.empty() ? "" : binary_cache[key];
 				}
 
-				//Log::get() << desc << Log::endl;
 				ComputePipelineState::ptr state;
 				{
 					PROFILE(L"pso_create_compute");
@@ -149,13 +142,9 @@ namespace HAL
 				}
 
 				return state;
-
 			})
 	{
-
 		std::lock_guard<std::mutex> g(m);
-
-
 
 		try
 		{
@@ -290,5 +279,4 @@ namespace HAL
 		}
 		on_change();
 	}
-
 }

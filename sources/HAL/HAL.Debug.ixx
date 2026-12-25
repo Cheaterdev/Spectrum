@@ -5,7 +5,6 @@ import :Types;
 
 export namespace HAL
 {
-
 	namespace Debug
 	{
 		constexpr bool run_for_pix = false;
@@ -14,7 +13,6 @@ export namespace HAL
 		// (near the pre-batching behavior) — batched vs unbatched output must be
 		// identical; any difference is a hazard-detection bug.
 		inline bool enable_op_batching = true;
-
 
 #ifdef DEV
 		constexpr bool gfx_debug = !run_for_pix&&false;
@@ -99,22 +97,12 @@ export namespace HAL
 
 			// Called on the render thread just before a barrier fires (exact match on before+after).
 			static void check_barrier(std::string_view resource, uint subres,
-			                          const ResourceState& before, const ResourceState& after);
+									  const ResourceState& before, const ResourceState& after);
 
 			// Called at recording time when wanted_state is set.
 			// Breaks when any registered key matches resource+subres+after (before is unknown here).
 			static void check_usage(std::string_view resource, uint subres,
-			                        const ResourceState& wanted);
+									const ResourceState& wanted);
 		};
-
-
-		//class CommandListDebugger
-		//{
-		//
-		//public:
-
-		//	void pre_command();
-		//	void after_command();
-		//};
 	}
 }

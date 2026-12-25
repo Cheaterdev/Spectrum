@@ -13,9 +13,7 @@ import Core;
 import HAL;
 import :UpscalerViewport;
 
-
 using namespace HAL;
-
 
 // Precompiled-graph structs, defined early so PipelineBase can expose them.
 // They only depend on ResourceID / PassID from the includes above.
@@ -76,10 +74,8 @@ export namespace FrameGraph
 	};
 }
 
-
 namespace Pipelines
 {
-
 class PipelineBase
 {
 public:
@@ -91,10 +87,7 @@ public:
 	virtual std::span<const FrameGraph::PrecompiledResourceInfo> get_resource_infos() const = 0;
 	virtual std::span<const FrameGraph::PrecompiledPass>         get_precompiled_passes() const = 0;
 };
-
 }
-
-
 
  export namespace FrameGraph
 {
@@ -102,15 +95,16 @@ public:
 	struct TaskBuilder;    // used before their definitions; Clang doesn't treat friend declarations as declarations
 	struct FrameContext;
 
-
-	enum class ResourceType :int {
+	enum class ResourceType :int
+	{
 		Unspecified,
 		Buffer,
 		Texture,
 		Heap
 	};
 
-	enum class ResourceFlags :int {
+	enum class ResourceFlags :int
+	{
 		None = 0,
 		// Was PixelRead/ComputeRead/DSRead/CopySource -- four names for the
 		// same thing. Nothing in the barrier/RW-state timeline (ResourceAllocInfo::add_pass)
@@ -125,10 +119,6 @@ public:
 		RenderTarget = (1 << 5),
 		DepthStencil = (1 << 6),
 		CopyDest = (1 << 7),
-
-
-	//	GenCPU = (1 << 9),
-	//	ReadCPU = (1 << 10),
 
 		Temporal = 0,
 		Static = (1 << 11),
@@ -196,9 +186,6 @@ public:
 	//	size_t size;
 	//	bool counted;
 
-	//	auto   operator<=>(const  BufferDesc& r)  const = default;
-	//};
-
 	struct TextureDesc
 	{
 		ivec3 size;
@@ -208,7 +195,6 @@ public:
 
 		auto   operator<=>(const  TextureDesc& r)  const = default;
 	};
-
 
 	struct ResourceAllocInfo;
 
@@ -239,10 +225,6 @@ public:
 		static void diag_poison_uav(HAL::CommandList& list, const HAL::Handles::UAV& h);
 		static void diag_poison_dsv(HAL::CommandList& list, const HAL::Handles::DSV& h);
 	};
-
-
-
-
 
 	struct Pass;
 
@@ -339,33 +321,25 @@ public:
 		}
 	};
 
-
-
 	class SyncState
 	{
-
-
 	public:
 		enum_array<CommandListType, const Pass*> values;
 		SyncState();
 		void reset();
 		void set_synced(const Pass* pass);
-	
+
 		bool is_in_sync(const Pass* pass,bool equal = false);
 		bool is_in_sync(const SyncState&state, bool equal = false);
 
-		//bool is_sync_to(const SyncState&state);
 			bool is_sync_to(const Pass* pass,bool equal = false);
-
 
 			void min(const Pass*pass);
 		void max(const Pass*pass);
 
 		void min(const SyncState&state);
 		void max(const SyncState&state);
-
 	};
-	
 
 	struct ResourceRWState
 	{
@@ -460,7 +434,6 @@ public:
 		//my_variant desc;
 		ResourceFlags flags;
 
-
 		HAL::ResourceHandle alloc_ptr;
 
 		HAL::ResourceDesc d3ddesc;
@@ -480,10 +453,8 @@ public:
 		SyncState used_begin;
 		SyncState used_end;
 
-
 		bool is_static() const;
 		bool is_dynamic() const;
-
 
 		bool enabled = false;
 
@@ -503,13 +474,13 @@ public:
 		};
 
 		std::map<HAL::ResourceHandle,CompiledResource> resource_places;
-		
+
 		HAL::Resource::ptr resource;
 		uint64 offset_in_bytes;
 
 		std::shared_ptr<HAL::ResourceView> view;
 		std::shared_ptr<ResourceHandler> handler;
-	
+
 		bool passed      = false;
 		bool non_deleted = false;
 		HAL::FenceWaiter fence;
@@ -531,11 +502,7 @@ public:
 		// previous link belongs to another pass.
 		bool desc_from_prev = false;
 
-
 				events::event<Pass*, FrameContext*>	process_debug_resource;
-
-
-
 
 		void add_pass(Pass* pass, ResourceFlags flags);
 		void reset(size_t max_passes);
@@ -547,7 +514,6 @@ public:
 		template<class T = ResourceHandler, class ...Args>
 		T& create_handler(Args...args)
 		{
-			//	if (!handler)
 			handler = std::make_shared<T>(args...);
 			//	else
 			//		*handler = T(args...);
@@ -559,7 +525,6 @@ public:
 		template<class T = ResourceHandler>
 		T& clone_handler(std::shared_ptr<ResourceHandler>& h)
 		{
-			//	if (!handler)
 			handler = std::make_shared<T>(static_cast<T*>(h.get())->desc);
 			//	else
 			//		*handler = T(args...);
@@ -568,13 +533,11 @@ public:
 			return get_handler<T>();
 		}
 
-
 		template<class T = ResourceHandler>
 		T& get_handler()
 		{
 			return *static_cast<T*>(handler.get());
 		}
-
 
 		template<class T, class ...Args>
 		void init_view(Args&&...args)
@@ -582,7 +545,6 @@ public:
 			view = std::make_shared<T>(resource->create_view<T>(std::forward<Args>(args)...));
 		}
 	};
-
 
 	struct Handlers
 	{
@@ -692,7 +654,6 @@ public:
 
 		struct ByteBufferDesc
 		{
-
 			using View = HAL::ByteBufferView;
 			uint64 count;
 
@@ -701,11 +662,9 @@ public:
 			ByteBufferViewDesc as_view(uint64 offset, ResourceFlags resflags) const;
 		};
 
-
 		template<class T, HAL::Format::Formats format>
 		struct FormattedDesc
 		{
-
 			using View = HAL::FormattedBufferView<T, format>;
 			uint64 count;
 
@@ -720,7 +679,6 @@ public:
 				return HAL::ResourceDesc::buffer(count * sizeof(Underlying<T>), flags);
 			}
 
-
 			HAL::FormattedBufferViewDesc as_view(uint64 offset,ResourceFlags resflags)
 			{
 				return { offset, count * sizeof(Underlying<T>) };
@@ -730,7 +688,6 @@ public:
 		template<class T>
 		struct StructuredDesc
 		{
-
 			using View = HAL::StructuredBufferView<T>;
 			uint64 count;
 			bool counted;
@@ -759,7 +716,6 @@ public:
 				return HAL::ResourceDesc::buffer(size, flags);
 			}
 
-
 			HAL::StructuredBufferViewDesc as_view(uint64 offset,ResourceFlags resflags)
 			{
 				// Must mirror create_resource_desc()'s own padding exactly:
@@ -783,10 +739,8 @@ public:
 			}
 		};
 
-
 		struct TextureDesc
 		{
-
 			using View = HAL::Texture2DView;
 			ivec3 size;
 			HAL::Format format;
@@ -813,7 +767,6 @@ public:
 
 		struct Texture3DDesc
 		{
-
 			using View = HAL::Texture3DView;
 			ivec3 size;
 			HAL::Format format;
@@ -827,10 +780,8 @@ public:
 			HAL::Texture3DViewDesc as_view(uint64 offset,ResourceFlags resflags) const;
 		};
 
-
 		struct CubeDesc
 		{
-
 			using View = HAL::CubeView;
 			ivec3 size;
 			HAL::Format format;
@@ -846,7 +797,6 @@ public:
 			HAL::CubeViewDesc as_view(uint64 offset,ResourceFlags resflags) const;
 		};
 
-
 		template<class T, HAL::Format::Formats format>
 		using FormattedBuffer = UniversalHandler<FormattedDesc<T, format>>;
 
@@ -857,10 +807,8 @@ public:
 
 		using Texture = UniversalHandler<TextureDesc>;
 
-
 		using TextureCube = UniversalHandler<CubeDesc>;
 		using Texture3D = UniversalHandler<Texture3DDesc>;
-
 	};
 
 	struct DebugContext
@@ -1036,7 +984,6 @@ public:
 		// commit_command_lists(), just before the first command list is submitted.
 		std::future<void> descriptor_commit_task;
 
-
 		bool debug = false;
 		Pass* current_pass = nullptr;
 
@@ -1066,10 +1013,8 @@ public:
 
 		void end(Pass* pass);
 
-
 		void init(ResourceAllocInfo& info, ResourceFlags flags);
 		void init_pass(ResourceAllocInfo& info, ResourceFlags flags);
-
 
 		template<class T>
 		void create(T& result, const typename T::Desc& desc, ResourceFlags flags = ResourceFlags::None)
@@ -1325,21 +1270,17 @@ public:
 			result.chain_index = info.chain_index;
 		}
 
-		//void free_texture(ResourceHandler* handler);
 		void pass_texture(ResourceID id, HAL::TextureResource::ptr tex, HAL::FenceWaiter fence = {}, ResourceFlags flags = ResourceFlags::None);
-
 
 		void create_resources();
 		void process_transitions();
 		void process_fences();
 
-	   	void compile_lists();
+		void compile_lists();
 		void reset();
 
 		TaskBuilder();
 		~TaskBuilder();
-
-
 
 		Pass* get_pass(LiteralWStr name) const;
 
@@ -1410,7 +1351,6 @@ public:
 		HAL::StructuredBufferView<DispatchArguments>& get_indirect_dispatch_args();
 	};
 
-
 	enum class PassFlags
 	{
 		General = 0,
@@ -1425,7 +1365,6 @@ public:
 		Compute3 = 8
 	};
 	void enum_flags(PassFlags);
-
 
 	// A plain bool return from setup_func conflates two different questions:
 	// does this pass exist in the graph at all this frame (need()/create()
@@ -1464,7 +1403,6 @@ public:
 
 		bool touches_resources() const { return value != Disabled; }
 	};
-
 
 	struct Pass
 	{
@@ -1520,8 +1458,7 @@ public:
 		ResourceAllocInfo*   enabled_via_resource      = nullptr;
 		uint                 enabled_via_consumer_id   = 0;
 		PassFlags flags;
-		LiteralWStr name{L""};				  
-
+		LiteralWStr name{L""};
 
 		uint32_t pass_index = 0;
 
@@ -1530,9 +1467,8 @@ public:
 		FrameContext context;
 
 		SyncState sync_state;
-		 
-		SyncState sync_state_with_self;
 
+		SyncState sync_state_with_self;
 
 		std::future<void> render_task;
 
@@ -1547,7 +1483,7 @@ public:
 		Pass* wait_pass = nullptr;
 
 		bool put_fence = false;
-		
+
 		Pass* prev_pass = nullptr;
 
 		virtual bool setup(TaskBuilder& builder) = 0;
@@ -1592,8 +1528,6 @@ public:
 		void reset_frame();
 	};
 
-
-
 	template <class Handler>
 	struct TypedPass : public Pass
 	{
@@ -1602,7 +1536,6 @@ public:
 		using render_func_type = std::function<void(Handler&, FrameContext&)>;
 		using setup_func_type = std::function<SetupResult(Handler&, TaskBuilder&)>;
 		using setup_func_type_void = std::function<void(Handler&, TaskBuilder&)>;
-
 
 		Handler data;
 
@@ -1734,9 +1667,8 @@ public:
 		{
 			if (!enabled || !renderable)  return;
 
-
-
-			render_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &frame, graph](){
+			render_task = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this, &frame, graph]()
+				{
 				context.begin(const_cast<Graph*>(graph), this, frame);
 				// A throw must still close the list: a begun list that reaches the pool is
 				// handed to the next pass still begun, and if it is executed the GPU runs a
@@ -1745,12 +1677,8 @@ public:
 				catch (...) { context.end(); throw; }
 				context.end();
 				});
-
-		//		render_task.wait();
 		}
 	};
-
-
 
 	// ---- Stored graph plan --------------------------------------------------
 	// The result of one setup(), flattened to POD keyed by PassID/ResourceVersion
@@ -1845,7 +1773,6 @@ public:
 		bool     is_history_current;
 		bool     is_history_prev;
 
-
 		// See ResourceAllocInfo::desc_from_prev. Descs themselves are not in the
 		// plan: create_versioned recomputes them from context on every replay, so
 		// a resize reuses the same plan.
@@ -1895,7 +1822,6 @@ public:
 		bool operator==(const GraphPlan&) const = default;
 	};
 
-
 	// Fake pass that appears as the creator of resources passed in from outside the graph.
 	// Submits an empty command list so FrameContext::end() fires process_debug_resource
 	// for each passed resource, enabling thumbnail capture in the timeline debugger.
@@ -1910,7 +1836,6 @@ public:
 		virtual void render(Graph* graph, HAL::FrameResources::ptr& frame) override;
 	};
 
-
 	//struct CreationContext
 	//{
 	//	ivec2 frame_size;
@@ -1919,13 +1844,6 @@ public:
 	//	MainRenderer* renderer;
 	//	Scene* scene;
 
-	//	float time;
-	//	float totalTime = 0;
-	//	float3 sunDir;
-	//};
-
-	//ENABLE_ENUM(wtf);
-
 	class SlotContext
 	{
 	protected:
@@ -1933,21 +1851,19 @@ public:
 
 	public:
 
-
 		template<class Compiled>
 		void register_slot_setter(Compiled compiled)
 		{
 			SlotID id = Compiled::ID;
-			slot_setters[id] = [compiled](HAL::SignatureDataSetter& setter) {
+			slot_setters[id] = [compiled](HAL::SignatureDataSetter& setter)
+			{
 				setter.set(compiled);
 			};
 		}
 
 		void set_slot(SlotID id, HAL::SignatureDataSetter& setter);
-
 	};
 
-	
 	class Graph: public universal_context, public VariableContext, public SlotContext
 	{
 	public:
@@ -1968,7 +1884,6 @@ public:
 
 		UpscalerViewport upscaler_viewport;
 		uint32_t get_upscaler_viewport() const { return upscaler_viewport; }
-
 
 		// Diagnostic: serialize all queues (fence after EVERY pass, all other
 		// queues wait) — kills any cross-queue concurrency. Garbage that
@@ -2145,7 +2060,6 @@ public:
 			internal_pass<TypedPass<typename T::Context>>(T::Names[index], std::move(s), std::move(r), flags, index, T::ID);
 		}
 
-
 		void add_slot_generator(std::function<void(Graph&)> f)
 		{
 			pre_run.push_back(f);
@@ -2161,12 +2075,9 @@ public:
 		void compile(int frame);
 		void render();
 
-
 		HAL::FenceWaiter commit_command_lists();
 		void reset();
-
 	};
-
 
 	// Defined here rather than in FrameGraph.cpp because it reads
 	// pass_context_deps, which lives in this interface's global module fragment
@@ -2268,12 +2179,9 @@ public:
 		return true;
 	}
 
-
 	class GraphGenerator
 	{
 	public:
 		virtual void generate(Graph& graph) = 0;
 	};
-
-
 }

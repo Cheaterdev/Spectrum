@@ -6,7 +6,6 @@ import :Resource;
 
 namespace HAL
 {
-
 	// --- free functions ---
 
 	TextureLayout resting_layout(const Resource* resource)
@@ -126,7 +125,6 @@ namespace HAL
 		return source | need;
 	}
 
-
 	// --- Barriers ---
 
 	Barriers::Barriers(CommandListType type) : type(type)
@@ -221,9 +219,5 @@ namespace HAL
 			texture_count++;
 
 		barriers.emplace_back(Barrier{ const_cast<Resource*>(resource), before, after, range, flags });
-
-
 	}
-
-
 }
