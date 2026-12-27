@@ -188,6 +188,70 @@ jobs:
         path: ./bin/Debug/
         retention-days: 1
 
+  # A compile and packaging check only. The shaders and assets in a runnable APK are
+  # precompiled by spectrum_tool, which needs a GPU device that hosted runners lack.
+  android:
+    runs-on: windows-2025-vs2026
+
+    env:
+      VCPKG_ROOT: C:\vcpkg
+      VCPKG_BINARY_CACHE_DIR: ${{ github.workspace }}\vcpkg_binary_cache
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg_binary_cache,readwrite
+      # The runner points this at an older NDK.
+      ANDROID_NDK_HOME: C:\Android\android-sdk\ndk\29.0.14206865
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Setup project
+      shell: cmd
+      run: setup.bat
+
+    # Writes projects/android/vcpkg.json and targets.json.
+    - name: Generate Visual Studio projects
+      shell: cmd
+      run: generate_project.bat
+
+    # The key must not start with the Windows jobs' prefix, or their restore-keys
+    # would pick this cache up.
+    - name: Restore vcpkg binary cache
+      id: vcpkg-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
+        key: vcpkg-android-${{ hashFiles('projects/android/vcpkg.json', 'projects/android/vcpkg-configuration.json', 'custom-overlay/**') }}
+        restore-keys: vcpkg-android-
+
+    - name: Install vcpkg dependencies
+      shell: cmd
+      run: |
+        if not exist "%VCPKG_BINARY_CACHE_DIR%" mkdir "%VCPKG_BINARY_CACHE_DIR%"
+        python build/driver.py android prepare --mode debug --skip-content
+
+    # Saved before the build, so that a compile error does not throw the ports away.
+    - name: Save vcpkg binary cache
+      if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
+        key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+    - name: Build native library
+      shell: cmd
+      run: python build/driver.py android build --mode debug --target app
+
+    - name: Package APK
+      shell: cmd
+      run: python build/driver.py android package --mode debug
+
   test:
     runs-on: windows-2025-vs2026
     needs: build
