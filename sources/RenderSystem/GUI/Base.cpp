@@ -747,6 +747,7 @@ namespace GUI
 		if (previous.get() == this)
 			return;
 
+		user_ui->release_held_keys();
 		user_ui->focused = get_ptr();
 		if (previous)
 			previous->on_focus_changed(false);
@@ -758,6 +759,7 @@ namespace GUI
 		if (!user_ui || user_ui->focused.lock().get() != this)
 			return;
 
+		user_ui->release_held_keys();
 		user_ui->focused.reset();
 		on_focus_changed(false);
 	}
@@ -2087,15 +2089,45 @@ namespace GUI
 	{
 		// A hook may change the list (a ribbon opening a menu...): walk a copy.
 		const auto hooks = key_hooks;
+		bool consumed = false;
 
 		for (auto& hook : hooks)
 			if (hook.first.lock() && hook.second(action, key, mods))
-				return;
+			{
+				consumed = true;
+				break;
+			}
+
+		// An element that saw a key go down also sees it come up, even if a hook takes the release.
+		const bool ends_held_key = action == KeyAction::Up && std::erase(held_keys, key) > 0;
+		if (consumed && !ends_held_key)
+			return;
 
 		auto really_focused = focused.lock();
+		if (!really_focused)
+			return;
 
-		if (really_focused)
-			really_focused->on_key_action(action, key, mods);
+		if (action == KeyAction::Down && std::find(held_keys.begin(), held_keys.end(), key) == held_keys.end())
+			held_keys.push_back(key);
+
+		really_focused->on_key_action(action, key, mods);
+	}
+
+	void UserInterface::release_held_keys()
+	{
+		const auto keys = std::exchange(held_keys, {});
+
+		if (auto target = focused.lock())
+			for (KeyCode key : keys)
+				target->on_key_action(KeyAction::Up, key, KeyMods());
+	}
+
+	void UserInterface::keyboard_lost_event()
+	{
+		run_on_ui([this]()
+		{
+				release_held_keys();
+		});
 	}
 
 	void UserInterface::char_event_internal(char32_t ch)

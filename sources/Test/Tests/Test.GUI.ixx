@@ -57,6 +57,29 @@ namespace
 		bool on_mouse_move(vec2) override { ++mouse_calls; return true; }
 	};
 
+	// Takes focus on a press, like the viewport, and tracks which keys it believes are held.
+	struct key_probe : GUI::Base
+	{
+		std::set<KeyCode> held;
+
+		key_probe() { clickable = true; }
+
+		bool on_mouse_action(MouseAction action, MouseButton, vec2) override
+		{
+			if (action == MouseAction::Down)
+				focus();
+			return true;
+		}
+
+		void on_key_action(KeyAction action, KeyCode key, KeyMods) override
+		{
+			if (action == KeyAction::Down)
+				held.insert(key);
+			else
+				held.erase(key);
+		}
+	};
+
 	std::shared_ptr<HAL::TextureResource> make_ninepatch_src(HAL::Device& device)
 	{
 		constexpr uint TEX_W = 32, TEX_H = 32, CORNER = 8;
@@ -250,6 +273,55 @@ export namespace Test
 		ui.on_touch_event(make_touch(GUI::TouchEvent::down, 2, 10.0f, 10.0f));
 		ASSERT_TRUE(front->actions == "DOWN");
 		ASSERT_TRUE(back->actions == "DOWN");
+	}
+
+	// An element that stops getting keys (another one is pressed, or the window loses the keyboard)
+	// is told that the keys it holds are up.
+	TEST(Core.HAL, GUIKeys_ReleasedOnFocusLoss)
+	{
+		THREAD_SCOPE(GUI);
+		auto ui_owner = std::make_shared<GUI::UserInterface>();
+		GUI::UserInterface& ui = *ui_owner;
+		ui.size = vec2(256.0f, 256.0f);
+		ui.set_capture = [](bool) {};
+
+		auto top  = std::make_shared<key_probe>();
+		auto rest = std::make_shared<key_probe>();
+		top->docking = GUI::Dock::Top;
+		top->size    = vec2(256.0f, 64.0f);
+		rest->docking = GUI::Dock::Fill;
+		ui.add_child(top);
+		ui.add_child(rest);
+		ui.process_ui(0.0f);
+
+		auto press = [&](vec2 pos)
+		{
+			ui.mouse_move_event(pos);
+			ui.process_ui(0.0f);
+			ui.mouse_action_event(MouseAction::Down, MouseButton::Left, pos);
+			ui.mouse_action_event(MouseAction::Up, MouseButton::Left, pos);
+			ui.process_ui(0.0f);
+		};
+		auto key = [&](KeyAction action)
+		{
+			ui.key_action_event(action, KeyCode('W'), KeyMods());
+			ui.process_ui(0.0f);
+		};
+
+		press(vec2(128.0f, 160.0f));
+		key(KeyAction::Down);
+		ASSERT_TRUE(rest->held.size() == 1);
+
+		press(vec2(128.0f, 32.0f));
+		ASSERT_TRUE(top->is_focused());
+		ASSERT_TRUE(rest->held.empty());
+
+		key(KeyAction::Down);
+		ASSERT_TRUE(top->held.size() == 1);
+		ui.keyboard_lost_event();
+		ui.process_ui(0.0f);
+		ASSERT_TRUE(top->held.empty());
+		ASSERT_TRUE(top->is_focused());   // still focused when the window comes back
 	}
 
 	// Verifies that Dock::Top elements consume space from the top and Dock::Fill

@@ -272,6 +272,10 @@ LRESULT NativeWindow::handle_message(MSG msg)
 			break;
 		}
 
+		case WM_KILLFOCUS:
+			if (input_handler)input_handler->keyboard_lost_event();
+			break;
+
 		case WM_LBUTTONDOWN:
 		{
 			vec2 mouse_pos = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };

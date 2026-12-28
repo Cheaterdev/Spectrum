@@ -111,6 +111,9 @@ struct InputHandler
 	virtual	void key_action_event(KeyAction action, KeyCode key, KeyMods mods) = 0;
 	virtual	void char_event(char32_t ch) = 0;
 
+	// The window lost the keyboard: releases of the keys now held go to another window.
+	virtual	void keyboard_lost_event() {}
+
 	// Puts the hovered element's cursor on screen. Called from WM_SETCURSOR as well as after input,
 	// so the window's default arrow never gets a frame in between.
 	virtual	void apply_cursor() {}
@@ -861,6 +864,11 @@ namespace GUI
 			std::vector<Base::wptr> hovered_controls;
 			Base::wptr focused;
 
+			// Keys the focused element saw go down and not yet come up.
+			std::vector<KeyCode> held_keys;
+			// Sends the focused element the releases it would otherwise miss once it stops getting keys.
+			void release_held_keys();
+
 			struct TouchInfo
 			{
 				std::vector<Base::ptr> pressed;
@@ -992,6 +1000,7 @@ namespace GUI
 			virtual void mouse_wheel_event(MouseWheel type, float value, vec2 pos);
 			virtual void key_action_event(KeyAction action, KeyCode key, KeyMods mods);
 			virtual void char_event(char32_t ch);
+			void keyboard_lost_event() override;
 			virtual void apply_cursor() override;
 
 			// The window frame's hit test, answered from window_regions (see below).
