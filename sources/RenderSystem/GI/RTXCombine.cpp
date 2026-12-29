@@ -6,7 +6,7 @@ import :UpscalingDLSS;
 import HAL;
 import Core;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
+#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;

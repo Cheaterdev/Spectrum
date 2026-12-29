@@ -1,4 +1,4 @@
-module Graphics:ReflectionRTX;
+module Graphics:IndirectRTX;
 
 import RenderSystem;
 import :RTX;
@@ -8,18 +8,17 @@ import :SMAA;
 import HAL;
 import Core;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
+#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
 
 // setup() is fully generated (voxel.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
-	Passes::Reflections::ReflectionRTXHalf::Context& data, FrameContext& context)
+void PassDefault<Passes::GI::IndirectRTXHalf>::render(
+	Passes::GI::IndirectRTXHalf::Context& data, FrameContext& context)
 {
-	auto noisy_output = *data.RTXReflectionNoiseHalf;
-	auto dir_and_pdf  = *data.RTXReflectionDirPdfHalf;
+	auto noisy_output = *data.RTXIndirectNoiseHalf;
 	auto& sceneinfo   = context.graph->get_context<SceneInfo>();
 	auto& compute     = context.get_list()->get_compute();
 
@@ -35,15 +34,15 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	}
 
 	{
-		PROFILE_GPU(L"reflection_rtx_half");
+		PROFILE_GPU(L"indirect_rtx_half");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
 			output.GetNoise()     = noisy_output.rw_texture_2d;
-			output.GetDirAndPdf() = dir_and_pdf.rw_texture_2d;
 			output.GetBlueNoise() = data.BlueNoise->texture_2d;
-			// DDGI probe-volume feedback term, sampled by TraceReflection
-			// (raytracing.hlsl) -- see IndirectRTX.cpp's own comment on the
-			// same binding block.
+			// DDGI probe-volume feedback term, sampled by TraceIndirectDiffuse
+			// (raytracing.hlsl) -- see [[project-ddgi]] planning notes. One
+			// DDGIInfo per cascade; TraceIndirectDiffuse picks the finest one
+			// that actually contains each hit point.
 			{
 				float3 cam_pos = context.graph->get_context<CameraInfo>().cam->position;
 				output.GetDdgi_cascade0() = ddgi_make_info(cam_pos, 0);
@@ -55,23 +54,22 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 			ddgi_bind_feedback(output, data, *context.graph);
 			compute.set(output);
 		}
-		RTX::get().render<Reflections::ReflectionRTXHalf>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
+		RTX::get().render<GI::IndirectRTXHalf>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
 	}
 }
 
 // setup() is fully generated (voxel.prism's own [SetupCondition]) -- feeds
-// NRD_REBLUR_Execute (REBLUR_SPECULAR, see [[project-nrd-integration]]) and,
+// NRD_REBLUR_Execute (REBLUR_DIFFUSE, see [[project-nrd-integration]]) and,
 // under DLSS-RR, RTXCombine -- gated purely on RTX/hardware support now,
-// independent of upscaler (NRD is the only reflection denoiser).
+// independent of upscaler (NRD is the only indirect-GI denoiser).
 
-void PassDefault<Passes::Reflections::ReflectionRTX>::render(
-	Passes::Reflections::ReflectionRTX::Context& data, FrameContext& context)
+void PassDefault<Passes::GI::IndirectRTX>::render(
+	Passes::GI::IndirectRTX::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
 
 	GBuffer gbuffer   = GBufferViewDesc::actualize(data);
-	auto noisy_output = *data.RTXReflectionNoise;
-	auto dir_and_pdf  = *data.RTXReflectionDirPdf;
+	auto noisy_output = *data.RTXIndirectNoise;
 
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
@@ -83,11 +81,9 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 	context.graph->set_slot(SlotID::SceneData, compute);
 
 	// Slots::GI::Voxel::VoxelScreen is this codebase's only GBuffer-to-raytracing
-	// binding path (RTXShadow reuses it the same way, GBuffer only) -- its
-	// voxel-texture/cubemap fields are left unset and fall back to [Auto] null
-	// views (see the struct in voxel.prism). MyRaygenShaderReflectionRTXOnly
-	// never calls GetVoxels()/GetTex_cube(), and SlotID::VoxelInfo is never
-	// bound at all -- this pass touches no voxel data whatsoever.
+	// binding path -- see ReflectionRTX.cpp's comment on the same. Its
+	// voxel-texture/cubemap fields are left unset; MyRaygenShaderIndirectRTXOnly
+	// never reads them.
 	{
 		Slots::GI::Voxel::VoxelScreen voxel_screen;
 		gbuffer.set_table(voxel_screen.GetGbuffer());
@@ -95,23 +91,22 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 	}
 
 	{
-		Slots::Reflections::ReflectionRTXUpscale upscale;
-		upscale.GetNoiseHalf()          = data.RTXReflectionNoiseHalf->texture_2d;
-		upscale.GetDirPdfHalf()         = data.RTXReflectionDirPdfHalf->texture_2d;
-		upscale.GetTileFlags()          = data.TileClassifyTiles->texture_2d;
-		upscale.GetRoughnessTileFlags() = data.TileRoughnessTiles->texture_2d;
+		Slots::GI::IndirectRTXUpscale upscale;
+		upscale.GetNoiseHalf()  = data.RTXIndirectNoiseHalf->texture_2d;
+		upscale.GetTileFlags()  = data.TileClassifyTiles->texture_2d;
 		compute.set(upscale);
 	}
 
 	{
-		PROFILE_GPU(L"reflection_rtx_only");
+		PROFILE_GPU(L"indirect_rtx_only");
 		{
 			Slots::GI::Voxel::VoxelOutput output;
 			output.GetNoise()     = noisy_output.rw_texture_2d;
-			output.GetDirAndPdf() = dir_and_pdf.rw_texture_2d;
-			output.GetCoat()      = data.RTXReflectionCoat->rw_texture_2d;
 			output.GetBlueNoise() = data.BlueNoise->texture_2d;
-			// See ReflectionRTXHalf's own comment on the same binding block.
+			// DDGI probe-volume feedback term, sampled by TraceIndirectDiffuse
+			// (raytracing.hlsl) -- see [[project-ddgi]] planning notes. One
+			// DDGIInfo per cascade; TraceIndirectDiffuse picks the finest one
+			// that actually contains each hit point.
 			{
 				float3 cam_pos = context.graph->get_context<CameraInfo>().cam->position;
 				output.GetDdgi_cascade0() = ddgi_make_info(cam_pos, 0);
@@ -123,6 +118,6 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 			ddgi_bind_feedback(output, data, *context.graph);
 			compute.set(output);
 		}
-		RTX::get().render<Reflections::ReflectionRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
+		RTX::get().render<GI::IndirectRTX>(compute, sceneinfo.scene->raytrace_scene, noisy_output.get_size());
 	}
 }

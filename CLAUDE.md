@@ -460,6 +460,6 @@ if (ui_ctx.result_texture_handler)
   drift, and when they disagree the pass links one resource and binds another —
   which surfaces as a binding that reads whatever the unused resource happened
   to contain, not as an error.
-- `UI_Render` in `sources/RenderSystem/GUI/Base.cpp` is the reference: the
+- `UI_Render` in `sources/RenderSystem/UI/Base.cpp` is the reference: the
   `DebugMode` switch picks the source once in `create_graph`, and both the setup
   and render sides use only `result_texture_handler`.

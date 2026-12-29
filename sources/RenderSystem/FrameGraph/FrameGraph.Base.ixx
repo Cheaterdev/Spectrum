@@ -816,7 +816,7 @@ public:
 		DebugMode mode = DebugMode::Final;
 
 		// No result_texture handle any more: UI_Render declares ResultTexture as
-		// an ordinary field and GUI/Base.cpp's create_graph redirects it with
+		// an ordinary field and UI/Base.cpp's create_graph redirects it with
 		// Graph::override_resource when `mode` is not Final. Only the selector
 		// itself needs to live on the graph now.
 	};
@@ -989,7 +989,7 @@ public:
 
 		// Redirects one of a pass's DECLARED resource fields to a different
 		// resource for this frame -- the debug-view selector is the only user
-		// (GUI/Base.cpp): UI_Render declares ResultTexture statically and an
+		// (UI/Base.cpp): UI_Render declares ResultTexture statically and an
 		// override points it at a GBuffer target instead.
 		//
 		// This replaced a [NeedDynamic] option that resolved the resource id

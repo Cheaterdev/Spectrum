@@ -120,17 +120,17 @@ EXCLUDE = {
     # compile, so the pipelines that name these passes build; only the bodies are missing.
     # Revisit by compiling these as `module FrameGraph;` implementation units.
     "RenderSystem/FrameGraph/PassDefaults.cpp",
-    "RenderSystem/Effects/FSR/FSR.cpp",
-    "RenderSystem/Effects/DDGI/DDGIGraph.cpp", "RenderSystem/Effects/VoxelGI/VoxelGIGraph.cpp",
-    "RenderSystem/Effects/VoxelGI/RTXCombine.cpp", "RenderSystem/Effects/VoxelGI/NRD_GBufferPack.cpp",
-    "RenderSystem/Effects/VoxelGI/NRD_ShadowCombine.cpp", "RenderSystem/Effects/VoxelGI/NRD_IndirectCombine.cpp",
-    "RenderSystem/Effects/VoxelGI/NRD_SIGMA_Execute.cpp", "RenderSystem/Effects/VoxelGI/NRD_REBLUR_Execute.cpp",
-    "RenderSystem/Effects/VoxelGI/ReflectionRTX.cpp", "RenderSystem/Effects/VoxelGI/ShadowRTX.cpp",
-    "RenderSystem/Effects/VoxelGI/IndirectRTX.cpp",
+    "RenderSystem/Post/Upscale/FSR.cpp",
+    "RenderSystem/GI/DDGI/DDGIGraph.cpp", "RenderSystem/GI/Voxel/VoxelGIGraph.cpp",
+    "RenderSystem/GI/RTXCombine.cpp", "RenderSystem/Denoise/NRD/NRD_GBufferPack.cpp",
+    "RenderSystem/Denoise/NRD/NRD_ShadowCombine.cpp", "RenderSystem/Denoise/NRD/NRD_IndirectCombine.cpp",
+    "RenderSystem/Denoise/NRD/NRD_SIGMA_Execute.cpp", "RenderSystem/Denoise/NRD/NRD_REBLUR_Execute.cpp",
+    "RenderSystem/Reflections/ReflectionRTX.cpp", "RenderSystem/Shadows/ShadowRTX.cpp",
+    "RenderSystem/GI/IndirectRTX.cpp",
     # plain files that include C headers textually after `import Core;` / editor-only rendering
     "RenderSystem/Mesh/MeshletGeneration.cpp", "RenderSystem/Renderer/StencilRenderer.cpp",
     # the DLSS passes call the SDK; the .ixx files only hold portable settings globals
-    "RenderSystem/Effects/DLSS/UpscalingDLSS.cpp", "RenderSystem/Effects/DLSS/UpscalingDLSSRR.cpp",
+    "RenderSystem/Post/Upscale/UpscalingDLSS.cpp", "RenderSystem/Post/Upscale/UpscalingDLSSRR.cpp",
     # generated snapshot code that needs the Graph&-taking functions removed from the header unit
     "RenderSystem/FrameGraph/autogen/context_snapshot.cpp",
     # assimp has no Android port wired up yet
@@ -180,7 +180,7 @@ VK_STATIC_CONST_RE = re.compile(r"^export inline constexpr Vk\w+ [^\n]*$", re.M)
 # Plain .cpp files that `import GUI;` and then define members of GUI's classes. MSVC lets a
 # non-module file do that; in Clang the class is attached to the module, so the file has to
 # be (a primary implementation unit of) that module.
-IMPL_OF_MODULE = {"RenderSystem/GUI/Renderer/NinePatch.cpp": "GUI",
+IMPL_OF_MODULE = {"RenderSystem/UI/Renderer/NinePatch.cpp": "GUI",
                   "RenderSystem/Scene/SceneObject.cpp": "Graphics"}
 
 # Files written as `module Graphics;` that define members of classes declared in FrameGraph:Passes
@@ -584,18 +584,18 @@ def patched_pass_defaults(src):
 
 
 # Definitions of PassDefault<Passes::X>::render()/setup() must be in the same module as the
-# class (FrameGraph:Passes) under Clang, but the engine writes the UI ones inside GUI/Base.cpp
+# class (FrameGraph:Passes) under Clang, but the engine writes the UI ones inside UI/Base.cpp
 # (module GUI). They are cut out of the compiled copy and emitted as a `module FrameGraph;`
 # implementation unit, which may import GUI because it is not an interface unit.
 PASS_MEMBER_SPLIT = {
-    "RenderSystem/GUI/Base.cpp": dict(
+    "RenderSystem/UI/Base.cpp": dict(
         move=re.compile(r"^void\s+PassDefault<Passes::UI::\w+>::render\(", re.M),
         copy=re.compile(r"^static\s+uint32_t\s+ui_per_thread\([^)]*\)\s*\{", re.M),   # the definition, not the forward declaration
         out="GUI__UiPassMembers.cpp",
         prelude="using GUI::Renderer;   // the original sits in module GUI, where these are found unqualified\n"
                 "using GUI::DrawBoundsScope;"),
     # Sky.cpp keeps SkyRender's constructor in Graphics:Sky; the generated-pass members it defines go to FrameGraph.
-    "RenderSystem/Effects/Sky.cpp": dict(
+    "RenderSystem/Environment/Sky.cpp": dict(
         move=re.compile(r"^void\s+Pass(?:Setup)?Default<Passes::Environment::\w+>::\w+\(", re.M),
         copy=re.compile(r"(?!)"),
         out="Graphics__SkyPassMembers.cpp",
@@ -615,7 +615,7 @@ PASS_MEMBER_SPLIT = {
         module_import="Graphics",
         prelude="using namespace FrameGraph;"),
     # All of SSS.cpp's passes, with the unnamed namespace of helpers they share.
-    "RenderSystem/Effects/Subsurface/SSS.cpp": dict(
+    "RenderSystem/Subsurface/SSS.cpp": dict(
         move=re.compile(r"^void\s+PassDefault<Passes::Subsurface::\w+>::(?:pre_setup|render)\(", re.M),
         copy=re.compile(r"^namespace\s*\{", re.M),
         out="Graphics__SubsurfacePassMembers.cpp",

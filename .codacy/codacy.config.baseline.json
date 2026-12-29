@@ -2112,7 +2112,7 @@
     "sources/Modules/vulkan/vulkan_includes.h",
     "sources/Modules/windows/windows.h",
     "sources/Modules/WRL/wrl.h",
-    "sources/RenderSystem/Effects/FSR/ffx_fsr1.h",
+    "sources/RenderSystem/Post/Upscale/ffx_fsr1.h",
     "sources/RenderSystem/Mesh/raw4/raw4.h",
     "sources/RenderSystem/Mesh/raw4/raw4_history.h",
     "workdir/shaders/2D_screen_simple.h",

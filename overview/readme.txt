@@ -144,7 +144,7 @@ Implementation file locations:
   PreSceneSystem.ixx   → PassDefault<Passes::PreScene>
   SceneSystem.ixx      → PassDefault<Passes::Scene>
   RTXPassSystem.ixx    → PassDefault<Passes::RTXPass>
-  GUI/Base.cpp         → PassDefault<Passes::UI_Render>
+  UI/Base.cpp          → PassDefault<Passes::UI_Render>
   main.cpp             → PassDefault<Passes::ResultCreation>,
                           PassDefault<Passes::CopyPrev>,
                           PassDefault<Passes::Profiler>

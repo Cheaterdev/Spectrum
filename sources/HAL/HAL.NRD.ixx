@@ -46,7 +46,7 @@ import :CommandList;
 export namespace Nvidia
 {
 	// Real per-frame REBLUR_DIFFUSE inputs (see [[project-nrd-integration]]),
-	// supplied by NRD_REBLUR_Execute's render() (Effects/VoxelGI/NRD_REBLUR_
+	// supplied by NRD_REBLUR_Execute's render() (Denoise/NRD/NRD_REBLUR_
 	// Execute.cpp) from NRD_GBufferPack's packed output + IndirectRTX's own
 	// (now REBLUR-packed, see raytracing.hlsl) noisy signal. Plain views, not
 	// FrameGraph handles -- HAL.NRD.cpp has no FrameGraph dependency, only

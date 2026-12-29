@@ -15,7 +15,7 @@ import HAL;
 
 // Virtual Shadow Map: directional-light clipmap, Phase 1a.
 //
-// Structural mirror of PSSM (sources/RenderSystem/Lighting/PSSM.ixx) -- same
+// Structural mirror of PSSM (sources/RenderSystem/Shadows/PSSM/PSSM.ixx) -- same
 // setup_func/render_func wiring pattern into MainPipeline -- but rendering a
 // fixed set of clipmap levels into a shared physical atlas instead of a
 // fixed set of cascades into a Texture2DArray. PSSM itself is untouched;
