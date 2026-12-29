@@ -48,11 +48,57 @@ std::shared_ptr<GraphicsSystem> GraphicsSystem::create_singleton()
 	return result;
 }
 
-void GraphicsSystem::start_background_startup()
+void GraphicsSystem::start_background_startup(async::task<> before_assets)
 {
 	RenderSystem::get().build_background_psos();
 	streamline_task = thread_pool::get().enqueue({ .name = L"start_streamline" }, [this] { start_streamline(); });
-	startup_tasks.push_back(thread_pool::get().enqueue({ .name = L"load_engine_assets" }, [this] { load_engine_assets(); }));
+
+	++startup_total;   // before_assets
+	std::vector<async::task<>> before;
+	before.push_back(before_assets.then([this](const async::task<>& step)
+		{
+			run_startup_step([&] { step.get(); });
+			++startup_finished;
+		}));
+	// Before the assets: a material registers with it.
+	before.push_back(async::run({ .name = L"create_rtx" }, [this] { create_rtx(); }));
+
+	startup_task = async::when_all(std::move(before))
+		.then([this] { return load_engine_assets_async(false); })
+		.then([this] { return load_engine_assets_async(true); });
+}
+
+void GraphicsSystem::create_rtx()
+{
+	run_startup_step([]
+	{
+		if (RenderSystem::get().get_device().is_rtx_supported())
+			RTX::create();
+	});
+	++startup_finished;
+}
+
+async::task<> GraphicsSystem::load_engine_assets_async(bool meshes)
+{
+	std::vector<async::task<>> loads;
+	for (auto& preloader : engine_asset_preloaders())
+	{
+		if (preloader.is_mesh != meshes || startup_cancelled)
+			continue;
+
+		loads.push_back(preloader.get_async().then([this](const async::task<>& load)
+			{
+				run_startup_step([&] { load.get(); });
+				++startup_finished;
+			}));
+	}
+	return async::when_all(std::move(loads));
+}
+
+void GraphicsSystem::wait_for_startup()
+{
+	if (auto task = std::exchange(startup_task, {}); task.valid())
+		task.get();
 }
 
 void GraphicsSystem::start_streamline()
@@ -82,12 +128,7 @@ void GraphicsSystem::load_engine_assets()
 	PROFILE(L"load_engine_assets");
 
 	// Before the assets: a material registers with it.
-	run_startup_step([]
-	{
-		if (RenderSystem::get().get_device().is_rtx_supported())
-			RTX::create();
-	});
-	++startup_finished;
+	create_rtx();
 
 	// Force-load engine assets (brdf, best_fit_normals, sky/SMAA LUTs, etc.)
 	// now, while the device and AssetManager are up but before any frame
@@ -96,19 +137,18 @@ void GraphicsSystem::load_engine_assets()
 	// promote runs -> D3D12 #1334. Centralised here so it is not any single
 	// pass's responsibility (brdf, for one, is used by both PSSM and the
 	// AssetRenderer).
-	for (auto& loader : engine_asset_preloaders())
+	for (auto& preloader : engine_asset_preloaders())
 	{
 		if (startup_cancelled)
 			return;
-		run_startup_step(loader);
+		run_startup_step(preloader.get);
 		++startup_finished;
 	}
 }
 
 void GraphicsSystem::finish_startup()
 {
-	for (auto& task : std::exchange(startup_tasks, {}))
-		task.get();
+	wait_for_startup();
 
 	AssetRenderer::create();
 }
@@ -116,8 +156,7 @@ void GraphicsSystem::finish_startup()
 void GraphicsSystem::cancel_startup()
 {
 	startup_cancelled = true;
-	for (auto& task : std::exchange(startup_tasks, {}))
-		task.wait();
+	run_startup_step([this] { wait_for_startup(); });
 	if (streamline_task.valid())
 		streamline_task.wait();
 }

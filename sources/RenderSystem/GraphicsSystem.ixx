@@ -10,7 +10,7 @@ export class GraphicsSystem : public singleton<GraphicsSystem>
 {
 	friend class singleton<GraphicsSystem>;
 
-	std::vector<std::future<void>> startup_tasks;
+	async::task<> startup_task;
 	std::future<void> streamline_task;
 	std::atomic<bool> streamline_finished = false;
 	std::atomic<uint> startup_finished = 0;
@@ -20,6 +20,9 @@ export class GraphicsSystem : public singleton<GraphicsSystem>
 	void run_startup_step(const std::function<void()>& step);
 	void start_streamline();
 	void load_engine_assets();
+	void create_rtx();
+	async::task<> load_engine_assets_async(bool meshes);
+	void wait_for_startup();
 
 public:
 	static std::shared_ptr<GraphicsSystem> create_singleton();
@@ -30,7 +33,8 @@ public:
 	// With RenderSystem::background_startup, create() returns once the GUI can draw text, and until finish_startup() only
 	// the GUI may be used. start_background_startup() loads the rest: the other PSOs, ray tracing, the engine assets and
 	// Streamline. Call it once a frame is on screen: started earlier, that work slows down everything the window needs.
-	void start_background_startup();
+	// The engine assets are loaded after before_assets, which counts as a step of startup_progress().
+	void start_background_startup(async::task<> before_assets);
 
 	// Without Streamline, which takes seconds longer and which nothing has to wait for.
 	struct Progress { uint finished, total; };

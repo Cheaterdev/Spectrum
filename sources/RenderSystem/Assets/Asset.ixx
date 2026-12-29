@@ -544,9 +544,19 @@ export
 // deserialized lazily DURING that frame (get_asset blocks on an async load),
 // created in COMMON, and consumed before its deferred frame-begin promote runs —
 // so every list touching it re-issues COMMON->read and trips D3D12 #1334.
-inline std::vector<std::function<void()>>& engine_asset_preloaders()
+struct EngineAssetPreloader
 {
-	static std::vector<std::function<void()>> v;
+	std::function<void()> get;                    // loads it on this thread
+	std::function<async::task<void>()> get_async;
+	bool is_mesh;   // meshes go after the rest: loading their materials may ask for the other engine assets
+};
+
+// Engine assets created from their sources are created one at a time: importing is not known to be safe in parallel.
+inline std::recursive_mutex engine_asset_create_mutex;
+
+inline std::vector<EngineAssetPreloader>& engine_asset_preloaders()
+{
+	static std::vector<EngineAssetPreloader> v;
 	return v;
 }
 
@@ -571,7 +581,27 @@ public:
 			ids[i] = 0;
 		id = Guid(ids);
 
-		engine_asset_preloaders().push_back([this] { get_asset(); });
+		engine_asset_preloaders().push_back({ [this] { get_asset(); }, [this] { return load(); }, is_mesh() });
+	}
+
+	static constexpr bool is_mesh()
+	{
+		// Only MeshAsset names its type statically.
+		if constexpr (requires { T::type; })
+			return T::type == AssetType::Mesh;
+		else
+			return false;
+	}
+
+	// get_asset() as a task: no thread waits for the load.
+	async::task<void> load()
+	{
+		auto storage = AssetManager::get().get_storage(id);
+
+		if (!storage)
+			return async::run([this] { get_asset(); });
+
+		return storage->load_asset_task().then([this](const async::task<Asset::ptr>&) { get_asset(); });
 	}
 
 	typename T::ptr get_asset()
@@ -589,6 +619,7 @@ public:
 			if (AssetManager::get().get_storage(id))
 				Log::get() << Log::level_warning << "engine asset " << convert(name) << " could not be loaded, creating it again from its source" << Log::endl;
 
+			std::lock_guard<std::recursive_mutex> creating(engine_asset_create_mutex);
 			auto asset_ptr = creator();
 			asset_ptr->register_new(name, id);
 			shared = asset_ptr->template get_ptr<T>();
@@ -604,8 +635,8 @@ public:
 // render. Idempotent: get_asset() returns the cached asset on repeat calls.
 inline void preload_engine_assets()
 {
-	for (auto& loader : engine_asset_preloaders())
-		loader();
+	for (auto& preloader : engine_asset_preloaders())
+		preloader.get();
 }
 } // end export again for the out-of-class serialize() definition below
 

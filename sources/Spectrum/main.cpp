@@ -124,8 +124,6 @@ int APIENTRY WinMain(HINSTANCE hinst,
 
 	FlowGraph::FlowSystem::get().register_node("file", load_flow_graph);
 
-	MaterialXLibrary::get().register_nodes(to_path("materialx"), to_path("shaders/materialx/mx_stdlib.hlsl"));
-
 	auto result_code = 0;
 	setup_debug();
 

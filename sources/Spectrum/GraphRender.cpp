@@ -258,7 +258,10 @@ void GraphRender::render()
 			Log::get() << "[Render] present returned frame " << frame_counter << Log::endl;
 
 		if (frame_counter == 1)
-			GraphicsSystem::get().start_background_startup();
+			GraphicsSystem::get().start_background_startup(async::run({ .name = L"register_materialx" }, []
+				{
+					MaterialXLibrary::get().register_nodes(to_path("materialx"), to_path("shaders/materialx/mx_stdlib.hlsl"));
+				}));
 
 		{
 			std::lock_guard<std::mutex> lock(resize_mutex);
