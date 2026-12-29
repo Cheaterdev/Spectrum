@@ -78,6 +78,9 @@ export
 			submit_impl(std::forward<F>(f), options);
 		}
 
+		// Whether the calling thread is one of the pool's.
+		static bool on_worker();
+
 		// Workers, the lanes each serves, and what is queued per lane and priority now: for the log.
 		std::string describe();
 

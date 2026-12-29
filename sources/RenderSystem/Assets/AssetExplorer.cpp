@@ -8,7 +8,6 @@ import :FontAsset;
 import Core;
 
 import GUI;
-import ppl;   // concurrency::task; MSVC gets it textually
 
 namespace GUI
 {
@@ -304,7 +303,7 @@ namespace GUI
 					};
 
 					auto mat_info = std::make_shared<MaterialInfo>();
-					std::vector<concurrency::task<void>> tasks;
+					std::vector<async::task<void>> tasks;
 					tasks.reserve(files.size());
 					for (auto s : files)
 					{
@@ -326,7 +325,7 @@ namespace GUI
 						std::string ext = to_lower(s.substr(s.find_last_of(".") + 1));
 
 						if (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "dds" || ext == "tga")
-							tasks.emplace_back(concurrency::create_task([s, mat_info]()
+							tasks.emplace_back(async::run({ task_priority::Normal, task_lane::Background, L"import_texture" }, [s, mat_info]()
 								{
 							auto asset = (new TextureAsset(convert(s)));
 							asset->try_register();
@@ -347,7 +346,7 @@ namespace GUI
 								mat_info->normals = asset->get_ptr<TextureAsset>();
 								}));
 						else
-							concurrency::create_task([this, s]()
+							async::run({ task_priority::Normal, task_lane::Background, L"import_mesh" }, [this, s]()
 								{
 									auto context = std::make_shared<UILoadingContext>();
 									context->ui = user_ui->get_ptr<GUI::UserInterface>();
@@ -356,7 +355,7 @@ namespace GUI
 						ext = "";
 					}
 
-					when_all(begin(tasks), end(tasks)).then([mat_info, this]()
+					async::when_all(std::move(tasks)).then([mat_info, this]()
 						{
 						bool any = !!mat_info->albedo || !!mat_info->metallic || !!mat_info->roughness || !!mat_info->height || !!mat_info->normals;
 						if (any)

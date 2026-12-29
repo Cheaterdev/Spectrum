@@ -1,11 +1,9 @@
 module Graphics:Asset;
 import RenderSystem;
 import Core;
-import ppl;
 import windows;
 
 import :AssetRenderer;
-using namespace concurrency;
 
 SERIALIZE_IMPL(AssetHolder) {}
 
@@ -210,7 +208,7 @@ void AssetManager::run_save(std::function<void()> save)
 	// Shared, so it can be emptied while the task object still exists: it holds the asset, which must not outlive the
 	// device that wait_for_saves() lets go.
 	auto job = std::make_shared<std::function<void()>>(std::move(save));
-	create_task([this, job]()
+	async::run({ task_priority::Normal, task_lane::Background, L"asset_save" }, [this, job]()
 		{
 			try
 			{
@@ -528,7 +526,7 @@ AssetStorage::AssetStorage(File::ptr f)
 
 	on_preview.default_state = [this](std::function<void(const HAL::Texture::ptr&)> f)
 	{
-		create_task([f, this]()
+		async::run([f, this]()
 			{
 				f(editor->preview);
 			});
@@ -675,7 +673,7 @@ std::future<Asset::ptr> AssetStorage::load_asset()
 
 	try
 	{
-		load_asset_task().then([promise](task<Asset::ptr> finished)
+		load_asset_task().then([promise](async::task<Asset::ptr> finished)
 			{
 				try
 				{
@@ -694,36 +692,36 @@ std::future<Asset::ptr> AssetStorage::load_asset()
 	return result;
 }
 
-task<Asset::ptr> AssetStorage::load_asset_task()
+async::task<Asset::ptr> AssetStorage::load_asset_task()
 {
 	// Whoever asks first loads; the others wait for that load. `loading` is checked before `asset`, so an asset that
 	// is already set but still being finished (partitions, holder) is not handed out early.
-	task_completion_event<Asset::ptr> done;
+	async::completion_source<Asset::ptr> done;
 	{
 		std::lock_guard<std::mutex> g(m);
 
-		if (loading)
-			return *loading;
+		if (loading.valid())
+			return loading;
 
 		if (asset)
-			return task_from_result(asset);
+			return async::from_result(asset);
 
 		// As a failed task, not a throw: a caller chaining dependencies would otherwise leave its own load half-started.
 		if (!get_archive())
-			return task_from_exception<Asset::ptr>(std::make_exception_ptr(std::exception()));
+			return async::from_exception<Asset::ptr>(std::make_exception_ptr(std::exception()));
 
 		if (!has_all_references())
-			return task_from_result(Asset::ptr());
+			return async::from_result(Asset::ptr());
 
-		loading = std::make_shared<task<Asset::ptr>>(done);
+		loading = done.get_task();
 	}
-	auto in_flight = *loading;
+	auto in_flight = done.get_task();
 
 	auto finish = [this, done](Asset::ptr result)
 	{
 		{
 			std::lock_guard<std::mutex> g(m);
-			loading.reset();
+			loading = {};
 		}
 		done.set(result);
 	};
@@ -732,7 +730,7 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 
 	if (archive)
 	{
-		std::vector<task<bool>> tasks;
+		std::vector<async::task<bool>> tasks;
 
 		for (auto r : header->references)
 		{
@@ -742,8 +740,8 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 			ASSERT(storage);
 
 			if(!storage->is_loaded())
-			// Chained, not waited on: a thread blocked per dependency starves the pool, which only adds threads slowly.
-			tasks.emplace_back(storage->load_asset_task().then([r, storage](task<Asset::ptr> finished)
+			// Chained, not waited on: a worker blocked per dependency can deadlock the pool.
+			tasks.emplace_back(storage->load_asset_task().then([r, storage](async::task<Asset::ptr> finished)
 				{
 					try
 					{
@@ -770,11 +768,9 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 				}));
 		}
 
-		when_all(begin(tasks), end(tasks)).then([this, finish, archive](const std::vector<bool>& dependencies)
-			{
-			// The dependencies are in. The work itself runs on the Asset lane, low priority: as many loads at once as that
-			// lane has workers, and never the workers the frame needs.
-			thread_pool::get().enqueue_detached(enqueue_options{ task_priority::Low, task_lane::Asset, L"asset_load" }, [this, finish, archive, results = dependencies]()
+		// Once the dependencies are in, on the Asset lane at low priority: as many loads at once as that lane has
+		// workers, and never the workers the frame needs.
+		async::when_all(std::move(tasks)).then({ task_priority::Low, task_lane::Asset, L"asset_load" }, [this, finish, archive](const std::vector<bool>& results)
 			{
 				bool refresh_header = false;
 				{
@@ -834,7 +830,6 @@ task<Asset::ptr> AssetStorage::load_asset_task()
 						Log::get() << "asset header refresh fail" << e.what() << Log::endl;
 					}
 				}
-			});
 			});
 		return in_flight;
 	}

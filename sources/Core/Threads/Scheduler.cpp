@@ -4,6 +4,8 @@ import :Threading;
 import :Profiling;
 import stl.core;
 
+static thread_local bool pool_worker = false;
+
 struct thread_pool::impl
 {
 	static constexpr int lane_count = static_cast<int>(task_lane::Count);
@@ -119,6 +121,7 @@ struct thread_pool::impl
 	void run(worker_thread& w, size_t index)
 	{
 		set_thread_name("Pool worker " + std::to_string(index));
+		pool_worker = true;
 
 		std::unique_lock<std::mutex> lock(m);
 		for (;;)
@@ -185,6 +188,11 @@ void thread_pool::submit_impl(std::function<void()> f, enqueue_options options)
 std::string thread_pool::describe()
 {
 	return pimpl->describe();
+}
+
+bool thread_pool::on_worker()
+{
+	return pool_worker;
 }
 
 scheduler::scheduler()

@@ -359,6 +359,61 @@ export namespace Test
 		ASSERT_TRUE(caught_exception);
 	}
 
+	// async:: tests
+	TEST(Core.Threading, AsyncThenChains)
+	{
+		auto result = async::run([]() { return 2; })
+			.then([](int v) { return std::to_string(v * 21); })
+			.then([](const std::string& v) { return async::run([v]() { return v + "!"; }); });   // unwrapped, not nested
+
+		ASSERT_EQ(result.get(), std::string("42!"));
+		ASSERT_EQ(result.get(), std::string("42!"));   // the result stays for other readers
+		ASSERT_EQ(result.then([](const std::string& v) { return v.size(); }).get(), static_cast<size_t>(3));
+	}
+
+	TEST(Core.Threading, AsyncErrorSkipsContinuations)
+	{
+		std::atomic<bool> skipped_ran = false;
+		auto failed = async::run([]() -> int { throw std::runtime_error("boom"); });
+		auto skipped = failed.then([&](int v) { skipped_ran = true; return v; });
+		auto handled = skipped.then([](async::task<int> previous)
+		{
+			try { previous.get(); }
+			catch (const std::runtime_error&) { return true; }
+			return false;
+		});
+
+		ASSERT_TRUE(handled.get());
+		ASSERT_FALSE(skipped_ran.load());
+	}
+
+	TEST(Core.Threading, AsyncWhenAll)
+	{
+		async::completion_source<int> first;
+		auto all = async::when_all(std::vector{ first.get_task(), async::run([]() { return 2; }) });
+		ASSERT_FALSE(all.ready());
+
+		ASSERT_TRUE(first.set(1));
+		ASSERT_FALSE(first.set(3));
+		ASSERT_TRUE((all.get() == std::vector<int>{ 1, 2 }));
+
+		ASSERT_TRUE(async::when_all(std::vector<async::task<int>>{}).get().empty());
+
+		std::atomic<int> ran = 0;
+		async::when_all(async::run([&]() { ran++; }), async::run([&]() { ran++; return 1; })).get();
+		ASSERT_EQ(ran.load(), 2);
+	}
+
+	TEST(Core.Threading, AsyncWhenAny)
+	{
+		async::completion_source<> never, now;
+		auto any = async::when_any(std::vector{ never.get_task(), now.get_task() });
+		now.set();
+
+		ASSERT_EQ(any.get(), static_cast<size_t>(1));
+		never.set();
+	}
+
 	TEST(Core.Threading, CacheCreatesEachValueOnce)
 	{
 		std::atomic<int> created(0);

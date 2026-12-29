@@ -3,7 +3,6 @@ export module Graphics:Asset;
 import HAL;
 import :Texture;
 import Core;
-import ppl;
 
 export
 {
@@ -300,7 +299,7 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 		std::mutex archive_mutex;
 
 		// The load in flight (guarded by m): a second request for the same asset waits on it instead of loading again.
-		std::shared_ptr<concurrency::task<Asset::ptr>> loading;
+		async::task<Asset::ptr> loading;
 
 		AssetStorage(File::ptr f);
 		void set_folder(FolderItem* f);
@@ -355,8 +354,8 @@ class AssetStorage : public shared_object<AssetStorage>, public edit_object
 		Asset::ptr get_asset();
 		std::future<Asset::ptr> load_asset();
 		// The same load without a thread waiting on it: references are chained, so loading a big asset does not
-		// park one pool thread per dependency (the pool only grows slowly, which starved it).
-		concurrency::task<Asset::ptr> load_asset_task();
+		// park one pool thread per dependency.
+		async::task<Asset::ptr> load_asset_task();
 
 		void get_asset(std::function<void(Asset::ptr)>);
 		void save() override;

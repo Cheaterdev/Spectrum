@@ -1,12 +1,9 @@
 export module HAL:PSO;
 
-import ppl;
 import Core;
 import :PipelineState;
 import :RootSignature;
 import :API.IndirectCommand;
-
-using namespace concurrency;
 
 export
 {

@@ -52,7 +52,7 @@ TARGETS = {
     "modules": dict(
         dirs=["Modules/stl", "Modules/magic_enum", "Modules/crc32c", "Modules/cereal",
               "Modules/crossguid", "Modules/zlib", "Modules/vulkan", "Modules/meshoptimizer", "Modules/skribidi"],
-        extra=[f"{PLATFORM_DIR}/shims/windows.ixx", f"{PLATFORM_DIR}/shims/ppl.ixx"],   # Android stand-ins
+        extra=[f"{PLATFORM_DIR}/shims/windows.ixx"],   # Android stand-ins
         **layer("modules"),
     ),
     "core": dict(

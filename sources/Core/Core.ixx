@@ -19,6 +19,7 @@ export import :IdGenerator;
 export import :EditObject;
 export import :Executors;
 export import :Scheduler;
+export import :Async;
 export import :Threading;
 export import :Tasks;
 export import :Exceptions;

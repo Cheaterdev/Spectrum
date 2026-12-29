@@ -2,14 +2,14 @@
 macros (a module cannot export them) and the `static const` 64-bit flag values (internal linkage,
 not visible through the header unit). Run after a Vulkan header update:
 
-    python gen_exports.py <vulkan include dir>     (default: ../../../vcpkg_installed/x64-windows/include/vulkan)
+    python gen_exports.py <vulkan include dir>     (default: ../../../vcpkg_installed/x64-windows/x64-windows/include/vulkan)
 """
 import os
 import re
 import sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-inc = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "..", "vcpkg_installed", "x64-windows", "include", "vulkan")
+inc = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "..", "vcpkg_installed", "x64-windows", "x64-windows", "include", "vulkan")
 
 core = open(os.path.join(inc, "vulkan_core.h"), encoding="utf-8").read()
 win32 = open(os.path.join(inc, "vulkan_win32.h"), encoding="utf-8").read()
