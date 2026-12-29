@@ -1677,10 +1677,20 @@ int main(int argc, char** argv)
 
 		// Namespace -> (PSO name, its generated definition). Sorted, so the output does not depend on file order.
 		std::map<std::string, std::map<std::string, std::string>> pso_bodies;
-		auto add_pso = [&](const HaveName& pso, const std::string& name, std::string body)
+		// Top-level namespace -> the PSOs of its PSOSet, which the engine builds together.
+		struct PsoSet { std::set<std::string> items, d3d12_items; };
+		std::map<std::string, PsoSet> pso_sets;
+		auto add_pso = [&](const auto& pso, const std::string& name, std::string body)
 		{
 			const std::string ns = pso.dqn.substr(0, pso.dqn.size() - pso.name.size());
 			pso_bodies[ns.empty() ? "Global" : ns.substr(0, ns.size() - 1)][name] = std::move(body);
+
+			// [Template] PSOs are never built from their .prism default file and entry point: some caller always
+			// fills in its own source (MaterialPreviewSession::rebuild_pso), so building one would be wasted.
+			if (pso.find_option("Template"))
+				return;
+			auto& set = pso_sets[ns.empty() ? "Global" : ns.substr(0, ns.find('.'))];
+			(pso.find_option("ExcludeVulkan") ? set.d3d12_items : set.items).insert((pso.ns.empty() ? "" : pso.ns + "::") + name);
 		};
 
 		// Tables
@@ -1779,6 +1789,14 @@ int main(int argc, char** argv)
 			}
 		}
 
+		ValuesList pso_set_list;
+		for (const auto& [name, set] : pso_sets)
+			pso_set_list.emplace_back(ValuesMap{
+				{ "name", name },
+				{ "items", ValuesList(set.items.begin(), set.items.end()) },
+				{ "d3d12_items", ValuesList(set.d3d12_items.begin(), set.d3d12_items.end()) },
+			});
+
 		// RTX
 		for (auto& pso : parsed.raytrace_gen)
 		{
@@ -1863,7 +1881,7 @@ int main(int argc, char** argv)
 		GeneratedFile(cpp_path, "Constants.ixx") << cpp_templates.generate(L"constants");
 
 		// includes
-		GeneratedFile(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups } });
+		GeneratedFile(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups }, { "pso_sets", pso_set_list } });
 		GeneratedFile(cpp_path, "autogen.cpp") << cpp_templates.generate(L"autogen_impl");
 		// Every table used as the element of a structured buffer, for the debug buffer viewer.
 		std::set<std::string> element_tables;
@@ -1880,7 +1898,7 @@ int main(int argc, char** argv)
 		// and is included by bare filename everywhere -- see the comment on
 		// those #include lines for why.
 		GeneratedFile(shaders_path, "enums.h") << hlsl_templates.generate(L"enums");
-		GeneratedFile(cpp_path, "pso.cpp") << cpp_templates.generate(L"psos");
+		GeneratedFile(cpp_path, "pso.cpp") << cpp_templates.generate(L"psos", ValuesMap{ { "pso_sets", pso_set_list } });
 
 		GeneratedFile(cpp_path_render, "enums.h") << cpp_templates.generate(L"pass_enums");
 		GeneratedFile(cpp_path_render, "passes.ixx") << cpp_templates.generate(L"passes");

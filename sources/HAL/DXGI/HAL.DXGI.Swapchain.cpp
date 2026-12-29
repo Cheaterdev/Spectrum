@@ -58,17 +58,6 @@ namespace HAL
 
 		swap_chain1.As(&swap_chain);
 
-		// Manual hooking's substitute for the interposer's automatic
-		// IDXGISwapChain::Present hook — see [[project-streamline-dlss-integration]].
-		if (Nvidia::Streamline::get().available())
-		{
-			IDXGISwapChain3* raw = swap_chain.Detach();
-			void* raw_void = raw;
-			if (Nvidia::Streamline::get().upgrade_interface(&raw_void))
-				raw = static_cast<IDXGISwapChain3*>(raw_void);
-			swap_chain.Attach(raw);
-		}
-
 		swap_chain->GetDesc(&desc);
 
 		// FP16 backbuffers are scRGB: linear Rec.709, 1.0 = 80 nits, values
@@ -89,6 +78,20 @@ namespace HAL
 
 		frames.resize(desc.BufferCount);
 		on_change();
+	}
+
+	void SwapChain::attach_streamline()
+	{
+		if (!Nvidia::Streamline::get().available())
+			return;
+
+		// Manual hooking's substitute for the interposer's automatic
+		// IDXGISwapChain::Present hook — see [[project-streamline-dlss-integration]].
+		IDXGISwapChain3* raw = swap_chain.Detach();
+		void* raw_void = raw;
+		if (Nvidia::Streamline::get().upgrade_interface(&raw_void))
+			raw = static_cast<IDXGISwapChain3*>(raw_void);
+		swap_chain.Attach(raw);
 	}
 
 	void SwapChain::present()

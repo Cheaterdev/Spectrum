@@ -62,9 +62,8 @@ export namespace Nvidia
 		bool   reset = false;      // true on a cut/resize: invalidates SL's history
 	};
 
-	// Must be a singleton rather than a Device member: slInit has to run before
-	// adapters are enumerated (Device::probe queries feature support per
-	// adapter), so it necessarily predates any Device.
+	// The first get() loads the SDK and runs slInit, which takes seconds. Device::start_streamline() makes that call,
+	// from a background thread in the app: until it has returned, get() anywhere else would wait for it.
 	class Streamline : public API::Streamline, public singleton<Streamline>
 	{
 		friend class singleton<Streamline>;
@@ -99,7 +98,7 @@ export namespace Nvidia
 		// `luid` is the raw DXGI_ADAPTER_DESC::AdapterLuid bytes.
 		bool supports(Feature feature, const void* luid, uint luid_size) const;
 
-		// Call once, right after device creation.
+		// Call once, before any DLSS feature is resolved.
 		void bind_device(NativeDevice native_device);
 
 		// Must be called after bind_device() succeeded.

@@ -4,9 +4,17 @@ import HAL;
 // For is_rtx_supported() in upscaler_is_available() -- RenderSystem is a
 // standalone module (imports only HAL/Core), so no partition cycle.
 import RenderSystem;
+import Core;
 
 export
 {
+	// Set once Streamline has started, which in the app is seconds after the first frames. Nothing may call
+	// Nvidia::Streamline / DLSS / DLSSRR ::get() before: it would block on the start, and DLSS would look up its entry
+	// points too early and stay unavailable.
+	std::atomic<bool> dlss_started = false;
+
+	bool dlss_is_available() { return dlss_started && Nvidia::DLSS::get().available(); }
+
 	// Single source of truth for the DLSS quality mode this pipeline uses —
 	// read by both UpscalingDLSS.cpp's upscale() call and main.cpp's frame_size
 	// query. Mutable so main.cpp's DLSS-quality combobox can change it at runtime.
@@ -43,8 +51,8 @@ export
 	{
 		switch (type)
 		{
-		case Post::Upscale::UpscalerType::DLSS:   return Nvidia::DLSS::get().available();
-		case Post::Upscale::UpscalerType::DLSSRR: return RenderSystem::get().get_device().is_rtx_supported() &&
+		case Post::Upscale::UpscalerType::DLSS:   return dlss_is_available();
+		case Post::Upscale::UpscalerType::DLSSRR: return dlss_started && RenderSystem::get().get_device().is_rtx_supported() &&
 										  Nvidia::DLSSRR::get().available();
 		case Post::Upscale::UpscalerType::FSR:
 		default:                   return true;

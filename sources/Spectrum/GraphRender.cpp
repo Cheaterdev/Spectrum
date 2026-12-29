@@ -99,7 +99,14 @@ void GraphRender::render()
 		Profiler::get().on_frame(frame_counter++);
 
 		GUI::UserInterface::size = frame_size;
-		if (fps.tick())
+
+		if (loading && loading->update(RenderSystem::get().get_device().get_engine_pso_holder(), GraphicsSystem::get()))
+			finish_loading();
+
+		if (!dlss_started && GraphicsSystem::get().is_streamline_finished())
+			finish_streamline();
+
+		if (!loading && fps.tick())
 		{
 			size_t total = 0;
 
@@ -118,11 +125,11 @@ void GraphRender::render()
 			AssetManager::get().tact();
 		});
 
-		auto f_rtx = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, []()
+		auto f_rtx = thread_pool::get().enqueue(enqueue_options{ task_priority::High }, [this]()
 		{
 			PROFILE(L"RTX update");
 			// RTX::get() lazily constructs the singleton, which builds the DXR state object.
-			if (RenderSystem::get().get_device().is_rtx_supported())
+			if (!loading && RenderSystem::get().get_device().is_rtx_supported())
 				RTX::get().update();
 		});
 
@@ -213,7 +220,8 @@ void GraphRender::render()
 		// and record it. load_graph is what removes the serial per-pass
 		// declare loop; it is gated until validation says the key is sound.
 		const bool replayed = graph.use_graph_plan && graph.load_graph(graph_key);
-		label_graph_cache->text = replayed ? "Graph: cached" : "Graph: live";
+		if (label_graph_cache)
+			label_graph_cache->text = replayed ? "Graph: cached" : "Graph: live";
 		if (!replayed)
 		{
 			graph.setup();
@@ -249,12 +257,20 @@ void GraphRender::render()
 		if (frame_counter <= 5)
 			Log::get() << "[Render] present returned frame " << frame_counter << Log::endl;
 
+		if (frame_counter == 1)
+			GraphicsSystem::get().start_background_startup();
+
 		{
 			std::lock_guard<std::mutex> lock(resize_mutex);
 			resize_presented = frame_gen;
 		}
 		resize_cv.notify_all();
 	}
+
+	// The loading screen needs no more frames than this, and they would take workers from the PSO builds. Not paced by
+	// vblank instead: a present waiting for it holds up slSetD3DDevice, which then takes 5.7 s and not 2.6.
+	if (loading)
+		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 
 	if (alive)
 	{
@@ -287,7 +303,7 @@ void GraphRender::setup_graph()
 
 	static bool gen = false;
 
-	if (!gen && is_key_down(KeyCode('N')))
+	if (!gen && frame_flow_graph && is_key_down(KeyCode('N')))
 	{
 		{
 		}

@@ -41,6 +41,10 @@ export namespace HAL
 			// Fence waits on every queue already cover all D3D12 GPU work.
 			void wait_device_idle() {}
 
+			// Loads Streamline and DLSS and hands them this device. Takes seconds. Call once, from any thread; nothing may
+			// use Nvidia::Streamline / DLSS / DLSSRR before it has returned.
+			void start_streamline();
+
 			ResourceAllocationInfo get_alloc_info(const ResourceDesc& desc);
 			uint subresources(const ResourceDesc& desc) const;
 

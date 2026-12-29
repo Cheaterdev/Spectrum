@@ -470,7 +470,7 @@ namespace
 		// name counts too (DefaultLayout::Instance0, Constants-style owners).
 		static const std::set<std::string> reserved = {
 			"Constants", "Context", "ContextField", "Core", "FrameGraph", "HAL", "HLSL", "Handlers",
-			"IndirectCommands", "Layouts", "math", "PSO", "PSOS", "PassID", "Passes", "Pipelines",
+			"IndirectCommands", "Layouts", "math", "PSO", "PSOS", "PSOSets", "PassID", "Passes", "Pipelines",
 			"RT", "RTX", "ResourceFlags", "ResourceID", "SlotID", "Slots", "Table", "Tables",
 			"concurrency", "std",
 		};

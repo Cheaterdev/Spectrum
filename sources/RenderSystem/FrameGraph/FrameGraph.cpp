@@ -467,7 +467,12 @@ namespace FrameGraph
 				// assumes for its first touch. Without this the back buffer stayed
 				// in SHADER_RESOURCE while UI_Render_0 opened its group declaring
 				// PRESENT (#1334, once per frame).
-				if (pass->id == std::numeric_limits<uint>::max() && info->resource)
+				//
+				// Only what the capture did use: for a back buffer no one has touched yet the rest is a barrier of
+				// its own, UNDEFINED -> PRESENT with SyncAfter = NONE, and a UI pass in the same submission may then
+				// not draw to it (#1417).
+				if (pass->id == std::numeric_limits<uint>::max() && info->resource
+					&& list->get_exit_state(info->resource.get()))
 					list->transition_to_rest(info->resource.get());
 			}
 

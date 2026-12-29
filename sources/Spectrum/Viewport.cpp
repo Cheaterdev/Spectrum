@@ -236,7 +236,20 @@ public:
 	}
 };
 
-GUI::Base::ptr create_viewport_toolbar(Graph& graph)
+static void add_upscaler_option(GUI::Elements::ComboBox& combo, const std::string& name, Post::Upscale::UpscalerType type)
+{
+	combo.add_item(name)->on_select =
+		[type, name]()
+		{
+			Log::get() << "[Upscaler] type changed " << (int)upscaler_type
+				<< " -> " << (int)type << " (" << name << ")" << Log::endl;
+			set_upscaler_type(type);
+		};
+	if (type == upscaler_type)
+		combo.get_label()->text = name;
+}
+
+ViewportToolbar create_viewport_toolbar(Graph& graph)
 {
 	// force_non_dlssrr: NRD_REBLUR_Execute/NRD_GBufferPack (and
 	// so RTXIndirectDenoised/Preview, NRD_ViewZ,
@@ -291,40 +304,15 @@ GUI::Base::ptr create_viewport_toolbar(Graph& graph)
 	}
 	toolbar->add_child(debug_combo);
 
-	// Upscaler selector, writes upscaler_type. Only lists
-	// options actually available on this hardware (FSR is
-	// always valid); on/off is still via the separate
-	// "downsampled" toggle (upscaling_enabled), not an
-	// option here.
-	{
-		struct UpscalerOpt { const char* name; Post::Upscale::UpscalerType type; };
-		std::vector<UpscalerOpt> upscaler_opts = { { "FSR", Post::Upscale::UpscalerType::FSR } };
-		// Same predicate set_upscaler_type() clamps with, so the
-		// list can never offer an option the setter would refuse.
-		if (upscaler_is_available(Post::Upscale::UpscalerType::DLSS))
-			upscaler_opts.push_back({ "DLSS", Post::Upscale::UpscalerType::DLSS });
-		if (upscaler_is_available(Post::Upscale::UpscalerType::DLSSRR))
-			upscaler_opts.push_back({ "DLSS-RR", Post::Upscale::UpscalerType::DLSSRR });
-
-		auto upscaler_combo = std::make_shared<GUI::Elements::ComboBox>();
-		upscaler_combo->docking = GUI::Dock::Top;
-		upscaler_combo->size = { 140, 24 };
-		for (auto& o : upscaler_opts)
-		{
-			auto type = o.type;
-			auto type_name = std::string(o.name);
-			upscaler_combo->add_item(o.name)->on_select =
-				[type, type_name]()
-				{
-					Log::get() << "[Upscaler] type changed " << (int)upscaler_type
-						<< " -> " << (int)type << " (" << type_name << ")" << Log::endl;
-					set_upscaler_type(type);
-				};
-			if (type == upscaler_type)
-				upscaler_combo->get_label()->text = o.name;
-		}
-		toolbar->add_child(upscaler_combo);
-	}
+	// Upscaler selector, writes upscaler_type. FSR is always
+	// valid, add_dlss_controls() adds the rest; on/off is still
+	// via the separate "downsampled" toggle (upscaling_enabled),
+	// not an option here.
+	auto upscaler_combo = std::make_shared<GUI::Elements::ComboBox>();
+	upscaler_combo->docking = GUI::Dock::Top;
+	upscaler_combo->size = { 140, 24 };
+	add_upscaler_option(*upscaler_combo, "FSR", Post::Upscale::UpscalerType::FSR);
+	toolbar->add_child(upscaler_combo);
 
 	// Indirect/Reflection/Shadow source selectors, writing
 	// IndirectGISelectors::indirect_source/reflection_source
@@ -412,10 +400,24 @@ GUI::Base::ptr create_viewport_toolbar(Graph& graph)
 		toolbar->add_child(shadow_src_combo);
 	}
 
+	return { toolbar, upscaler_combo };
+}
+
+void add_dlss_controls(const ViewportToolbar& target)
+{
+	auto& toolbar = target.panel;
+
+	// Same predicate set_upscaler_type() clamps with, so the
+	// list can never offer an option the setter would refuse.
+	if (upscaler_is_available(Post::Upscale::UpscalerType::DLSS))
+		add_upscaler_option(*target.upscaler, "DLSS", Post::Upscale::UpscalerType::DLSS);
+	if (upscaler_is_available(Post::Upscale::UpscalerType::DLSSRR))
+		add_upscaler_option(*target.upscaler, "DLSS-RR", Post::Upscale::UpscalerType::DLSSRR);
+
 	// DLSS-quality selector, writes upscaling_dlss_mode.
 	// "Off" isn't offered — DLSS on/off is via FSR/DLSS
 	// mutual exclusion elsewhere, not DLSSMode::Off.
-	if (Nvidia::DLSS::get().available())
+	if (dlss_is_available())
 	{
 		struct DlssOpt { const char* name; Nvidia::DLSSMode mode; };
 		static const DlssOpt dlss_opts[] = {
@@ -521,6 +523,4 @@ GUI::Base::ptr create_viewport_toolbar(Graph& graph)
 		};
 		toolbar->add_child(recommended_but);
 	}
-
-	return toolbar;
 }

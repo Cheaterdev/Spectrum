@@ -40,4 +40,14 @@ export import :Autogen.RT.{{t.dqn}};
 {%- for v in parsed.rt -%}
 {%- set t = parsed.rt[v] -%}
 export import :Autogen.RT.{{t.dqn}};
-{% endfor -%}
+{% endfor %}
+
+// One set per top-level namespace. Defined in pso.cpp.
+export namespace PSOSets
+{
+{%- for s in pso_sets %}
+	const PSOSet& {{s.name}}();
+{%- endfor %}
+
+	std::vector<const PSOSet*> all();
+}

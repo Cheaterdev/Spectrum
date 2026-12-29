@@ -17,6 +17,10 @@ namespace HAL
 
 	Device::~Device()
 	{
+		// Before anything a PSO still being built uses, the cache included.
+		if (engine_pso_holder)
+			engine_pso_holder->cancel();
+
 		stop_all();
 
 		pipeline_state_cache = nullptr;

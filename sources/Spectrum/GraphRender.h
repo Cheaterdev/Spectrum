@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Viewport.h"
+#include "LoadingScreen.h"
 
 import Core;
 import HAL;
@@ -10,7 +11,7 @@ import FrameGraphDebug;
 import NativeWindow;
 
 // The application window: the UI tree, the frame graph and the loop that renders them.
-// The frame is in GraphRender.cpp, the UI built by the constructor in GraphRender.UI.cpp.
+// The frame is in GraphRender.cpp, the constructor and the UI in GraphRender.UI.cpp.
 class GraphRender : public GUI::NativeWindow, public GUI::UserInterface
 {
 	HAL::SwapChain::ptr swap_chain;
@@ -46,6 +47,15 @@ class GraphRender : public GUI::NativeWindow, public GUI::UserInterface
 	FrameGraph::Graph graph;
 	bool alive = false;
 	count_meter fps;
+
+	// Set until every PSO is built and GraphicsSystem has started. The editor UI, and with it every member below, does not exist before that.
+	LoadingScreen::ptr loading;
+	void create_editor();
+	void finish_loading();
+
+	// Streamline takes longer to start than the editor, so this runs between two frames of either screen.
+	void finish_streamline();
+	ViewportToolbar viewport_toolbar;
 
 	GUI::Elements::Label::ptr label_fps;
 	GUI::Elements::Label::ptr label_tiles;

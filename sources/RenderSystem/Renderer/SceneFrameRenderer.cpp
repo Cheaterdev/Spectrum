@@ -78,7 +78,7 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 	{
 		auto& device_caps = graph.get_context<Table::Raytrace::RenderDeviceCapabilities>();
 		device_caps.rtx_supported  = RenderSystem::get().get_device().is_rtx_supported();
-		device_caps.dlss_available = Nvidia::DLSS::get().available();
+		device_caps.dlss_available = dlss_is_available();
 	}
 
 	if (params.upscale)
@@ -88,7 +88,7 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 		// render_size (0,0) for an unsupported mode/size, so validate
 		// before using it. Falls back to /1.5 (the FSR path).
 		Nvidia::DLSSOptimalSettings settings{};
-		if (Nvidia::DLSS::get().available() &&
+		if (dlss_is_available() &&
 			Nvidia::DLSS::get().get_optimal_settings(upscaling_dlss_mode, size, /*hdr=*/true, settings) &&
 			settings.render_size.x > 0 && settings.render_size.y > 0)
 		{
@@ -136,7 +136,7 @@ void SceneFrameRenderer::begin_frame(Graph& graph, const SceneFrameParams& param
 
 	// Exactly once per frame — a second call anywhere else would desync
 	// SL's internal frame counter.
-	if (Nvidia::Streamline::get().available())
+	if (dlss_started && Nvidia::Streamline::get().available())
 		Nvidia::Streamline::get().begin_frame();
 
 	// Jitter only matters when something accumulates it temporally (DLSS)

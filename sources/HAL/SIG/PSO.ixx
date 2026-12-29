@@ -717,9 +717,18 @@ struct PSOIndex
 // One PSO of a set on one device.
 struct PSOSlot
 {
-	std::shared_ptr<PSOBase> pso;       // written once, before `built` (release); read after (acquire)
-	std::atomic<bool> built = false;
-	task<void> build;
+	enum class Status : int
+	{
+		Queued,      // a pool task will build it, unless a thread that needs it gets there first
+		Building,
+		Built,
+		Failed,      // `error` is what its constructor threw
+		Cancelled
+	};
+
+	std::shared_ptr<PSOBase> pso;       // `pso` and `error` are written once, before `status` leaves Building (release)
+	std::exception_ptr error;
+	std::atomic<Status> status = Status::Queued;
 };
 
 class PSOBase
@@ -766,24 +775,7 @@ protected:
 
 public:
 	template <class T>
-	static task<void> create(HAL::Device& device, PSOSlot& slot)
-	{
-		return create_task([&device, &slot]()
-		{
-				// A throw here would only surface at PSOSetBuild::wait() (or, with PPL, never), leaving
-				// the slot null; name the PSO so the cause is in the log.
-				try
-				{
-					slot.pso = std::make_shared<T>(device);
-					slot.built.store(true, std::memory_order_release);
-				}
-				catch (const std::exception& e)
-				{
-					Log::get() << Log::level_error << "PSO " << typeid(T).name() << " creation threw: " << e.what() << Log::endl;
-					throw;
-				}
-		});
-	}
+	static ptr create(HAL::Device& device) { return std::make_shared<T>(device); }
 };
 
 // A list of PSO types that are built together. Prism generates one function per set that returns it as a static, so
@@ -795,7 +787,7 @@ public:
 	{
 		std::string_view name;
 		PSOIndex* index;
-		task<void>(*create)(HAL::Device&, PSOSlot&);
+		PSOBase::ptr(*create)(HAL::Device&);
 	};
 
 	template<class T>
@@ -810,20 +802,38 @@ public:
 	const uint position;   // in EnginePSOHolder::sets
 };
 
-// A PSOSet being built, or already built, on one device.
-class PSOSetBuild
+// A PSOSet being built, or already built, on one device. A thread that needs a PSO nobody has started builds it itself
+// instead of waiting for the queued task: that task may sit behind the very worker that would wait for it.
+class PSOSetBuild : public std::enable_shared_from_this<PSOSetBuild>
 {
+	HAL::Device& device;
 	std::vector<PSOSlot> slots;
+	std::atomic<uint> finished_count = 0;
+	std::atomic<std::chrono::steady_clock::time_point> started;
+
+	// Returns when the PSO is built, failed or cancelled.
+	PSOSlot::Status finish(uint item);
+	void build(uint item);
 
 public:
 	const PSOSet& set;
 
 	PSOSetBuild(HAL::Device& device, const PSOSet& set);
 
+	// Queues every PSO on the thread pool.
+	void start(task_priority priority);
+
 	// Returns when every PSO of the set is built. Throws what a failed one threw.
 	void wait();
 
-	// The PSO, waiting for it (and logging that) if it is still being built.
+	// PSOs that are built or have failed; the set is ready when that is all of them.
+	uint finished() const { return finished_count.load(std::memory_order_acquire); }
+	bool ready() const { return finished() == slots.size(); }
+
+	// Drops what has not started and returns when nothing is being built any more.
+	void cancel();
+
+	// The PSO, building or waiting for it if it is not there yet.
 	PSOBase& get(uint item);
 };
 
@@ -847,14 +857,30 @@ public:
 
 private:
 	// Fixed size: a set can be added while another thread gets PSOs from the ones already there.
-	std::array<std::unique_ptr<PSOSetBuild>, max_sets> sets;
+	std::array<std::shared_ptr<PSOSetBuild>, max_sets> sets;
 	enum_array<IndirectCommands, HAL::IndirectCommand> commands;
 
 public:
+	~EnginePSOHolder() { cancel(); }
+
 	void init(HAL::Device& device);
 
-	// Starts building every PSO of the set and returns without waiting.
+	// Makes the set's PSOs available; call start() on the result to have them built, or each is built when first needed.
+	// The generated sets are in PSOSets::.
 	PSOSetBuild& add(HAL::Device& device, const PSOSet& set);
+
+	PSOSetBuild& get_build(const PSOSet& set) { return *sets[set.position]; }
+
+	struct Progress
+	{
+		uint finished = 0;   // see PSOSetBuild::finished()
+		uint total = 0;
+	};
+
+	// These cover every set added so far; see PSOSetBuild.
+	void wait();
+	Progress progress() const;
+	void cancel();
 
 	template<class T>
 	typename T::PSOState::ptr get_pso(KeyPair<typename T::Keys> k = KeyPair<typename T::Keys>())

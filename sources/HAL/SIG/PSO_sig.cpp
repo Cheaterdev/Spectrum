@@ -2,7 +2,6 @@ module HAL;
 import Core;
 
 void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::ptr>&);
-const PSOSet& engine_psos();
 
 static void init_indirect_commands(HAL::Device& device, enum_array<IndirectCommands, HAL::IndirectCommand>& commands)
 {
@@ -263,25 +262,96 @@ PSOSet::PSOSet(std::string_view name, std::vector<Item> list) : name(name), item
 	}
 }
 
-PSOSetBuild::PSOSetBuild(HAL::Device& device, const PSOSet& set) : slots(set.items.size()), set(set)
+PSOSetBuild::PSOSetBuild(HAL::Device& device, const PSOSet& set)
+	: device(device), slots(set.items.size()), started(std::chrono::steady_clock::now()), set(set)
 {
-	for (size_t i = 0; i < slots.size(); ++i)
-		slots[i].build = set.items[i].create(device, slots[i]);
+}
+
+void PSOSetBuild::start(task_priority priority)
+{
+	started = std::chrono::steady_clock::now();
+
+	// The task owns the build: it can still be queued when the device, and the holder with it, is gone.
+	for (uint i = 0; i < slots.size(); ++i)
+		thread_pool::get().enqueue_detached(enqueue_options{ priority, task_lane::General, L"pso_set_task" },
+			[self = shared_from_this(), i]() { self->build(i); });
+}
+
+void PSOSetBuild::build(uint item)
+{
+	auto& slot = slots[item];
+	auto expected = PSOSlot::Status::Queued;
+	if (!slot.status.compare_exchange_strong(expected, PSOSlot::Status::Building, std::memory_order_acq_rel))
+		return;
+
+	auto result = PSOSlot::Status::Built;
+	try
+	{
+		PROFILE(L"pso_set_build");
+		slot.pso = set.items[item].create(device);
+	}
+	catch (const std::exception& e)
+	{
+		Log::get() << Log::level_error << "PSO " << set.items[item].name << " creation threw: " << e.what() << Log::endl;
+		slot.error = std::current_exception();
+		result = PSOSlot::Status::Failed;
+	}
+	catch (...)
+	{
+		Log::get() << Log::level_error << "PSO " << set.items[item].name << " creation threw" << Log::endl;
+		slot.error = std::current_exception();
+		result = PSOSlot::Status::Failed;
+	}
+	slot.status.store(result, std::memory_order_release);
+	slot.status.notify_all();
+
+	if (finished_count.fetch_add(1, std::memory_order_acq_rel) + 1 == slots.size())
+	{
+		const auto time = std::chrono::steady_clock::now() - started.load();
+		Log::get() << "PSO set " << set.name << ": " << slots.size() << " built in "
+			<< std::chrono::duration_cast<std::chrono::milliseconds>(time).count() << " ms" << Log::endl;
+	}
+}
+
+PSOSlot::Status PSOSetBuild::finish(uint item)
+{
+	auto& status = slots[item].status;
+	build(item);
+	status.wait(PSOSlot::Status::Building, std::memory_order_acquire);
+	return status.load(std::memory_order_acquire);
 }
 
 void PSOSetBuild::wait()
 {
+	for (uint i = 0; i < slots.size(); ++i)
+		if (finish(i) == PSOSlot::Status::Failed)
+			std::rethrow_exception(slots[i].error);
+}
+
+void PSOSetBuild::cancel()
+{
 	for (auto& slot : slots)
-		slot.build.wait();
+	{
+		auto expected = PSOSlot::Status::Queued;
+		slot.status.compare_exchange_strong(expected, PSOSlot::Status::Cancelled, std::memory_order_acq_rel);
+	}
+	for (auto& slot : slots)
+		slot.status.wait(PSOSlot::Status::Building, std::memory_order_acquire);
 }
 
 PSOBase& PSOSetBuild::get(uint item)
 {
 	auto& slot = slots[item];
-	if (!slot.built.load(std::memory_order_acquire))
+	auto status = slot.status.load(std::memory_order_acquire);
+	if (status != PSOSlot::Status::Built)
 	{
-		Log::get() << Log::level_warning << "PSO " << set.items[item].name << " is used before set " << set.name << " is built, waiting for it" << Log::endl;
-		slot.build.wait();
+		PROFILE(L"pso_set_stall");
+		status = finish(item);
+		if (status == PSOSlot::Status::Failed)
+			std::rethrow_exception(slot.error);
+		if (status == PSOSlot::Status::Cancelled)
+			throw std::runtime_error("PSO " + std::string(set.items[item].name) + " is used after its set was cancelled");
+		Log::get() << "PSO " << set.items[item].name << " was needed before set " << set.name << " was built" << Log::endl;
 	}
 	return *slot.pso;
 }
@@ -290,13 +360,37 @@ PSOSetBuild& EnginePSOHolder::add(HAL::Device& device, const PSOSet& set)
 {
 	auto& build = sets[set.position];
 	ASSERT(!build);
-	build = std::make_unique<PSOSetBuild>(device, set);
+	build = std::make_shared<PSOSetBuild>(device, set);
 	return *build;
+}
+
+void EnginePSOHolder::wait()
+{
+	for (auto& build : sets)
+		if (build)
+			build->wait();
+}
+
+EnginePSOHolder::Progress EnginePSOHolder::progress() const
+{
+	Progress result;
+	for (auto& build : sets)
+		if (build)
+		{
+			result.finished += build->finished();
+			result.total += static_cast<uint>(build->set.items.size());
+		}
+	return result;
+}
+
+void EnginePSOHolder::cancel()
+{
+	for (auto& build : sets)
+		if (build)
+			build->cancel();
 }
 
 void EnginePSOHolder::init(HAL::Device& device)
 {
-	ScopedCounter counter("pso init");
-	add(device, engine_psos()).wait();
 	init_indirect_commands(device, commands);
 }

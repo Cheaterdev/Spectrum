@@ -81,6 +81,7 @@ namespace HAL
 		class DxilShaderInclude : public IDxcIncludeHandler
 		{
 			HAL::ShaderInclude* includer;
+			IDxcUtils* library;
 			std::set<std::unique_ptr<std::string>> includes;
 		public:
 			// File stems of everything included; a table's generated header is
@@ -90,7 +91,7 @@ namespace HAL
 		private:
 			DXC_MICROCOM_REF_FIELD(ref_count)
 		public:
-			explicit DxilShaderInclude(HAL::ShaderInclude* includer) : includer(includer)
+			DxilShaderInclude(HAL::ShaderInclude* includer, IDxcUtils* library) : includer(includer), library(library)
 			{
 			}
 
@@ -123,7 +124,7 @@ namespace HAL
 				includes.insert(std::move(data));
 				included_names.insert(std::filesystem::path(include_name).stem().string());
 				ComPtr<IDxcBlobEncoding> include_source_blob;
-				HAL::ShaderCompiler::get().library->CreateBlobFromPinned((LPBYTE)data_ptr, bytes, std::to_underlying(CodePage::Ansi), &include_source_blob);
+				library->CreateBlobFromPinned((LPBYTE)data_ptr, bytes, std::to_underlying(CodePage::Ansi), &include_source_blob);
 				*include_source = include_source_blob.Detach();
 				return to_native(WinResult::None);
 			}
@@ -283,6 +284,32 @@ namespace HAL
 		return text;
 	}
 
+	const CLSID _CLSID_DxcCompiler = {
+	   0x73e22d93,
+	   0xe6ce,
+	   0x47f3,
+	   {0xb5, 0xbf, 0xf0, 0x66, 0x4f, 0x39, 0xc1, 0xb0} };
+
+	// {6245D6AF-66E0-48FD-80B4-4D271796748C}
+	const GUID _CLSID_DxcLibrary = {
+	   0x6245d6af,
+	   0x66e0,
+	   0x48fd,
+	   {0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c} };
+
+	// Compiles run on many threads: one message box at a time, so the fix for one error is made before the next is shown.
+	static void report_compile_error(const std::string& message)
+	{
+		Log::get() << Log::level_error << message << Log::endl;
+
+		if (Application::test_mode)
+			return;
+
+		static std::mutex m;
+		std::lock_guard<std::mutex> g(m);
+		show_error(message.c_str());
+	}
+
 	// Preprocess-only pass (-P): DXC expands every macro and flattens every
 	// #include into one string, with NO semantic/type checking -- so a
 	// Log("format string", ...) call reached through any number of macro
@@ -322,10 +349,7 @@ namespace HAL
 			std::string error_msg = "Shader Preprocess Error:\n";
 			error_msg += file_name + "\n";
 			error_msg.append(info_log);
-			Log::get() << Log::level_error << error_msg << Log::endl;
-
-			if (!Application::test_mode)
-				show_error(error_msg.c_str());
+			report_compile_error(error_msg);
 			return std::nullopt;
 		}
 
@@ -357,8 +381,12 @@ namespace HAL
 
 		if (!includer)includer = &in;
 
-		static std::mutex m;
-		std::lock_guard<std::mutex> g(m);
+		// Of its own for each compile: a compiler object must not be used by two threads at once.
+		ComPtr<IDxcCompiler3> compiler;
+		ComPtr<IDxcUtils> library;
+		DxcDllHelper.CreateInstance(_CLSID_DxcCompiler, compiler.GetAddressOf());
+		DxcDllHelper.CreateInstance(_CLSID_DxcLibrary, library.GetAddressOf());
+
 		std::vector<std::wstring> vdefines;
 		std::vector<LPCWSTR> vargs;
 
@@ -439,7 +467,7 @@ namespace HAL
 			native_compilation_arguments.emplace_back(e.c_str());
 		}
 
-		API::DxilShaderInclude dxil_include(includer);
+		API::DxilShaderInclude dxil_include(includer, library.Get());
 		dxil_include.AddRef();
 
 		std::unordered_map<uint32_t, std::string> debug_log_formats;
@@ -459,7 +487,7 @@ namespace HAL
 		// shows up as an error.
 		if (!errors)
 		{
-			auto preprocessed = run_preprocess_pass(compiler, shader_text, native_compilation_arguments, &dxil_include, file_name, errors);
+			auto preprocessed = run_preprocess_pass(compiler.Get(), shader_text, native_compilation_arguments, &dxil_include, file_name, errors);
 			if (!preprocessed)
 				return {};
 
@@ -482,7 +510,7 @@ namespace HAL
 				// normal way (the same way a shader manually writing that
 				// #include itself already works).
 				std::string augmented = "#include \"autogen/DebugInfo.h\"\n" + original_shader_text;
-				auto reflattened = run_preprocess_pass(compiler, augmented, native_compilation_arguments, &dxil_include, file_name, errors);
+				auto reflattened = run_preprocess_pass(compiler.Get(), augmented, native_compilation_arguments, &dxil_include, file_name, errors);
 				if (!reflattened)
 					return {};
 
@@ -530,10 +558,7 @@ namespace HAL
 			std::string error_msg = "Shader Compiler Error:\n";
 			error_msg += file_name + "\n";
 			error_msg.append((info_log));
-			Log::get() << Log::level_error << error_msg << Log::endl;
-
-			if (!Application::test_mode)
-				show_error(error_msg.c_str());
+			report_compile_error(error_msg);
 			return {};
 		}
 		ComPtr<IDxcBlob> result_blob;
@@ -555,31 +580,14 @@ namespace HAL
 		// Backend-specific: D3D12 uses ID3D12ShaderReflection to extract per-pass
 		// constant-buffer slot usage; Vulkan stubs this for now (Phase 4 will use
 		// SPIR-V reflection).  See reflect_shader() seam at top of this TU.
-		reflect_shader(library, reflection_buffer, entry_point, dxil_include.included_names, blob_str);
+		reflect_shader(library.Get(), reflection_buffer, entry_point, dxil_include.included_names, blob_str);
 		blob_str.entry_point = entry_point; // store so pipeline creation can use it
 		blob_str.debug_log_formats = std::move(debug_log_formats);
 		return std::move(blob_str);
 	}
 
-	const CLSID _CLSID_DxcCompiler = {
-	   0x73e22d93,
-	   0xe6ce,
-	   0x47f3,
-	   {0xb5, 0xbf, 0xf0, 0x66, 0x4f, 0x39, 0xc1, 0xb0} };
-
-	// {6245D6AF-66E0-48FD-80B4-4D271796748C}
-	const GUID _CLSID_DxcLibrary = {
-	   0x6245d6af,
-	   0x66e0,
-	   0x48fd,
-	   {0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c} };
-
 	ShaderCompiler::ShaderCompiler()
 	{
-		auto hr = DxcDllHelper.Initialize();
-
-		DxcDllHelper.CreateInstance(_CLSID_DxcCompiler, &compiler);
-
-		DxcDllHelper.CreateInstance(_CLSID_DxcLibrary, &library);
+		DxcDllHelper.Initialize();
 	}
 }

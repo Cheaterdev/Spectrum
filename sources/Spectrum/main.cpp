@@ -29,6 +29,7 @@ protected:
 	{
 		THREAD_SCOPE(GUI);
 		FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
+		RenderSystem::background_startup = true;
 		GraphicsSystem::create();
 
 		main_window = std::make_shared<GraphRender>();
@@ -43,6 +44,10 @@ protected:
 		// before it is destroyed.
 		RenderSystem::get().get_device().wait_idle();
 		main_window = nullptr;
+		// Resetting the scheduler ends the thread pool, which first runs everything still queued. The startup goes before
+		// the PSOs: its assets may be using them.
+		GraphicsSystem::get().cancel_startup();
+		RenderSystem::get().get_device().get_engine_pso_holder().cancel();
 		scheduler::reset();
 		GraphicsSystem::reset();
 	}

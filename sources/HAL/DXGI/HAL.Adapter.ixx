@@ -46,8 +46,6 @@ export namespace HAL
 		bool streamed_textures      = false;   // TextureStreaming: reserved textures filled tile by tile, DirectStorage tile reads
 		bool full_bindless          = false;
 		bool direct_gpu_upload_heap = false;
-		bool dlss                   = false;   // NVIDIA DLSS Super Resolution
-		bool dlss_rr                = false;   // NVIDIA DLSS Ray Reconstruction
 		uint32_t min_storage_buffer_offset_alignment = 1;
 	};
 

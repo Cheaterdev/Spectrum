@@ -266,13 +266,6 @@ namespace HAL
 		props.full_bindless          = supported_shader_model.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
 		props.direct_gpu_upload_heap = options16.GPUUploadHeapSupported;
 
-		{   // NVIDIA Streamline capability, per adapter.
-			auto& sl = Nvidia::Streamline::get();
-			const auto luid = adapter->get_desc().AdapterLuid;
-			props.dlss    = sl.supports(Nvidia::Feature::DLSS,              &luid, sizeof(luid));
-			props.dlss_rr = sl.supports(Nvidia::Feature::RayReconstruction, &luid, sizeof(luid));
-		}
-
 		return props;
 	}
 
@@ -300,6 +293,35 @@ namespace HAL
 			return self->get_heap_factory().get_readback_bytes() / 1024 / 1024;
 		}
 
+		void Device::start_streamline()
+		{
+			auto self = static_cast<HAL::Device*>(this);
+			auto& streamline = Nvidia::Streamline::get();
+
+			const auto luid = self->adapter->get_desc().AdapterLuid;
+			const bool dlss_rr = streamline.supports(Nvidia::Feature::RayReconstruction, &luid, sizeof(luid));
+
+			// Manual hooking: hand the device to Streamline ourselves.
+			streamline.bind_device(native_device);
+			if (!streamline.available()) return;
+
+			// Resolve DLSS's entry points now (must happen after bind_device,
+			// and DLSS::get() only resolves once as a singleton).
+			auto& dlss = Nvidia::DLSS::get();
+
+			// The first query creates NVIDIA's DLSS context, which takes seconds: better here than in the first frame.
+			Nvidia::DLSSOptimalSettings settings{};
+			const bool queried = dlss.available()
+				&& dlss.get_optimal_settings(Nvidia::DLSSMode::Balanced, { 1920, 1080 }, /*hdr=*/true, settings);
+
+			Log::get() << (std::string("[Streamline] DLSS available=") + (dlss.available() ? "yes" : "no")
+						  + ", ray reconstruction supported=" + (dlss_rr ? "yes" : "no")
+						  + (queried ? (", Balanced@1920x1080 -> render "
+										+ std::to_string(settings.render_size.x) + "x"
+										+ std::to_string(settings.render_size.y))
+									 : "")) << Log::endl;
+		}
+
 		void Device::init(DeviceDesc& desc)
 		{
 			auto self = static_cast<HAL::Device*>(this);
@@ -311,27 +333,6 @@ namespace HAL
 			);
 
 			if (!native_device) return;
-
-			// Manual hooking: hand the device to Streamline ourselves.
-			Nvidia::Streamline::get().bind_device(native_device);
-
-			// Resolve DLSS's entry points now (must happen after bind_device,
-			// and DLSS::get() only resolves once as a singleton).
-			if (Nvidia::Streamline::get().available())
-			{
-				auto& dlss = Nvidia::DLSS::get();
-
-				// One-shot end-to-end check that resolution + a real query work.
-				Nvidia::DLSSOptimalSettings settings{};
-				const bool queried = dlss.available()
-					&& dlss.get_optimal_settings(Nvidia::DLSSMode::Balanced, { 1920, 1080 }, /*hdr=*/true, settings);
-
-				Log::get() << (std::string("[Streamline] DLSS available=") + (dlss.available() ? "yes" : "no")
-							  + (queried ? (", Balanced@1920x1080 -> render "
-											+ std::to_string(settings.render_size.x) + "x"
-											+ std::to_string(settings.render_size.y))
-										 : "")) << Log::endl;
-			}
 
 			self->adapter = desc.adapter;
 			self->properties.name = convert(std::wstring_view(desc.adapter->get_desc().Description));

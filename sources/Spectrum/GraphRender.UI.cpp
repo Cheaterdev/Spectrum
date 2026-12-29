@@ -69,6 +69,38 @@ GraphRender::GraphRender()
 		add_child(back);
 	}
 
+	loading = std::make_shared<LoadingScreen>(NativeWindow::has_custom_frame());
+	add_child(loading);
+}
+
+void GraphRender::finish_loading()
+{
+	PROFILE(L"create_editor");
+	THREAD_SCOPE(GUI);
+	// The window thread hit-tests the tree on mouse input: it must not see it half built.
+	auto&& guard = lock();
+
+	GraphicsSystem::get().finish_startup();
+
+	create_editor();
+	remove_child(loading);
+	loading = nullptr;
+}
+
+void GraphRender::finish_streamline()
+{
+	PROFILE(L"finish_streamline");
+	THREAD_SCOPE(GUI);
+	auto&& guard = lock();
+
+	swap_chain->attach_streamline();
+	dlss_started = true;
+	if (viewport_toolbar.panel)
+		add_dlss_controls(viewport_toolbar);
+}
+
+void GraphRender::create_editor()
+{
 	log_event("Start UI");
 	{
 		area.reset(new GUI::Base());
@@ -97,7 +129,10 @@ GraphRender::GraphRender()
 			// Floating debug-view selector over the viewport: each button sets
 			// graph's DebugContext::mode, which repoints what UI_Render composites.
 			{
-				drawer->GUI::Base::add_child(create_viewport_toolbar(graph));
+				viewport_toolbar = create_viewport_toolbar(graph);
+				if (dlss_started)
+					add_dlss_controls(viewport_toolbar);
+				drawer->GUI::Base::add_child(viewport_toolbar.panel);
 			}
 
 			d->get_tabs()->add_page("Game", drawer);

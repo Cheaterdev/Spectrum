@@ -47,15 +47,45 @@ std::shared_ptr<HAL::Device> RenderSystem::select_adapter()
 
 	Log::get() << "Selected adapter: " << result_name << Log::endl;
 
-	{
-		const auto props = HAL::Device::probe(result);
-		Log::get() << (std::string("DLSS: super-resolution=") + (props.dlss ? "yes" : "no")
-					   + " ray-reconstruction=" + (props.dlss_rr ? "yes" : "no")) << Log::endl;
-	}
-
 	HAL::DeviceDesc dev_desc;
 	dev_desc.adapter = result;
 	return std::make_shared<HAL::Device>(dev_desc);
+}
+
+// What the UI draws with. Utility has the copy to a swapchain of another format.
+static bool is_boot_set(const PSOSet* set)
+{
+	return set == &PSOSets::UI() || set == &PSOSets::Utility();
+}
+
+static bool is_test_set(const PSOSet* set)
+{
+	return set == &PSOSets::Tests() || set == &PSOSets::FrameGraphTests() || set == &PSOSets::TextureStreamingTests();
+}
+
+static void build_psos(HAL::Device& device, bool background)
+{
+	ScopedCounter counter("pso init");
+	auto& psos = device.get_engine_pso_holder();
+
+	for (auto set : PSOSets::all())
+		if (!background || !is_test_set(set))
+			psos.add(device, *set);
+
+	for (auto set : PSOSets::all())
+		if (!background || is_boot_set(set))
+			psos.get_build(*set).start(task_priority::Normal);
+
+	for (auto set : PSOSets::all())
+		if (!background || is_boot_set(set))
+			psos.get_build(*set).wait();
+}
+
+void RenderSystem::build_background_psos()
+{
+	for (auto set : PSOSets::all())
+		if (!is_boot_set(set) && !is_test_set(set))
+			device->get_engine_pso_holder().get_build(*set).start(task_priority::Low);
 }
 
 std::shared_ptr<RenderSystem> RenderSystem::create_singleton()
@@ -64,6 +94,7 @@ std::shared_ptr<RenderSystem> RenderSystem::create_singleton()
 	if (!device) return nullptr;
 
 	device->init_managers();
+	build_psos(*device, background_startup);
 
 	return std::make_shared<RenderSystem>(std::move(device));
 }

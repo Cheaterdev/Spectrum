@@ -13,10 +13,7 @@ export namespace HAL
 			static constexpr bool can_compile = true;
 
 		protected:
-			friend class DxilShaderInclude;
 			dxc::DxcDllSupport		DxcDllHelper;
-			IDxcCompiler3* compiler = nullptr;
-			IDxcUtils* library = nullptr;
 		};
 	}
 }

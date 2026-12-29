@@ -680,6 +680,9 @@ namespace HAL
 	// Resize recreates the swapchain at the exact window size (no oversized capacity), so there is nothing to trim.
 	void SwapChain::trim_if_idle() {}
 
+	// No Streamline on this backend.
+	void SwapChain::attach_streamline() {}
+
 	void SwapChain::resize(ivec2 size)
 	{
 		if (size.x < 64) size.x = 64;

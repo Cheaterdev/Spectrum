@@ -145,6 +145,9 @@ export namespace HAL
 			// (swapchain present transitions, presentation itself).
 			void wait_device_idle();
 
+			// No Streamline on this backend.
+			void start_streamline() {}
+
 			// ---- Backend accessors (used by sibling Vulkan modules) ----------
 			// Cross-partition friend declarations are not reliably enforced by
 			// MSVC, so we expose the Vulkan internals through thin inline getters

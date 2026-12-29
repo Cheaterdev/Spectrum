@@ -74,4 +74,12 @@ public:
 
 // Floating debug-view selector over the viewport: each button sets the graph's
 // DebugContext::mode, which repoints what UI_Render composites.
-GUI::Base::ptr create_viewport_toolbar(Graph& graph);
+struct ViewportToolbar
+{
+	GUI::Base::ptr panel;
+	GUI::Elements::ComboBox::ptr upscaler;
+};
+ViewportToolbar create_viewport_toolbar(Graph& graph);
+
+// The DLSS upscalers and their settings, those that work on this machine. Call once dlss_started is set.
+void add_dlss_controls(const ViewportToolbar& target);

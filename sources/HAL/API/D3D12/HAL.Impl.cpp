@@ -1,7 +1,6 @@
 ﻿module HAL:Impl;
 
 import :Debug;
-import :Streamline;
 import :NRD;
 import d3d12;
 import windows;
@@ -61,10 +60,6 @@ namespace HAL
 
 	void init()
 	{
-		// Must run before any D3D12 call (enable_gpu_debug() below counts) and
-		// before adapter enumeration. Failure is non-fatal.
-		Nvidia::Streamline::get();
-
 		// Bring-up smoke test only (see [[project-nrd-integration]] Phase 1)
 		// -- CreateInstance() is pure CPU-side, no device needed.
 		Nvidia::NRD::get().smoke_test();

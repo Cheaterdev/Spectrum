@@ -54,6 +54,10 @@ export namespace HAL
 		bool present_immediate = false;
 		void wait_for_free();
 
+		// Lets Streamline see every present, which DLSS needs. Call once, after Device::start_streamline(), from the
+		// thread that presents.
+		void attach_streamline();
+
 		// Re-queries the display under the window (HDR on/off, luminance,
 		// SDR white level). Cheap enough to call a few times a second; picks up
 		// the window moving to another monitor or HDR being toggled in Windows.

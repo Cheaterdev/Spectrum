@@ -61,3 +61,27 @@ export import :Autogen.RT.Frame.NoOutput;
 export import :Autogen.RT.Frame.DepthOnly;
 export import :Autogen.RT.Frame.SingleColorDepth;
 export import :Autogen.RT.Meshes.GBuffer;
+
+// One set per top-level namespace. Defined in pso.cpp.
+export namespace PSOSets
+{
+	const PSOSet& Denoise();
+	const PSOSet& Dev();
+	const PSOSet& Editor();
+	const PSOSet& Environment();
+	const PSOSet& FrameGraphTests();
+	const PSOSet& GI();
+	const PSOSet& Meshes();
+	const PSOSet& Post();
+	const PSOSet& Raytrace();
+	const PSOSet& Reflections();
+	const PSOSet& Shadows();
+	const PSOSet& StreamGpu();
+	const PSOSet& Subsurface();
+	const PSOSet& Tests();
+	const PSOSet& TextureStreamingTests();
+	const PSOSet& UI();
+	const PSOSet& Utility();
+
+	std::vector<const PSOSet*> all();
+}
