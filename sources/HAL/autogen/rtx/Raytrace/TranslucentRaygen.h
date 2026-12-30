@@ -10,7 +10,7 @@ namespace Raytrace
 
 	struct TranslucentRaygen: public RaytraceRaygen<TranslucentRaygen>
 	{
-		static const constexpr uint ID = 9;
+		static const constexpr uint ID = 5;
 		static const constexpr std::string_view shader = "shaders\\rtx/translucency.hlsl";
 		static const constexpr std::wstring_view raygen = L"TranslucentRaygenShader";
 	};

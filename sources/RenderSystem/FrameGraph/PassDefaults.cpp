@@ -102,7 +102,7 @@ void PassDefault<Passes::Dev::Profiler>::render(
 	Passes::Dev::Profiler::Context&, FrameGraph::FrameContext&) {}
 
 // ---- RTXShadow --------------------------------------------------------------
-// setup() is fully generated (raytracing.prism's own [RenderCondition]).
+// setup() is fully generated (shadow_rtx.prism's own [RenderCondition]).
 
 void PassDefault<Passes::Shadows::RTXShadow>::render(
 	Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context)

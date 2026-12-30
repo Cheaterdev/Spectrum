@@ -418,6 +418,61 @@ export namespace Slots
 }
 export namespace Slots
 {
+	namespace Meshes
+	{
+		struct TileClassifyData :public DataHolder<TileClassifyData, SlotID::TileClassifyData, Table::Meshes::TileClassifyData, ::Frame::DefaultLayout::Instance0>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			TileClassifyData() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace Meshes
+	{
+		struct GBufferQuality :public DataHolder<GBufferQuality, SlotID::GBufferQuality, Table::Meshes::GBufferQuality, ::Frame::DefaultLayout::Instance2>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			GBufferQuality() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace GI
+	{
+		struct IndirectRTXHalfGBuffer :public DataHolder<IndirectRTXHalfGBuffer, SlotID::IndirectRTXHalfGBuffer, Table::GI::IndirectRTXHalfGBuffer, ::Frame::DefaultLayout::Instance4>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			IndirectRTXHalfGBuffer() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace GI
+	{
+		struct IndirectRTXUpscale :public DataHolder<IndirectRTXUpscale, SlotID::IndirectRTXUpscale, Table::GI::IndirectRTXUpscale, ::Frame::DefaultLayout::Instance3>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			IndirectRTXUpscale() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace GI
+	{
+		struct RTXCombine :public DataHolder<RTXCombine, SlotID::RTXCombine, Table::GI::RTXCombine, ::Frame::DefaultLayout::Instance0>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			RTXCombine() = default;
+		};
+	}
+}
+export namespace Slots
+{
 	namespace Tests
 	{
 		struct TestAppendData :public DataHolder<TestAppendData, SlotID::TestAppendData, Table::Tests::TestAppendData, ::Frame::DefaultLayout::Instance0>
@@ -1119,28 +1174,6 @@ export namespace Slots
 }
 export namespace Slots
 {
-	namespace Meshes
-	{
-		struct TileClassifyData :public DataHolder<TileClassifyData, SlotID::TileClassifyData, Table::Meshes::TileClassifyData, ::Frame::DefaultLayout::Instance0>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			TileClassifyData() = default;
-		};
-	}
-}
-export namespace Slots
-{
-	namespace Meshes
-	{
-		struct GBufferQuality :public DataHolder<GBufferQuality, SlotID::GBufferQuality, Table::Meshes::GBufferQuality, ::Frame::DefaultLayout::Instance2>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			GBufferQuality() = default;
-		};
-	}
-}
-export namespace Slots
-{
 	namespace Shadows
 	{
 		namespace PSSM
@@ -1252,23 +1285,34 @@ export namespace Slots
 }
 export namespace Slots
 {
-	namespace Shadows
-	{
-		struct RTXShadowReference :public DataHolder<RTXShadowReference, SlotID::RTXShadowReference, Table::Shadows::RTXShadowReference, ::Frame::DefaultLayout::Instance2>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			RTXShadowReference() = default;
-		};
-	}
-}
-export namespace Slots
-{
 	namespace Raytrace
 	{
 		struct TranslucentRTXData :public DataHolder<TranslucentRTXData, SlotID::TranslucentRTXData, Table::Raytrace::TranslucentRTXData, ::Frame::DefaultLayout::Instance2>
 		{
 			static constexpr SigType TYPE = SigType::Slot;
 			TranslucentRTXData() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace Reflections
+	{
+		struct ReflectionRTXUpscale :public DataHolder<ReflectionRTXUpscale, SlotID::ReflectionRTXUpscale, Table::Reflections::ReflectionRTXUpscale, ::Frame::DefaultLayout::Instance5>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			ReflectionRTXUpscale() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace Reflections
+	{
+		struct ReflectionCombine :public DataHolder<ReflectionCombine, SlotID::ReflectionCombine, Table::Reflections::ReflectionCombine, ::Frame::DefaultLayout::Instance0>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			ReflectionCombine() = default;
 		};
 	}
 }
@@ -1291,6 +1335,17 @@ export namespace Slots
 		{
 			static constexpr SigType TYPE = SigType::Slot;
 			GBuffer() = default;
+		};
+	}
+}
+export namespace Slots
+{
+	namespace Shadows
+	{
+		struct RTXShadowReference :public DataHolder<RTXShadowReference, SlotID::RTXShadowReference, Table::Shadows::RTXShadowReference, ::Frame::DefaultLayout::Instance2>
+		{
+			static constexpr SigType TYPE = SigType::Slot;
+			RTXShadowReference() = default;
 		};
 	}
 }
@@ -1831,39 +1886,6 @@ export namespace Slots
 {
 	namespace GI
 	{
-		struct IndirectRTXHalfGBuffer :public DataHolder<IndirectRTXHalfGBuffer, SlotID::IndirectRTXHalfGBuffer, Table::GI::IndirectRTXHalfGBuffer, ::Frame::DefaultLayout::Instance4>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			IndirectRTXHalfGBuffer() = default;
-		};
-	}
-}
-export namespace Slots
-{
-	namespace GI
-	{
-		struct IndirectRTXUpscale :public DataHolder<IndirectRTXUpscale, SlotID::IndirectRTXUpscale, Table::GI::IndirectRTXUpscale, ::Frame::DefaultLayout::Instance3>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			IndirectRTXUpscale() = default;
-		};
-	}
-}
-export namespace Slots
-{
-	namespace Reflections
-	{
-		struct ReflectionRTXUpscale :public DataHolder<ReflectionRTXUpscale, SlotID::ReflectionRTXUpscale, Table::Reflections::ReflectionRTXUpscale, ::Frame::DefaultLayout::Instance5>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			ReflectionRTXUpscale() = default;
-		};
-	}
-}
-export namespace Slots
-{
-	namespace GI
-	{
 		namespace Voxel
 		{
 			struct VoxelUpscale :public DataHolder<VoxelUpscale, SlotID::VoxelUpscale, Table::GI::Voxel::VoxelUpscale, ::Frame::DefaultLayout::Instance2>
@@ -1959,28 +1981,6 @@ export namespace Slots
 				};
 			}
 		}
-	}
-}
-export namespace Slots
-{
-	namespace Reflections
-	{
-		struct ReflectionCombine :public DataHolder<ReflectionCombine, SlotID::ReflectionCombine, Table::Reflections::ReflectionCombine, ::Frame::DefaultLayout::Instance0>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			ReflectionCombine() = default;
-		};
-	}
-}
-export namespace Slots
-{
-	namespace GI
-	{
-		struct RTXCombine :public DataHolder<RTXCombine, SlotID::RTXCombine, Table::GI::RTXCombine, ::Frame::DefaultLayout::Instance0>
-		{
-			static constexpr SigType TYPE = SigType::Slot;
-			RTXCombine() = default;
-		};
 	}
 }
 export namespace Slots

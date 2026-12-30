@@ -292,93 +292,6 @@ namespace Raytrace
 	}
 }
 
-namespace Shadows
-{
-	[Bind = MainRTX]
-	RaytraceRaygen Shadow
-	{
-		[EntryPoint = ShadowRaygenShader]
-		raygen = "rtx/raytracing.hlsl";
-	}
-
-	# Independent RTX-only reference: 1 ray per pixel, genuinely noisy soft
-	# shadow (no 16-sample averaging, no temporal history) -- see
-	# MyRaygenShaderShadowRTXOnly's doc comment in raytracing.hlsl and PassNode
-	# ShadowRTX in voxel.prism.
-	[Bind = MainRTX]
-	RaytraceRaygen ShadowRTX
-	{
-		[EntryPoint = MyRaygenShaderShadowRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
-	}
-}
-
-namespace Reflections
-{
-	# RTX-only reflection raygen -- see MyRaygenShaderReflectionRTXOnly's doc
-	# comment in raytracing.hlsl and PassNode ReflectionRTX in voxel.prism.
-	[Bind = MainRTX]
-	RaytraceRaygen ReflectionRTX
-	{
-		[EntryPoint = MyRaygenShaderReflectionRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
-	}
-
-	# Half-res sibling for PassNode ReflectionRTXHalf (voxel.prism) -- same trace
-	# logic, shared via TraceReflection() in raytracing.hlsl, just over the
-	# half-res GBuffer instead of full res.
-	[Bind = MainRTX]
-	RaytraceRaygen ReflectionRTXHalf
-	{
-		[EntryPoint = MyRaygenShaderReflectionRTXHalfRes]
-		raygen = "rtx/raytracing.hlsl";
-	}
-
-	# Voxel-cone-traced reflection signal, selectable against ReflectionRTX as
-	# NRD's input -- see MyRaygenShaderReflection's doc comment in
-	# raytracing.hlsl and PassNode ScreenReflection in voxel.prism.
-	[Bind = MainRTX]
-	RaytraceRaygen Reflection
-	{
-		[EntryPoint = MyRaygenShaderReflection]
-		raygen = "rtx/raytracing.hlsl";
-	}
-}
-
-namespace GI
-{
-	# RTX-only reference: 1 ray per pixel, genuinely noisy diffuse
-	# GI (no voxel-cone-trace fallback on miss, no temporal history) -- see
-	# MyRaygenShaderIndirectRTXOnly's doc comment in raytracing.hlsl and
-	# PassNode IndirectRTX in voxel.prism.
-	[Bind = MainRTX]
-	RaytraceRaygen IndirectRTX
-	{
-		[EntryPoint = MyRaygenShaderIndirectRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
-	}
-
-	# Half-res sibling for PassNode IndirectRTXHalf (voxel.prism) -- same trace
-	# logic, shared via TraceIndirectDiffuse() in raytracing.hlsl, just over the
-	# half-res GBuffer instead of full res.
-	[Bind = MainRTX]
-	RaytraceRaygen IndirectRTXHalf
-	{
-		[EntryPoint = MyRaygenShaderIndirectRTXHalfRes]
-		raygen = "rtx/raytracing.hlsl";
-	}
-
-	# Voxel-cone-traced indirect-GI signal, selectable against IndirectRTX as
-	# NRD's input -- see MyRaygenShader's doc comment in raytracing.hlsl and
-	# PassNode VoxelScreen in voxel.prism.
-	[Bind = MainRTX]
-	RaytraceRaygen Indirect
-	{
-		[EntryPoint = MyRaygenShader]
-		raygen = "rtx/raytracing.hlsl";
-	}
-}
-
 namespace Raytrace
 {
 	namespace Dev
@@ -396,39 +309,6 @@ namespace Raytrace
 	{
 		[EntryPoint = TranslucentRaygenShader]
 		raygen = "rtx/translucency.hlsl";
-	}
-}
-
-namespace GI
-{
-	namespace DDGI
-	{
-		# DDGI probe-volume trace raygen (ddgi.prism, see [[project-ddgi]] planning
-		# notes). Declared here for historical reasons: RaytraceRaygen::ID used to be
-		# assigned per .prism file, so a raygen in another file collided with Shadow's
-		# ID 0. IDs are now assigned per bound RaytracePSO after all files are merged
-		# (assign_rtx_ids in Main.cpp), so a raygen can live in any file.
-		[Bind = MainRTX]
-		RaytraceRaygen DDGIProbeTrace
-		{
-			[EntryPoint = DDGIProbeTraceRaygenShader]
-			raygen = "ddgi/ddgi_probe_trace.hlsl";
-		}
-	}
-}
-
-namespace Shadows
-{
-	[Bind = MainRTX]
-	RaytracePass ShadowPass
-	{
-		[EntryPoint = ShadowMissShader]
-		miss = "rtx/raytracing.hlsl";
-
-		[EntryPoint = ShadowClosestHitShader]
-		closest_hit = "rtx/raytracing.hlsl";
-
-		payload = ShadowPayload;
 	}
 }
 
@@ -496,56 +376,6 @@ namespace Raytrace
 
 		local = MaterialInfo;
 		per_material = true;
-	}
-}
-
-namespace Shadows
-{
-	[Static]
-	[Compute]
-	# ShadowMask is create()'d unconditionally (via [Always]/[Size]/[Format]
-	# below), regardless of RTX support, matching the pre-existing behavior
-	# (render() only actually writes it under RTX; other passes already guard on
-	# builder.exists() before reading it). [RenderCondition] alone (no
-	# [SetupCondition]): IgnoreRender, not Disabled, when RTX isn't supported --
-	# setup() still needs to run every frame so ShadowMask keeps existing.
-	[RenderCondition = RenderDeviceCapabilities::rtx_supported]
-	PassNode RTXShadow
-	{
-		# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
-		# comment.
-		[Always = Read] Texture GBuffer_Albedo;
-		[Always = Read] Texture GBuffer_Normals;
-		[Always = Read] Texture GBuffer_Depth;
-		[Always = Read] Texture GBuffer_Specular;
-		[Always = Read] Texture GBuffer_Speed;
-		[Always = None] Texture GBuffer_DepthMips;
-		[Always = Read] Texture GBuffer_DepthPrev;
-		[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture ShadowMask;
-		[Always = UnorderedAccess] [Size = Constants::WG_TileSection] ByteAdressBuffer WorkGraphBuffer;
-	}
-
-	# Debug reference mode for RTXShadow (see RTX::debug_full_reference_shadow
-	# in RTX.ixx): a genuine 16-ray soft-shadow computation, entirely separate
-	# from the Bend/FFX hybrid-shadow-denoiser dispatch RTXShadow normally runs
-	# -- ground truth to compare VSM's own PCSS approximation against. Bound at
-	# the same Instance2 slot the Bend path's own DispatchParameters (SS_Shadow.
-	# sig) uses, since RTXShadow::render() only ever binds one or the other per
-	# frame, never both at once.
-	[Bind = DefaultLayout::Instance2]
-	struct RTXShadowReference
-	{
-		GBuffer gbuffer;
-		RWTexture2D<float4> output;
-	}
-
-	[Requires = Raytracing]
-	ComputePSO RTXShadowReferenceCompute
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS_REFERENCE]
-		compute = "rtx/rtx_shadow_reference.hlsl";
 	}
 }
 

@@ -135,34 +135,6 @@ namespace Meshes
 	}
 }
 
-namespace GI
-{
-	namespace Voxel
-	{
-		[Base]
-		GraphicsPSO Voxelization
-		{
-			root = DefaultLayout;
-
-			[EntryPoint = VS]
-			mesh  = "voxelgi/mesh_shader_voxel.hlsl";
-
-			[EntryPoint = AS]
-			amplification  = "voxelgi/mesh_shader_voxel.hlsl";
-
-			[rename = VOXEL_DYNAMIC]
-			[PS]
-			define Dynamic;
-
-
-			enable_depth = false;
-			enable_stencil = false;
-			cull = None;	
-			conservative = true;
-		}
-	}
-}
-
 namespace Frame
 {
 	# scene.raytrace_scene->new_frame() is a real side effect unconditional on
@@ -200,7 +172,7 @@ namespace Meshes
 	[RunAlways]
 	PassNode Scene
 	{
-		# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+		# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 		# comment. GBuffer_SpecularPrev dropped along with the old CopyPrev pass:
 		# its history was unused (denoiser roughness-history disabled), and Scene
 		# never actually created it even before flattening.

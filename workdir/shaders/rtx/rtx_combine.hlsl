@@ -88,7 +88,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
 	// output now (RGB=hit color, A=hit distance, not REBLUR-packed) -- NRD
 	// doesn't run under DLSS-RR any more, DLSS-RR does its own
 	// reconstruction/denoising on this exact signal (see RTXCombine's own
-	// comment, voxel.prism).
+	// comment, gi.prism).
 	float3 reflection = GetRTXCombine().GetReflection()[tc].rgb;
 	float3 specular_color = albedo.rgb;
 	if (material_model(material) == SHADING_MODEL_THINFILM)

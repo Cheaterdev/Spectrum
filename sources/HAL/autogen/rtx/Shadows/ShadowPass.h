@@ -13,7 +13,7 @@ namespace Shadows
 		using Payload = Table::Raytrace::ShadowPayload;
 
 
-		static const constexpr uint ID = 0;
+		static const constexpr uint ID = 3;
 
 		static const constexpr std::string_view shader = "shaders\\rtx/raytracing.hlsl";
 		static const constexpr std::wstring_view name = L"ShadowPass_GROUP";

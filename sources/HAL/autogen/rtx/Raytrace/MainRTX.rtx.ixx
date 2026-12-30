@@ -13,24 +13,24 @@ import :Types;
 import :Autogen.Tables;
 import :Autogen.Slots;
 export {
-#include "../Shadows/Shadow.h"
-#include "../Shadows/ShadowRTX.h"
-#include "../Reflections/ReflectionRTX.h"
-#include "../Reflections/ReflectionRTXHalf.h"
-#include "../Reflections/Reflection.h"
+#include "../GI/DDGI/DDGIProbeTrace.h"
 #include "../GI/IndirectRTX.h"
 #include "../GI/IndirectRTXHalf.h"
 #include "../GI/Indirect.h"
 #include "../Raytrace/Dev/ColorRTX.h"
 #include "../Raytrace/TranslucentRaygen.h"
-#include "../GI/DDGI/DDGIProbeTrace.h"
-#include "../Shadows/ShadowPass.h"
+#include "../Reflections/ReflectionRTX.h"
+#include "../Reflections/ReflectionRTXHalf.h"
+#include "../Reflections/Reflection.h"
+#include "../Shadows/Shadow.h"
+#include "../Shadows/ShadowRTX.h"
 #include "../Raytrace/ColorPass.h"
 #include "../Raytrace/ColorShadowPass.h"
 #include "../Raytrace/TranslucentPass.h"
+#include "../Shadows/ShadowPass.h"
 namespace Raytrace
 {
-	struct MainRTX: public RTXPSO<MainRTX, Typelist<::Shadows::ShadowPass, ::Raytrace::ColorPass, ::Raytrace::ColorShadowPass, ::Raytrace::TranslucentPass>, Typelist<::Shadows::Shadow, ::Shadows::ShadowRTX, ::Reflections::ReflectionRTX, ::Reflections::ReflectionRTXHalf, ::Reflections::Reflection, ::GI::IndirectRTX, ::GI::IndirectRTXHalf, ::GI::Indirect, ::Raytrace::Dev::ColorRTX, ::Raytrace::TranslucentRaygen, ::GI::DDGI::DDGIProbeTrace>>
+	struct MainRTX: public RTXPSO<MainRTX, Typelist<::Raytrace::ColorPass, ::Raytrace::ColorShadowPass, ::Raytrace::TranslucentPass, ::Shadows::ShadowPass>, Typelist<::GI::DDGI::DDGIProbeTrace, ::GI::IndirectRTX, ::GI::IndirectRTXHalf, ::GI::Indirect, ::Raytrace::Dev::ColorRTX, ::Raytrace::TranslucentRaygen, ::Reflections::ReflectionRTX, ::Reflections::ReflectionRTXHalf, ::Reflections::Reflection, ::Shadows::Shadow, ::Shadows::ShadowRTX>>
 	{
 		using RTXPSO::RTXPSO;
 		static const constexpr Layouts global_sig = Layouts::DefaultLayout;

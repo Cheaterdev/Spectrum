@@ -1,0 +1,434 @@
+namespace GI
+{
+	namespace Voxel
+	{
+		struct VoxelTilingParams
+		{
+			uint4 voxels_per_tile;
+			StructuredBuffer<int3> tiles;
+
+			uint3 get_voxel_pos(uint3 dispatchID)
+			{
+				uint tile_index = dispatchID.x / voxels_per_tile.x;
+				uint3 tile_pos = GetTiles()[tile_index] * voxels_per_tile.xyz;
+
+				uint3 tile_local_pos = dispatchID - int3(tile_index * voxels_per_tile.x, 0, 0);
+				uint3 index = tile_pos + tile_local_pos;
+				return index;
+			}
+		}
+
+		[Bind = DefaultLayout::Instance0]
+		struct VoxelInfo
+		{
+			float4 min;
+			float4 size;
+			uint4 voxels_per_tile;
+			uint4 voxel_tiles_count;
+		}
+
+
+		[Bind = DefaultLayout::Instance3]
+		struct Voxelization
+		{
+			VoxelInfo info;
+
+			RWTexture3D<float4> albedo;
+			RWTexture3D<float4> normals;
+			RWTexture3D<uint> visibility;
+
+		}
+
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelScreen
+		{
+			GBuffer gbuffer;
+
+			# Only the voxel cone-trace passes (VoxelScreen, ScreenReflection) bind
+			# these -- their raygens' trace() samples both. The RTX passes share this
+			# struct just for its GBuffer.
+			[Auto = Texture_Null]
+			Texture3D<float4> voxels;
+			[Auto = Texture_Null]
+			TextureCube<float4> tex_cube;
+
+			# Nothing assigns these -- the history they want is not wired up yet, and
+			# voxel_screen.hlsl / raytracing.hlsl sample them every frame regardless.
+			# Unannotated they read descriptor index 0, i.e. an unrelated resource.
+			[Auto = Texture_Null]
+			Texture2D<float4> prev_gi;
+
+			[Auto = Texture_Null]
+			Texture2D<float> prev_frames;
+			[Auto = Texture_Null]
+			Texture2D<float> prev_depth;
+		}
+
+		# A union of every raytrace pass's outputs (raytracing.hlsl has one struct
+		# per DefaultLayout instance slot): each pass binds only what its own raygen
+		# reads -- ShadowRTX: noise + shadow_noise; Indirect/ReflectionRTX(Half):
+		# noise + blueNoise (+ DirAndPdf, + ddgi_*); VoxelGIGraph's Indirect/
+		# Reflection: noiseRaw + blueNoise. Hence [Auto] on every resource.
+		[Bind = DefaultLayout::Instance2]
+		struct VoxelOutput
+		{
+			[Auto = Texture_Null]
+			RWTexture2D<float4> noise;
+
+			# Clearcoat reflection (RGB radiance, A hit distance), written only by
+			# ReflectionRTX's full-res raygen for CLEARCOAT pixels -- a second ray at the
+			# coat's own roughness. Not a denoiser input; added by the combine passes.
+			[Auto = Texture_Null]
+			RWTexture2D<float4> coat;
+
+			[Auto = Texture_Null]
+			RWTexture2D<float4> DirAndPdf;
+			[Auto = Texture_Null]
+			 Texture2D<float2> blueNoise;
+
+			# Packed IN_DIFF/SPEC_RADIANCE_HITDIST for NRD (PackForReblurDiffuse/
+			# PackForReblurSpecular), written by MyRaygenShader/MyRaygenShaderReflection
+			# (voxel-cone-traced source, see [[project-nrd-integration]]).
+			[Auto = Texture_Null]
+			RWTexture2D<float4> noiseRaw;
+
+			# SIGMA-packed distanceToOccluder (SIGMA_FrontEnd_PackPenumbra), written by
+			# MyRaygenShaderShadowRTXOnly when ShadowSource::RTXReference is selected
+			# (see [[project-nrd-integration]]). Distinct from noise above, which
+			# stores this same pass's binary visibility for DLSS-RR's RTXCombine.
+			[Auto = Texture_Null]
+			RWTexture2D<float> shadow_noise;
+
+			# DDGI probe-volume feedback term (see [[project-ddgi]] planning notes) --
+			# folded into this already-shared struct rather than a new [Bind] slot:
+			# raytracing.hlsl has one struct per DefaultLayout instance slot (0-5),
+			# all spoken for (see IndirectRTXHalfGBuffer's own comment, gi.prism).
+			# Only TraceIndirectDiffuse's raygens (IndirectRTX/IndirectRTXHalf) read
+			# these; every other VoxelOutput consumer leaves them unbound, same as
+			# this struct's other pass-specific fields above. One DDGIInfo per
+			# cascade -- see DDGIIndirectDebugData's own comment (ddgi.prism) for why
+			# named fields, not an array.
+			DDGIInfo ddgi_cascade0;
+			DDGIInfo ddgi_cascade1;
+			DDGIInfo ddgi_cascade2;
+			DDGIInfo ddgi_cascade3;
+			DDGIInfo ddgi_cascade4;
+			[Auto = Texture_Null]
+			Texture2DArray<float4> ddgi_irradiance;
+			[Auto = Texture_Null]
+			Texture2DArray<float2> ddgi_visibility;
+			# Gates ddgi_sample_irradiance's 8-probe trilinear blend (ddgi_sample.hlsl)
+			# -- without this, a non-resident corner's stale/never-written atlas
+			# texels get blended in as if current, which is exactly what surfaced as
+			# visible artifacts in the DDGI Indirect debug view once real residency
+			# culling actually started dropping probes. Read-only here; DDGIProbeResidencyMark
+			# (ddgi.prism) is the sole writer.
+			[Auto = Texture_Null]
+			StructuredBuffer<uint> ddgi_residency;
+			# Hit-point-driven residency marking's inbox (see [[project-ddgi]]
+			# planning notes and DDGI_ProbeResidencyPending's own comment, ddgi.prism):
+			# TraceIndirectDiffuse writes 1 here at its own ray's hit point, one
+			# probe cell per cascade (skipping the coarsest, which is always
+			# resident regardless). Shared across all DDGI_CascadeCount cascades in
+			# one buffer, same offset convention DDGI_ProbeResidency itself uses.
+			[Auto = Texture_Null]
+			RWStructuredBuffer<uint> ddgi_residency_pending;
+		}
+
+	}
+
+	namespace Voxel
+	{
+		[Base]
+		GraphicsPSO Voxelization
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = VS]
+			mesh  = "voxelgi/mesh_shader_voxel.hlsl";
+
+			[EntryPoint = AS]
+			amplification  = "voxelgi/mesh_shader_voxel.hlsl";
+
+			[rename = VOXEL_DYNAMIC]
+			[PS]
+			define Dynamic;
+
+
+			enable_depth = false;
+			enable_stencil = false;
+			cull = None;
+			conservative = true;
+		}
+
+		[Bind = DefaultLayout::Instance2]
+		struct VoxelUpscale
+		{
+			Texture2D<float4> tex_downsampled;
+			Texture2D<float4> tex_gi_prev;
+			Texture2D<float> tex_depth_prev;
+		}
+
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelVisibility
+		{	
+			Texture3D<uint> visibility;
+			AppendStructuredBuffer<uint4> visible_tiles;	
+		}
+
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelMipMap
+		{
+			# VoxelDownsample runs as Count(1): only OutMips[0] is bound and written;
+			# [1] and [2] are read only by the COUNT >= 2 / 3 permutations.
+			[Auto = Texture_Null]
+			RWTexture3D<float4> OutMips[3];
+			Texture3D<float4> SrcMip;
+
+			VoxelTilingParams params;
+		}
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelCopy
+		{
+			RWTexture3D<float4> Target[2];
+			Texture3D<float4> Source[2];
+
+			VoxelTilingParams params;
+		}
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelZero
+		{
+
+			RWTexture3D<float4> Target;
+
+			VoxelTilingParams params;
+		}
+
+		[Bind = DefaultLayout::Instance1]
+		struct VoxelLighting
+		{
+
+			RWTexture3D<float4> output;
+
+			Texture3D<float4> albedo;
+			Texture3D<float4> normals;
+			Texture3D<float4> lower;
+
+			TextureCube<float4> sky_diffuse;
+
+			VSMShadowLookup vsm;
+
+			VoxelTilingParams params;
+		}
+
+
+		namespace Dev
+		{
+			[Bind = DefaultLayout::Instance1]
+			struct VoxelDebug
+			{
+				GBuffer gbuffer;
+				Texture3D<float4> volume;
+			}
+		}
+
+		ComputePSO Lighting
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = CS]
+			compute = "voxelgi/voxel_lighting.hlsl";
+
+			[rename = SECOND_BOUNCE]
+			[CS, nullable]
+			define SecondBounce;
+		}
+
+
+		ComputePSO VoxelDownsample
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = CS]
+			compute = "voxelgi/voxel_mipmap.hlsl";
+
+			[rename = COUNT]
+			[CS]
+			define Count = {1, 2, 3};
+		}
+
+
+
+		ComputePSO VoxelCopy
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = CS]
+			compute = "voxelgi/voxel_copy.hlsl";
+		}
+
+
+		ComputePSO VoxelZero
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = CS]
+			compute = "voxelgi/voxel_zero.hlsl";
+		}
+
+		ComputePSO VoxelVisibility
+		{
+			root = DefaultLayout;
+
+			[EntryPoint = CS]
+			compute = "voxelgi/voxel_visibility.hlsl";
+		}
+
+		namespace Dev
+		{
+			GraphicsPSO VoxelDebug
+			{
+				root = DefaultLayout;
+
+				[EntryPoint = VS]
+				vertex = "voxelgi/voxel_screen.hlsl";
+
+				[EntryPoint = Debug]
+				pixel = "voxelgi/voxel_screen_debug.hlsl";
+
+				rtv = {R16G16B16A16_FLOAT};
+				enable_depth = false;
+			}
+		}
+	}
+}
+
+namespace GI
+{
+	namespace Voxel
+	{
+		# Per-frame snapshot of VoxelGI's own GUI toggles (VoxelGI.ixx's Variable<bool>
+		# voxelize_scene/light_scene/reflecton) plus the one DebugContext::mode test
+		# VoxelDebug needs. Mirrored once per frame by VoxelGI::update_frame()
+		# (VoxelGIGraph.cpp) rather than read from `this`, because the generated
+		# setups below are static functions in autogen/pass_defaults.cpp with no
+		# VoxelGI instance to reach -- same reason as VSMSelectors (vsm.prism).
+		#
+		# debug_voxel_trace mirrors `DebugContext::mode == VoxelTrace` as a bool
+		# instead of the mode itself: DebugMode is a plain C++ enum in
+		# FrameGraph.Base.ixx, not SIG-declared, so a condition cannot name its
+		# enumerators.
+		struct VoxelGISelectors
+		{
+			# Set by VoxelGI::update_frame. VoxelGI is not created without tiled 3D
+			# textures (sparseResidencyImage3D, absent on Adreno), and every pass
+			# reading its voxel volumes is gated on this.
+			bool supported = false;
+			bool voxelize_scene = true;
+			bool light_scene = true;
+			bool reflection_enabled = true;
+			bool debug_voxel_trace = false;
+		}
+
+	}
+}
+
+namespace GI
+{
+	namespace Voxel
+	{
+		namespace Dev
+		{
+			[SetupCondition = VoxelGISelectors::supported && VoxelGISelectors::debug_voxel_trace]
+			PassNode VoxelDebug
+			{
+				# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
+				# comment.
+				[Always = Read] Texture GBuffer_Albedo;
+				[Always = Read] Texture GBuffer_Normals;
+				[Always = Read] Texture GBuffer_Specular;
+				[Always = Read] Texture GBuffer_Speed;
+				[Always = None] Texture GBuffer_DepthMips;
+				[Always = RenderTarget] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture VoxelDebug;
+				[Always = Read] Texture3D VoxelLighted;
+			}
+
+		}
+	}
+}
+
+namespace GI
+{
+	namespace Voxel
+	{
+		[SetupCondition = VoxelGISelectors::supported && VoxelGISelectors::voxelize_scene]
+		PassNode Voxelize
+		{
+			[Always = UnorderedAccess] Texture VoxelAlbedo;
+			[Always = UnorderedAccess] Texture VoxelNormal;
+			[Always = UnorderedAccess] Texture VoxelAlbedoStatic;
+			[Always = UnorderedAccess] Texture VoxelNormalStatic;
+			[Always = UnorderedAccess] Texture VoxelAlbedoDynamic;
+			[Always = UnorderedAccess] Texture VoxelNormalDynamic;
+		}
+
+		[Compute]
+		[SetupCondition = VoxelGISelectors::supported && VoxelGISelectors::light_scene]
+		PassNode Lighting
+		{
+			[Always = Read] Texture VSM_Atlas;
+			[Always = Read] Texture VSM_PageTable;
+			[Always = Read] StructuredBuffer<Camera> VSM_PageCameras;
+			[Always = UnorderedAccess] Texture3D VoxelLighted;
+			[Always = Read] Texture3D VoxelAlbedo;
+			[Always = Read] Texture3D VoxelNormal;
+			[Always = Read] TextureCube sky_cubemap_filtered_diffuse;
+			[Always = Read] Texture VoxelAlbedoStatic;
+			[Always = Read] Texture VoxelNormalStatic;
+			[Always = Read] Texture VoxelAlbedoDynamic;
+			[Always = Read] Texture VoxelNormalDynamic;
+		}
+
+		[Compute]
+		[SetupCondition = VoxelGISelectors::supported && VoxelGISelectors::light_scene]
+		PassNode Mipmapping
+		{
+			[Always = UnorderedAccess] Texture3D VoxelLighted;
+		}
+
+		# Voxel-cone-traced indirect-GI signal (MyRaygenShader, raytracing.hlsl) --
+		# an alternative to IndirectRTX's raw RTX reference, selectable via
+		# g_indirect_source as NRD REBLUR_DIFFUSE's input (see
+		# [[project-nrd-integration]]). Not [Static]: depends on VoxelLighted, so
+		# only runs when VoxelGI's own volume is up to date.
+		[Compute]
+		# The RTX/DLSS-RR terms are NOT a capability check on this pass -- VCT needs
+		# neither -- they mirror the original hand-written gate verbatim so this
+		# migration stays behaviour-preserving. It looks like a copy-paste of the RTX
+		# gate (it makes the VCT path require DLSS-RR to be available-but-unselected,
+		# so it never runs on a non-NVIDIA GPU); revisit separately.
+		[SetupCondition = VoxelGISelectors::supported && IndirectGISelectors::indirect_source == IndirectSource::MyVCT && UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported]
+		PassNode VoxelScreen
+		{
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
+			# comment.
+			[Always = Read] Texture GBuffer_Albedo;
+			[Always = Read] Texture GBuffer_Normals;
+			[Always = Read] Texture GBuffer_Specular;
+			[Always = Read] Texture GBuffer_Speed;
+			[Always = None] Texture GBuffer_DepthMips;
+			[Always = Read] Texture3D VoxelLighted;
+			[Always = Read] Texture BlueNoise;
+			# Sky term of trace()'s cone march, for rays leaving the voxel volume.
+			[Always = Read] TextureCube sky_cubemap_filtered;
+
+			[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture VoxelIndirectNoiseRaw;
+		}
+
+	}
+}

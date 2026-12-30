@@ -1,0 +1,215 @@
+namespace Reflections
+{
+	# Same idea as IndirectSource (gi.prism) for REBLUR_SPECULAR: ScreenReflection's
+	# voxel-cone-traced signal vs. ReflectionRTX's raw RTX reference.
+	enum ReflectionSource
+	{
+		MyReflection;
+		RTXReference;
+	}
+
+	# RTX-only reflection raygen -- see MyRaygenShaderReflectionRTXOnly's doc
+	# comment in raytracing.hlsl and PassNode ReflectionRTX below.
+	[Bind = MainRTX]
+	RaytraceRaygen ReflectionRTX
+	{
+		[EntryPoint = MyRaygenShaderReflectionRTXOnly]
+		raygen = "rtx/raytracing.hlsl";
+	}
+
+	# Half-res sibling for PassNode ReflectionRTXHalf (below) -- same trace
+	# logic, shared via TraceReflection() in raytracing.hlsl, just over the
+	# half-res GBuffer instead of full res.
+	[Bind = MainRTX]
+	RaytraceRaygen ReflectionRTXHalf
+	{
+		[EntryPoint = MyRaygenShaderReflectionRTXHalfRes]
+		raygen = "rtx/raytracing.hlsl";
+	}
+
+	# Voxel-cone-traced reflection signal, selectable against ReflectionRTX as
+	# NRD's input -- see MyRaygenShaderReflection's doc comment in
+	# raytracing.hlsl and PassNode ScreenReflection below.
+	[Bind = MainRTX]
+	RaytraceRaygen Reflection
+	{
+		[EntryPoint = MyRaygenShaderReflection]
+		raygen = "rtx/raytracing.hlsl";
+	}
+
+	# Read-side inputs for MyRaygenShaderReflectionRTXOnly's Low-tile shortcut --
+	# sibling of IndirectRTXUpscale, with a second half-res texture (dirPdfHalf,
+	# ReflectionRTX's own extra output) and a second tile-flag texture: this
+	# pixel is only skipped when BOTH the geometric tile (tileFlags,
+	# TileClassifyData's tile_flags) AND the roughness/metallic tile
+	# (roughnessTileFlags, TileClassifyData's tile_roughness_flags) say Low --
+	# either one alone forces a fresh trace, since a geometric edge makes the
+	# half-res buffer untrustworthy regardless of material, and a glossy+
+	# metallic surface needs real detail regardless of how flat it is.
+	#
+	# Instance5 -- raytracing.hlsl now has one struct per DefaultLayout instance
+	# slot (0-5, VoxelInfo/VoxelScreen/VoxelOutput/IndirectRTXUpscale/
+	# IndirectRTXHalfGBuffer/this), all six spoken for; a future addition to
+	# that shader needs to fold into an existing struct rather than declare a new
+	# one (see IndirectRTXHalfGBuffer's own comment for why co-included structs
+	# can't share an instance).
+	[Bind = DefaultLayout::Instance5]
+	struct ReflectionRTXUpscale
+	{
+		Texture2D<float4> noiseHalf;
+		Texture2D<float4> dirPdfHalf;
+		Texture2D<uint> tileFlags;
+		Texture2D<uint> roughnessTileFlags;
+	}
+
+	[Bind = DefaultLayout::Instance0]
+	struct ReflectionCombine
+	{
+		GBuffer gbuffer;
+		Texture2D<float4> reflection;
+		Texture2D<float4> coat;
+
+		RWTexture2D<float4> target;
+	}
+
+
+	ComputePSO ReflectionCombine
+	{
+		root = DefaultLayout;
+
+		[EntryPoint = CS]
+		compute = "postprocess/reflection_combine.hlsl";
+	}
+
+	# Always-on cheap base layer for ReflectionRTX's Low-tile pixels -- sibling
+	# of IndirectRTXHalf. Same trace as ReflectionRTX's Hi-tile path, over
+	# GBuffer_HalfDepth/HalfNormals.
+	[Static]
+	[Compute]
+	[SetupCondition = RenderDeviceCapabilities::rtx_supported]
+	PassNode ReflectionRTXHalf
+	{
+		[Always = Read] Texture GBuffer_HalfDepth;
+		[Always = Read] Texture GBuffer_HalfNormals;
+		[Always = Read] Texture BlueNoise;
+		# Read-only, never bound through this PassNode's own Slots:: struct --
+		# purely to force CubeMapEnviromentProcessor to run before this pass, so
+		# FrameInfo.GetSky() (a separate global slot, sampled by the miss shader
+		# via TraceReflection -> ColorPass) is actually populated instead of
+		# reading an unbound/null cubemap. Same pattern RTXColorPass already
+		# uses for its own miss shader, see its comment (raytracing.prism).
+		[Always = Read] TextureCube sky_cubemap_filtered;
+		[Always = Read] TextureCube sky_cubemap_filtered_diffuse;
+		# DDGI probe-volume feedback term (see [[project-ddgi]] planning notes),
+		# same rationale as IndirectRTXHalf's own comment on these four fields --
+		# a reflection ray that misses everything else falls back to the probe
+		# grid instead of pure sky/black.
+		[Always = Read] [Optional = DDGISelectors::enabled] Texture DDGI_ProbeIrradiance;
+		[Always = Read] [Optional = DDGISelectors::enabled] Texture DDGI_ProbeVisibility;
+		[Always = Read] [Optional = DDGISelectors::enabled] StructuredBuffer<uint> DDGI_ProbeResidency;
+		[Always = UnorderedAccess] [Optional = DDGISelectors::enabled] StructuredBuffer<uint> DDGI_ProbeResidencyPending;
+
+		[Always = UnorderedAccess] [Size = tiles(ViewportContext::frame_size, 2)] [Format = R16G16B16A16_FLOAT]
+		Texture RTXReflectionNoiseHalf;
+		[Always = UnorderedAccess] [Size = tiles(ViewportContext::frame_size, 2)] [Format = R16G16B16A16_FLOAT]
+		Texture RTXReflectionDirPdfHalf;
+	}
+
+	# Reflection reference signal for both RTXCombine (DLSS-RR) and ReflCombine
+	# (FSR/DLSS) -- dispatches its own standalone raygen
+	# (MyRaygenShaderReflectionRTXOnly, raytracing.hlsl): one ray per pixel,
+	# blue-noise-jittered direction, no VoxelInfo/voxel cone trace. Denoised by
+	# NRD REBLUR_SPECULAR (NRD_REBLUR_Execute, see [[project-nrd-integration]]),
+	# the only reflection denoiser now. [Static]: nothing here is VoxelGI-private
+	# -- gated purely on RTX support and DLSS-RR availability, both globally
+	# accessible.
+	#
+	# Tile-classified like IndirectRTX (see its own comment, gi.prism), gated on
+	# BOTH the geometric tile flag AND the roughness/metallic tile flag -- see
+	# ReflectionRTXUpscale's own comment for why both matter here specifically.
+	[Static]
+	[Compute]
+	[SetupCondition = RenderDeviceCapabilities::rtx_supported]
+	PassNode ReflectionRTX
+	{
+		# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
+		# comment.
+		[Always = Read] Texture GBuffer_Albedo;
+		[Always = Read] Texture GBuffer_Normals;
+		[Always = Read] Texture GBuffer_Specular;
+		[Always = Read] Texture GBuffer_Speed;
+		[Always = None] Texture GBuffer_DepthMips;
+		[Always = Read] Texture BlueNoise;
+		[Always = Read] Texture RTXReflectionNoiseHalf;
+		[Always = Read] Texture RTXReflectionDirPdfHalf;
+		[Always = Read] Texture TileClassifyTiles;
+		[Always = Read] Texture TileRoughnessTiles;
+		# See ReflectionRTXHalf's own comment on the same two fields.
+		[Always = Read] TextureCube sky_cubemap_filtered;
+		[Always = Read] TextureCube sky_cubemap_filtered_diffuse;
+		# See ReflectionRTXHalf's own comment on the same four fields.
+		[Always = Read] [Optional = DDGISelectors::enabled] Texture DDGI_ProbeIrradiance;
+		[Always = Read] [Optional = DDGISelectors::enabled] Texture DDGI_ProbeVisibility;
+		[Always = Read] [Optional = DDGISelectors::enabled] StructuredBuffer<uint> DDGI_ProbeResidency;
+		[Always = UnorderedAccess] [Optional = DDGISelectors::enabled] StructuredBuffer<uint> DDGI_ProbeResidencyPending;
+
+		[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture RTXReflectionNoise;
+		[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture RTXReflectionDirPdf;
+		# Clearcoat reflection, see VoxelOutput::coat.
+		[Always = Read] Texture GBuffer_Material;
+		[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture RTXReflectionCoat;
+	}
+
+	# Composites NRD's denoised reflection onto ResultTexture. Does NOT run when
+	# RTXCombine will (see RTXCombine's own doc comment, gi.prism) -- exactly one of
+	# the two composites onto ResultTexture each frame.
+	[Compute]
+	# RTXCombine (gi.prism) takes over this job -- reflections plus indirect GI plus
+	# shadow, all three -- whenever DLSS-RR is the selected upscaler; same gate as
+	# its own, negated. No availability terms for the upscaler: upscaler_type
+	# cannot hold an unavailable type (see upscaler_type's invariant,
+	# UpscalingDLSS.ixx). The RTX terms are NRD_REBLUR_Execute's, which is the
+	# only producer of RTXReflectionDenoised.
+	[SetupCondition = VoxelGISelectors::reflection_enabled && UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported]
+	PassNode ReflCombine
+	{
+		# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
+		# comment.
+		[Always = Read] Texture GBuffer_Albedo;
+		[Always = Read] Texture GBuffer_Normals;
+		[Always = Read] Texture GBuffer_Specular;
+		[Always = Read] Texture GBuffer_Speed;
+		[Always = None] Texture GBuffer_DepthMips;
+		[Always = UnorderedAccess] Texture ResultTexture;
+		# NRD REBLUR_SPECULAR's denoised output (NRD_REBLUR_Execute, see
+		# [[project-nrd-integration]]) -- the only reflection denoiser now.
+		[Always = Read] Texture RTXReflectionDenoised;
+		# Clearcoat reflection, added undenoised (a near-mirror ray barely needs it).
+		[Always = Read] Texture GBuffer_Material;
+		[Always = Read] Texture RTXReflectionCoat;
+	}
+
+	# Voxel-cone-traced reflection signal (MyRaygenShaderReflection,
+	# raytracing.hlsl) -- an alternative to ReflectionRTX's raw RTX reference,
+	# selectable via g_reflection_source as NRD REBLUR_SPECULAR's input (see
+	# [[project-nrd-integration]]). Not [Static], same reasoning as VoxelScreen.
+	[Compute]
+	# Same verbatim-mirror caveat as VoxelScreen (voxel.prism).
+	[SetupCondition = VoxelGISelectors::supported && IndirectGISelectors::reflection_source == ReflectionSource::MyReflection && UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported]
+	PassNode ScreenReflection
+	{
+		# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
+		# comment.
+		[Always = Read] Texture GBuffer_Albedo;
+		[Always = Read] Texture GBuffer_Normals;
+		[Always = Read] Texture GBuffer_Specular;
+		[Always = Read] Texture GBuffer_Speed;
+		[Always = None] Texture GBuffer_DepthMips;
+		[Always = Read] Texture3D VoxelLighted;
+		[Always = Read] Texture BlueNoise;
+		# Sky term of trace()'s cone march, for rays leaving the voxel volume.
+		[Always = Read] TextureCube sky_cubemap_filtered;
+
+		[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16G16B16A16_FLOAT] Texture VoxelReflectionNoiseRaw;
+	}
+}

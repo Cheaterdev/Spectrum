@@ -15,7 +15,7 @@ namespace Raytrace
 		using LocalData =  Slots::Meshes::MaterialInfo;
 
 
-		static const constexpr uint ID = 2;
+		static const constexpr uint ID = 1;
 
 		static const constexpr std::string_view shader = "shaders\\rtx/raytracing.hlsl";
 		static const constexpr std::wstring_view name = L"ColorShadowPass_GROUP";

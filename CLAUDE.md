@@ -107,7 +107,7 @@ failing images (`*_actual.png`, `*_diff.png`) and the full log land in `projects
 On Android a missing reference is a failure, not "save and pass". Per-platform references are not used yet: the
 tests share the Windows ones and the default tolerance (2 per channel) absorbs GPU rounding.
 **Test shaders are files, not strings:** a phone has no shader compiler, so every shader a test uses must be a PSO declared in
-Prism (`sources/Prism/defs/gpu_tests.prism`, HLSL in `workdir/shaders/test/`) and used as `gfx.set_pipeline<PSOS::Tests::Name>()`,
+Prism (`sources/Test/Tests/gpu_tests.prism`, HLSL in `workdir/shaders/test/`) and used as `gfx.set_pipeline<PSOS::Tests::Name>()`,
 so `spectrum_tool shaders` precompiles it with the rest. An inline-HLSL `SimpleGraphicsPSO` in a test builds an empty pipeline
 on the device, and the draw is silently skipped (no error): the symptom is a render of just the clear colour.
 
@@ -150,7 +150,7 @@ HAL and RenderSystem are folders of **one Visual Studio project, `Engine`** (bui
 The codebase uses **C++23 modules** (`.ixx` files) extensively. Each subsystem exposes a module interface — for example `HAL.Device.ixx` exports `module HAL:Device`. Headers (`.h`) are used for things that can't be modules (forced includes, third-party interop).
 
 ### Prism
-Prism is the engine's declaration language: `.prism` files in `sources/Prism/defs/` declare shared GPU/CPU structs and their resource bindings, PSOs, raytracing PSOs, FrameGraph passes, pipelines, enums, constants and HLSL helper functions. `prismc` (a cpp-peglib-based compiler, `sources/Prism/`) generates HLSL and C++ from them into `sources/HAL/autogen/`, `sources/RenderSystem/FrameGraph/autogen/` and `workdir/shaders/autogen/`. The language was called SIG (shader input groups) before it grew beyond bindings; the engine-side binding code keeps that name (`HAL/SIG/`, `SlotID`, `Table::`).
+Prism is the engine's declaration language: `.prism` files, kept next to the code they describe (`sources/RenderSystem/Environment/sky.prism`), declare shared GPU/CPU structs and their resource bindings, PSOs, raytracing PSOs, FrameGraph passes, pipelines, enums, constants and HLSL helper functions. `prismc` (a cpp-peglib-based compiler, `sources/Prism/`) generates HLSL and C++ from them into `sources/HAL/autogen/`, `sources/RenderSystem/FrameGraph/autogen/` and `workdir/shaders/autogen/`. The language was called SIG (shader input groups) before it grew beyond bindings; the engine-side binding code keeps that name (`HAL/SIG/`, `SlotID`, `Table::`).
 
 ### FrameGraph
 The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automatic resource transitions, and async compute. Render passes declare their resource reads/writes; the FrameGraph resolves barriers and execution order.

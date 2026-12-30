@@ -10,7 +10,7 @@ namespace Reflections
 
 	struct ReflectionRTX: public RaytraceRaygen<ReflectionRTX>
 	{
-		static const constexpr uint ID = 2;
+		static const constexpr uint ID = 6;
 		static const constexpr std::string_view shader = "shaders\\rtx/raytracing.hlsl";
 		static const constexpr std::wstring_view raygen = L"MyRaygenShaderReflectionRTXOnly";
 	};

@@ -30,7 +30,7 @@ groups.
   WHERE THINGS ARE
 --------------------------------------------------------------------------------
 
-  sources/Prism/defs/*.prism     the declarations (one file per subsystem)
+  sources/**/*.prism             the declarations, next to the code they describe
   sources/Prism/PrismGrammar.h   cpp-peglib (PEG) grammar, compiled into prismc
   sources/Prism/templates/       Jinja templates: cpp/ and hlsl/ output
   sources/Prism/Main.cpp         generator: parse, validate, render templates
@@ -68,7 +68,7 @@ declaration to another namespace moves its files: run generate_project.bat.
   WORKFLOW
 --------------------------------------------------------------------------------
 
-1. Edit a .prism file in sources/Prism/defs/.
+1. Edit a .prism file (it lives next to the code it describes).
 2. Regenerate:
      - Visual Studio: Tools > Regenerate Prism code (or the Prism toolbar,
        View > Toolbars > Prism). Saves open .prism files first; the Output

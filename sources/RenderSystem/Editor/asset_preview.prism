@@ -1,0 +1,22 @@
+namespace Editor
+{
+	[Multiple = 16]
+	[Required]
+	# One instance per asset-preview widget that asked for a GPU pass this frame --
+	# a preview window, or a material graph's embedded output preview, and several
+	# can be live at once (main.cpp's asset_preview_content).
+	#
+	# NOT [Static]: render() is a call into a specific widget instance, so the owner
+	# fills render_funcs[i] and registration itself is the per-instance gate -- the
+	# pipeline adds only the slots that are filled, which is exactly why the setup
+	# half can be an unconditional [RunAlways] rather than a [SetupCondition]
+	# counting live previews through a Table:: context.
+	[RunAlways]
+	# Declares no resources on purpose: the preview reads a standalone asset
+	# texture and writes its own, neither of them graph-tracked, so nothing links
+	# this pass into the graph -- hence [Required], or it would be culled for
+	# writing nothing.
+	PassNode AssetPreview
+	{
+	}
+}

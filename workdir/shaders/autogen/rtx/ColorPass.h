@@ -7,7 +7,7 @@
 
 void ColorPass(RaytracingAccelerationStructure scene, RayDesc ray, RAY_FLAG flag, uint instance_mask, inout RayPayload payload)
 {
-	TraceRay(scene, flag, instance_mask, 1, 0, 1, ray, payload);
+	TraceRay(scene, flag, instance_mask, 0, 0, 0, ray, payload);
 }
 
 void ColorPass(RaytracingAccelerationStructure scene, RayDesc ray, RAY_FLAG flag, inout RayPayload payload)

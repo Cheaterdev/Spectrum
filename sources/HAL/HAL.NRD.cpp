@@ -90,7 +90,7 @@ namespace Nvidia
 		// NRD's one-frameIndex-increment-per-Instance-per-frame requirement).
 		//
 		// REBLUR_DIFFUSE for indirect GI (RTXIndirectNoise, IndirectRTX,
-		// voxel.prism). REBLUR_SPECULAR for reflections (RTXReflectionNoise/
+		// gi.prism). REBLUR_SPECULAR for reflections (RTXReflectionNoise/
 		// VoxelReflectionNoise) -- a separate denoiser rather than the
 		// combined REBLUR_DIFFUSE_SPECULAR method, so either signal can be
 		// denoised independently of the other (g_indirect_denoiser and

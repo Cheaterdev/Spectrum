@@ -2,7 +2,7 @@
 namespace UI
 {
 	# Mirrors GUI::UIContext::pre_draw_infos.size() -- set once per frame right
-	# after the UI tree is walked (GUI/Base.cpp), read by UI_PreDraw's own
+	# after the UI tree is walked (UI/Base.cpp), read by UI_PreDraw's own
 	# [RenderCondition]. Not a bool: kept as a count so a future consumer that
 	# cares how many widgets asked for a pre-draw doesn't need a second field.
 	struct UIState
@@ -12,7 +12,7 @@ namespace UI
 
 	# UI_Render (below) is [Multiple=16]: draw_infos gets split into per_pass-
 	# sized chunks, one per instance, and only the first passes_needed instances
-	# actually have work. Computed once per frame (GUI/Base.cpp, same block as
+	# actually have work. Computed once per frame (UI/Base.cpp, same block as
 	# UIState above) instead of each of the 16 instances recomputing it and
 	# instead of the old ui_ctx.setup_counter++ (an ad hoc per-instance ordinal
 	# -- data.pass_index, already generated for every [Multiple] pass, is the
@@ -568,7 +568,7 @@ namespace UI
 
 		# What the UI composites onto the swapchain. Declared statically even
 		# though the debug-view selector can point it somewhere else: that
-		# redirection is now Graph::override_resource (GUI/Base.cpp's create_graph)
+		# redirection is now Graph::override_resource (UI/Base.cpp's create_graph)
 		# rather than the [NeedDynamic] option this replaced.
 		#
 		# The distinction is not cosmetic. A resource id resolved from a context
@@ -583,29 +583,6 @@ namespace UI
 		# built without a viewport never creates it. Same guard the old
 		# [NeedDynamic] carried via builder.exists().
 		[Always = Read] [Optional = exists(ResultTexture)] Texture ResultTexture;
-	}
-}
-
-namespace Editor
-{
-	[Multiple = 16]
-	[Required]
-	# One instance per asset-preview widget that asked for a GPU pass this frame --
-	# a preview window, or a material graph's embedded output preview, and several
-	# can be live at once (main.cpp's asset_preview_content).
-	#
-	# NOT [Static]: render() is a call into a specific widget instance, so the owner
-	# fills render_funcs[i] and registration itself is the per-instance gate -- the
-	# pipeline adds only the slots that are filled, which is exactly why the setup
-	# half can be an unconditional [RunAlways] rather than a [SetupCondition]
-	# counting live previews through a Table:: context.
-	[RunAlways]
-	# Declares no resources on purpose: the preview reads a standalone asset
-	# texture and writes its own, neither of them graph-tracked, so nothing links
-	# this pass into the graph -- hence [Required], or it would be culled for
-	# writing nothing.
-	PassNode AssetPreview
-	{
 	}
 }
 

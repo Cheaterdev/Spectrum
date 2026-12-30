@@ -18,6 +18,7 @@ export import "../defines.h";
 #include "pass/Editor/AssetMip.h"
 #include "pass/Editor/AssetSkyDiffuse.h"
 #include "pass/Editor/AssetSkySpecular.h"
+#include "pass/Editor/AssetPreview.h"
 #include "pass/Post/BloomBuild.h"
 #include "pass/Post/BloomProcess.h"
 #include "pass/Post/BloomBuildPost.h"
@@ -85,6 +86,10 @@ export import "../defines.h";
 #include "pass/FrameGraphTests/FGT_CaptureRTXReflectionNoiseHalf.h"
 #include "pass/FrameGraphTests/FGT_CaptureRTXReflectionDirPdfHalf.h"
 #include "pass/Post/Upscale/FSR.h"
+#include "pass/Meshes/GBufferDownsampler.h"
+#include "pass/GI/IndirectRTXHalf.h"
+#include "pass/GI/IndirectRTX.h"
+#include "pass/GI/RTXCombine.h"
 #include "pass/Frame/ResultCreation.h"
 #include "pass/Denoise/NRD/NRD_GBufferPack.h"
 #include "pass/Denoise/NRD/NRD_REBLUR_Execute.h"
@@ -96,12 +101,17 @@ export import "../defines.h";
 #include "pass/Shadows/PSSM/PSSM_Combine.h"
 #include "pass/Shadows/PSSM/PSSM_Global.h"
 #include "pass/Dev/QuantaSplat.h"
-#include "pass/Shadows/RTXShadow.h"
 #include "pass/Raytrace/Dev/RTXColorPass.h"
 #include "pass/Raytrace/TranslucentRTX.h"
+#include "pass/Reflections/ReflectionRTXHalf.h"
+#include "pass/Reflections/ReflectionRTX.h"
+#include "pass/Reflections/ReflCombine.h"
+#include "pass/Reflections/ScreenReflection.h"
 #include "pass/Frame/PreScene.h"
 #include "pass/Dev/Profiler.h"
 #include "pass/Meshes/Scene.h"
+#include "pass/Shadows/RTXShadow.h"
+#include "pass/Shadows/ShadowRTX.h"
 #include "pass/Environment/Sky.h"
 #include "pass/Environment/CubeSky.h"
 #include "pass/Environment/CubeMapDownsample.h"
@@ -118,24 +128,14 @@ export import "../defines.h";
 #include "pass/Post/Tonemap.h"
 #include "pass/UI/UI_PreDraw.h"
 #include "pass/UI/UI_Render.h"
-#include "pass/Editor/AssetPreview.h"
 #include "pass/Post/Upscale/UpscalingDLSS.h"
 #include "pass/Post/Upscale/NormalRoughnessRepack.h"
 #include "pass/Post/Upscale/UpscalingDLSSRR.h"
-#include "pass/Meshes/GBufferDownsampler.h"
 #include "pass/GI/Voxel/Dev/VoxelDebug.h"
-#include "pass/Reflections/ReflectionRTXHalf.h"
-#include "pass/Reflections/ReflectionRTX.h"
-#include "pass/Shadows/ShadowRTX.h"
-#include "pass/GI/IndirectRTXHalf.h"
-#include "pass/GI/IndirectRTX.h"
-#include "pass/Reflections/ReflCombine.h"
-#include "pass/GI/RTXCombine.h"
 #include "pass/GI/Voxel/Voxelize.h"
 #include "pass/GI/Voxel/Lighting.h"
 #include "pass/GI/Voxel/Mipmapping.h"
 #include "pass/GI/Voxel/VoxelScreen.h"
-#include "pass/Reflections/ScreenReflection.h"
 #include "pass/Shadows/VSM/VSM_GatherDispatch.h"
 #include "pass/Shadows/VSM/VSM_RenderPages.h"
 #include "pass/Shadows/VSM/VSM_HiZRebuild.h"
@@ -197,6 +197,10 @@ export namespace Passes
 	namespace Editor
 	{
 		using ::Passes::Editor::AssetSkySpecular;
+	}
+	namespace Editor
+	{
+		using ::Passes::Editor::AssetPreview;
 	}
 	namespace Post
 	{
@@ -496,6 +500,22 @@ export namespace Passes
 			using ::Passes::Post::Upscale::FSR;
 		}
 	}
+	namespace Meshes
+	{
+		using ::Passes::Meshes::GBufferDownsampler;
+	}
+	namespace GI
+	{
+		using ::Passes::GI::IndirectRTXHalf;
+	}
+	namespace GI
+	{
+		using ::Passes::GI::IndirectRTX;
+	}
+	namespace GI
+	{
+		using ::Passes::GI::RTXCombine;
+	}
 	namespace Frame
 	{
 		using ::Passes::Frame::ResultCreation;
@@ -567,10 +587,6 @@ export namespace Passes
 	{
 		using ::Passes::Dev::QuantaSplat;
 	}
-	namespace Shadows
-	{
-		using ::Passes::Shadows::RTXShadow;
-	}
 	namespace Raytrace
 	{
 		namespace Dev
@@ -581,6 +597,22 @@ export namespace Passes
 	namespace Raytrace
 	{
 		using ::Passes::Raytrace::TranslucentRTX;
+	}
+	namespace Reflections
+	{
+		using ::Passes::Reflections::ReflectionRTXHalf;
+	}
+	namespace Reflections
+	{
+		using ::Passes::Reflections::ReflectionRTX;
+	}
+	namespace Reflections
+	{
+		using ::Passes::Reflections::ReflCombine;
+	}
+	namespace Reflections
+	{
+		using ::Passes::Reflections::ScreenReflection;
 	}
 	namespace Frame
 	{
@@ -593,6 +625,14 @@ export namespace Passes
 	namespace Meshes
 	{
 		using ::Passes::Meshes::Scene;
+	}
+	namespace Shadows
+	{
+		using ::Passes::Shadows::RTXShadow;
+	}
+	namespace Shadows
+	{
+		using ::Passes::Shadows::ShadowRTX;
 	}
 	namespace Environment
 	{
@@ -661,10 +701,6 @@ export namespace Passes
 	{
 		using ::Passes::UI::UI_Render;
 	}
-	namespace Editor
-	{
-		using ::Passes::Editor::AssetPreview;
-	}
 	namespace Post
 	{
 		namespace Upscale
@@ -686,10 +722,6 @@ export namespace Passes
 			using ::Passes::Post::Upscale::UpscalingDLSSRR;
 		}
 	}
-	namespace Meshes
-	{
-		using ::Passes::Meshes::GBufferDownsampler;
-	}
 	namespace GI
 	{
 		namespace Voxel
@@ -699,34 +731,6 @@ export namespace Passes
 				using ::Passes::GI::Voxel::Dev::VoxelDebug;
 			}
 		}
-	}
-	namespace Reflections
-	{
-		using ::Passes::Reflections::ReflectionRTXHalf;
-	}
-	namespace Reflections
-	{
-		using ::Passes::Reflections::ReflectionRTX;
-	}
-	namespace Shadows
-	{
-		using ::Passes::Shadows::ShadowRTX;
-	}
-	namespace GI
-	{
-		using ::Passes::GI::IndirectRTXHalf;
-	}
-	namespace GI
-	{
-		using ::Passes::GI::IndirectRTX;
-	}
-	namespace Reflections
-	{
-		using ::Passes::Reflections::ReflCombine;
-	}
-	namespace GI
-	{
-		using ::Passes::GI::RTXCombine;
 	}
 	namespace GI
 	{
@@ -755,10 +759,6 @@ export namespace Passes
 		{
 			using ::Passes::GI::Voxel::VoxelScreen;
 		}
-	}
-	namespace Reflections
-	{
-		using ::Passes::Reflections::ScreenReflection;
 	}
 	namespace Shadows
 	{

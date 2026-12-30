@@ -54,7 +54,7 @@ namespace Frame
 
 		# GBuffer_HalfDepth/HalfNormals + TileClassifyHi/Low/Mask, generic infra
 		# for any pass below wanting a "does this tile need full-res work"
-		# signal -- see TileClassifyData's own comment (pssm.prism). Must precede
+		# signal -- see TileClassifyData's own comment (gbuffer.prism). Must precede
 		# every consumer; not [Async] since it reads this frame's just-finished
 		# GBuffer directly.
 		GBufferDownsampler;
@@ -161,7 +161,7 @@ namespace Frame
 			# DDGI probe-volume debug splat (see [[project-ddgi]] planning notes,
 			# DDGISelectors::show_probes) -- reads/writes ResultTexture, which
 			# under DLSS-RR is never written this frame (RTXCombine writes
-			# ResultTextureRTXNoise instead, see its own comment, voxel.prism) --
+			# ResultTextureRTXNoise instead, see its own comment, gi.prism) --
 			# known limitation, not wired to fall back the way DebugMode's own
 			# switch (Base.cpp) does for other debug views. Revisit if the splat
 			# doesn't show up under DLSS-RR.

@@ -360,7 +360,7 @@ namespace
 		std::map<std::string, OpenDoc> open_docs;         // key_of(path) -> buffer
 		std::map<std::string, Parsed> last_good;          // key_of(path) -> last parse without syntax errors
 		std::map<std::string, std::string> published_uri; // key_of(path) -> uri that currently shows diagnostics
-		std::filesystem::path root;                       // the defs/ directory being validated
+		std::filesystem::path root;                       // the sources/ directory being validated
 
 		// State of the last revalidate(), which definition/completion answer from.
 		// A file with syntax errors is represented by its last good parse.
@@ -382,7 +382,7 @@ namespace
 		bool shutting_down = false;
 
 		// Validation is cross-file (a condition in one .prism names a struct from
-		// another), so the root is the enclosing defs/ directory, not the file.
+		// another), so the root is the enclosing sources/ directory, not the file.
 		void adopt_root(const std::filesystem::path& file)
 		{
 			if (!root.empty() && key_of(file).rfind(key_of(root) + "/", 0) == 0)
@@ -393,7 +393,7 @@ namespace
 			{
 				std::string name = p.filename().string();
 				std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-				if (name == "defs")
+				if (name == "sources")
 				{
 					dir = p;
 					break;
@@ -435,14 +435,9 @@ namespace
 			std::set<std::string> broken;
 			Parsed& merged = model = Parsed{};
 
-			std::error_code ec;
-			for (auto it = std::filesystem::recursive_directory_iterator(root, ec);
-				 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+			for (const auto& found : find_prism_files(root))
 			{
-				if (!it->is_regular_file() || it->path().extension() != ".prism")
-					continue;
-
-				std::filesystem::path path = std::filesystem::absolute(it->path()).lexically_normal();
+				std::filesystem::path path = std::filesystem::absolute(found).lexically_normal();
 				std::string key = key_of(path);
 				auto doc = open_docs.find(key);
 				const std::string& text = texts[key] = doc != open_docs.end() ? doc->second.text : read_file(path);

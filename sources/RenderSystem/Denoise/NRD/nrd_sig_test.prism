@@ -872,30 +872,6 @@ namespace Denoise
 	}
 }
 
-namespace GI
-{
-	# Which raw signal feeds NRD REBLUR_DIFFUSE, set by main.cpp's Indirect Src
-	# combobox. MyVCT = VoxelScreen's voxel-cone-traced signal; RTXReference =
-	# IndirectRTX's raw RTX reference. Purely a quality/performance comparison --
-	# NRD is the only denoiser for either.
-	enum IndirectSource
-	{
-		MyVCT;
-		RTXReference;
-	}
-}
-
-namespace Reflections
-{
-	# Same idea for REBLUR_SPECULAR: ScreenReflection's voxel-cone-traced signal
-	# vs. ReflectionRTX's raw RTX reference.
-	enum ReflectionSource
-	{
-		MyReflection;
-		RTXReference;
-	}
-}
-
 namespace Denoise
 {
 	namespace NRD
@@ -923,7 +899,7 @@ namespace Denoise
 		[SetupCondition = UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported]
 		PassNode NRD_GBufferPack
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment. GBufferViewDesc::actualize() (Context.ixx) works unmodified
 			# on `data` directly once these are top-level.
 			[Always = Read] Texture GBuffer_Albedo;
@@ -1074,7 +1050,7 @@ namespace Denoise
 		[SetupCondition = UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported]
 		PassNode NRD_IndirectCombine
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1116,7 +1092,7 @@ namespace Denoise
 		[SetupCondition = UpscalerSelectors::upscaler_type != UpscalerType::DLSSRR && RenderDeviceCapabilities::rtx_supported && VSMSelectors::shadow_source == ShadowSource::RTXReference]
 		PassNode NRD_ShadowCombine
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;

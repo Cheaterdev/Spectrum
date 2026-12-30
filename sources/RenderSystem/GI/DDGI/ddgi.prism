@@ -9,7 +9,7 @@ namespace GI
 		# *previous frame* irradiance back in as incoming light when relighting it
 		# (talk: "using values from the previous frame ... multi-bounce global
 		# illumination"), instead of tracing more bounces per pixel per frame --
-		# IndirectRTX (voxel.prism) still does exactly one ray per pixel.
+		# IndirectRTX (gi.prism) still does exactly one ray per pixel.
 		#
 		# v1 scaffold: 5-cascade grid (each level double the previous one's probe
 		# spacing, all centered/recentered on the camera, same shape AC Shadows'
@@ -30,6 +30,13 @@ namespace GI
 		# generated Constants:: namespace to compute these itself, same reasoning
 		# atlas_info.x/DDGI_ProbeTexelSize already documents).
 		const DDGI_CascadeCount = 5;
+
+		[Bind = MainRTX]
+		RaytraceRaygen DDGIProbeTrace
+		{
+			[EntryPoint = DDGIProbeTraceRaygenShader]
+			raygen = "ddgi/ddgi_probe_trace.hlsl";
+		}
 
 		# Bit values for DDGIInfo::flags.z (below) -- a real SIG enum instead of
 		# hand-typed magic numbers (1u/2u/4u/8u) at every call/check site, C++ and
@@ -706,7 +713,7 @@ namespace GI
 			[Always = Read] StructuredBuffer<uint> scene;
 			# Force the sky chain to run first so FrameInfo.GetSky() is populated for
 			# the miss shader -- same pattern ReflectionRTXHalf/IndirectRTXHalf use
-			# (voxel.prism).
+			# (reflections.prism, gi.prism).
 			[Always = Read] TextureCube sky_cubemap_filtered;
 			[Always = Read] StructuredBuffer<DDGIProbeMetadata> DDGI_Probes;
 			[Always = Read] Texture DDGI_ProbeIrradiance;

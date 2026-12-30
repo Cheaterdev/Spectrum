@@ -12,7 +12,7 @@ namespace Post
 		# integrations wouldn't have: Albedo, NormalRoughness, SpecularHitDistance,
 		# SpecularAlbedo (this engine tags hit-distance instead of the doc's
 		# alternative, SpecularMotionVectors, since RTXReflectionNoise already has
-		# it -- see ReflectionRTX, voxel.prism). SpecularAlbedo (F0) is derived by
+		# it -- see ReflectionRTX, reflections.prism). SpecularAlbedo (F0) is derived by
 		# NormalRoughnessRepack below from GBuffer_Albedo's rgb=albedo/w=metallic
 		# via lerp(0.04, albedo, metallic).
 		#
@@ -29,7 +29,7 @@ namespace Post
 		# the same dispatch, since both are per-pixel GBuffer-derived and RR wants
 		# them together. Both are pure GBuffer-derived material properties, not
 		# reflection-specific, so this only gates on DLSS-RR being available -- see
-		# ReflectionRTX (voxel.prism) for the actual reflection-signal input, gated
+		# ReflectionRTX (reflections.prism) for the actual reflection-signal input, gated
 		# separately on RTX support.
 		[Bind = DefaultLayout::Instance2]
 		struct NormalRoughnessRepackParams
@@ -75,7 +75,7 @@ namespace Post
 			[Always = Read | ExclusiveRead] Texture SpecularAlbedo;
 			[Always = Read | ExclusiveRead] Texture RTXReflectionNoise;
 
-			# ColorIn actually comes from here (RTXCombine's output, voxel.prism), not
+			# ColorIn actually comes from here (RTXCombine's output, gi.prism), not
 			# from ResultTexture below -- see UpscalingDLSSRR.cpp's render(). The
 			# [Recreate] pairing on ResultTexture is still needed to produce
 			# ResultTextureNew (the pass's actual output), so that field stays even

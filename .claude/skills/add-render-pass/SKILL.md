@@ -11,7 +11,7 @@ than the render body — the declaration is what the FrameGraph uses to schedule
 the pass and to compute its barriers, so a wrong read/write flag produces
 validation errors or corrupt results that look like shader bugs.
 
-Read `sources/RenderSystem/Environment/Sky.cpp` alongside `sources/Prism/defs/sky.prism`
+Read `sources/RenderSystem/Environment/Sky.cpp` alongside `sources/RenderSystem/Environment/sky.prism`
 before starting. Between them they show both wiring styles, a graphics PSO and
 several compute PSOs, resource creation, and per-mip view handling — it is the
 best single reference in the tree.
@@ -19,7 +19,7 @@ best single reference in the tree.
 ## 1. Declare in a `.prism` file
 
 Put the declaration in an existing `.prism` that matches the subsystem, or a new
-one in `sources/Prism/defs/`, inside the namespace block of the system it belongs
+one next to the C++ code it describes, inside the namespace block of the system it belongs
 to (`namespace Post { ... }`; see NAMESPACES in `overview/Prism.txt`). The C++
 names include that namespace: a `MyEffect` declared in `Post` is
 `Passes::Post::MyEffect`, `PSOS::Post::MyEffectCompute`, `Slots::Post::MyEffectData`.

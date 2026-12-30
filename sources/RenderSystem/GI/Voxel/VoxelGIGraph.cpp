@@ -240,12 +240,12 @@ void VoxelGI::pass_data(FrameGraph::TaskBuilder& builder)
 	builder.pass_texture(FrameGraph::ResourceID::VoxelNormalDynamic, normal.tex_dynamic->resource);
 }
 
-// [Static] (see voxel.prism) -- this used to be a runtime-wired
+// [Static] (see gbuffer.prism) -- this used to be a runtime-wired
 // add_library_pass with no call site left anywhere assigning it into a
 // pipeline (dead: never ran, before or after the compute rewrite). It is
 // fully stateless, so PassDefault<Passes::Meshes::GBufferDownsampler> + a
 // MainPipeline listing (test.prism) is the right shape, matching IndirectRTX.
-// setup() is fully generated (voxel.prism's own [RunAlways]).
+// setup() is fully generated (gbuffer.prism's own [RunAlways]).
 
 namespace
 {
@@ -262,7 +262,7 @@ namespace
 	}
 
 	// Pure eyeball-tuned values -- see TileClassifyData's own comment
-	// (pssm.prism) for what they gate.
+	// (gbuffer.prism) for what they gate.
 	Variable<float> roughness_threshold = { 0.5f,  "Reflection roughness threshold", &tile_classify_context(), 0.0f, 1.0f };
 	Variable<float> metallic_threshold  = { 0.05f, "Reflection metallic threshold",  &tile_classify_context(), 0.0f, 1.0f };
 }
@@ -575,7 +575,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// ---- ReflCombine ----------------------------------------------------
 
-	// setup() is fully generated (voxel.prism's own [SetupCondition]).
+	// setup() is fully generated (reflections.prism's own [SetupCondition]).
 
 	reflcombine_render = [this](Passes::Reflections::ReflCombine::Context& data, FrameGraph::FrameContext& context)
 	{
@@ -694,7 +694,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 	// ---- ScreenReflection (voxel-cone-traced reflection, NRD source) ----
 
-	// setup() is fully generated (voxel.prism's own [SetupCondition]).
+	// setup() is fully generated (reflections.prism's own [SetupCondition]).
 
 	screenreflection_render = [this](Passes::Reflections::ScreenReflection::Context& data, FrameGraph::FrameContext& context)
 	{

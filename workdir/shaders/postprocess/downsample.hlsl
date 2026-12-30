@@ -1,5 +1,5 @@
 // Fused GBuffer half-res downsample + generic 8x8-tile Hi/Low classification.
-// See TileClassifyData's own comment (pssm.prism) for the algorithm summary.
+// See TileClassifyData's own comment (gbuffer.prism) for the algorithm summary.
 //
 // One 8x8 thread group per full-res screen tile (= one 4x4 patch of the
 // half-res output). Everything is derived from a single cooperative load of
@@ -141,7 +141,7 @@ void CS(
 
         // Point-queryable form of the same verdict, for a consumer that
         // just wants "is my tile Hi" without indirect-dispatch machinery
-        // (IndirectRTX's raygen -- see its own comment, voxel.prism).
+        // (IndirectRTX's raygen -- see its own comment, gi.prism).
         params.GetTile_flags()[groupID.xy] = hi;
 
         // Second, independent axis: worth a full-res specular trace only if

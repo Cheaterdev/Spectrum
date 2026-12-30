@@ -24,7 +24,7 @@ namespace
 	constexpr Test::TextureCompare kMeshCompare{ .tolerance = 6, .max_mismatch_fraction = 0.0001 };
 
 	// The test shaders are files (workdir/shaders/test/*.hlsl) with PSOs declared in
-	// sources/Prism/defs/gpu_tests.prism, so a device without a shader compiler gets them precompiled.
+	// sources/Test/Tests/gpu_tests.prism, so a device without a shader compiler gets them precompiled.
 	// Cull: left triangle CCW = front face = GREEN, right triangle CW = back face = RED
 	// (BackCull shows only green, FrontCull only red, NoCull both; see test/cull.hlsl).
 	std::shared_ptr<HAL::TextureResource> run_cull_test(HAL::Device& device, HAL::CullMode mode, LiteralWStr label)

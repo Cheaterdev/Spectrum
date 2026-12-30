@@ -871,6 +871,29 @@ Parsed parse_text(const std::string& text, const std::string& file)
 	return parse_input(text, file);
 }
 
+std::vector<std::filesystem::path> find_prism_files(const std::filesystem::path& sources)
+{
+	std::vector<std::pair<std::string, std::filesystem::path>> found;
+
+	std::error_code ec;
+	for (auto it = std::filesystem::recursive_directory_iterator(sources, ec);
+		 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+	{
+		if (it->path().extension() != ".prism" || !it->is_regular_file())
+			continue;
+
+		std::string name = it->path().filename().string();
+		std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		found.emplace_back(std::move(name), it->path());
+	}
+	std::sort(found.begin(), found.end());
+
+	std::vector<std::filesystem::path> files;
+	for (auto& [name, path] : found)
+		files.push_back(std::move(path));
+	return files;
+}
+
 std::vector<std::string> sig_keywords()
 {
 	return prism_grammar_keywords();

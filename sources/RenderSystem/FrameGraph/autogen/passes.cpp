@@ -158,6 +158,14 @@ void Passes::Editor::AssetSkySpecular::Context::load_from_cache([[maybe_unused]]
 			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
 		}
 
+void Passes::Editor::AssetPreview::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+		}
+
+void Passes::Editor::AssetPreview::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+		}
+
 void Passes::Post::BloomBuild::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.need(data.ResultTexture, FrameGraph::ResourceFlags::Read);
@@ -1576,6 +1584,237 @@ void Passes::Post::Upscale::FSR::Context::load_from_cache([[maybe_unused]] Conte
 			builder.create_versioned(data.FSRTemp, cache.FSRTemp, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
+void Passes::Meshes::GBufferDownsampler::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+		}
+
+void Passes::Meshes::GBufferDownsampler::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::RenderTarget);
+			builder.create(data.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Meshes::GBufferDownsampler::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.GBuffer_TempColor = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_TempColor, ResourceID::GBuffer_TempColor);
+			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
+			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
+			cache.TileClassifyHi = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyHi, ResourceID::TileClassifyHi);
+			cache.TileClassifyLow = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyLow, ResourceID::TileClassifyLow);
+			cache.TileClassifyMask = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyMask, ResourceID::TileClassifyMask);
+			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
+			cache.TileRoughnessHi = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessHi, ResourceID::TileRoughnessHi);
+			cache.TileRoughnessLow = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessLow, ResourceID::TileRoughnessLow);
+			cache.TileRoughnessTiles = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles);
+		}
+
+void Passes::Meshes::GBufferDownsampler::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.create_versioned(data.GBuffer_TempColor, cache.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 });
+			builder.create_versioned(data.GBuffer_HalfDepth, cache.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 });
+			builder.create_versioned(data.GBuffer_HalfNormals, cache.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 });
+			builder.create_versioned(data.TileClassifyHi, cache.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileClassifyLow, cache.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileClassifyMask, cache.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 });
+			builder.create_versioned(data.TileClassifyTiles, cache.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
+			builder.create_versioned(data.TileRoughnessHi, cache.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileRoughnessLow, cache.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
+			builder.create_versioned(data.TileRoughnessTiles, cache.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
+		}
+
+void Passes::GI::IndirectRTXHalf::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_HalfDepth, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_HalfNormals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::GI::IndirectRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::GI::IndirectRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
+			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
+			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
+			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
+			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
+			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
+			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
+			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
+			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
+			cache.RTXIndirectNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf);
+		}
+
+void Passes::GI::IndirectRTXHalf::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth, cache.GBuffer_HalfDepth);
+			builder.load(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals, cache.GBuffer_HalfNormals);
+			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
+			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
+			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
+			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
+			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
+			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
+			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
+			builder.create_versioned(data.RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+		}
+
+void Passes::GI::IndirectRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXIndirectNoiseHalf, FrameGraph::ResourceFlags::Read);
+			builder.need(data.TileClassifyTiles, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::GI::IndirectRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.RTXIndirectNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::GI::IndirectRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
+			cache.RTXIndirectNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf);
+			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
+			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
+			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
+			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
+			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
+			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
+			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
+			cache.RTXIndirectNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise);
+		}
+
+void Passes::GI::IndirectRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
+			builder.load(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf);
+			builder.load(data.TileClassifyTiles, ResourceID::TileClassifyTiles, cache.TileClassifyTiles);
+			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
+			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
+			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
+			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
+			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
+			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
+			builder.create_versioned(data.RTXIndirectNoise, cache.RTXIndirectNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+		}
+
+void Passes::GI::RTXCombine::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.RTXReflectionNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXIndirectNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXShadowNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXReflectionCoat, FrameGraph::ResourceFlags::Read);
+		}
+
+void Passes::GI::RTXCombine::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::GI::RTXCombine::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.RTXReflectionNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise);
+			cache.RTXIndirectNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise);
+			cache.RTXShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXShadowNoise, ResourceID::RTXShadowNoise);
+			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
+			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
+			cache.ResultTextureRTXNoise = FrameGraph::TaskBuilder::cache_slot(data.ResultTextureRTXNoise, ResourceID::ResultTextureRTXNoise);
+			cache.RTXCombineSpecular = FrameGraph::TaskBuilder::cache_slot(data.RTXCombineSpecular, ResourceID::RTXCombineSpecular);
+		}
+
+void Passes::GI::RTXCombine::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise, cache.RTXReflectionNoise);
+			builder.load(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise, cache.RTXIndirectNoise);
+			builder.load(data.RTXShadowNoise, ResourceID::RTXShadowNoise, cache.RTXShadowNoise);
+			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
+			builder.load(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat, cache.RTXReflectionCoat);
+			builder.create_versioned(data.ResultTextureRTXNoise, cache.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXCombineSpecular, cache.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+		}
+
 void Passes::Frame::ResultCreation::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.create(data.ResultTexture, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1, vec4(0, 0, 0, 0) }, FrameGraph::ResourceFlags::RenderTarget);
@@ -1960,49 +2199,6 @@ void Passes::Dev::QuantaSplat::Context::load_from_cache([[maybe_unused]] Context
 			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
 		}
 
-void Passes::Shadows::RTXShadow::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Depth, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.GBuffer_DepthPrev, FrameGraph::ResourceFlags::Read);
-		}
-
-void Passes::Shadows::RTXShadow::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.ShadowMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.WorkGraphBuffer, { Constants::Dev::WG_TileSection }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Shadows::RTXShadow::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Depth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Depth, ResourceID::GBuffer_Depth);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.GBuffer_DepthPrev = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthPrev, ResourceID::GBuffer_DepthPrev);
-			cache.ShadowMask = FrameGraph::TaskBuilder::cache_slot(data.ShadowMask, ResourceID::ShadowMask);
-			cache.WorkGraphBuffer = FrameGraph::TaskBuilder::cache_slot(data.WorkGraphBuffer, ResourceID::WorkGraphBuffer);
-		}
-
-void Passes::Shadows::RTXShadow::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Depth, ResourceID::GBuffer_Depth, cache.GBuffer_Depth);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.GBuffer_DepthPrev, ResourceID::GBuffer_DepthPrev, cache.GBuffer_DepthPrev);
-			builder.create_versioned(data.ShadowMask, cache.ShadowMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.WorkGraphBuffer, cache.WorkGraphBuffer, { Constants::Dev::WG_TileSection });
-		}
-
 void Passes::Raytrace::Dev::RTXColorPass::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.need(data.scene, FrameGraph::ResourceFlags::Read);
@@ -2057,6 +2253,221 @@ void Passes::Raytrace::TranslucentRTX::Context::load_from_cache([[maybe_unused]]
 			builder.load(data.GBuffer_Depth, ResourceID::GBuffer_Depth, cache.GBuffer_Depth);
 			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
 			builder.load(data.ResultTextureNew, ResourceID::ResultTexture, cache.ResultTextureNew);
+		}
+
+void Passes::Reflections::ReflectionRTXHalf::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_HalfDepth, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_HalfNormals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Reflections::ReflectionRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Reflections::ReflectionRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
+			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
+			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
+			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
+			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
+			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
+			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
+			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
+			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
+			cache.RTXReflectionNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf);
+			cache.RTXReflectionDirPdfHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf);
+		}
+
+void Passes::Reflections::ReflectionRTXHalf::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth, cache.GBuffer_HalfDepth);
+			builder.load(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals, cache.GBuffer_HalfNormals);
+			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
+			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
+			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
+			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
+			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
+			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
+			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
+			builder.create_versioned(data.RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+		}
+
+void Passes::Reflections::ReflectionRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXReflectionNoiseHalf, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXReflectionDirPdfHalf, FrameGraph::ResourceFlags::Read);
+			builder.need(data.TileClassifyTiles, FrameGraph::ResourceFlags::Read);
+			builder.need(data.TileRoughnessTiles, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
+			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
+				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
+		}
+
+void Passes::Reflections::ReflectionRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.RTXReflectionNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXReflectionDirPdf, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.RTXReflectionCoat, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Reflections::ReflectionRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
+			cache.RTXReflectionNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf);
+			cache.RTXReflectionDirPdfHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf);
+			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
+			cache.TileRoughnessTiles = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles);
+			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
+			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
+			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
+			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
+			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
+			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
+			cache.RTXReflectionNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise);
+			cache.RTXReflectionDirPdf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdf, ResourceID::RTXReflectionDirPdf);
+			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
+			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
+		}
+
+void Passes::Reflections::ReflectionRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
+			builder.load(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf);
+			builder.load(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf);
+			builder.load(data.TileClassifyTiles, ResourceID::TileClassifyTiles, cache.TileClassifyTiles);
+			builder.load(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles, cache.TileRoughnessTiles);
+			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
+			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
+			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
+			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
+			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
+			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
+			builder.create_versioned(data.RTXReflectionNoise, cache.RTXReflectionNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.RTXReflectionDirPdf, cache.RTXReflectionDirPdf, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
+			builder.create_versioned(data.RTXReflectionCoat, cache.RTXReflectionCoat, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+		}
+
+void Passes::Reflections::ReflCombine::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.ResultTexture, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.need(data.RTXReflectionDenoised, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
+			builder.need(data.RTXReflectionCoat, FrameGraph::ResourceFlags::Read);
+		}
+
+void Passes::Reflections::ReflCombine::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.ResultTexture = FrameGraph::TaskBuilder::cache_slot(data.ResultTexture, ResourceID::ResultTexture);
+			cache.RTXReflectionDenoised = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDenoised, ResourceID::RTXReflectionDenoised);
+			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
+			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
+		}
+
+void Passes::Reflections::ReflCombine::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
+			builder.load(data.RTXReflectionDenoised, ResourceID::RTXReflectionDenoised, cache.RTXReflectionDenoised);
+			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
+			builder.load(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat, cache.RTXReflectionCoat);
+		}
+
+void Passes::Reflections::ScreenReflection::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.VoxelLighted, FrameGraph::ResourceFlags::Read);
+			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
+			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
+		}
+
+void Passes::Reflections::ScreenReflection::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.VoxelReflectionNoiseRaw, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Reflections::ScreenReflection::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.VoxelLighted = FrameGraph::TaskBuilder::cache_slot(data.VoxelLighted, ResourceID::VoxelLighted);
+			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
+			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
+			cache.VoxelReflectionNoiseRaw = FrameGraph::TaskBuilder::cache_slot(data.VoxelReflectionNoiseRaw, ResourceID::VoxelReflectionNoiseRaw);
+		}
+
+void Passes::Reflections::ScreenReflection::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.VoxelLighted, ResourceID::VoxelLighted, cache.VoxelLighted);
+			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
+			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
+			builder.create_versioned(data.VoxelReflectionNoiseRaw, cache.VoxelReflectionNoiseRaw, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
 void Passes::Frame::PreScene::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -2152,6 +2563,86 @@ void Passes::Meshes::Scene::Context::load_from_cache([[maybe_unused]] Context& d
 			builder.create_versioned(data.GBuffer_HiZ, cache.GBuffer_HiZ, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size / 8, 0), HAL::Format::R32_TYPELESS, 1, 0 });
 			builder.create_versioned(data.GBuffer_HiZ_UAV, cache.GBuffer_HiZ_UAV, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size / 8, 0), HAL::Format::R32_FLOAT, 1, 0 });
 			builder.load(data.scene, ResourceID::scene, cache.scene);
+		}
+
+void Passes::Shadows::RTXShadow::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Depth, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+			builder.need(data.GBuffer_DepthPrev, FrameGraph::ResourceFlags::Read);
+		}
+
+void Passes::Shadows::RTXShadow::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.ShadowMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.WorkGraphBuffer, { Constants::Dev::WG_TileSection }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Shadows::RTXShadow::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Depth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Depth, ResourceID::GBuffer_Depth);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.GBuffer_DepthPrev = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthPrev, ResourceID::GBuffer_DepthPrev);
+			cache.ShadowMask = FrameGraph::TaskBuilder::cache_slot(data.ShadowMask, ResourceID::ShadowMask);
+			cache.WorkGraphBuffer = FrameGraph::TaskBuilder::cache_slot(data.WorkGraphBuffer, ResourceID::WorkGraphBuffer);
+		}
+
+void Passes::Shadows::RTXShadow::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Depth, ResourceID::GBuffer_Depth, cache.GBuffer_Depth);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.load(data.GBuffer_DepthPrev, ResourceID::GBuffer_DepthPrev, cache.GBuffer_DepthPrev);
+			builder.create_versioned(data.ShadowMask, cache.ShadowMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.WorkGraphBuffer, cache.WorkGraphBuffer, { Constants::Dev::WG_TileSection });
+		}
+
+void Passes::Shadows::ShadowRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
+			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
+		}
+
+void Passes::Shadows::ShadowRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
+{
+			builder.create(data.RTXShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+			builder.create(data.VSM_ShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
+		}
+
+void Passes::Shadows::ShadowRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
+{
+			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
+			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
+			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
+			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
+			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
+			cache.RTXShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXShadowNoise, ResourceID::RTXShadowNoise);
+			cache.VSM_ShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.VSM_ShadowNoise, ResourceID::VSM_ShadowNoise);
+		}
+
+void Passes::Shadows::ShadowRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
+{
+			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
+			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
+			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
+			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
+			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
+			builder.create_versioned(data.RTXShadowNoise, cache.RTXShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
+			builder.create_versioned(data.VSM_ShadowNoise, cache.VSM_ShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16_FLOAT, 1, 1 });
 		}
 
 void Passes::Environment::Sky::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -2610,14 +3101,6 @@ void Passes::UI::UI_Render::Context::load_from_cache([[maybe_unused]] Context& d
 			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
 		}
 
-void Passes::Editor::AssetPreview::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-		}
-
-void Passes::Editor::AssetPreview::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-		}
-
 void Passes::Post::Upscale::UpscalingDLSS::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.need(data.GBuffer_Depth, FrameGraph::ResourceFlags::Read | FrameGraph::ResourceFlags::ExclusiveRead);
@@ -2717,70 +3200,6 @@ void Passes::Post::Upscale::UpscalingDLSSRR::Context::load_from_cache([[maybe_un
 			builder.create_versioned(data.ResultTextureNew, cache.ResultTextureNew, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().upscale_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 0 });
 		}
 
-void Passes::Meshes::GBufferDownsampler::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-		}
-
-void Passes::Meshes::GBufferDownsampler::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::RenderTarget);
-			builder.create(data.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Meshes::GBufferDownsampler::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.GBuffer_TempColor = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_TempColor, ResourceID::GBuffer_TempColor);
-			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
-			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
-			cache.TileClassifyHi = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyHi, ResourceID::TileClassifyHi);
-			cache.TileClassifyLow = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyLow, ResourceID::TileClassifyLow);
-			cache.TileClassifyMask = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyMask, ResourceID::TileClassifyMask);
-			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
-			cache.TileRoughnessHi = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessHi, ResourceID::TileRoughnessHi);
-			cache.TileRoughnessLow = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessLow, ResourceID::TileRoughnessLow);
-			cache.TileRoughnessTiles = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles);
-		}
-
-void Passes::Meshes::GBufferDownsampler::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.create_versioned(data.GBuffer_TempColor, cache.GBuffer_TempColor, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8G8_UNORM, 1, 1 });
-			builder.create_versioned(data.GBuffer_HalfDepth, cache.GBuffer_HalfDepth, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R32_FLOAT, 1, 1 });
-			builder.create_versioned(data.GBuffer_HalfNormals, cache.GBuffer_HalfNormals, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R8G8B8A8_UNORM, 1, 1 });
-			builder.create_versioned(data.TileClassifyHi, cache.TileClassifyHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileClassifyLow, cache.TileClassifyLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileClassifyMask, cache.TileClassifyMask, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R8_UINT, 1, 1 });
-			builder.create_versioned(data.TileClassifyTiles, cache.TileClassifyTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
-			builder.create_versioned(data.TileRoughnessHi, cache.TileRoughnessHi, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileRoughnessLow, cache.TileRoughnessLow, { math::area(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8)), true });
-			builder.create_versioned(data.TileRoughnessTiles, cache.TileRoughnessTiles, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 8), 0), HAL::Format::R8_UINT, 1, 1 });
-		}
-
 void Passes::GI::Voxel::Dev::VoxelDebug::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
 {
 			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
@@ -2816,382 +3235,6 @@ void Passes::GI::Voxel::Dev::VoxelDebug::Context::load_from_cache([[maybe_unused
 			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
 			builder.create_versioned(data.VoxelDebug, cache.VoxelDebug, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 			builder.load(data.VoxelLighted, ResourceID::VoxelLighted, cache.VoxelLighted);
-		}
-
-void Passes::Reflections::ReflectionRTXHalf::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_HalfDepth, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_HalfNormals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Reflections::ReflectionRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Reflections::ReflectionRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
-			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
-			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
-			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
-			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
-			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
-			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
-			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
-			cache.RTXReflectionNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf);
-			cache.RTXReflectionDirPdfHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf);
-		}
-
-void Passes::Reflections::ReflectionRTXHalf::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth, cache.GBuffer_HalfDepth);
-			builder.load(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals, cache.GBuffer_HalfNormals);
-			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
-			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
-			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
-			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
-			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
-			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
-			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-		}
-
-void Passes::Reflections::ReflectionRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXReflectionNoiseHalf, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXReflectionDirPdfHalf, FrameGraph::ResourceFlags::Read);
-			builder.need(data.TileClassifyTiles, FrameGraph::ResourceFlags::Read);
-			builder.need(data.TileRoughnessTiles, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-		}
-
-void Passes::Reflections::ReflectionRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.RTXReflectionNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.RTXReflectionDirPdf, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.RTXReflectionCoat, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Reflections::ReflectionRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
-			cache.RTXReflectionNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf);
-			cache.RTXReflectionDirPdfHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf);
-			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
-			cache.TileRoughnessTiles = FrameGraph::TaskBuilder::cache_slot(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles);
-			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
-			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
-			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
-			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
-			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
-			cache.RTXReflectionNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise);
-			cache.RTXReflectionDirPdf = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDirPdf, ResourceID::RTXReflectionDirPdf);
-			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
-		}
-
-void Passes::Reflections::ReflectionRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
-			builder.load(data.RTXReflectionNoiseHalf, ResourceID::RTXReflectionNoiseHalf, cache.RTXReflectionNoiseHalf);
-			builder.load(data.RTXReflectionDirPdfHalf, ResourceID::RTXReflectionDirPdfHalf, cache.RTXReflectionDirPdfHalf);
-			builder.load(data.TileClassifyTiles, ResourceID::TileClassifyTiles, cache.TileClassifyTiles);
-			builder.load(data.TileRoughnessTiles, ResourceID::TileRoughnessTiles, cache.TileRoughnessTiles);
-			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
-			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
-			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
-			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
-			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
-			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXReflectionNoise, cache.RTXReflectionNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.RTXReflectionDirPdf, cache.RTXReflectionDirPdf, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-			builder.create_versioned(data.RTXReflectionCoat, cache.RTXReflectionCoat, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-		}
-
-void Passes::Shadows::ShadowRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-		}
-
-void Passes::Shadows::ShadowRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.RTXShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.VSM_ShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Shadows::ShadowRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.RTXShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXShadowNoise, ResourceID::RTXShadowNoise);
-			cache.VSM_ShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.VSM_ShadowNoise, ResourceID::VSM_ShadowNoise);
-		}
-
-void Passes::Shadows::ShadowRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.create_versioned(data.RTXShadowNoise, cache.RTXShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.VSM_ShadowNoise, cache.VSM_ShadowNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16_FLOAT, 1, 1 });
-		}
-
-void Passes::GI::IndirectRTXHalf::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_HalfDepth, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_HalfNormals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::GI::IndirectRTXHalf::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::GI::IndirectRTXHalf::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_HalfDepth = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth);
-			cache.GBuffer_HalfNormals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals);
-			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
-			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
-			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
-			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
-			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
-			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
-			cache.RTXIndirectNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf);
-		}
-
-void Passes::GI::IndirectRTXHalf::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_HalfDepth, ResourceID::GBuffer_HalfDepth, cache.GBuffer_HalfDepth);
-			builder.load(data.GBuffer_HalfNormals, ResourceID::GBuffer_HalfNormals, cache.GBuffer_HalfNormals);
-			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
-			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
-			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
-			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
-			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
-			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
-			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf, { ivec3(math::divide_by_multiple(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 2), 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-		}
-
-void Passes::GI::IndirectRTX::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXIndirectNoiseHalf, FrameGraph::ResourceFlags::Read);
-			builder.need(data.TileClassifyTiles, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered_diffuse, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeIrradiance, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeVisibility, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidency, FrameGraph::ResourceFlags::Read);
-			if (builder.graph->get_context<Table::GI::DDGI::DDGISelectors>().enabled)
-				builder.need(data.DDGI_ProbeResidencyPending, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::GI::IndirectRTX::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.RTXIndirectNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::GI::IndirectRTX::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
-			cache.RTXIndirectNoiseHalf = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf);
-			cache.TileClassifyTiles = FrameGraph::TaskBuilder::cache_slot(data.TileClassifyTiles, ResourceID::TileClassifyTiles);
-			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-			cache.sky_cubemap_filtered_diffuse = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse);
-			cache.DDGI_ProbeIrradiance = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance);
-			cache.DDGI_ProbeVisibility = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility);
-			cache.DDGI_ProbeResidency = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency);
-			cache.DDGI_ProbeResidencyPending = FrameGraph::TaskBuilder::cache_slot(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending);
-			cache.RTXIndirectNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise);
-		}
-
-void Passes::GI::IndirectRTX::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
-			builder.load(data.RTXIndirectNoiseHalf, ResourceID::RTXIndirectNoiseHalf, cache.RTXIndirectNoiseHalf);
-			builder.load(data.TileClassifyTiles, ResourceID::TileClassifyTiles, cache.TileClassifyTiles);
-			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
-			builder.load(data.sky_cubemap_filtered_diffuse, ResourceID::sky_cubemap_filtered_diffuse, cache.sky_cubemap_filtered_diffuse);
-			builder.load(data.DDGI_ProbeIrradiance, ResourceID::DDGI_ProbeIrradiance, cache.DDGI_ProbeIrradiance);
-			builder.load(data.DDGI_ProbeVisibility, ResourceID::DDGI_ProbeVisibility, cache.DDGI_ProbeVisibility);
-			builder.load(data.DDGI_ProbeResidency, ResourceID::DDGI_ProbeResidency, cache.DDGI_ProbeResidency);
-			builder.load(data.DDGI_ProbeResidencyPending, ResourceID::DDGI_ProbeResidencyPending, cache.DDGI_ProbeResidencyPending);
-			builder.create_versioned(data.RTXIndirectNoise, cache.RTXIndirectNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-		}
-
-void Passes::Reflections::ReflCombine::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.ResultTexture, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.need(data.RTXReflectionDenoised, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXReflectionCoat, FrameGraph::ResourceFlags::Read);
-		}
-
-void Passes::Reflections::ReflCombine::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.ResultTexture = FrameGraph::TaskBuilder::cache_slot(data.ResultTexture, ResourceID::ResultTexture);
-			cache.RTXReflectionDenoised = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionDenoised, ResourceID::RTXReflectionDenoised);
-			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
-		}
-
-void Passes::Reflections::ReflCombine::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.ResultTexture, ResourceID::ResultTexture, cache.ResultTexture);
-			builder.load(data.RTXReflectionDenoised, ResourceID::RTXReflectionDenoised, cache.RTXReflectionDenoised);
-			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-			builder.load(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat, cache.RTXReflectionCoat);
-		}
-
-void Passes::GI::RTXCombine::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.RTXReflectionNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXIndirectNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXShadowNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Material, FrameGraph::ResourceFlags::Read);
-			builder.need(data.RTXReflectionCoat, FrameGraph::ResourceFlags::Read);
-		}
-
-void Passes::GI::RTXCombine::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-			builder.create(data.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::GI::RTXCombine::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.RTXReflectionNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise);
-			cache.RTXIndirectNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise);
-			cache.RTXShadowNoise = FrameGraph::TaskBuilder::cache_slot(data.RTXShadowNoise, ResourceID::RTXShadowNoise);
-			cache.GBuffer_Material = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Material, ResourceID::GBuffer_Material);
-			cache.RTXReflectionCoat = FrameGraph::TaskBuilder::cache_slot(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat);
-			cache.ResultTextureRTXNoise = FrameGraph::TaskBuilder::cache_slot(data.ResultTextureRTXNoise, ResourceID::ResultTextureRTXNoise);
-			cache.RTXCombineSpecular = FrameGraph::TaskBuilder::cache_slot(data.RTXCombineSpecular, ResourceID::RTXCombineSpecular);
-		}
-
-void Passes::GI::RTXCombine::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.RTXReflectionNoise, ResourceID::RTXReflectionNoise, cache.RTXReflectionNoise);
-			builder.load(data.RTXIndirectNoise, ResourceID::RTXIndirectNoise, cache.RTXIndirectNoise);
-			builder.load(data.RTXShadowNoise, ResourceID::RTXShadowNoise, cache.RTXShadowNoise);
-			builder.load(data.GBuffer_Material, ResourceID::GBuffer_Material, cache.GBuffer_Material);
-			builder.load(data.RTXReflectionCoat, ResourceID::RTXReflectionCoat, cache.RTXReflectionCoat);
-			builder.create_versioned(data.ResultTextureRTXNoise, cache.ResultTextureRTXNoise, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-			builder.create_versioned(data.RTXCombineSpecular, cache.RTXCombineSpecular, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
 void Passes::GI::Voxel::Voxelize::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
@@ -3325,49 +3368,6 @@ void Passes::GI::Voxel::VoxelScreen::Context::load_from_cache([[maybe_unused]] C
 			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
 			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
 			builder.create_versioned(data.VoxelIndirectNoiseRaw, cache.VoxelIndirectNoiseRaw, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
-		}
-
-void Passes::Reflections::ScreenReflection::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.need(data.GBuffer_Albedo, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Normals, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Specular, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_Speed, FrameGraph::ResourceFlags::Read);
-			builder.need(data.GBuffer_DepthMips, FrameGraph::ResourceFlags::None);
-			builder.need(data.VoxelLighted, FrameGraph::ResourceFlags::Read);
-			builder.need(data.BlueNoise, FrameGraph::ResourceFlags::Read);
-			builder.need(data.sky_cubemap_filtered, FrameGraph::ResourceFlags::Read);
-		}
-
-void Passes::Reflections::ScreenReflection::Context::create_always(Context& data, FrameGraph::TaskBuilder& builder)
-{
-			builder.create(data.VoxelReflectionNoiseRaw, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 }, FrameGraph::ResourceFlags::UnorderedAccess);
-		}
-
-void Passes::Reflections::ScreenReflection::Context::save_to_cache([[maybe_unused]] const Context& data, [[maybe_unused]] Cache& cache)
-{
-			cache.GBuffer_Albedo = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo);
-			cache.GBuffer_Normals = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Normals, ResourceID::GBuffer_Normals);
-			cache.GBuffer_Specular = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Specular, ResourceID::GBuffer_Specular);
-			cache.GBuffer_Speed = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_Speed, ResourceID::GBuffer_Speed);
-			cache.GBuffer_DepthMips = FrameGraph::TaskBuilder::cache_slot(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips);
-			cache.VoxelLighted = FrameGraph::TaskBuilder::cache_slot(data.VoxelLighted, ResourceID::VoxelLighted);
-			cache.BlueNoise = FrameGraph::TaskBuilder::cache_slot(data.BlueNoise, ResourceID::BlueNoise);
-			cache.sky_cubemap_filtered = FrameGraph::TaskBuilder::cache_slot(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered);
-			cache.VoxelReflectionNoiseRaw = FrameGraph::TaskBuilder::cache_slot(data.VoxelReflectionNoiseRaw, ResourceID::VoxelReflectionNoiseRaw);
-		}
-
-void Passes::Reflections::ScreenReflection::Context::load_from_cache([[maybe_unused]] Context& data, [[maybe_unused]] const Cache& cache, [[maybe_unused]] const FrameGraph::TaskBuilder& builder)
-{
-			builder.load(data.GBuffer_Albedo, ResourceID::GBuffer_Albedo, cache.GBuffer_Albedo);
-			builder.load(data.GBuffer_Normals, ResourceID::GBuffer_Normals, cache.GBuffer_Normals);
-			builder.load(data.GBuffer_Specular, ResourceID::GBuffer_Specular, cache.GBuffer_Specular);
-			builder.load(data.GBuffer_Speed, ResourceID::GBuffer_Speed, cache.GBuffer_Speed);
-			builder.load(data.GBuffer_DepthMips, ResourceID::GBuffer_DepthMips, cache.GBuffer_DepthMips);
-			builder.load(data.VoxelLighted, ResourceID::VoxelLighted, cache.VoxelLighted);
-			builder.load(data.BlueNoise, ResourceID::BlueNoise, cache.BlueNoise);
-			builder.load(data.sky_cubemap_filtered, ResourceID::sky_cubemap_filtered, cache.sky_cubemap_filtered);
-			builder.create_versioned(data.VoxelReflectionNoiseRaw, cache.VoxelReflectionNoiseRaw, { ivec3(builder.graph->get_context<Table::Frame::ViewportContext>().frame_size, 0), HAL::Format::R16G16B16A16_FLOAT, 1, 1 });
 		}
 
 void Passes::Shadows::VSM::VSM_GatherDispatch::Context::need_always(Context& data, FrameGraph::TaskBuilder& builder)

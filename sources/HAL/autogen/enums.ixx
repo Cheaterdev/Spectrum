@@ -64,6 +64,11 @@ export
 		FGTAppendTiles = "FGTAppendTiles"_crc32,
 		FSRConstants = "FSRConstants"_crc32,
 		FSR = "FSR"_crc32,
+		TileClassifyData = "TileClassifyData"_crc32,
+		GBufferQuality = "GBufferQuality"_crc32,
+		IndirectRTXHalfGBuffer = "IndirectRTXHalfGBuffer"_crc32,
+		IndirectRTXUpscale = "IndirectRTXUpscale"_crc32,
+		RTXCombine = "RTXCombine"_crc32,
 		TestAppendData = "TestAppendData"_crc32,
 		SingleColor = "SingleColor"_crc32,
 		NoOutput = "NoOutput"_crc32,
@@ -142,8 +147,6 @@ export
 		NRD_UnpackDebugParams = "NRD_UnpackDebugParams"_crc32,
 		NRD_IndirectCombineParams = "NRD_IndirectCombineParams"_crc32,
 		NRD_ShadowCombineParams = "NRD_ShadowCombineParams"_crc32,
-		TileClassifyData = "TileClassifyData"_crc32,
-		GBufferQuality = "GBufferQuality"_crc32,
 		PSSMConstants = "PSSMConstants"_crc32,
 		PSSMData = "PSSMData"_crc32,
 		PSSMDataGlobal = "PSSMDataGlobal"_crc32,
@@ -161,10 +164,12 @@ export
 		TranslucentPayload = "TranslucentPayload"_crc32,
 		Triangle = "Triangle"_crc32,
 		Raytracing = "Raytracing"_crc32,
-		RTXShadowReference = "RTXShadowReference"_crc32,
 		TranslucentRTXData = "TranslucentRTXData"_crc32,
+		ReflectionRTXUpscale = "ReflectionRTXUpscale"_crc32,
+		ReflectionCombine = "ReflectionCombine"_crc32,
 		SceneData = "SceneData"_crc32,
 		GBuffer = "GBuffer"_crc32,
+		RTXShadowReference = "RTXShadowReference"_crc32,
 		SkyState = "SkyState"_crc32,
 		SkyData = "SkyData"_crc32,
 		SkyFace = "SkyFace"_crc32,
@@ -220,9 +225,6 @@ export
 		Voxelization = "Voxelization"_crc32,
 		VoxelScreen = "VoxelScreen"_crc32,
 		VoxelOutput = "VoxelOutput"_crc32,
-		IndirectRTXHalfGBuffer = "IndirectRTXHalfGBuffer"_crc32,
-		IndirectRTXUpscale = "IndirectRTXUpscale"_crc32,
-		ReflectionRTXUpscale = "ReflectionRTXUpscale"_crc32,
 		VoxelUpscale = "VoxelUpscale"_crc32,
 		VoxelVisibility = "VoxelVisibility"_crc32,
 		VoxelMipMap = "VoxelMipMap"_crc32,
@@ -230,8 +232,6 @@ export
 		VoxelZero = "VoxelZero"_crc32,
 		VoxelLighting = "VoxelLighting"_crc32,
 		VoxelDebug = "VoxelDebug"_crc32,
-		ReflectionCombine = "ReflectionCombine"_crc32,
-		RTXCombine = "RTXCombine"_crc32,
 		VoxelGISelectors = "VoxelGISelectors"_crc32,
 		VSMSelectors = "VSMSelectors"_crc32,
 		VSMConstants = "VSMConstants"_crc32,
@@ -322,6 +322,14 @@ namespace Dev
 			HideMaterialLobe = 2
 		};
 }
+namespace GI
+{
+		enum class IndirectSource : uint
+		{
+			MyVCT,
+			RTXReference
+		};
+}
 namespace Post
 {
 		enum class FlareStreaks : uint
@@ -348,14 +356,6 @@ namespace Meshes
 		{
 			Opaque = 1,
 			Translucent = 2
-		};
-}
-namespace GI
-{
-		enum class IndirectSource : uint
-		{
-			MyVCT,
-			RTXReference
 		};
 }
 namespace Reflections
@@ -450,6 +450,10 @@ template<> struct magic_enum::customize::enum_range<Dev::RTXDebugFlags>
 {
 	static constexpr int min = 0, max = std::max({ int(Dev::RTXDebugFlags::DisableSkyFallback), int(Dev::RTXDebugFlags::HideMaterialLobe) });
 };
+template<> struct magic_enum::customize::enum_range<GI::IndirectSource>
+{
+	static constexpr int min = 0, max = std::max({ int(GI::IndirectSource::MyVCT), int(GI::IndirectSource::RTXReference) });
+};
 template<> struct magic_enum::customize::enum_range<Post::FlareStreaks>
 {
 	static constexpr int min = 0, max = std::max({ int(Post::FlareStreaks::None), int(Post::FlareStreaks::Anamorphic), int(Post::FlareStreaks::Star4), int(Post::FlareStreaks::Star6), int(Post::FlareStreaks::Star8) });
@@ -461,10 +465,6 @@ template<> struct magic_enum::customize::enum_range<Meshes::TransparencyMode>
 template<> struct magic_enum::customize::enum_range<Meshes::RTInstanceMask>
 {
 	static constexpr int min = 0, max = std::max({ int(Meshes::RTInstanceMask::Opaque), int(Meshes::RTInstanceMask::Translucent) });
-};
-template<> struct magic_enum::customize::enum_range<GI::IndirectSource>
-{
-	static constexpr int min = 0, max = std::max({ int(GI::IndirectSource::MyVCT), int(GI::IndirectSource::RTXReference) });
 };
 template<> struct magic_enum::customize::enum_range<Reflections::ReflectionSource>
 {

@@ -35,7 +35,7 @@ namespace FrameGraph
 // .prism edit renumbers those enums, a plan from before the edit would not fail
 // to load, it would misapply -- wrong resource, wrong barriers. A plan whose
 // header does not carry this exact value must be rejected.
-constexpr unsigned long long generated_id_space_hash = 4444171348589168560ull;
+constexpr unsigned long long generated_id_space_hash = 16583569582988853684ull;
 
 // One bit per context field, in (struct, field) declaration order.
 enum class ContextFieldID : unsigned int
@@ -180,6 +180,10 @@ static inline const PassContextDeps pass_context_deps[] = {
 		  ContextField::None,
 		true },
 	{ PassID::AssetSkySpecular,
+		  ContextField::None,
+		  ContextField::None,
+		true },
+	{ PassID::AssetPreview,
 		  ContextField::None,
 		  ContextField::None,
 		true },
@@ -464,6 +468,22 @@ static inline const PassContextDeps pass_context_deps[] = {
 		| ContextField::UpscalerSelectors_upscaling_enabled,
 		  ContextField::None,
 		true },
+	{ PassID::GBufferDownsampler,
+		  ContextField::None,
+		  ContextField::None,
+		true },
+	{ PassID::IndirectRTXHalf,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
+		  ContextField::DDGISelectors_enabled,
+		true },
+	{ PassID::IndirectRTX,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
+		  ContextField::DDGISelectors_enabled,
+		true },
+	{ PassID::RTXCombine,
+		  ContextField::UpscalerSelectors_upscaler_type,
+		  ContextField::None,
+		true },
 	{ PassID::ResultCreation,
 		  ContextField::None,
 		  ContextField::None,
@@ -517,10 +537,6 @@ static inline const PassContextDeps pass_context_deps[] = {
 		  ContextField::None,
 		  ContextField::None,
 		true },
-	{ PassID::RTXShadow,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::None,
-		true },
 	{ PassID::RTXColorPass,
 		  ContextField::RenderDeviceCapabilities_rtx_supported,
 		  ContextField::None,
@@ -528,6 +544,27 @@ static inline const PassContextDeps pass_context_deps[] = {
 	{ PassID::TranslucentRTX,
 		  ContextField::RenderDeviceCapabilities_rtx_supported
 		| ContextField::UpscalerSelectors_upscaler_type,
+		  ContextField::None,
+		true },
+	{ PassID::ReflectionRTXHalf,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
+		  ContextField::DDGISelectors_enabled,
+		true },
+	{ PassID::ReflectionRTX,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
+		  ContextField::DDGISelectors_enabled,
+		true },
+	{ PassID::ReflCombine,
+		  ContextField::RenderDeviceCapabilities_rtx_supported
+		| ContextField::UpscalerSelectors_upscaler_type
+		| ContextField::VoxelGISelectors_reflection_enabled,
+		  ContextField::None,
+		true },
+	{ PassID::ScreenReflection,
+		  ContextField::IndirectGISelectors_reflection_source
+		| ContextField::RenderDeviceCapabilities_rtx_supported
+		| ContextField::UpscalerSelectors_upscaler_type
+		| ContextField::VoxelGISelectors_supported,
 		  ContextField::None,
 		true },
 	{ PassID::PreScene,
@@ -540,6 +577,14 @@ static inline const PassContextDeps pass_context_deps[] = {
 		true },
 	{ PassID::Scene,
 		  ContextField::None,
+		  ContextField::None,
+		true },
+	{ PassID::RTXShadow,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
+		  ContextField::None,
+		true },
+	{ PassID::ShadowRTX,
+		  ContextField::RenderDeviceCapabilities_rtx_supported,
 		  ContextField::None,
 		true },
 	{ PassID::Sky,
@@ -606,10 +651,6 @@ static inline const PassContextDeps pass_context_deps[] = {
 		  ContextField::UIRenderState_passes_needed,
 		  ContextField::None,
 		true },
-	{ PassID::AssetPreview,
-		  ContextField::None,
-		  ContextField::None,
-		true },
 	{ PassID::UpscalingDLSS,
 		  ContextField::UpscalerSelectors_upscaler_type
 		| ContextField::UpscalerSelectors_upscaling_enabled,
@@ -624,43 +665,9 @@ static inline const PassContextDeps pass_context_deps[] = {
 		| ContextField::UpscalerSelectors_upscaling_enabled,
 		  ContextField::None,
 		true },
-	{ PassID::GBufferDownsampler,
-		  ContextField::None,
-		  ContextField::None,
-		true },
 	{ PassID::VoxelDebug,
 		  ContextField::VoxelGISelectors_supported
 		| ContextField::VoxelGISelectors_debug_voxel_trace,
-		  ContextField::None,
-		true },
-	{ PassID::ReflectionRTXHalf,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::DDGISelectors_enabled,
-		true },
-	{ PassID::ReflectionRTX,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::DDGISelectors_enabled,
-		true },
-	{ PassID::ShadowRTX,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::None,
-		true },
-	{ PassID::IndirectRTXHalf,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::DDGISelectors_enabled,
-		true },
-	{ PassID::IndirectRTX,
-		  ContextField::RenderDeviceCapabilities_rtx_supported,
-		  ContextField::DDGISelectors_enabled,
-		true },
-	{ PassID::ReflCombine,
-		  ContextField::RenderDeviceCapabilities_rtx_supported
-		| ContextField::UpscalerSelectors_upscaler_type
-		| ContextField::VoxelGISelectors_reflection_enabled,
-		  ContextField::None,
-		true },
-	{ PassID::RTXCombine,
-		  ContextField::UpscalerSelectors_upscaler_type,
 		  ContextField::None,
 		true },
 	{ PassID::Voxelize,
@@ -680,13 +687,6 @@ static inline const PassContextDeps pass_context_deps[] = {
 		true },
 	{ PassID::VoxelScreen,
 		  ContextField::IndirectGISelectors_indirect_source
-		| ContextField::RenderDeviceCapabilities_rtx_supported
-		| ContextField::UpscalerSelectors_upscaler_type
-		| ContextField::VoxelGISelectors_supported,
-		  ContextField::None,
-		true },
-	{ PassID::ScreenReflection,
-		  ContextField::IndirectGISelectors_reflection_source
 		| ContextField::RenderDeviceCapabilities_rtx_supported
 		| ContextField::UpscalerSelectors_upscaler_type
 		| ContextField::VoxelGISelectors_supported,

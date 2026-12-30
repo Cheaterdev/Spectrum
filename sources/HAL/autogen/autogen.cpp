@@ -41,6 +41,11 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "FGTSamplerProbe") return SlotID::FGTSamplerProbe;
 	if(slot_name == "FGTAppendTiles") return SlotID::FGTAppendTiles;
 	if(slot_name == "FSR") return SlotID::FSR;
+	if(slot_name == "TileClassifyData") return SlotID::TileClassifyData;
+	if(slot_name == "GBufferQuality") return SlotID::GBufferQuality;
+	if(slot_name == "IndirectRTXHalfGBuffer") return SlotID::IndirectRTXHalfGBuffer;
+	if(slot_name == "IndirectRTXUpscale") return SlotID::IndirectRTXUpscale;
+	if(slot_name == "RTXCombine") return SlotID::RTXCombine;
 	if(slot_name == "TestAppendData") return SlotID::TestAppendData;
 	if(slot_name == "LensFlareGhosts") return SlotID::LensFlareGhosts;
 	if(slot_name == "LensFlareStreak") return SlotID::LensFlareStreak;
@@ -96,8 +101,6 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "NRD_UnpackDebugParams") return SlotID::NRD_UnpackDebugParams;
 	if(slot_name == "NRD_IndirectCombineParams") return SlotID::NRD_IndirectCombineParams;
 	if(slot_name == "NRD_ShadowCombineParams") return SlotID::NRD_ShadowCombineParams;
-	if(slot_name == "TileClassifyData") return SlotID::TileClassifyData;
-	if(slot_name == "GBufferQuality") return SlotID::GBufferQuality;
 	if(slot_name == "PSSMConstants") return SlotID::PSSMConstants;
 	if(slot_name == "PSSMData") return SlotID::PSSMData;
 	if(slot_name == "PSSMDataGlobal") return SlotID::PSSMDataGlobal;
@@ -107,10 +110,12 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "RaytracingRays") return SlotID::RaytracingRays;
 	if(slot_name == "ColorRTXOutput") return SlotID::ColorRTXOutput;
 	if(slot_name == "Raytracing") return SlotID::Raytracing;
-	if(slot_name == "RTXShadowReference") return SlotID::RTXShadowReference;
 	if(slot_name == "TranslucentRTXData") return SlotID::TranslucentRTXData;
+	if(slot_name == "ReflectionRTXUpscale") return SlotID::ReflectionRTXUpscale;
+	if(slot_name == "ReflectionCombine") return SlotID::ReflectionCombine;
 	if(slot_name == "SceneData") return SlotID::SceneData;
 	if(slot_name == "GBuffer") return SlotID::GBuffer;
+	if(slot_name == "RTXShadowReference") return SlotID::RTXShadowReference;
 	if(slot_name == "SkyData") return SlotID::SkyData;
 	if(slot_name == "SkyFace") return SlotID::SkyFace;
 	if(slot_name == "EnvFilter") return SlotID::EnvFilter;
@@ -157,9 +162,6 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "Voxelization") return SlotID::Voxelization;
 	if(slot_name == "VoxelScreen") return SlotID::VoxelScreen;
 	if(slot_name == "VoxelOutput") return SlotID::VoxelOutput;
-	if(slot_name == "IndirectRTXHalfGBuffer") return SlotID::IndirectRTXHalfGBuffer;
-	if(slot_name == "IndirectRTXUpscale") return SlotID::IndirectRTXUpscale;
-	if(slot_name == "ReflectionRTXUpscale") return SlotID::ReflectionRTXUpscale;
 	if(slot_name == "VoxelUpscale") return SlotID::VoxelUpscale;
 	if(slot_name == "VoxelVisibility") return SlotID::VoxelVisibility;
 	if(slot_name == "VoxelMipMap") return SlotID::VoxelMipMap;
@@ -167,8 +169,6 @@ std::optional<SlotID> get_slot(std::string_view slot_name)
 	if(slot_name == "VoxelZero") return SlotID::VoxelZero;
 	if(slot_name == "VoxelLighting") return SlotID::VoxelLighting;
 	if(slot_name == "VoxelDebug") return SlotID::VoxelDebug;
-	if(slot_name == "ReflectionCombine") return SlotID::ReflectionCombine;
-	if(slot_name == "RTXCombine") return SlotID::RTXCombine;
 	if(slot_name == "VSMConstants") return SlotID::VSMConstants;
 	if(slot_name == "VSMShadowLookupData") return SlotID::VSMShadowLookupData;
 	if(slot_name == "VSMPageTableData") return SlotID::VSMPageTableData;
@@ -260,6 +260,16 @@ uint get_table_index(SlotID id)
 	if(id == SlotID::FGTAppendTiles) return Slots::FrameGraphTests::FGTAppendTiles::Slot::ID;
 
 	if(id == SlotID::FSR) return Slots::Post::Upscale::FSR::Slot::ID;
+
+	if(id == SlotID::TileClassifyData) return Slots::Meshes::TileClassifyData::Slot::ID;
+
+	if(id == SlotID::GBufferQuality) return Slots::Meshes::GBufferQuality::Slot::ID;
+
+	if(id == SlotID::IndirectRTXHalfGBuffer) return Slots::GI::IndirectRTXHalfGBuffer::Slot::ID;
+
+	if(id == SlotID::IndirectRTXUpscale) return Slots::GI::IndirectRTXUpscale::Slot::ID;
+
+	if(id == SlotID::RTXCombine) return Slots::GI::RTXCombine::Slot::ID;
 
 	if(id == SlotID::TestAppendData) return Slots::Tests::TestAppendData::Slot::ID;
 
@@ -371,10 +381,6 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::NRD_ShadowCombineParams) return Slots::Denoise::NRD::NRD_ShadowCombineParams::Slot::ID;
 
-	if(id == SlotID::TileClassifyData) return Slots::Meshes::TileClassifyData::Slot::ID;
-
-	if(id == SlotID::GBufferQuality) return Slots::Meshes::GBufferQuality::Slot::ID;
-
 	if(id == SlotID::PSSMConstants) return Slots::Shadows::PSSM::PSSMConstants::Slot::ID;
 
 	if(id == SlotID::PSSMData) return Slots::Shadows::PSSM::PSSMData::Slot::ID;
@@ -393,13 +399,17 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::Raytracing) return Slots::Raytrace::Raytracing::Slot::ID;
 
-	if(id == SlotID::RTXShadowReference) return Slots::Shadows::RTXShadowReference::Slot::ID;
-
 	if(id == SlotID::TranslucentRTXData) return Slots::Raytrace::TranslucentRTXData::Slot::ID;
+
+	if(id == SlotID::ReflectionRTXUpscale) return Slots::Reflections::ReflectionRTXUpscale::Slot::ID;
+
+	if(id == SlotID::ReflectionCombine) return Slots::Reflections::ReflectionCombine::Slot::ID;
 
 	if(id == SlotID::SceneData) return Slots::Frame::SceneData::Slot::ID;
 
 	if(id == SlotID::GBuffer) return Slots::Meshes::GBuffer::Slot::ID;
+
+	if(id == SlotID::RTXShadowReference) return Slots::Shadows::RTXShadowReference::Slot::ID;
 
 	if(id == SlotID::SkyData) return Slots::Environment::SkyData::Slot::ID;
 
@@ -493,12 +503,6 @@ uint get_table_index(SlotID id)
 
 	if(id == SlotID::VoxelOutput) return Slots::GI::Voxel::VoxelOutput::Slot::ID;
 
-	if(id == SlotID::IndirectRTXHalfGBuffer) return Slots::GI::IndirectRTXHalfGBuffer::Slot::ID;
-
-	if(id == SlotID::IndirectRTXUpscale) return Slots::GI::IndirectRTXUpscale::Slot::ID;
-
-	if(id == SlotID::ReflectionRTXUpscale) return Slots::Reflections::ReflectionRTXUpscale::Slot::ID;
-
 	if(id == SlotID::VoxelUpscale) return Slots::GI::Voxel::VoxelUpscale::Slot::ID;
 
 	if(id == SlotID::VoxelVisibility) return Slots::GI::Voxel::VoxelVisibility::Slot::ID;
@@ -512,10 +516,6 @@ uint get_table_index(SlotID id)
 	if(id == SlotID::VoxelLighting) return Slots::GI::Voxel::VoxelLighting::Slot::ID;
 
 	if(id == SlotID::VoxelDebug) return Slots::GI::Voxel::Dev::VoxelDebug::Slot::ID;
-
-	if(id == SlotID::ReflectionCombine) return Slots::Reflections::ReflectionCombine::Slot::ID;
-
-	if(id == SlotID::RTXCombine) return Slots::GI::RTXCombine::Slot::ID;
 
 	if(id == SlotID::VSMConstants) return Slots::Shadows::VSM::VSMConstants::Slot::ID;
 
@@ -597,6 +597,11 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::FGTSamplerProbe) return "FGTSamplerProbe";
 	if(id == SlotID::FGTAppendTiles) return "FGTAppendTiles";
 	if(id == SlotID::FSR) return "FSR";
+	if(id == SlotID::TileClassifyData) return "TileClassifyData";
+	if(id == SlotID::GBufferQuality) return "GBufferQuality";
+	if(id == SlotID::IndirectRTXHalfGBuffer) return "IndirectRTXHalfGBuffer";
+	if(id == SlotID::IndirectRTXUpscale) return "IndirectRTXUpscale";
+	if(id == SlotID::RTXCombine) return "RTXCombine";
 	if(id == SlotID::TestAppendData) return "TestAppendData";
 	if(id == SlotID::LensFlareGhosts) return "LensFlareGhosts";
 	if(id == SlotID::LensFlareStreak) return "LensFlareStreak";
@@ -652,8 +657,6 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::NRD_UnpackDebugParams) return "NRD_UnpackDebugParams";
 	if(id == SlotID::NRD_IndirectCombineParams) return "NRD_IndirectCombineParams";
 	if(id == SlotID::NRD_ShadowCombineParams) return "NRD_ShadowCombineParams";
-	if(id == SlotID::TileClassifyData) return "TileClassifyData";
-	if(id == SlotID::GBufferQuality) return "GBufferQuality";
 	if(id == SlotID::PSSMConstants) return "PSSMConstants";
 	if(id == SlotID::PSSMData) return "PSSMData";
 	if(id == SlotID::PSSMDataGlobal) return "PSSMDataGlobal";
@@ -663,10 +666,12 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::RaytracingRays) return "RaytracingRays";
 	if(id == SlotID::ColorRTXOutput) return "ColorRTXOutput";
 	if(id == SlotID::Raytracing) return "Raytracing";
-	if(id == SlotID::RTXShadowReference) return "RTXShadowReference";
 	if(id == SlotID::TranslucentRTXData) return "TranslucentRTXData";
+	if(id == SlotID::ReflectionRTXUpscale) return "ReflectionRTXUpscale";
+	if(id == SlotID::ReflectionCombine) return "ReflectionCombine";
 	if(id == SlotID::SceneData) return "SceneData";
 	if(id == SlotID::GBuffer) return "GBuffer";
+	if(id == SlotID::RTXShadowReference) return "RTXShadowReference";
 	if(id == SlotID::SkyData) return "SkyData";
 	if(id == SlotID::SkyFace) return "SkyFace";
 	if(id == SlotID::EnvFilter) return "EnvFilter";
@@ -713,9 +718,6 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::Voxelization) return "Voxelization";
 	if(id == SlotID::VoxelScreen) return "VoxelScreen";
 	if(id == SlotID::VoxelOutput) return "VoxelOutput";
-	if(id == SlotID::IndirectRTXHalfGBuffer) return "IndirectRTXHalfGBuffer";
-	if(id == SlotID::IndirectRTXUpscale) return "IndirectRTXUpscale";
-	if(id == SlotID::ReflectionRTXUpscale) return "ReflectionRTXUpscale";
 	if(id == SlotID::VoxelUpscale) return "VoxelUpscale";
 	if(id == SlotID::VoxelVisibility) return "VoxelVisibility";
 	if(id == SlotID::VoxelMipMap) return "VoxelMipMap";
@@ -723,8 +725,6 @@ std::string get_slot_name(SlotID id)
 	if(id == SlotID::VoxelZero) return "VoxelZero";
 	if(id == SlotID::VoxelLighting) return "VoxelLighting";
 	if(id == SlotID::VoxelDebug) return "VoxelDebug";
-	if(id == SlotID::ReflectionCombine) return "ReflectionCombine";
-	if(id == SlotID::RTXCombine) return "RTXCombine";
 	if(id == SlotID::VSMConstants) return "VSMConstants";
 	if(id == SlotID::VSMShadowLookupData) return "VSMShadowLookupData";
 	if(id == SlotID::VSMPageTableData) return "VSMPageTableData";

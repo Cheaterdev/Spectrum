@@ -285,7 +285,7 @@ void ShadowRaygenShader()
 	tex_noise[itc] = float4(shadow.xxx, float(reprojected.frames) / FRAMES);// lerp(tex_noise[itc], shadow, 0.01);// !payload_shadow.hit;
 }
 
-// Independent RTX-only reference shadow for ShadowRTX (see voxel.prism's
+// Independent RTX-only reference shadow for ShadowRTX (see shadow_rtx.prism's
 // PassNode ShadowRTX). Deliberately NOT sharing code with ShadowRaygenShader
 // above -- that one stays untouched, still used by RTXShadowReference's own
 // 16-sample ground truth. This one is still 16 taps per pixel (1 tap left
@@ -443,7 +443,7 @@ bool payload_hit(float dist)
 }
 
 // Shared body for MyRaygenShaderIndirectRTXOnly/MyRaygenShaderIndirectRTXHalfRes
-// (see voxel.prism's PassNode IndirectRTX/IndirectRTXHalf): one ray per pixel,
+// (see gi.prism's PassNode IndirectRTX/IndirectRTXHalf): one ray per pixel,
 // GGX-importance-sampled hemisphere direction, fixed reach, no voxel grid
 // involved, no history blend. Denoised by NRD REBLUR_DIFFUSE (see
 // [[project-nrd-integration]]). Parameterized on depth/normals/output/blue-
@@ -597,8 +597,8 @@ void MyRaygenShaderIndirectRTXOnly()
 
 	// Low-tile pixels reuse IndirectRTXHalf's always-on half-res trace
 	// instead of firing their own ray -- see TileClassifyData's own comment
-	// (pssm.prism) for the classifier, and IndirectRTXUpscale's (this file's
-	// autogen source, voxel.prism) for why a direct bilinear sample of the
+	// (gbuffer.prism) for the classifier, and IndirectRTXUpscale's (this file's
+	// autogen source, gi.prism) for why a direct bilinear sample of the
 	// packed half-res buffer is safe here. Only Hi tiles below pay for a
 	// real TraceRay call.
 	uint hi = upscale.GetTileFlags()[itc / 8];
@@ -613,7 +613,7 @@ void MyRaygenShaderIndirectRTXOnly()
 	TraceIndirectDiffuse(voxel_screen.GetGbuffer().GetDepth(), voxel_screen.GetGbuffer().GetNormals(), tex_noise, voxel_output.GetBlueNoise());
 }
 
-// Always-on half-res base layer for IndirectRTXHalf (see voxel.prism's
+// Always-on half-res base layer for IndirectRTXHalf (see gi.prism's
 // PassNode IndirectRTXHalf) -- same trace as MyRaygenShaderIndirectRTXOnly's
 // Hi-tile path, just over GBuffer_HalfDepth/HalfNormals (a quarter the
 // rays), consumed by MyRaygenShaderIndirectRTXOnly above for its Low tiles.
@@ -682,7 +682,7 @@ void TraceCoatReflection(Texture2D<float> depth_tex, Texture2D<float4> normal_te
 }
 
 // Shared body for MyRaygenShaderReflectionRTXOnly/MyRaygenShaderReflectionRTXHalfRes
-// (see voxel.prism's PassNode ReflectionRTX/ReflectionRTXHalf): pure DXR, one
+// (see reflections.prism's PassNode ReflectionRTX/ReflectionRTXHalf): pure DXR, one
 // ray per pixel, blue-noise-jittered direction (SampleReflectionVector --
 // this is what makes the output genuinely noisy rather than a perfect
 // mirror, which is what a denoiser is meant to clean up), fixed TMax, no
@@ -835,7 +835,7 @@ void MyRaygenShaderReflectionRTXOnly()
 	// Skip the fresh ray only when BOTH tile axes say Low -- a geometric
 	// edge makes the half-res buffer untrustworthy regardless of material,
 	// and a glossy+metallic surface needs real detail regardless of how
-	// flat it is (see ReflectionRTXUpscale's own comment, voxel.prism).
+	// flat it is (see ReflectionRTXUpscale's own comment, reflections.prism).
 	uint2 tile = itc / 8;
 	bool needs_trace = upscale.GetTileFlags()[tile] || upscale.GetRoughnessTileFlags()[tile];
 	if (!needs_trace)
@@ -849,7 +849,7 @@ void MyRaygenShaderReflectionRTXOnly()
 	TraceReflection(voxel_screen.GetGbuffer().GetDepth(), voxel_screen.GetGbuffer().GetNormals(), tex_noise, tex_dir_pdf, voxel_output.GetBlueNoise(), voxel_screen.GetGbuffer().GetMaterial(), true);
 }
 
-// Always-on half-res base layer for ReflectionRTXHalf (see voxel.prism's
+// Always-on half-res base layer for ReflectionRTXHalf (see reflections.prism's
 // PassNode ReflectionRTXHalf) -- same trace as MyRaygenShaderReflectionRTXOnly's
 // Hi-tile path, just over GBuffer_HalfDepth/HalfNormals (a quarter the
 // rays), consumed by MyRaygenShaderReflectionRTXOnly above for its Low tiles.
@@ -921,7 +921,7 @@ void MyRaygenShader()
 	tex_noise_raw[itc] = float4(payload_gi.color.rgb, payload_gi.dist);
 }
 
-// Reflection voxel-cone-traced signal for ScreenReflection (see voxel.prism's
+// Reflection voxel-cone-traced signal for ScreenReflection (see reflections.prism's
 // PassNode ScreenReflection): RTX primary ray (SampleReflectionVector, same
 // as MyRaygenShaderReflectionRTXOnly) with a roughness-dependent short reach,
 // falling back to a cone-trace through the 3D voxel volume on miss. An

@@ -13,7 +13,7 @@ import Core;
 using namespace FrameGraph;
 using namespace HAL;
 
-// setup() is fully generated (voxel.prism's own [SetupCondition]).
+// setup() is fully generated (reflections.prism's own [SetupCondition]).
 
 void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	Passes::Reflections::ReflectionRTXHalf::Context& data, FrameContext& context)
@@ -59,7 +59,7 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	}
 }
 
-// setup() is fully generated (voxel.prism's own [SetupCondition]) -- feeds
+// setup() is fully generated (reflections.prism's own [SetupCondition]) -- feeds
 // NRD_REBLUR_Execute (REBLUR_SPECULAR, see [[project-nrd-integration]]) and,
 // under DLSS-RR, RTXCombine -- gated purely on RTX/hardware support now,
 // independent of upscaler (NRD is the only reflection denoiser).
@@ -85,7 +85,7 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 	// Slots::GI::Voxel::VoxelScreen is this codebase's only GBuffer-to-raytracing
 	// binding path (RTXShadow reuses it the same way, GBuffer only) -- its
 	// voxel-texture/cubemap fields are left unset and fall back to [Auto] null
-	// views (see the struct in voxel.prism). MyRaygenShaderReflectionRTXOnly
+	// views (see the struct in reflections.prism). MyRaygenShaderReflectionRTXOnly
 	// never calls GetVoxels()/GetTex_cube(), and SlotID::VoxelInfo is never
 	// bound at all -- this pass touches no voxel data whatsoever.
 	{

@@ -20,7 +20,7 @@ import Graphics;
 import FrameGraph;
 
 // FrameGraph mechanics, driven through the test pipelines in
-// sources/Prism/defs/framegraph_tests.prism. Their passes only clear and copy,
+// sources/Test/Tests/framegraph_tests.prism. Their passes only clear and copy,
 // so what's under test is scheduling, culling, resource lifetimes/aliasing,
 // cross-queue sync and the per-backend barriers the graph emits. Every result
 // is copied into a passed FGT_Sink texture and checked by CPU readback against

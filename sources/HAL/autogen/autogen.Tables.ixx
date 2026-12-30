@@ -2836,6 +2836,384 @@ export namespace Table
 export namespace Table
 {
 	#pragma pack(push, 1)
+	namespace Meshes
+	{
+		struct GBuffer
+		{
+			static constexpr SlotID ID = SlotID::GBuffer;
+			HLSL::Texture2D<float4> albedo;
+			HLSL::Texture2D<float4> normals;
+			HLSL::Texture2D<float4> specular;
+			HLSL::Texture2D<float2> motion;
+			HLSL::Texture2D<uint> object_id;
+			HLSL::Texture2D<float4> material;
+			HLSL::Texture2D<float> depth;
+			HLSL::Texture2D<float4>& GetAlbedo() { return albedo; }
+			HLSL::Texture2D<float4>& GetNormals() { return normals; }
+			HLSL::Texture2D<float4>& GetSpecular() { return specular; }
+			HLSL::Texture2D<float2>& GetMotion() { return motion; }
+			HLSL::Texture2D<uint>& GetObject_id() { return object_id; }
+			HLSL::Texture2D<float4>& GetMaterial() { return material; }
+			HLSL::Texture2D<float>& GetDepth() { return depth; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(albedo, "GBuffer::albedo");
+				compiler.compile(normals, "GBuffer::normals");
+				compiler.compile(specular, "GBuffer::specular");
+				compiler.compile(motion, "GBuffer::motion");
+				compiler.compile_auto(object_id, "GBuffer::object_id");
+				compiler.compile_auto(material, "GBuffer::material");
+				compiler.compile(depth, "GBuffer::depth");
+			}
+			struct Compiled
+			{
+				uint albedo; // RenderTarget<float4>
+				uint normals; // RenderTarget<float4>
+				uint specular; // RenderTarget<float4>
+				uint motion; // RenderTarget<float2>
+				uint object_id; // RenderTarget<uint>
+				uint material; // RenderTarget<float4>
+				uint depth; // DepthStencil<float>
+
+			
+				private:
+				SERIALIZE()
+				{
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::GBuffer";
+			}
+			private:
+			SERIALIZE()
+			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace Meshes
+	{
+		struct TileClassifyData
+		{
+			static constexpr SlotID ID = SlotID::TileClassifyData;
+			float roughness_threshold;
+			float metallic_threshold;
+			HLSL::RWTexture2D<float> half_depth;
+			HLSL::RWTexture2D<float4> half_normals;
+			HLSL::AppendStructuredBuffer<uint2> tile_hi;
+			HLSL::AppendStructuredBuffer<uint2> tile_low;
+			HLSL::RWTexture2D<uint> tile_mask;
+			HLSL::RWTexture2D<uint> tile_flags;
+			HLSL::AppendStructuredBuffer<uint2> tile_roughness_hi;
+			HLSL::AppendStructuredBuffer<uint2> tile_roughness_low;
+			HLSL::RWTexture2D<uint> tile_roughness_flags;
+			Table::Meshes::GBuffer gbuffer;
+			HLSL::RWTexture2D<float>& GetHalf_depth() { return half_depth; }
+			HLSL::RWTexture2D<float4>& GetHalf_normals() { return half_normals; }
+			HLSL::AppendStructuredBuffer<uint2>& GetTile_hi() { return tile_hi; }
+			HLSL::AppendStructuredBuffer<uint2>& GetTile_low() { return tile_low; }
+			HLSL::RWTexture2D<uint>& GetTile_mask() { return tile_mask; }
+			HLSL::RWTexture2D<uint>& GetTile_flags() { return tile_flags; }
+			HLSL::AppendStructuredBuffer<uint2>& GetTile_roughness_hi() { return tile_roughness_hi; }
+			HLSL::AppendStructuredBuffer<uint2>& GetTile_roughness_low() { return tile_roughness_low; }
+			HLSL::RWTexture2D<uint>& GetTile_roughness_flags() { return tile_roughness_flags; }
+			float& GetRoughness_threshold() { return roughness_threshold; }
+			float& GetMetallic_threshold() { return metallic_threshold; }
+			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(roughness_threshold, "TileClassifyData::roughness_threshold");
+				compiler.compile(metallic_threshold, "TileClassifyData::metallic_threshold");
+				compiler.compile(half_depth, "TileClassifyData::half_depth");
+				compiler.compile(half_normals, "TileClassifyData::half_normals");
+				compiler.compile(tile_hi, "TileClassifyData::tile_hi");
+				compiler.compile(tile_low, "TileClassifyData::tile_low");
+				compiler.compile(tile_mask, "TileClassifyData::tile_mask");
+				compiler.compile(tile_flags, "TileClassifyData::tile_flags");
+				compiler.compile(tile_roughness_hi, "TileClassifyData::tile_roughness_hi");
+				compiler.compile(tile_roughness_low, "TileClassifyData::tile_roughness_low");
+				compiler.compile(tile_roughness_flags, "TileClassifyData::tile_roughness_flags");
+				compiler.compile(gbuffer, "TileClassifyData::gbuffer");
+			}
+			struct Compiled
+			{
+				float roughness_threshold; // float
+				float metallic_threshold; // float
+				uint half_depth; // RWTexture2D<float>
+				uint half_normals; // RWTexture2D<float4>
+				uint tile_hi; // AppendStructuredBuffer<uint2>
+				uint tile_low; // AppendStructuredBuffer<uint2>
+				uint tile_mask; // RWTexture2D<uint>
+				uint tile_flags; // RWTexture2D<uint>
+				uint tile_roughness_hi; // AppendStructuredBuffer<uint2>
+				uint tile_roughness_low; // AppendStructuredBuffer<uint2>
+				uint tile_roughness_flags; // RWTexture2D<uint>
+				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
+
+			
+				private:
+				SERIALIZE()
+				{
+					ar& NVP(gbuffer);
+					ar& NVP(roughness_threshold);
+					ar& NVP(metallic_threshold);
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::TileClassifyData";
+			}
+			private:
+			SERIALIZE()
+			{
+				ar& NVP(gbuffer);
+				ar& NVP(roughness_threshold);
+				ar& NVP(metallic_threshold);
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace Meshes
+	{
+		struct GBufferQuality
+		{
+			static constexpr SlotID ID = SlotID::GBufferQuality;
+			HLSL::Texture2D<float4> ref;
+			HLSL::Texture2D<float4>& GetRef() { return ref; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(ref, "GBufferQuality::ref");
+			}
+			struct Compiled
+			{
+				uint ref; // Texture2D<float4>
+
+			
+				private:
+				SERIALIZE()
+				{
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::GBufferQuality";
+			}
+			private:
+			SERIALIZE()
+			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace GI
+	{
+		struct IndirectRTXHalfGBuffer
+		{
+			static constexpr SlotID ID = SlotID::IndirectRTXHalfGBuffer;
+			HLSL::Texture2D<float> depth;
+			HLSL::Texture2D<float4> normals;
+			HLSL::Texture2D<float>& GetDepth() { return depth; }
+			HLSL::Texture2D<float4>& GetNormals() { return normals; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(depth, "IndirectRTXHalfGBuffer::depth");
+				compiler.compile(normals, "IndirectRTXHalfGBuffer::normals");
+			}
+			struct Compiled
+			{
+				uint depth; // Texture2D<float>
+				uint normals; // Texture2D<float4>
+
+			
+				private:
+				SERIALIZE()
+				{
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::IndirectRTXHalfGBuffer";
+			}
+			private:
+			SERIALIZE()
+			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace GI
+	{
+		struct IndirectRTXUpscale
+		{
+			static constexpr SlotID ID = SlotID::IndirectRTXUpscale;
+			HLSL::Texture2D<float4> noiseHalf;
+			HLSL::Texture2D<uint> tileFlags;
+			HLSL::Texture2D<float4>& GetNoiseHalf() { return noiseHalf; }
+			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(noiseHalf, "IndirectRTXUpscale::noiseHalf");
+				compiler.compile(tileFlags, "IndirectRTXUpscale::tileFlags");
+			}
+			struct Compiled
+			{
+				uint noiseHalf; // Texture2D<float4>
+				uint tileFlags; // Texture2D<uint>
+
+			
+				private:
+				SERIALIZE()
+				{
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::IndirectRTXUpscale";
+			}
+			private:
+			SERIALIZE()
+			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace GI
+	{
+		struct RTXCombine
+		{
+			static constexpr SlotID ID = SlotID::RTXCombine;
+			HLSL::Texture2D<float4> reflection;
+			HLSL::Texture2D<float4> coat;
+			HLSL::Texture2D<float4> indirect;
+			HLSL::Texture2D<float4> shadow;
+			HLSL::RWTexture2D<float4> specular_out;
+			HLSL::RWTexture2D<float4> target;
+			Table::Meshes::GBuffer gbuffer;
+			HLSL::Texture2D<float4>& GetReflection() { return reflection; }
+			HLSL::Texture2D<float4>& GetCoat() { return coat; }
+			HLSL::RWTexture2D<float4>& GetSpecular_out() { return specular_out; }
+			HLSL::Texture2D<float4>& GetIndirect() { return indirect; }
+			HLSL::Texture2D<float4>& GetShadow() { return shadow; }
+			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
+			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(reflection, "RTXCombine::reflection");
+				compiler.compile(coat, "RTXCombine::coat");
+				compiler.compile(indirect, "RTXCombine::indirect");
+				compiler.compile(shadow, "RTXCombine::shadow");
+				compiler.compile(specular_out, "RTXCombine::specular_out");
+				compiler.compile(target, "RTXCombine::target");
+				compiler.compile(gbuffer, "RTXCombine::gbuffer");
+			}
+			struct Compiled
+			{
+				uint reflection; // Texture2D<float4>
+				uint coat; // Texture2D<float4>
+				uint indirect; // Texture2D<float4>
+				uint shadow; // Texture2D<float4>
+				uint specular_out; // RWTexture2D<float4>
+				uint target; // RWTexture2D<float4>
+				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
+
+			
+				private:
+				SERIALIZE()
+				{
+					ar& NVP(gbuffer);
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::RTXCombine";
+			}
+			private:
+			SERIALIZE()
+			{
+				ar& NVP(gbuffer);
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
 	namespace Tests
 	{
 		struct TestAppendData
@@ -7622,75 +8000,6 @@ export namespace Table
 export namespace Table
 {
 	#pragma pack(push, 1)
-	namespace Meshes
-	{
-		struct GBuffer
-		{
-			static constexpr SlotID ID = SlotID::GBuffer;
-			HLSL::Texture2D<float4> albedo;
-			HLSL::Texture2D<float4> normals;
-			HLSL::Texture2D<float4> specular;
-			HLSL::Texture2D<float2> motion;
-			HLSL::Texture2D<uint> object_id;
-			HLSL::Texture2D<float4> material;
-			HLSL::Texture2D<float> depth;
-			HLSL::Texture2D<float4>& GetAlbedo() { return albedo; }
-			HLSL::Texture2D<float4>& GetNormals() { return normals; }
-			HLSL::Texture2D<float4>& GetSpecular() { return specular; }
-			HLSL::Texture2D<float2>& GetMotion() { return motion; }
-			HLSL::Texture2D<uint>& GetObject_id() { return object_id; }
-			HLSL::Texture2D<float4>& GetMaterial() { return material; }
-			HLSL::Texture2D<float>& GetDepth() { return depth; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(albedo, "GBuffer::albedo");
-				compiler.compile(normals, "GBuffer::normals");
-				compiler.compile(specular, "GBuffer::specular");
-				compiler.compile(motion, "GBuffer::motion");
-				compiler.compile_auto(object_id, "GBuffer::object_id");
-				compiler.compile_auto(material, "GBuffer::material");
-				compiler.compile(depth, "GBuffer::depth");
-			}
-			struct Compiled
-			{
-				uint albedo; // RenderTarget<float4>
-				uint normals; // RenderTarget<float4>
-				uint specular; // RenderTarget<float4>
-				uint motion; // RenderTarget<float2>
-				uint object_id; // RenderTarget<uint>
-				uint material; // RenderTarget<float4>
-				uint depth; // DepthStencil<float>
-
-			
-				private:
-				SERIALIZE()
-				{
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::GBuffer";
-			}
-			private:
-			SERIALIZE()
-			{
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
 	namespace Denoise
 	{
 		namespace NRD
@@ -7990,146 +8299,6 @@ export namespace Table
 
 			};
 		}
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace Meshes
-	{
-		struct TileClassifyData
-		{
-			static constexpr SlotID ID = SlotID::TileClassifyData;
-			float roughness_threshold;
-			float metallic_threshold;
-			HLSL::RWTexture2D<float> half_depth;
-			HLSL::RWTexture2D<float4> half_normals;
-			HLSL::AppendStructuredBuffer<uint2> tile_hi;
-			HLSL::AppendStructuredBuffer<uint2> tile_low;
-			HLSL::RWTexture2D<uint> tile_mask;
-			HLSL::RWTexture2D<uint> tile_flags;
-			HLSL::AppendStructuredBuffer<uint2> tile_roughness_hi;
-			HLSL::AppendStructuredBuffer<uint2> tile_roughness_low;
-			HLSL::RWTexture2D<uint> tile_roughness_flags;
-			Table::Meshes::GBuffer gbuffer;
-			HLSL::RWTexture2D<float>& GetHalf_depth() { return half_depth; }
-			HLSL::RWTexture2D<float4>& GetHalf_normals() { return half_normals; }
-			HLSL::AppendStructuredBuffer<uint2>& GetTile_hi() { return tile_hi; }
-			HLSL::AppendStructuredBuffer<uint2>& GetTile_low() { return tile_low; }
-			HLSL::RWTexture2D<uint>& GetTile_mask() { return tile_mask; }
-			HLSL::RWTexture2D<uint>& GetTile_flags() { return tile_flags; }
-			HLSL::AppendStructuredBuffer<uint2>& GetTile_roughness_hi() { return tile_roughness_hi; }
-			HLSL::AppendStructuredBuffer<uint2>& GetTile_roughness_low() { return tile_roughness_low; }
-			HLSL::RWTexture2D<uint>& GetTile_roughness_flags() { return tile_roughness_flags; }
-			float& GetRoughness_threshold() { return roughness_threshold; }
-			float& GetMetallic_threshold() { return metallic_threshold; }
-			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(roughness_threshold, "TileClassifyData::roughness_threshold");
-				compiler.compile(metallic_threshold, "TileClassifyData::metallic_threshold");
-				compiler.compile(half_depth, "TileClassifyData::half_depth");
-				compiler.compile(half_normals, "TileClassifyData::half_normals");
-				compiler.compile(tile_hi, "TileClassifyData::tile_hi");
-				compiler.compile(tile_low, "TileClassifyData::tile_low");
-				compiler.compile(tile_mask, "TileClassifyData::tile_mask");
-				compiler.compile(tile_flags, "TileClassifyData::tile_flags");
-				compiler.compile(tile_roughness_hi, "TileClassifyData::tile_roughness_hi");
-				compiler.compile(tile_roughness_low, "TileClassifyData::tile_roughness_low");
-				compiler.compile(tile_roughness_flags, "TileClassifyData::tile_roughness_flags");
-				compiler.compile(gbuffer, "TileClassifyData::gbuffer");
-			}
-			struct Compiled
-			{
-				float roughness_threshold; // float
-				float metallic_threshold; // float
-				uint half_depth; // RWTexture2D<float>
-				uint half_normals; // RWTexture2D<float4>
-				uint tile_hi; // AppendStructuredBuffer<uint2>
-				uint tile_low; // AppendStructuredBuffer<uint2>
-				uint tile_mask; // RWTexture2D<uint>
-				uint tile_flags; // RWTexture2D<uint>
-				uint tile_roughness_hi; // AppendStructuredBuffer<uint2>
-				uint tile_roughness_low; // AppendStructuredBuffer<uint2>
-				uint tile_roughness_flags; // RWTexture2D<uint>
-				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
-
-			
-				private:
-				SERIALIZE()
-				{
-					ar& NVP(gbuffer);
-					ar& NVP(roughness_threshold);
-					ar& NVP(metallic_threshold);
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::TileClassifyData";
-			}
-			private:
-			SERIALIZE()
-			{
-				ar& NVP(gbuffer);
-				ar& NVP(roughness_threshold);
-				ar& NVP(metallic_threshold);
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace Meshes
-	{
-		struct GBufferQuality
-		{
-			static constexpr SlotID ID = SlotID::GBufferQuality;
-			HLSL::Texture2D<float4> ref;
-			HLSL::Texture2D<float4>& GetRef() { return ref; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(ref, "GBufferQuality::ref");
-			}
-			struct Compiled
-			{
-				uint ref; // Texture2D<float4>
-
-			
-				private:
-				SERIALIZE()
-				{
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::GBufferQuality";
-			}
-			private:
-			SERIALIZE()
-			{
-			}
-
-		};
 	}
 	#pragma pack(pop)
 }
@@ -9019,57 +9188,6 @@ export namespace Table
 export namespace Table
 {
 	#pragma pack(push, 1)
-	namespace Shadows
-	{
-		struct RTXShadowReference
-		{
-			static constexpr SlotID ID = SlotID::RTXShadowReference;
-			HLSL::RWTexture2D<float4> output;
-			Table::Meshes::GBuffer gbuffer;
-			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
-			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(output, "RTXShadowReference::output");
-				compiler.compile(gbuffer, "RTXShadowReference::gbuffer");
-			}
-			struct Compiled
-			{
-				uint output; // RWTexture2D<float4>
-				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
-
-			
-				private:
-				SERIALIZE()
-				{
-					ar& NVP(gbuffer);
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::RTXShadowReference";
-			}
-			private:
-			SERIALIZE()
-			{
-				ar& NVP(gbuffer);
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
 	namespace Raytrace
 	{
 		struct TranslucentRTXData
@@ -9111,6 +9229,122 @@ export namespace Table
 			private:
 			SERIALIZE()
 			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace Reflections
+	{
+		struct ReflectionRTXUpscale
+		{
+			static constexpr SlotID ID = SlotID::ReflectionRTXUpscale;
+			HLSL::Texture2D<float4> noiseHalf;
+			HLSL::Texture2D<float4> dirPdfHalf;
+			HLSL::Texture2D<uint> tileFlags;
+			HLSL::Texture2D<uint> roughnessTileFlags;
+			HLSL::Texture2D<float4>& GetNoiseHalf() { return noiseHalf; }
+			HLSL::Texture2D<float4>& GetDirPdfHalf() { return dirPdfHalf; }
+			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
+			HLSL::Texture2D<uint>& GetRoughnessTileFlags() { return roughnessTileFlags; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(noiseHalf, "ReflectionRTXUpscale::noiseHalf");
+				compiler.compile(dirPdfHalf, "ReflectionRTXUpscale::dirPdfHalf");
+				compiler.compile(tileFlags, "ReflectionRTXUpscale::tileFlags");
+				compiler.compile(roughnessTileFlags, "ReflectionRTXUpscale::roughnessTileFlags");
+			}
+			struct Compiled
+			{
+				uint noiseHalf; // Texture2D<float4>
+				uint dirPdfHalf; // Texture2D<float4>
+				uint tileFlags; // Texture2D<uint>
+				uint roughnessTileFlags; // Texture2D<uint>
+
+			
+				private:
+				SERIALIZE()
+				{
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::ReflectionRTXUpscale";
+			}
+			private:
+			SERIALIZE()
+			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace Reflections
+	{
+		struct ReflectionCombine
+		{
+			static constexpr SlotID ID = SlotID::ReflectionCombine;
+			HLSL::Texture2D<float4> reflection;
+			HLSL::Texture2D<float4> coat;
+			HLSL::RWTexture2D<float4> target;
+			Table::Meshes::GBuffer gbuffer;
+			HLSL::Texture2D<float4>& GetReflection() { return reflection; }
+			HLSL::Texture2D<float4>& GetCoat() { return coat; }
+			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
+			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(reflection, "ReflectionCombine::reflection");
+				compiler.compile(coat, "ReflectionCombine::coat");
+				compiler.compile(target, "ReflectionCombine::target");
+				compiler.compile(gbuffer, "ReflectionCombine::gbuffer");
+			}
+			struct Compiled
+			{
+				uint reflection; // Texture2D<float4>
+				uint coat; // Texture2D<float4>
+				uint target; // RWTexture2D<float4>
+				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
+
+			
+				private:
+				SERIALIZE()
+				{
+					ar& NVP(gbuffer);
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::ReflectionCombine";
+			}
+			private:
+			SERIALIZE()
+			{
+				ar& NVP(gbuffer);
 			}
 
 		};
@@ -9168,6 +9402,57 @@ export namespace Table
 			private:
 			SERIALIZE()
 			{
+			}
+
+		};
+	}
+	#pragma pack(pop)
+}
+
+
+
+export namespace Table
+{
+	#pragma pack(push, 1)
+	namespace Shadows
+	{
+		struct RTXShadowReference
+		{
+			static constexpr SlotID ID = SlotID::RTXShadowReference;
+			HLSL::RWTexture2D<float4> output;
+			Table::Meshes::GBuffer gbuffer;
+			HLSL::RWTexture2D<float4>& GetOutput() { return output; }
+			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
+			static constexpr SigType TYPE = SigType::Table;
+			template<class Compiler>
+			void compile(Compiler& compiler) const
+			{
+				compiler.compile(output, "RTXShadowReference::output");
+				compiler.compile(gbuffer, "RTXShadowReference::gbuffer");
+			}
+			struct Compiled
+			{
+				uint output; // RWTexture2D<float4>
+				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
+
+			
+				private:
+				SERIALIZE()
+				{
+					ar& NVP(gbuffer);
+				}
+
+
+			};
+
+			static std::string get_typename()
+			{
+				return "Tables::RTXShadowReference";
+			}
+			private:
+			SERIALIZE()
+			{
+				ar& NVP(gbuffer);
 			}
 
 		};
@@ -12574,161 +12859,6 @@ export namespace Table
 	#pragma pack(push, 1)
 	namespace GI
 	{
-		struct IndirectRTXHalfGBuffer
-		{
-			static constexpr SlotID ID = SlotID::IndirectRTXHalfGBuffer;
-			HLSL::Texture2D<float> depth;
-			HLSL::Texture2D<float4> normals;
-			HLSL::Texture2D<float>& GetDepth() { return depth; }
-			HLSL::Texture2D<float4>& GetNormals() { return normals; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(depth, "IndirectRTXHalfGBuffer::depth");
-				compiler.compile(normals, "IndirectRTXHalfGBuffer::normals");
-			}
-			struct Compiled
-			{
-				uint depth; // Texture2D<float>
-				uint normals; // Texture2D<float4>
-
-			
-				private:
-				SERIALIZE()
-				{
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::IndirectRTXHalfGBuffer";
-			}
-			private:
-			SERIALIZE()
-			{
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace GI
-	{
-		struct IndirectRTXUpscale
-		{
-			static constexpr SlotID ID = SlotID::IndirectRTXUpscale;
-			HLSL::Texture2D<float4> noiseHalf;
-			HLSL::Texture2D<uint> tileFlags;
-			HLSL::Texture2D<float4>& GetNoiseHalf() { return noiseHalf; }
-			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(noiseHalf, "IndirectRTXUpscale::noiseHalf");
-				compiler.compile(tileFlags, "IndirectRTXUpscale::tileFlags");
-			}
-			struct Compiled
-			{
-				uint noiseHalf; // Texture2D<float4>
-				uint tileFlags; // Texture2D<uint>
-
-			
-				private:
-				SERIALIZE()
-				{
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::IndirectRTXUpscale";
-			}
-			private:
-			SERIALIZE()
-			{
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace Reflections
-	{
-		struct ReflectionRTXUpscale
-		{
-			static constexpr SlotID ID = SlotID::ReflectionRTXUpscale;
-			HLSL::Texture2D<float4> noiseHalf;
-			HLSL::Texture2D<float4> dirPdfHalf;
-			HLSL::Texture2D<uint> tileFlags;
-			HLSL::Texture2D<uint> roughnessTileFlags;
-			HLSL::Texture2D<float4>& GetNoiseHalf() { return noiseHalf; }
-			HLSL::Texture2D<float4>& GetDirPdfHalf() { return dirPdfHalf; }
-			HLSL::Texture2D<uint>& GetTileFlags() { return tileFlags; }
-			HLSL::Texture2D<uint>& GetRoughnessTileFlags() { return roughnessTileFlags; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(noiseHalf, "ReflectionRTXUpscale::noiseHalf");
-				compiler.compile(dirPdfHalf, "ReflectionRTXUpscale::dirPdfHalf");
-				compiler.compile(tileFlags, "ReflectionRTXUpscale::tileFlags");
-				compiler.compile(roughnessTileFlags, "ReflectionRTXUpscale::roughnessTileFlags");
-			}
-			struct Compiled
-			{
-				uint noiseHalf; // Texture2D<float4>
-				uint dirPdfHalf; // Texture2D<float4>
-				uint tileFlags; // Texture2D<uint>
-				uint roughnessTileFlags; // Texture2D<uint>
-
-			
-				private:
-				SERIALIZE()
-				{
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::ReflectionRTXUpscale";
-			}
-			private:
-			SERIALIZE()
-			{
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace GI
-	{
 		namespace Voxel
 		{
 			struct VoxelUpscale
@@ -13221,136 +13351,6 @@ export namespace Table
 				};
 			}
 		}
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace Reflections
-	{
-		struct ReflectionCombine
-		{
-			static constexpr SlotID ID = SlotID::ReflectionCombine;
-			HLSL::Texture2D<float4> reflection;
-			HLSL::Texture2D<float4> coat;
-			HLSL::RWTexture2D<float4> target;
-			Table::Meshes::GBuffer gbuffer;
-			HLSL::Texture2D<float4>& GetReflection() { return reflection; }
-			HLSL::Texture2D<float4>& GetCoat() { return coat; }
-			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
-			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(reflection, "ReflectionCombine::reflection");
-				compiler.compile(coat, "ReflectionCombine::coat");
-				compiler.compile(target, "ReflectionCombine::target");
-				compiler.compile(gbuffer, "ReflectionCombine::gbuffer");
-			}
-			struct Compiled
-			{
-				uint reflection; // Texture2D<float4>
-				uint coat; // Texture2D<float4>
-				uint target; // RWTexture2D<float4>
-				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
-
-			
-				private:
-				SERIALIZE()
-				{
-					ar& NVP(gbuffer);
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::ReflectionCombine";
-			}
-			private:
-			SERIALIZE()
-			{
-				ar& NVP(gbuffer);
-			}
-
-		};
-	}
-	#pragma pack(pop)
-}
-
-
-
-export namespace Table
-{
-	#pragma pack(push, 1)
-	namespace GI
-	{
-		struct RTXCombine
-		{
-			static constexpr SlotID ID = SlotID::RTXCombine;
-			HLSL::Texture2D<float4> reflection;
-			HLSL::Texture2D<float4> coat;
-			HLSL::Texture2D<float4> indirect;
-			HLSL::Texture2D<float4> shadow;
-			HLSL::RWTexture2D<float4> specular_out;
-			HLSL::RWTexture2D<float4> target;
-			Table::Meshes::GBuffer gbuffer;
-			HLSL::Texture2D<float4>& GetReflection() { return reflection; }
-			HLSL::Texture2D<float4>& GetCoat() { return coat; }
-			HLSL::RWTexture2D<float4>& GetSpecular_out() { return specular_out; }
-			HLSL::Texture2D<float4>& GetIndirect() { return indirect; }
-			HLSL::Texture2D<float4>& GetShadow() { return shadow; }
-			HLSL::RWTexture2D<float4>& GetTarget() { return target; }
-			Table::Meshes::GBuffer& GetGbuffer() { return gbuffer; }
-			static constexpr SigType TYPE = SigType::Table;
-			template<class Compiler>
-			void compile(Compiler& compiler) const
-			{
-				compiler.compile(reflection, "RTXCombine::reflection");
-				compiler.compile(coat, "RTXCombine::coat");
-				compiler.compile(indirect, "RTXCombine::indirect");
-				compiler.compile(shadow, "RTXCombine::shadow");
-				compiler.compile(specular_out, "RTXCombine::specular_out");
-				compiler.compile(target, "RTXCombine::target");
-				compiler.compile(gbuffer, "RTXCombine::gbuffer");
-			}
-			struct Compiled
-			{
-				uint reflection; // Texture2D<float4>
-				uint coat; // Texture2D<float4>
-				uint indirect; // Texture2D<float4>
-				uint shadow; // Texture2D<float4>
-				uint specular_out; // RWTexture2D<float4>
-				uint target; // RWTexture2D<float4>
-				Table::Meshes::GBuffer::Compiled gbuffer; // GBuffer
-
-			
-				private:
-				SERIALIZE()
-				{
-					ar& NVP(gbuffer);
-				}
-
-
-			};
-
-			static std::string get_typename()
-			{
-				return "Tables::RTXCombine";
-			}
-			private:
-			SERIALIZE()
-			{
-				ar& NVP(gbuffer);
-			}
-
-		};
 	}
 	#pragma pack(pop)
 }

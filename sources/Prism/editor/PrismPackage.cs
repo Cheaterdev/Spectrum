@@ -64,8 +64,8 @@ namespace Spectrum.Prism
             string repo = FindRepo(dte);
             if (repo == null)
             {
-                pane.OutputStringThreadSafe("Could not find sources\\Prism\\defs above the solution or the active document.\n");
-                ShowMessage("Could not find the Spectrum checkout (sources\\Prism\\defs) for this solution.", OLEMSGICON.OLEMSGICON_WARNING);
+                pane.OutputStringThreadSafe("Could not find sources\\Prism\\PrismGrammar.h above the solution or the active document.\n");
+                ShowMessage("Could not find the Spectrum checkout (sources\\Prism) for this solution.", OLEMSGICON.OLEMSGICON_WARNING);
                 return;
             }
 
@@ -150,7 +150,7 @@ namespace Spectrum.Prism
 
             foreach (string start in starts)
                 for (var dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
-                    if (Directory.Exists(Path.Combine(dir.FullName, "sources", "Prism", "defs")))
+                    if (File.Exists(Path.Combine(dir.FullName, "sources", "Prism", "PrismGrammar.h")))
                         return dir.FullName;
             return null;
         }

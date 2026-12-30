@@ -93,7 +93,7 @@ PassFlags:  General | Compute | Required
 Full reference: overview/Prism.txt (every declaration, option, generated file,
 check and editor feature).
 
-.prism files in sources/Prism/defs/ declare GPU/CPU shared structs and their
+.prism files, next to the code they describe, declare GPU/CPU shared structs and their
 slot bindings, root layouts, graphics/compute/raytracing/work-graph PSOs,
 FrameGraph passes, pipelines, enums, constants and HLSL helper functions.
 prismc (sources/Prism/) validates them and generates C++ and HLSL through

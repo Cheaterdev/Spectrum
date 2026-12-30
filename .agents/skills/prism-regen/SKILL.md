@@ -1,6 +1,6 @@
 ---
 name: prism-regen
-description: Regenerate C++ and HLSL code after editing any .prism file in sources/Prism/defs/. Use this skill whenever you add, edit, or remove a struct, ComputePSO, GraphicsPSO, PassNode, Pipeline entry or HLSL function in a .prism file, or whenever generated code under sources/HAL/autogen, sources/RenderSystem/FrameGraph/autogen, or workdir/shaders/autogen looks stale or out of sync with the .prism sources. Also use it when a build fails with unknown Slots::, PSOS::, or Passes:: identifiers, since that almost always means the .prism edit was never regenerated.
+description: Regenerate C++ and HLSL code after editing any .prism file. Use this skill whenever you add, edit, or remove a struct, ComputePSO, GraphicsPSO, PassNode, Pipeline entry or HLSL function in a .prism file, or whenever generated code under sources/HAL/autogen, sources/RenderSystem/FrameGraph/autogen, or workdir/shaders/autogen looks stale or out of sync with the .prism sources. Also use it when a build fails with unknown Slots::, PSOS::, or Passes:: identifiers, since that almost always means the .prism edit was never regenerated.
 ---
 
 # Regenerating Prism code
@@ -24,7 +24,7 @@ code** (also on the Prism toolbar). It saves open `.prism` files, runs the
 generator, and reports added/removed/modified files in the Output window's
 "Prism" pane — including whether `generate_project.bat` is needed.
 
-From a shell, the working directory matters: the generator reads `defs/` and
+From a shell, the working directory matters: the generator finds every `.prism` under `../../sources` and
 writes to `../../sources/...` and `../../workdir/...` relative to it.
 
 ```bash
@@ -61,7 +61,7 @@ new files, so a new declaration generally does need the project regenerated.
 
 ## Full sequence
 
-1. Edit the `.prism` file under `sources/Prism/defs/`.
+1. Edit the `.prism` file; it lives next to the code it describes (`sources/RenderSystem/Environment/sky.prism`). A new or moved one also needs `generate_project.bat`.
 2. Regenerate (Tools → Regenerate Prism code, or `cd sources/Prism && ../../bin/profile/prismc.exe`).
 3. `git status --short` the three autogen directories.
 4. If any file was added or removed, run `generate_project.bat` from the repo root.

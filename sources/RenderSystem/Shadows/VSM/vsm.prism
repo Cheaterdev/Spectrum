@@ -1011,7 +1011,7 @@ namespace Shadows
 		[SetupCondition = VSMSelectors::supported && VSMSelectors::use_vsm_penumbra]
 		PassNode VSM_BlockerClassify
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1052,7 +1052,7 @@ namespace Shadows
 		[SetupCondition = VSMSelectors::supported && VSMSelectors::use_vsm_penumbra]
 		PassNode VSM_BlockerSearch
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1148,7 +1148,7 @@ namespace Shadows
 		[SetupCondition = VSMSelectors::supported && VSMSelectors::use_vsm_penumbra && VSMSelectors::use_vsm_contact_shadow]
 		PassNode VSM_ScreenSpaceShadow
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1193,7 +1193,7 @@ namespace Shadows
 			# The RTX blocker verify traces the TLAS PreScene builds, from async
 			# compute: without this edge nothing orders the build before the trace.
 			[Always = Read] StructuredBuffer<uint> scene;
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1229,7 +1229,7 @@ namespace Shadows
 			[Always = UnorderedAccess] Texture ResultTexture;
 			# Diagnostic-only (see VSMLighting's own shadow_noise comment,
 			# [[project-nrd-integration]]) -- separate resource from ShadowRTX's own
-			# VSM_ShadowNoise (voxel.prism) so the two producers, which can both be
+			# VSM_ShadowNoise (shadow_rtx.prism) so the two producers, which can both be
 			# active the same frame (ShadowRTX runs unconditionally on RTX-capable
 			# hardware regardless of shadow_source), never write the same resource.
 			[Always = UnorderedAccess] [Size = ViewportContext::frame_size] [Format = R16_FLOAT]
@@ -1252,7 +1252,7 @@ namespace Shadows
 		[SetupCondition = VSMSelectors::supported && !VSMSelectors::use_vsm_penumbra && VSMSelectors::shadow_source == ShadowSource::VSM]
 		PassNode VSM_Combine
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;
@@ -1386,7 +1386,7 @@ namespace Shadows
 			[SetupCondition = VSMSelectors::supported && VSMSelectors::use_vsm_penumbra && VSMSelectors::vsm_debug_view != VSMDebugView::None]
 			PassNode VSM_DebugClassifyOverlay
 			{
-				# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+				# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 				# comment.
 				[Always = Read] Texture GBuffer_Albedo;
 				[Always = Read] Texture GBuffer_Normals;
@@ -1457,7 +1457,7 @@ namespace Shadows
 		[SetupCondition = VSMSelectors::supported]
 		PassNode VSM_DepthAnalysis
 		{
-			# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# comment.
 			[Always = Read] Texture GBuffer_Albedo;
 			[Always = Read] Texture GBuffer_Normals;

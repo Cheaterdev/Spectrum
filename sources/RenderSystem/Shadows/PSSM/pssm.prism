@@ -1,64 +1,3 @@
-namespace Meshes
-{
-	# Fused half-res GBuffer downsample + generic 8x8-tile classification. One
-	# 8x8 thread group per screen tile: loads the tile's full-res depth+normal
-	# into LDS, picks the closest (max depth, reversed-Z) real sample per 2x2
-	# block as the half-res output -- same rule GBufferDownsampleRT's old PS
-	# used, never an average, so nothing downstream infers geometry that isn't
-	# really there -- then classifies the whole tile Hi/Low from the spread of
-	# those 16 representatives, and flags individual full-res pixels whose own
-	# depth diverges too far from their block's representative in tile_mask.
-	# Generic infra: not tied to GI/reflections/shadows specifically, any pass
-	# needing "does this tile need full-res work" reads TileClassifyHi/Low/Mask/
-	# Tiles by name. tile_hi/tile_low are compacted lists (for a future indirect-
-	# dispatch consumer); tile_flags is the same verdict as a point-queryable
-	# tile-resolution texture (1 = Hi), for a shader that just wants to test its
-	# own tile without a full indirect-dispatch setup -- IndirectRTX's raygen is
-	# the first consumer of this form.
-	[Bind = DefaultLayout::Instance0]
-	struct TileClassifyData
-	{
-		GBuffer gbuffer;
-
-		RWTexture2D<float> half_depth;
-		RWTexture2D<float4> half_normals;
-
-		AppendStructuredBuffer<uint2> tile_hi;
-		AppendStructuredBuffer<uint2> tile_low;
-
-		RWTexture2D<uint> tile_mask;
-		RWTexture2D<uint> tile_flags;
-
-		# Second, independent tile axis: is this tile worth a full-res *specular*
-		# trace, as opposed to the geometric edge test above. A tile only
-		# qualifies if it has some pixel glossy enough to show sharp reflection
-		# detail (min roughness below roughness_threshold) AND that same
-		# material actually reflects enough to matter (max metallic above
-		# metallic_threshold) -- a smooth but fully dielectric tile still reads
-		# Low here, since its traced result gets multiplied toward zero
-		# downstream regardless of how sharp it is. Same compacted-list +
-		# point-queryable-texture shape as tile_hi/low/flags, own texture
-		# (tile_roughness_flags) rather than packed bits so a consumer that only
-		# cares about one axis doesn't need to know about the other's encoding.
-		AppendStructuredBuffer<uint2> tile_roughness_hi;
-		AppendStructuredBuffer<uint2> tile_roughness_low;
-		RWTexture2D<uint> tile_roughness_flags;
-
-		# Tunable via Variable<float> (VoxelGIGraph.cpp) -- pure eyeball-tuned
-		# values, no principled derivation.
-		float roughness_threshold;
-		float metallic_threshold;
-	}
-
-
-
-	[Bind = DefaultLayout::Instance2]
-	struct GBufferQuality
-	{
-		Texture2D<float4> ref;
-	}
-}
-
 namespace Shadows
 {
 	namespace PSSM
@@ -134,42 +73,6 @@ namespace Shadows
 	}
 }
 
-namespace Meshes
-{
-	ComputePSO GBufferDownsample
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "postprocess/downsample.hlsl";
-	}
-
-
-	# GBuffer_HiZ/GBuffer_HiZ_UAV/GBuffer_TempColor used to live here too, but
-	# GBufferViewDesc (Context.ixx) never actually managed them -- every
-	# create()/need() for them was already a separate direct call at the point
-	# of use, so view membership bought nothing but namespacing. Pulled out to
-	# plain top-level fields on their specific creator PassNodes (AssetGBuffer,
-	# Scene, GBufferDownsampler) so [Always]/[Size]/[Format] can reach them --
-	# the auto-create mechanism only ever sees top-level pass.params, never a
-	# view leaf reached through a helper.
-	#
-	# The `PassView GBuffer` this comment used to document (8 leaves --
-	# GBuffer_Albedo/Normals/Depth/Specular/Speed [Always=Read], DepthMips
-	# [Always=None], Quality unannotated, plus GBuffer_NormalsPrev/SpecularPrev/
-	# DepthPrev for Scene's history [Write]) has been removed entirely: every
-	# PassNode that used `GBuffer gbuffer;` now declares the same leaves as
-	# plain top-level fields instead, with the same [Always]/[Write] annotations
-	# the View leaf carried. GBufferViewDesc::actualize() (Context.ixx) is a
-	# template on `auto& context` -- it never actually required the View
-	# wrapper, only field names matching `GBuffer_*`, so every call site just
-	# changed from `actualize(data.gbuffer)` to `actualize(data)`. `struct
-	# GBuffer` (scene.prism, the [Bind]+[RenderTarget] HLSL Table used for
-	# shader-visible sampling inside other Bind structs like PSSMLighting) is a
-	# completely different, still-live SIG entity -- unrelated to this removed
-	# PassView, and untouched by this change.
-}
-
 namespace Shadows
 {
 	namespace PSSM
@@ -208,7 +111,7 @@ namespace Shadows
 			[Always = Read] Texture PSSM_Depths;
 			[Always = None] StructuredBuffer<Camera> PSSM_Cameras;
 
-			# Flat fields, not the (removed) GBuffer PassView -- see this file's own
+			# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 			# GBuffer PassView comment (now removed, kept in git history) for the
 			# reasoning. GBufferViewDesc::actualize() (Context.ixx) is a template on
 			# `auto& context`, so it works unmodified on `data` directly once these

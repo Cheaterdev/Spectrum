@@ -63,6 +63,13 @@ FrameGraph::SetupResult PassSetupDefault<Passes::Editor::AssetSkySpecular>::setu
 }
 
 
+FrameGraph::SetupResult PassSetupDefault<Passes::Editor::AssetPreview>::setup(
+	Passes::Editor::AssetPreview::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
 FrameGraph::SetupResult PassDefault<Passes::Post::BloomBuild>::setup(
 	Passes::Post::BloomBuild::Context& data, FrameGraph::TaskBuilder& builder)
 {
@@ -560,6 +567,40 @@ FrameGraph::SetupResult PassDefault<Passes::Post::Upscale::FSR>::setup(
 }
 
 
+FrameGraph::SetupResult PassDefault<Passes::Meshes::GBufferDownsampler>::setup(
+	Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::GI::IndirectRTXHalf>::setup(
+	Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::GI::IndirectRTX>::setup(
+	Passes::GI::IndirectRTX::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::GI::RTXCombine>::setup(
+	Passes::GI::RTXCombine::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type == ::Post::Upscale::UpscalerType::DLSSRR))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
 FrameGraph::SetupResult PassDefault<Passes::Frame::ResultCreation>::setup(
 	Passes::Frame::ResultCreation::Context& data, FrameGraph::TaskBuilder& builder)
 {
@@ -640,13 +681,6 @@ FrameGraph::SetupResult PassSetupDefault<Passes::Shadows::PSSM::PSSM_Global>::se
 }
 
 
-FrameGraph::SetupResult PassDefault<Passes::Shadows::RTXShadow>::setup(
-	Passes::Shadows::RTXShadow::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	return (builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported) ? FrameGraph::SetupResult::NeedsRender : FrameGraph::SetupResult::IgnoreRender;
-}
-
-
 FrameGraph::SetupResult PassDefault<Passes::Raytrace::Dev::RTXColorPass>::setup(
 	Passes::Raytrace::Dev::RTXColorPass::Context& data, FrameGraph::TaskBuilder& builder)
 {
@@ -660,6 +694,42 @@ FrameGraph::SetupResult PassDefault<Passes::Raytrace::TranslucentRTX>::setup(
 	Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::TaskBuilder& builder)
 {
 	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::Reflections::ReflectionRTXHalf>::setup(
+	Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::Reflections::ReflectionRTX>::setup(
+	Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassSetupDefault<Passes::Reflections::ReflCombine>::setup(
+	Passes::Reflections::ReflCombine::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().reflection_enabled && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR && builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassSetupDefault<Passes::Reflections::ScreenReflection>::setup(
+	Passes::Reflections::ScreenReflection::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().supported && builder.graph->get_context<Table::Denoise::NRD::IndirectGISelectors>().reflection_source == ::Reflections::ReflectionSource::MyReflection && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR && builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
 		return FrameGraph::SetupResult::Disabled;
 	return FrameGraph::SetupResult::NeedsRender;
 }
@@ -682,6 +752,22 @@ FrameGraph::SetupResult PassDefault<Passes::Dev::Profiler>::setup(
 FrameGraph::SetupResult PassDefault<Passes::Meshes::Scene>::setup(
 	Passes::Meshes::Scene::Context& data, FrameGraph::TaskBuilder& builder)
 {
+	return FrameGraph::SetupResult::NeedsRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::Shadows::RTXShadow>::setup(
+	Passes::Shadows::RTXShadow::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	return (builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported) ? FrameGraph::SetupResult::NeedsRender : FrameGraph::SetupResult::IgnoreRender;
+}
+
+
+FrameGraph::SetupResult PassDefault<Passes::Shadows::ShadowRTX>::setup(
+	Passes::Shadows::ShadowRTX::Context& data, FrameGraph::TaskBuilder& builder)
+{
+	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
+		return FrameGraph::SetupResult::Disabled;
 	return FrameGraph::SetupResult::NeedsRender;
 }
 
@@ -812,13 +898,6 @@ FrameGraph::SetupResult PassDefault<Passes::UI::UI_Render>::setup(
 }
 
 
-FrameGraph::SetupResult PassSetupDefault<Passes::Editor::AssetPreview>::setup(
-	Passes::Editor::AssetPreview::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
 FrameGraph::SetupResult PassDefault<Passes::Post::Upscale::UpscalingDLSS>::setup(
 	Passes::Post::Upscale::UpscalingDLSS::Context& data, FrameGraph::TaskBuilder& builder)
 {
@@ -846,80 +925,10 @@ FrameGraph::SetupResult PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::set
 }
 
 
-FrameGraph::SetupResult PassDefault<Passes::Meshes::GBufferDownsampler>::setup(
-	Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
 FrameGraph::SetupResult PassSetupDefault<Passes::GI::Voxel::Dev::VoxelDebug>::setup(
 	Passes::GI::Voxel::Dev::VoxelDebug::Context& data, FrameGraph::TaskBuilder& builder)
 {
 	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().supported && builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().debug_voxel_trace))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::Reflections::ReflectionRTXHalf>::setup(
-	Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::Reflections::ReflectionRTX>::setup(
-	Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::Shadows::ShadowRTX>::setup(
-	Passes::Shadows::ShadowRTX::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::GI::IndirectRTXHalf>::setup(
-	Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::GI::IndirectRTX>::setup(
-	Passes::GI::IndirectRTX::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassSetupDefault<Passes::Reflections::ReflCombine>::setup(
-	Passes::Reflections::ReflCombine::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().reflection_enabled && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR && builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassDefault<Passes::GI::RTXCombine>::setup(
-	Passes::GI::RTXCombine::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type == ::Post::Upscale::UpscalerType::DLSSRR))
 		return FrameGraph::SetupResult::Disabled;
 	return FrameGraph::SetupResult::NeedsRender;
 }
@@ -956,15 +965,6 @@ FrameGraph::SetupResult PassSetupDefault<Passes::GI::Voxel::VoxelScreen>::setup(
 	Passes::GI::Voxel::VoxelScreen::Context& data, FrameGraph::TaskBuilder& builder)
 {
 	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().supported && builder.graph->get_context<Table::Denoise::NRD::IndirectGISelectors>().indirect_source == ::GI::IndirectSource::MyVCT && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR && builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
-		return FrameGraph::SetupResult::Disabled;
-	return FrameGraph::SetupResult::NeedsRender;
-}
-
-
-FrameGraph::SetupResult PassSetupDefault<Passes::Reflections::ScreenReflection>::setup(
-	Passes::Reflections::ScreenReflection::Context& data, FrameGraph::TaskBuilder& builder)
-{
-	if (!(builder.graph->get_context<Table::GI::Voxel::VoxelGISelectors>().supported && builder.graph->get_context<Table::Denoise::NRD::IndirectGISelectors>().reflection_source == ::Reflections::ReflectionSource::MyReflection && builder.graph->get_context<Table::Post::Upscale::UpscalerSelectors>().upscaler_type != ::Post::Upscale::UpscalerType::DLSSRR && builder.graph->get_context<Table::Raytrace::RenderDeviceCapabilities>().rtx_supported))
 		return FrameGraph::SetupResult::Disabled;
 	return FrameGraph::SetupResult::NeedsRender;
 }

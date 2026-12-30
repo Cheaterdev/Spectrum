@@ -7,7 +7,7 @@
 
 void TranslucentPass(RaytracingAccelerationStructure scene, RayDesc ray, RAY_FLAG flag, uint instance_mask, inout TranslucentPayload payload)
 {
-	TraceRay(scene, flag, instance_mask, 3, 0, 3, ray, payload);
+	TraceRay(scene, flag, instance_mask, 2, 0, 2, ray, payload);
 }
 
 void TranslucentPass(RaytracingAccelerationStructure scene, RayDesc ray, RAY_FLAG flag, inout TranslucentPayload payload)

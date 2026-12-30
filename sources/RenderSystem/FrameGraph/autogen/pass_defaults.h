@@ -133,6 +133,70 @@ struct PassDefault<Passes::Post::Upscale::FSR>
 
 
 template<>
+struct PassDefault<Passes::Meshes::GBufferDownsampler>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::GI::IndirectRTXHalf>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::GI::IndirectRTX>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::GI::IndirectRTX::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::GI::IndirectRTX::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::GI::RTXCombine>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::GI::RTXCombine::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::GI::RTXCombine::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
 struct PassDefault<Passes::Frame::ResultCreation>
 {
 	static constexpr bool enabled = true;
@@ -263,22 +327,6 @@ struct PassDefault<Passes::Dev::QuantaSplat>
 
 
 template<>
-struct PassDefault<Passes::Shadows::RTXShadow>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::Shadows::RTXShadow::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
 struct PassDefault<Passes::Raytrace::Dev::RTXColorPass>
 {
 	static constexpr bool enabled = true;
@@ -307,6 +355,38 @@ struct PassDefault<Passes::Raytrace::TranslucentRTX>
 	// separate translation unit, not inlined here).
 	static FrameGraph::SetupResult setup(Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::TaskBuilder& builder);
 	static void render(Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::Reflections::ReflectionRTXHalf>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::Reflections::ReflectionRTX>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::FrameContext& context);
 };
 
 
@@ -364,6 +444,38 @@ struct PassDefault<Passes::Meshes::Scene>
 	// separate translation unit, not inlined here).
 	static FrameGraph::SetupResult setup(Passes::Meshes::Scene::Context& data, FrameGraph::TaskBuilder& builder);
 	static void render(Passes::Meshes::Scene::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::Shadows::RTXShadow>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::Shadows::RTXShadow::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context);
+};
+
+
+template<>
+struct PassDefault<Passes::Shadows::ShadowRTX>
+{
+	static constexpr bool enabled = true;
+	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
+
+	// setup() is declared here regardless -- if this pass carries
+	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
+	// generated into autogen/pass_defaults.cpp instead of a hand-written one
+	// in some .cpp (see that file's own header comment for why it's a
+	// separate translation unit, not inlined here).
+	static FrameGraph::SetupResult setup(Passes::Shadows::ShadowRTX::Context& data, FrameGraph::TaskBuilder& builder);
+	static void render(Passes::Shadows::ShadowRTX::Context& data, FrameGraph::FrameContext& context);
 };
 
 
@@ -568,118 +680,6 @@ struct PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>
 };
 
 
-template<>
-struct PassDefault<Passes::Meshes::GBufferDownsampler>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::Reflections::ReflectionRTXHalf>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::Reflections::ReflectionRTXHalf::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::Reflections::ReflectionRTX>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::Reflections::ReflectionRTX::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::Shadows::ShadowRTX>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::Shadows::ShadowRTX::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::Shadows::ShadowRTX::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::GI::IndirectRTXHalf>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::GI::IndirectRTXHalf::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::GI::IndirectRTX>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::GI::IndirectRTX::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::GI::IndirectRTX::Context& data, FrameGraph::FrameContext& context);
-};
-
-
-template<>
-struct PassDefault<Passes::GI::RTXCombine>
-{
-	static constexpr bool enabled = true;
-	static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::Compute;
-
-	// setup() is declared here regardless -- if this pass carries
-	// [RunAlways]/[SetupCondition]/[RenderCondition], its DEFINITION is
-	// generated into autogen/pass_defaults.cpp instead of a hand-written one
-	// in some .cpp (see that file's own header comment for why it's a
-	// separate translation unit, not inlined here).
-	static FrameGraph::SetupResult setup(Passes::GI::RTXCombine::Context& data, FrameGraph::TaskBuilder& builder);
-	static void render(Passes::GI::RTXCombine::Context& data, FrameGraph::FrameContext& context);
-};
-
-
 
 // ---------------------------------------------------------------------------
 // PassSetupDefault<T> -- the setup half of PassDefault<T>, for passes that are
@@ -750,6 +750,17 @@ struct PassSetupDefault<Passes::Editor::AssetSkySpecular>
 	// Generated from this pass's [RunAlways]/[SetupCondition]/
 	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
 	static FrameGraph::SetupResult setup(Passes::Editor::AssetSkySpecular::Context& data, FrameGraph::TaskBuilder& builder);
+};
+
+
+template<>
+struct PassSetupDefault<Passes::Editor::AssetPreview>
+{
+	static constexpr bool enabled = true;
+
+	// Generated from this pass's [RunAlways]/[SetupCondition]/
+	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
+	static FrameGraph::SetupResult setup(Passes::Editor::AssetPreview::Context& data, FrameGraph::TaskBuilder& builder);
 };
 
 
@@ -1458,6 +1469,28 @@ struct PassSetupDefault<Passes::Shadows::PSSM::PSSM_Global>
 
 
 template<>
+struct PassSetupDefault<Passes::Reflections::ReflCombine>
+{
+	static constexpr bool enabled = true;
+
+	// Generated from this pass's [RunAlways]/[SetupCondition]/
+	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
+	static FrameGraph::SetupResult setup(Passes::Reflections::ReflCombine::Context& data, FrameGraph::TaskBuilder& builder);
+};
+
+
+template<>
+struct PassSetupDefault<Passes::Reflections::ScreenReflection>
+{
+	static constexpr bool enabled = true;
+
+	// Generated from this pass's [RunAlways]/[SetupCondition]/
+	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
+	static FrameGraph::SetupResult setup(Passes::Reflections::ScreenReflection::Context& data, FrameGraph::TaskBuilder& builder);
+};
+
+
+template<>
 struct PassSetupDefault<Passes::Environment::Sky>
 {
 	static constexpr bool enabled = true;
@@ -1531,17 +1564,6 @@ struct PassSetupDefault<Passes::Editor::stencil_gizmo_resolve>
 
 
 template<>
-struct PassSetupDefault<Passes::Editor::AssetPreview>
-{
-	static constexpr bool enabled = true;
-
-	// Generated from this pass's [RunAlways]/[SetupCondition]/
-	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
-	static FrameGraph::SetupResult setup(Passes::Editor::AssetPreview::Context& data, FrameGraph::TaskBuilder& builder);
-};
-
-
-template<>
 struct PassSetupDefault<Passes::Post::Upscale::NormalRoughnessRepack>
 {
 	static constexpr bool enabled = true;
@@ -1560,17 +1582,6 @@ struct PassSetupDefault<Passes::GI::Voxel::Dev::VoxelDebug>
 	// Generated from this pass's [RunAlways]/[SetupCondition]/
 	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
 	static FrameGraph::SetupResult setup(Passes::GI::Voxel::Dev::VoxelDebug::Context& data, FrameGraph::TaskBuilder& builder);
-};
-
-
-template<>
-struct PassSetupDefault<Passes::Reflections::ReflCombine>
-{
-	static constexpr bool enabled = true;
-
-	// Generated from this pass's [RunAlways]/[SetupCondition]/
-	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
-	static FrameGraph::SetupResult setup(Passes::Reflections::ReflCombine::Context& data, FrameGraph::TaskBuilder& builder);
 };
 
 
@@ -1615,17 +1626,6 @@ struct PassSetupDefault<Passes::GI::Voxel::VoxelScreen>
 	// Generated from this pass's [RunAlways]/[SetupCondition]/
 	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
 	static FrameGraph::SetupResult setup(Passes::GI::Voxel::VoxelScreen::Context& data, FrameGraph::TaskBuilder& builder);
-};
-
-
-template<>
-struct PassSetupDefault<Passes::Reflections::ScreenReflection>
-{
-	static constexpr bool enabled = true;
-
-	// Generated from this pass's [RunAlways]/[SetupCondition]/
-	// [RenderCondition]; defined in autogen/pass_defaults.cpp.
-	static FrameGraph::SetupResult setup(Passes::Reflections::ScreenReflection::Context& data, FrameGraph::TaskBuilder& builder);
 };
 
 

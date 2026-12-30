@@ -10,7 +10,7 @@ namespace Editor
 	[RunAlways]
 	PassNode AssetGBuffer
 	{
-		# Flat fields, not the (removed) GBuffer PassView -- see pssm.prism's own
+		# Flat fields, not the (removed) GBuffer PassView -- see gbuffer.prism's own
 		# comment on why. GBufferViewDesc::actualize() (Context.ixx) is a
 		# template on `auto& context`, so it works unmodified on `data` directly
 		# once these are plain top-level fields, no `.gbuffer` accessor needed.

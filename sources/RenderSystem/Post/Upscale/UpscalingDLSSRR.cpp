@@ -17,7 +17,7 @@ namespace
 }
 
 // setup() is fully generated (UpscalingDLSSRR.prism's own [SetupCondition]).
-// RTXReflectionNoise only exists when ReflectionRTX (voxel.prism) ran this
+// RTXReflectionNoise only exists when ReflectionRTX (reflections.prism) ran this
 // frame, gated on RTX support alone -- a superset of this pass's gate
 // (upscaler_type == DLSSRR implies RTX support), which is what guarantees the
 // resource is there whenever this pass needs it.

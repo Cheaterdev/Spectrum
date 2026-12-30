@@ -73,6 +73,15 @@ namespace Dev
 	};
 }
 using Dev::RTXDebugFlags;
+namespace GI
+{
+	enum class IndirectSource : uint
+	{
+		MyVCT,
+		RTXReference
+	};
+}
+using GI::IndirectSource;
 namespace Post
 {
 	enum class FlareStreaks : uint
@@ -104,15 +113,6 @@ namespace Meshes
 	};
 }
 using Meshes::RTInstanceMask;
-namespace GI
-{
-	enum class IndirectSource : uint
-	{
-		MyVCT,
-		RTXReference
-	};
-}
-using GI::IndirectSource;
 namespace Reflections
 {
 	enum class ReflectionSource : uint

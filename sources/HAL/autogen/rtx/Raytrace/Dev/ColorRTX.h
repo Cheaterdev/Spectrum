@@ -12,7 +12,7 @@ namespace Raytrace
 
 		struct ColorRTX: public RaytraceRaygen<ColorRTX>
 		{
-			static const constexpr uint ID = 8;
+			static const constexpr uint ID = 4;
 			static const constexpr std::string_view shader = "shaders\\rtx/raytracing_debug.hlsl";
 			static const constexpr std::wstring_view raygen = L"ColorRTXRaygenShader";
 		};
