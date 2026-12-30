@@ -15,7 +15,15 @@ export
 		// For debug UIs: a tree with the values of `count` elements of `type`. Not a template, or every file
 		// that uses a structured buffer would compile the viewer for its elements again.
 		member_item::ptr describe_elements(const std::type_info& type, void* data, uint64 count);
-		member_item::ptr describe_table_elements(const std::type_info& type, void* data, uint64 count);
+
+		// Adds element types to describe_elements: `describe` returns null for a type it doesn't know. Prism generates
+		// one with the structs of the .prism files, most of which belong to the layers above the HAL. A global, so
+		// that it is there before main() starts.
+		struct ElementDescriber
+		{
+			using Function = member_item::ptr(*)(const std::type_info& type, void* data, uint64 count);
+			explicit ElementDescriber(Function describe);
+		};
 
 		struct TextureViewDesc
 		{

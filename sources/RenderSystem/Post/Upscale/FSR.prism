@@ -12,7 +12,7 @@ namespace Post
 			uint4 Sample;
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct FSR
 		{
 			FSRConstants constants;
@@ -25,8 +25,6 @@ namespace Post
 
 		ComputePSO FSR
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "postprocess/fsr.hlsl";
 		}
@@ -36,8 +34,6 @@ namespace Post
 
 		ComputePSO RCAS
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "postprocess/fsr.hlsl";
 

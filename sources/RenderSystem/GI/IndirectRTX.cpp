@@ -7,15 +7,20 @@ import :DDGI;
 import :SMAA;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.MainRTX;
+import Generated.GI.Passes;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
 
 // setup() is fully generated (gi.prism's own [SetupCondition]).
 
-void PassDefault<Passes::GI::IndirectRTXHalf>::render(
+extern "C++" void PassDefault<Passes::GI::IndirectRTXHalf>::render(
 	Passes::GI::IndirectRTXHalf::Context& data, FrameContext& context)
 {
 	auto noisy_output = *data.RTXIndirectNoiseHalf;
@@ -23,8 +28,8 @@ void PassDefault<Passes::GI::IndirectRTXHalf>::render(
 	auto& compute     = context.get_list()->get_compute();
 
 	compute.set_signature(RTX::get().rtx.root_sig);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	{
 		Slots::GI::IndirectRTXHalfGBuffer half_gbuffer;
@@ -63,7 +68,7 @@ void PassDefault<Passes::GI::IndirectRTXHalf>::render(
 // under DLSS-RR, RTXCombine -- gated purely on RTX/hardware support now,
 // independent of upscaler (NRD is the only indirect-GI denoiser).
 
-void PassDefault<Passes::GI::IndirectRTX>::render(
+extern "C++" void PassDefault<Passes::GI::IndirectRTX>::render(
 	Passes::GI::IndirectRTX::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -77,8 +82,8 @@ void PassDefault<Passes::GI::IndirectRTX>::render(
 
 	auto& compute = command_list->get_compute();
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	// Slots::GI::Voxel::VoxelScreen is this codebase's only GBuffer-to-raytracing
 	// binding path -- see ReflectionRTX.cpp's comment on the same. Its

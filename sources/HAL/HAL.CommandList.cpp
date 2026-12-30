@@ -2,7 +2,7 @@
 
 import :Device;
 import :ShaderCompiler;
-import :Autogen.Slots;
+import :Generated.Binding;
 import :Queue;
 import :SubresRangeMap;
 import Core;
@@ -191,7 +191,7 @@ namespace HAL
 
 	struct CommandList::DebugBuffers
 	{
-		StructuredBufferView<Table::Dev::DebugStruct> entries;
+		StructuredBufferView<Table::Binding::DebugStruct> entries;
 		StructuredBufferView<uint> log_count;
 	};
 
@@ -212,7 +212,7 @@ namespace HAL
 		compiler.set_name(L"SpectrumCommandList");
 
 		debug_buffers = std::make_shared<DebugBuffers>();
-		debug_buffers->entries = StructuredBufferView<Table::Dev::DebugStruct>(device, 64, HAL::CounterType::None,
+		debug_buffers->entries = StructuredBufferView<Table::Binding::DebugStruct>(device, 64, HAL::CounterType::None,
 			HAL::ResFlags::ShaderResource |
 			HAL::ResFlags::UnorderedAccess);
 		// Claimed by Log()'s InterlockedAdd to hand out a distinct slot per
@@ -227,7 +227,7 @@ namespace HAL
 	void CommandList::setup_debug(SignatureDataSetter* setter)
 	{
 		if (!current_pipeline || !current_pipeline->debuggable) return;
-		Slots::Dev::DebugInfo info;
+		Slots::Binding::DebugInfo info;
 		info.debug = debug_buffers->entries;
 		info.logCount = debug_buffers->log_count;
 		setter->set(info);
@@ -260,7 +260,7 @@ namespace HAL
 		{
 			std::mutex m;
 			std::optional<uint32_t> count;
-			std::vector<Table::Dev::DebugStruct> entries;
+			std::vector<Table::Binding::DebugStruct> entries;
 			bool entries_ready = false;
 		};
 		auto pending = std::make_shared<PendingDebug>();
@@ -297,7 +297,7 @@ namespace HAL
 				try_print();
 			});
 
-		get_copy().read<Table::Dev::DebugStruct>(debug_buffers->entries, 0, 64, [pending, try_print](std::span<Table::Dev::DebugStruct> result)
+		get_copy().read<Table::Binding::DebugStruct>(debug_buffers->entries, 0, 64, [pending, try_print](std::span<Table::Binding::DebugStruct> result)
 			{
 				{
 					std::lock_guard<std::mutex> g(pending->m);
@@ -349,12 +349,12 @@ namespace HAL
 
 			if (graphics)
 			{
-				graphics->set_signature(Layouts::DefaultLayout);
+				graphics->set_signature(device.get_root_signature());
 				graphics->set_proxy(proxy);
 			}
 			if (compute)
 			{
-				compute->set_signature(Layouts::DefaultLayout);
+				compute->set_signature(device.get_root_signature());
 				compute->set_proxy(proxy);
 			}
 		}
@@ -2094,17 +2094,17 @@ namespace HAL
 		// per draw (D3D12), and a stale value from an earlier indirect draw would
 		// send a direct draw to the wrong mesh.
 		// Vulkan does not reflect slot usage yet (its slot list is empty), so any
-		// DefaultLayout pipeline there may read it. The root signature check keeps
-		// the write off other layouts, where this index is a different parameter.
-		const bool default_layout = root_sig == base.get_device().get_engine_root_layout_holder().get_signature(Layouts::DefaultLayout);
-		const bool reads_draw_id  = pipeline->slots.slots_usage.contains(SlotID::IndirectDraw)
+		// pipeline there may read it. Raytracing pipelines, which have a signature
+		// of their own, never do.
+		const bool draws_or_computes = root_sig == base.get_device().get_root_signature();
+		const bool reads_draw_id  = pipeline->slots.slots_usage.contains(Slots::Binding::IndirectDraw::ID)
 								 || pipeline->slots.slots_usage.empty();
-		if (default_layout && reads_draw_id)
+		if (draws_or_computes && reads_draw_id)
 		{
-			const auto i = get_table_index(SlotID::IndirectDraw);
+			const auto i = get_table_index(Slots::Binding::IndirectDraw::ID);
 			set_const_buffer(i, 0, draw_id_none);
 			auto& row = tables[i];
-			row.slot_id = SlotID::IndirectDraw;
+			row.slot_id = Slots::Binding::IndirectDraw::ID;
 			row.dirty   = false;
 			row.bound   = true;
 			row.resources.clear();
@@ -2166,7 +2166,7 @@ namespace HAL
 
 	SignatureDataSetter::SignatureDataSetter(CommandList& base) : base(base)
 	{
-		tables.resize(32); // !!!!!!!!!!!
+		tables.resize(root_constant_count);
 	}
 
 	void SignatureDataSetter::reset_tables()
@@ -2184,7 +2184,7 @@ namespace HAL
 	{
 		used_slots.clear();
 		tables.clear();
-		tables.resize(32);
+		tables.resize(root_constant_count);
 	}
 
 	CommandList& SignatureDataSetter::get_base()
@@ -2211,11 +2211,6 @@ namespace HAL
 			table.bound = false;
 
 		on_set_signature(signature);
-	}
-
-	void SignatureDataSetter::set_signature(Layouts layout)
-	{
-		set_signature(base.get_device().get_engine_root_layout_holder().get_signature(layout));
 	}
 
 	void SignatureDataSetter::set_cb(uint index, const Handles::CBV& cb, BarrierSync operation)

@@ -34,8 +34,6 @@ namespace
 		{ "struct field", { "Access", "Auto", "Barrier", "DispatchSize", "dynamic", "Read", "Write" } },
 		// [HLSL] is also the default; [CPP] (emit into the C++ struct) is not implemented yet.
 		{ "function", { "HLSL" } },
-		{ "layout", {} },
-		{ "slot", {} },
 		{ "render target", {} },
 		{ "ComputePSO", { "Template", "ExcludeVulkan", "Requires" } },
 		{ "GraphicsPSO", { "Template", "ExcludeVulkan", "Requires", "Base" /* unread */ } },
@@ -467,16 +465,16 @@ namespace
 		// generated body it hides a same-named outer scope: a namespace `HAL`
 		// makes every `HAL::RWStructuredBuffer` in Table resolve to Table::HAL.
 		// These are the scopes the templates qualify names with; a declaration
-		// name counts too (DefaultLayout::Instance0, Constants-style owners).
+		// name counts too (Constants-style owners).
 		static const std::set<std::string> reserved = {
-			"Constants", "Context", "ContextField", "Core", "FrameGraph", "HAL", "HLSL", "Handlers",
-			"IndirectCommands", "Layouts", "math", "PSO", "PSOS", "PSOSets", "PassID", "Passes", "Pipelines",
+			"Common", "Constants", "Context", "ContextField", "Core", "FrameGraph", "HAL", "HLSL", "Handlers",
+			"IndirectCommands", "math", "PSO", "PSOS", "PSOSets", "PassID", "Passes", "Pipelines",
 			"RT", "RTX", "ResourceFlags", "ResourceID", "SlotID", "Slots", "Table", "Tables",
-			"concurrency", "std",
+			"Resources", "concurrency", "std",
 		};
 		std::set<std::string> declared;
 		auto add = [&](const auto& container) { for (const auto& d : container) declared.insert(d.name); };
-		add(parsed.tables); add(parsed.layouts); add(parsed.rt); add(parsed.compute_pso); add(parsed.graphics_pso);
+		add(parsed.tables); add(parsed.rt); add(parsed.compute_pso); add(parsed.graphics_pso);
 		add(parsed.workgraph_pso); add(parsed.raytrace_pso); add(parsed.raytrace_pass); add(parsed.raytrace_gen);
 		add(parsed.views); add(parsed.passes); add(parsed.pipelines); add(parsed.enums); add(parsed.consts);
 
@@ -502,6 +500,71 @@ namespace
 					"write them on one block, or repeat them exactly", n.path, prev.file, prev.line, prev.column));
 			}
 		}
+	}
+
+	// Goes by declarations, not by namespace blocks: a file in Shadows/VSM opens
+	// `Shadows` only to reach `Shadows::VSM`.
+	void check_namespace_folders(const Parsed& parsed)
+	{
+		// A top-level namespace is one PSO set and one module Generated.<name>, which one project has to compile.
+		std::map<std::string, const SourceLocation*> part_first;
+		std::map<std::string, const SourceLocation*> parts;
+		std::set<std::string> reported;   // namespace + file: one error per file, not per declaration
+		auto check_part = [&](const auto& container)
+		{
+			for (const auto& d : container)
+			{
+				const std::string part = part_of(d.loc);
+				if (part.empty())
+				{
+					diagnostics().error(name_loc_of(d), std::format("'{}': a .prism file has to be in a folder of sources/, "
+						"whose project compiles what is generated from it", d.name));
+					continue;
+				}
+				parts.emplace(part, &d.loc);
+
+				const std::string top = d.ns.empty() ? "" : d.ns.substr(0, d.ns.find("::"));
+				auto [it, inserted] = part_first.emplace(top, &d.loc);
+				if (!inserted && part_of(*it->second) != part && reported.insert(top + d.loc.file).second)
+					diagnostics().error(name_loc_of(d), std::format("'{}' is in {}, which sources/{} already uses, at {}({},{}); "
+						"every part of the solution needs top-level namespaces of its own", d.name,
+						top.empty() ? "no namespace" : "namespace '" + top + "'", part_of(*it->second),
+						it->second->file, it->second->line, it->second->column));
+			}
+		};
+		check_part(parsed.tables); check_part(parsed.slots); check_part(parsed.rt); check_part(parsed.compute_pso); check_part(parsed.graphics_pso);
+		check_part(parsed.workgraph_pso); check_part(parsed.raytrace_pso); check_part(parsed.raytrace_pass); check_part(parsed.raytrace_gen);
+		check_part(parsed.views); check_part(parsed.passes); check_part(parsed.pipelines); check_part(parsed.enums); check_part(parsed.consts);
+		for (const auto& [part, loc] : parts)
+			if (auto it = part_first.find(part); it != part_first.end())
+				diagnostics().error(*it->second, std::format("namespace '{}' has the name of the folder sources/{}; module Generated.{} "
+					"is taken by what that whole folder declares, pick another", part, part, part));
+
+		auto folder = [](const SourceLocation& loc)
+		{
+			std::string s = std::filesystem::path(loc.file).parent_path().lexically_normal().generic_string();
+			for (char& c : s)
+				if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+			return s;
+		};
+
+		std::map<std::string, const SourceLocation*> first;
+		auto check = [&](const auto& container)
+		{
+			for (const auto& d : container)
+			{
+				if (d.ns.empty())
+					continue;
+				auto [it, inserted] = first.emplace(d.ns, &d.loc);
+				if (!inserted && folder(*it->second) != folder(d.loc) && reported.insert(d.ns + d.loc.file).second)
+					diagnostics().error(name_loc_of(d), std::format("'{}' is in namespace '{}', which already has declarations in "
+						"another folder, at {}({},{}); keep a namespace in one folder", d.name, d.ns,
+						it->second->file, it->second->line, it->second->column));
+			}
+		};
+		check(parsed.tables); check(parsed.slots); check(parsed.rt); check(parsed.compute_pso); check(parsed.graphics_pso);
+		check(parsed.workgraph_pso); check(parsed.raytrace_pso); check(parsed.raytrace_pass); check(parsed.raytrace_gen);
+		check(parsed.views); check(parsed.passes); check(parsed.pipelines); check(parsed.enums); check(parsed.consts);
 	}
 
 	// `const A = Constants::B * 2;`. A const is a constexpr in Constants.ixx, so it
@@ -702,6 +765,29 @@ namespace
 				check_options(p, "PSO param", pso.name);
 	}
 
+	void check_slots(const Parsed& parsed)
+	{
+		std::map<std::string, const Slot*> taken;
+		std::vector<std::string> names;
+		for (const auto& s : parsed.slots)
+		{
+			names.push_back(s.name);
+			if (s.expr.empty() || s.expr.size() > 2 || s.expr.find_first_not_of("0123456789") != std::string::npos)
+				diagnostics().error(name_loc_of(s), std::format("slot '{}': '{}' is not the number of a root constant", s.name, s.expr));
+			else if (auto [it, inserted] = taken.emplace(s.expr, &s); !inserted)
+				diagnostics().error(name_loc_of(s), std::format("slot '{}': root constant {} is already slot '{}', at {}({},{})",
+					s.name, s.expr, it->second->name, it->second->loc.file, it->second->loc.line, it->second->loc.column));
+		}
+
+		for (const auto& t : parsed.tables)
+		{
+			const Option* bind = t.find_option("Bind");
+			if (bind && (!bind->value_atom.owner_name.empty() || !parsed.slots.find(bind->value_atom.expr)))
+				unknown_name(name_loc_of(*bind), std::format("struct '{}': [Bind = {}] names no slot", t.name, bind->value_atom.expr),
+					bind->value_atom.expr, names);
+		}
+	}
+
 	template <class T>
 	void check_rtx_bind(const Parsed& parsed, const T& item, const std::string& kind)
 	{
@@ -848,7 +934,8 @@ std::vector<std::string> option_kinds(const std::string& option_name)
 void validate(Parsed& parsed)
 {
 	check_duplicates(parsed.tables, "struct");
-	check_duplicates(parsed.layouts, "layout");
+	check_duplicates(parsed.slots, "slot");
+	check_slots(parsed);
 	check_duplicates(parsed.rt, "render target");
 	check_duplicates(parsed.compute_pso, "ComputePSO");
 	check_duplicates(parsed.graphics_pso, "GraphicsPSO");
@@ -864,6 +951,7 @@ void validate(Parsed& parsed)
 	check_duplicates(parsed.consts, "const");
 	check_const_values(parsed);
 	check_namespaces(parsed);
+	check_namespace_folders(parsed);
 
 	for (const auto& table : parsed.tables)
 	{
@@ -888,13 +976,6 @@ void validate(Parsed& parsed)
 			check_options(f, "function", table.name + "." + f.name);
 			check_hlsl_text(f.source.substr(f.source.find('{')), f.body_loc, table.name + "." + f.name);
 		}
-	}
-
-	for (const auto& layout : parsed.layouts)
-	{
-		check_options(layout, "layout", layout.name);
-		for (const auto& slot : layout.slots)
-			check_options(slot, "slot", layout.name + "." + slot.name);
 	}
 
 	for (const auto& rt : parsed.rt)

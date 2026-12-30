@@ -8,6 +8,8 @@ import :MeshAsset;
 import :Camera;
 import HAL;
 import Core;
+import Generated.Editor.PSO;
+import Generated.Frame.Common;
 
 using namespace HAL;
 

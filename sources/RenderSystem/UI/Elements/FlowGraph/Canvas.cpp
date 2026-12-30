@@ -11,6 +11,8 @@ import :ScrollContainer;
 import :Renderer;
 import :Skin;
 import Graphics;
+import Generated.UI.Common;
+import Generated.UI.PSO;
 using namespace HAL;
 GUI::Elements::FlowGraph::LinkItem::LinkItem()
 {

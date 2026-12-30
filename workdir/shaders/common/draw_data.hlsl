@@ -3,7 +3,7 @@
 
 // Per-draw data of mesh draws, the same way on D3D12 and Vulkan.
 //
-// An indirect draw is a DrawMeshCommand { draw_id, args } (meshrender.prism):
+// An indirect draw is a DrawMeshCommand { draw_id, args } (indirect.prism):
 // commands carry no slots, because Vulkan cannot set per-draw constants from a
 // command buffer. The draw id names the mesh (SceneData.meshes, low 24 bits;
 // the high 8 bits are free for the pass -- VSM: the clipmap level), and the

@@ -56,6 +56,18 @@ export namespace HAL
 		extern SamplerDesc SamplerLinearBorderBlackDesc;
 		extern SamplerDesc SamplerShadowComparisonDesc;
 
+		// The samplers every shader has without binding anything: element N is register(sN). root_signature.hlsl
+		// names them for the shaders.
+		inline constexpr std::array<const SamplerDesc*, 7> static_samplers = {
+			&SamplerLinearWrapDesc,
+			&SamplerPointClampDesc,
+			&SamplerLinearClampDesc,
+			&SamplerAnisoBorderDesc,
+			&SamplerPointBorderDesc,
+			&SamplerShadowComparisonDesc,
+			&SamplerLinearBorderBlackDesc,
+		};
+
 		// Turns the anisotropic samplers into trilinear ones. Anisotropic filtering is vendor-defined (NVIDIA, AMD and
 		// Adreno differ by up to 83/255 on the same footprint), which a golden image cannot hold across; trilinear is
 		// what the APIs define. Call it before the device is created: both backends build their static samplers

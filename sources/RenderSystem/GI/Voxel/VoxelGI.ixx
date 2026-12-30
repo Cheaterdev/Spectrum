@@ -11,6 +11,10 @@ import :FrameGraphContext;
 import FrameGraph;
 import HAL;
 import :Texture;
+import Generated.GI.Voxel.Dev.Passes;
+import Generated.GI.Voxel.Passes;
+import Generated.Post.Upscale.Passes;
+import Generated.Reflections.Passes;
 
 export class PSSM;
 export class VSM;
@@ -102,7 +106,7 @@ private:
 
 	// Pass function members — bodies defined in VoxelGIGraph.cpp. Render only:
 	// every one of these passes states its enable condition in voxel.prism and
-	// gets a generated setup (PassSetupDefault<T>, pass_defaults.h).
+	// gets a generated setup (PassSetupDefault<T>).
 	Passes::GI::Voxel::Voxelize::render_func_type                     voxelize_render;
 	Passes::GI::Voxel::Lighting::render_func_type                     lighting_render;
 	Passes::GI::Voxel::Mipmapping::render_func_type                   mipmapping_render;

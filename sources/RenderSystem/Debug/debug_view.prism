@@ -10,7 +10,7 @@ namespace Dev
 		float4 color;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct DebugLines
 	{
 		StructuredBuffer<DebugLineSegment> segments;
@@ -25,8 +25,6 @@ namespace Dev
 	# antialiasing.
 	GraphicsPSO DebugLinesDraw
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "debug/debug_lines.hlsl";
 
@@ -45,8 +43,6 @@ namespace Dev
 	# prismc doesn't carry a parent PSO's root/shaders/state into a derived one.
 	GraphicsPSO DebugLinesOccluded
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "debug/debug_lines.hlsl";
 
@@ -94,7 +90,7 @@ namespace Dev
 	#   commands[3]  never rasterized by the main view (translucent)
 	#   commands[4..7]  the same buckets for meshes drawn from Quanta's clusters (quanta != 0 and the mesh has
 	#                   Quanta data), which DebugViewQuantaMesh draws
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct DebugViewGather
 	{
 		AppendStructuredBuffer<DrawMeshCommand> commands[8];
@@ -106,7 +102,7 @@ namespace Dev
 	}
 
 	# Per-bucket state for one DebugViewMesh indirect draw.
-	[Bind = DefaultLayout::Instance3]
+	[Bind = Instance3]
 	struct DebugViewDraw
 	{
 		# rgb blended over the per-object colour by a.
@@ -130,7 +126,7 @@ namespace Dev
 
 	# The captured main-camera frustum: pixels outside it are darkened, so what
 	# the main view could see stands out. Same planes the culling tests.
-	[Bind = DefaultLayout::Instance4]
+	[Bind = Instance4]
 	struct DebugViewFrustum
 	{
 		Frustum frustum;
@@ -140,8 +136,6 @@ namespace Dev
 
 	ComputePSO DebugViewGather
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "debug/debug_view_gather.hlsl";
 	}
@@ -152,8 +146,6 @@ namespace Dev
 	# (DebugViewDraw) instead of culling for real, so culled meshlets still draw.
 	GraphicsPSO DebugViewMesh
 	{
-		root = DefaultLayout;
-
 		# gbuffer/mesh_shader.hlsl with DEBUG_VIEW defined -- see that file.
 		[EntryPoint = VS]
 		mesh = "debug/debug_view_mesh_shader.hlsl";
@@ -174,8 +166,6 @@ namespace Dev
 	# camera. Never reports page requests to the streamer.
 	GraphicsPSO DebugViewQuantaMesh
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh = "debug/debug_view_quanta_mesh_shader.hlsl";
 

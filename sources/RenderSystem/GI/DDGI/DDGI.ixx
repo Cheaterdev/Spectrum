@@ -5,6 +5,9 @@ export module Graphics:DDGI;
 import HAL;
 import FrameGraph;
 import Core;
+import Generated.GI.DDGI.Common;
+import Generated.GI.Voxel.Common;
+import Generated.GI.DDGI.Passes;
 
 export class VSM;
 
@@ -52,8 +55,8 @@ void ddgi_bind_feedback(Slots::GI::Voxel::VoxelOutput& output, Data& data, Frame
 export void ddgi_update_selectors(FrameGraph::Graph& graph);
 
 // Diagnostic (see [[project-ddgi]] planning notes): "Disable sky fallback"
-// -- read by main.cpp when filling the shared FrameInfo (FrameData.prism's
-// debugFlags, Dev::RTXDebugFlags::DisableSkyFallback bit) each frame, so
+// -- read by main.cpp when filling the shared FrameInfo (frame.prism's
+// debugFlags, Frame::Dev::RTXDebugFlags::DisableSkyFallback bit) each frame, so
 // MyMissShader (raytracing.hlsl) can return flat black instead of the sky
 // cubemap on a miss. Lives here (a DDGI-motivated toggle) even though its
 // effect isn't DDGI-exclusive -- every RayPayload-based ColorPass consumer

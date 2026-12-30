@@ -275,7 +275,7 @@ Handlers  (resource handle types)
   Handlers::Buffer           GPU buffer handle
   All support: create(desc, flags), need(flags), is_changed() -> bool
 
-PassDefault<T>  (traits struct; declared in pass_defaults.h, bodies handwritten)
+PassDefault<T>  (traits struct; specialized in the Generated.*.Passes modules)
   template<> struct PassDefault<Passes::Foo> {
     static constexpr bool enabled = true;
     static constexpr PassFlags flags = ...;
@@ -290,7 +290,7 @@ PassDefault<T>  (traits struct; declared in pass_defaults.h, bodies handwritten)
   MAIN PIPELINE  (Pipelines::MainPipeline)
 ================================================================================
 
-Defined in test.prism. Execution order:
+Defined in main_pipeline.prism. Execution order:
 
   [Static]  PreScene                  TLAS update + RTX::prepare
             BlueNoise                 supply blue noise textures
@@ -654,14 +654,12 @@ AssetRenderer  (Graphics:AssetRenderer)
   CONTEXT / SLOT IDS
 ================================================================================
 
-SlotID  (Context.ixx)
-  Enum of named GPU slot bindings:
-    FrameInfo, SceneData, VoxelInfo, ...
+SlotID  (HAL/SIG/SlotID.ixx)
+  Identifies one bound struct, as Slots::Frame::FrameInfo::ID and so on.
   Used with Graph::set_slot(SlotID, context).
 
-Layouts  (Context.ixx)
-  - DefaultLayout    primary root signature
-  - NoneLayout       null/empty root signature
+There is one root signature (Device::get_root_signature()); a command list
+starts with it set.
 
 
 ================================================================================

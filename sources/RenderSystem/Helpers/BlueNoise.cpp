@@ -3,6 +3,7 @@ import RenderSystem;
 import :FrameGraphContext;
 
 import HAL;
+import Generated.Utility;
 
 using namespace HAL;
 using namespace FrameGraph;

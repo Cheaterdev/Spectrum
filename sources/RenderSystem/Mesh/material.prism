@@ -1,6 +1,8 @@
 namespace Meshes
 {
-	[Bind = DefaultLayout::MaterialData]
+	slot MaterialData = 11;
+
+	[Bind = MaterialData]
 	struct MaterialInfo
 	{
 		[dynamic] MaterialCB data;

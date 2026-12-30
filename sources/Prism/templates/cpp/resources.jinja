@@ -1,0 +1,6 @@
+export namespace Resources
+{
+{%- for r in resources %}
+	inline constexpr FrameGraph::ResourceID {{r}} = FrameGraph::make_resource_id("{{r}}");
+{%- endfor %}
+}

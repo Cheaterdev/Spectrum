@@ -1,7 +1,6 @@
 ﻿module HAL:Impl;
 
 import :Debug;
-import :NRD;
 import d3d12;
 import windows;
 import wrl;
@@ -60,10 +59,6 @@ namespace HAL
 
 	void init()
 	{
-		// Bring-up smoke test only (see [[project-nrd-integration]] Phase 1)
-		// -- CreateInstance() is pure CPU-side, no device needed.
-		Nvidia::NRD::get().smoke_test();
-
 		enable_gpu_debug();
 		enable_shader_model();
 	}

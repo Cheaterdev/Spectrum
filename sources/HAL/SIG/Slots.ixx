@@ -3,9 +3,9 @@
 import :ResourceViews;
 import :Concepts;
 import :DescriptorHeap;
-import :Enums;
 import :SIG;
 import :UsedSlots;
+import :SlotID;
 	import :Utils;
 struct PlacementInfo
 {
@@ -17,9 +17,6 @@ struct PlacementInfo
 			ar& NVP(size);
 	}
 };
-export std::optional<SlotID> get_slot(std::string_view slot_name);   // autogen.ixx exports it too; every declaration must agree (Clang)
-export uint get_table_index(SlotID id);
-export std::string get_slot_name(SlotID id);
 
 // Report a table slot that compiled with nothing bound, once per slot.
 //

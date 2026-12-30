@@ -4,6 +4,7 @@ import FrameGraph;
 import HAL;
 import :FrameGraphContext;
 import :Texture;
+import Generated.Post.AA.Passes;
 
 export class SMAA
 {

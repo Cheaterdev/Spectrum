@@ -5,9 +5,13 @@ import :Context;
 import :SMAA;
 import :UpscalingDLSS;
 import HAL;
+import :NRD;
 import Core;
+import Generated.Post.Upscale.Common;
+import Generated.Raytrace.Common;
+import Generated.Shadows.VSM.Common;
+import Generated.Denoise.NRD.Passes;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -17,11 +21,11 @@ using namespace HAL;
 // (ShadowRTX's, or VSM_ShadowResolve's own -- diagnostic-only for the VSM
 // case, see nrd_sig_test.prism's own PassNode comment), same shape as
 // NRD_REBLUR_Execute.cpp but against Nvidia::NRD's separate sigma_instance
-// (HAL.NRD.ixx's own comment on why REBLUR and SIGMA are two independent
+// (NRD.ixx's own comment on why REBLUR and SIGMA are two independent
 // nrd::Instance objects, not one shared one).
 // setup() is fully generated (nrd_sig_test.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph::Graph& graph)
+extern "C++" void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph::Graph& graph)
 {
 	// Same gate as [SetupCondition] (nrd_sig_test.prism) -- ensure_pools() is a
 	// real side effect [SetupCondition] can't express, so it runs here, once
@@ -40,7 +44,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::pre_setup(FrameGraph:
 	Nvidia::NRD::get().ensure_pools(RenderSystem::get().get_device(), frame.frame_size);
 }
 
-void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
+extern "C++" void PassDefault<Passes::Denoise::NRD::NRD_SIGMA_Execute>::render(
 	Passes::Denoise::NRD::NRD_SIGMA_Execute::Context& data, FrameContext& context)
 {
 	auto& cam_info = context.graph->get_context<CameraInfo>();

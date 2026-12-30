@@ -8,11 +8,14 @@ export import Test.HAL.TextureUtils;
 import Core;
 import HAL;
 import RenderSystem;
+import Generated.Editor.Common;
+import Generated.Tests.PSO;
+import Generated.Utility.Common;
 
 export namespace Test
 {
 	// Verifies that Slots::Editor::Color (a plain float4 CBV) round-trips through the
-	// Frame::DefaultLayout SIG pipeline: compile the slot via the graphics context, bind
+	// root signature: compile the slot via the graphics context, bind
 	// it, draw a full-screen triangle that reads the CBV and writes the color to
 	// the render target, and compare the result against the golden image.
 	TEST(Core.HAL, SIGColor)

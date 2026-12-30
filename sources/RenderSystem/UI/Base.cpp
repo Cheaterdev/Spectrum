@@ -8,8 +8,12 @@ import windows;
 import HAL;
 import FrameGraph;
 import TextEngine;
+import Generated.Frame.Common;
+import Generated.Post.Upscale.Common;
+import Generated.UI.Common;
+import Generated.RenderSystem.Resources;
+import Generated.UI.Passes;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 
@@ -1523,7 +1527,7 @@ namespace GUI
 
 		// Mirrored into Table::UI::UIState -- see its own comment (ui.prism) for
 		// why this can't just be a UIContext read: UI_PreDraw's
-		// [RenderCondition] reads it from autogen/pass_defaults.cpp, which
+		// [RenderCondition] reads it from the generated Passes .cpp, which
 		// only sees Table:: contexts.
 		// ::Table (not GUI::Elements::Table, a widget class) -- both named
 		// Table, ambiguous by unqualified lookup inside module GUI.
@@ -1581,10 +1585,10 @@ namespace GUI
 			using DM = FrameGraph::DebugMode;
 			switch (mode)
 			{
-			case DM::Albedo:        return FrameGraph::ResourceID::GBuffer_Albedo;
-			case DM::Motion:        return FrameGraph::ResourceID::GBuffer_Speed;
-			case DM::VoxelTrace:    return FrameGraph::ResourceID::VoxelDebug;
-			case DM::RTX:           return FrameGraph::ResourceID::ColorOutput;
+			case DM::Albedo:        return Resources::GBuffer_Albedo;
+			case DM::Motion:        return Resources::GBuffer_Speed;
+			case DM::VoxelTrace:    return Resources::VoxelDebug;
+			case DM::RTX:           return Resources::ColorOutput;
 			// RTXIndirectDenoised/Preview only exist when NRD actually ran
 			// this frame -- NRD_REBLUR_Execute (and NRD_GBufferPack) are
 			// gated off under DLSS-RR now (it does its own reconstruction/
@@ -1598,14 +1602,14 @@ namespace GUI
 			case DM::RTXIndirectDenoised:
 			case DM::RTXIndirectDenoisedUnpacked:
 				return upscaler_type == Post::Upscale::UpscalerType::DLSSRR
-					? FrameGraph::ResourceID::RTXIndirectNoise
-					: (mode == DM::RTXIndirectDenoised ? FrameGraph::ResourceID::RTXIndirectDenoised
-														: FrameGraph::ResourceID::RTXIndirectDenoisedPreview);
-			case DM::NRDViewZ:            return FrameGraph::ResourceID::NRD_ViewZ;
-			case DM::NRDNormalRoughness:  return FrameGraph::ResourceID::NRD_NormalRoughness;
-			case DM::RawDepthMips:        return FrameGraph::ResourceID::GBuffer_DepthMips;
-			case DM::DDGIIndirect:        return FrameGraph::ResourceID::DDGIIndirectDebug;
-			default:                return FrameGraph::ResourceID::ResultTexture;
+					? Resources::RTXIndirectNoise
+					: (mode == DM::RTXIndirectDenoised ? Resources::RTXIndirectDenoised
+														: Resources::RTXIndirectDenoisedPreview);
+			case DM::NRDViewZ:            return Resources::NRD_ViewZ;
+			case DM::NRDNormalRoughness:  return Resources::NRD_NormalRoughness;
+			case DM::RawDepthMips:        return Resources::GBuffer_DepthMips;
+			case DM::DDGIIndirect:        return Resources::DDGIIndirectDebug;
+			default:                return Resources::ResultTexture;
 			}
 		};
 		// UI_Render declares ResultTexture statically (ui.prism); anything other
@@ -1619,9 +1623,9 @@ namespace GUI
 		// function's comment (FrameGraph.Base.ixx) for what it buys.
 		auto& dbg = graph.get_context<FrameGraph::DebugContext>();
 		const auto debug_src = debug_source(dbg.mode);
-		if (debug_src != FrameGraph::ResourceID::ResultTexture)
-			graph.override_resource(FrameGraph::PassID::UI_Render,
-									FrameGraph::ResourceID::ResultTexture, debug_src);
+		if (debug_src != Resources::ResultTexture)
+			graph.override_resource(Passes::UI::UI_Render::ID,
+									Resources::ResultTexture, debug_src);
 
 		{
 			PROFILE(L"process_graph");
@@ -2550,7 +2554,7 @@ namespace GUI
 // field itself handles that create() unconditionally; [RenderCondition]
 // alone (no [SetupCondition]) just skips render() on empty frames.
 
-void PassDefault<Passes::UI::UI_PreDraw>::render(
+extern "C++" void PassDefault<Passes::UI::UI_PreDraw>::render(
 	Passes::UI::UI_PreDraw::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& ui_ctx = context.graph->get_context<GUI::UIContext>();
@@ -2578,7 +2582,7 @@ static uint32_t ui_per_thread(uint32_t size)
 // plus [NeedDynamic] for the debug-view source -- the one resource here whose
 // identity is picked at runtime).
 
-void PassDefault<Passes::UI::UI_Render>::render(
+extern "C++" void PassDefault<Passes::UI::UI_Render>::render(
 	Passes::UI::UI_Render::Context& data, FrameGraph::FrameContext& context)
 {
 	// UI_Render reads cache state (label cache textures, etc.) that UI_PreDraw

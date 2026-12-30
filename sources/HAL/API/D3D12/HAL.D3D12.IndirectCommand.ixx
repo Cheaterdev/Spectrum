@@ -45,13 +45,13 @@ namespace HAL
 	// This assert was never the problem -- it always correctly passed at
 	// 104 bytes (natural C++ alignment from GPUAddress = uint64_t). The
 	// actual bug was on the GPU/HLSL side: dispatch_rays_args_build.hlsl's
-	// own DispatchRaysArguments mirror (ddgi.prism) tightly packed to 100
+	// own DispatchRaysArguments mirror (indirect.prism) tightly packed to 100
 	// bytes with no trailing pad, 4 short of the 104 D3D12 itself requires
 	// for a DISPATCH_RAYS command signature's ByteStride (confirmed via
 	// CreateCommandSignature's own D3D12 ERROR #743 when the C++ side was
 	// experimentally packed down to 100 to "match" -- D3D12 flatly refused
 	// that stride, proving 104 is the real, required, non-negotiable size).
-	// See ddgi.prism's own comment on DispatchRaysArguments' trailing pad
+	// See indirect.prism's own comment on DispatchRaysArguments' trailing pad
 	// field for the actual fix.
 	static_assert(sizeof(DispatchRaysArguments) == sizeof(D3D12_DISPATCH_RAYS_DESC));
 
@@ -110,8 +110,10 @@ export namespace HAL
 		IndirectCommand();
 
 		template <class... Args>
-		static IndirectCommand create_command(Device& device, RootSignature* layout = nullptr)
+		static IndirectCommand create_command(Device& device)
 		{
+			// Only a command that sets root constants belongs to a root signature.
+			constexpr bool sets_constants = (HasID<Args> || ...);
 			D3D::CommandSignature command_signature;
 
 			D3D12_INDIRECT_ARGUMENT_DESC argument_descs[] = {
@@ -129,22 +131,10 @@ export namespace HAL
 
 			//    ASSERT(command_signature_desc.ByteStride == size);
 			TEST(device,
-				 device.native_device->CreateCommandSignature(&command_signature_desc, layout ? layout->get_native().Get()
+				 device.native_device->CreateCommandSignature(&command_signature_desc, sets_constants ? device.get_root_signature()->get_native().Get()
 					 : nullptr, IID_PPV_ARGS(&command_signature)));
 
 			return IndirectCommand(command_signature, slots);
-		}
-
-		template <class... Args>
-		static IndirectCommand create_command_layout(Device& device)
-		{
-			return create_command<Args...>(device, nullptr);
-		}
-
-		template <class... Args>
-		static IndirectCommand create_command_layout(Device& device, auto layout)
-		{
-			return create_command<Args...>(device, device.get_engine_root_layout_holder().get_signature(layout).get());
 		}
 	};
 }

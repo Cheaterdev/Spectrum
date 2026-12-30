@@ -487,7 +487,7 @@ void TraceIndirectDiffuse(Texture2D<float> depth_tex, Texture2D<float4> normal_t
 	// probe volume's accumulated multi-bounce light actually reaches the
 	// rendered frame, not just the probes' own atlas. Reads LAST frame's
 	// convolved DDGI_ProbeIrradiance/Visibility -- DDGIProbeTrace/Convolve
-	// for THIS frame now run AFTER IndirectRTX/ReflectionRTX (test.prism's
+	// for THIS frame now run AFTER IndirectRTX/ReflectionRTX (main_pipeline.prism's
 	// MainPipeline), on [Async2], overlapping with the rest of the frame
 	// instead of gating this read, so what's actually in the buffer here is
 	// one frame stale (same one-frame lag DDGIProbeTrace's own feedback

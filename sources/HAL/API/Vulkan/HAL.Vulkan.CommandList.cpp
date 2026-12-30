@@ -830,7 +830,7 @@ namespace HAL::API
 	}
 
 	// Every root signature maps onto the one device-global pipeline layout (the
-	// SIG system uses DefaultLayout everywhere), so there is nothing to bind here.
+	// engine has one global root signature), so there is nothing to bind here.
 	void CommandList::set_graphics_signature(const HAL::RootSignature::ptr&) {}
 	void CommandList::set_compute_signature(const HAL::RootSignature::ptr&)  {}
 

@@ -4,6 +4,7 @@ import :FrameGraphContext;
 import FrameGraph;
 import HAL;
 import :Texture;
+import Generated.Environment.Passes;
 
 export class SkyRender
 {

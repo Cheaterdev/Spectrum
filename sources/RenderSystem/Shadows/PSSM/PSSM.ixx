@@ -9,6 +9,8 @@ import :FrameGraphContext;
 
 import FrameGraph;
 import HAL;
+import Generated.Shadows.PSSM.Common;
+import Generated.Shadows.PSSM.Passes;
 
 export class PSSM
 {

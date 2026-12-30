@@ -5,7 +5,6 @@ import :Concepts;
 import :DescriptorHeap;
 import Core;
 
-import :Enums;
 
 export
 {
@@ -125,7 +124,7 @@ export
 	// tight 100-byte sum of its real fields) -- natural C++ alignment
 	// (GPUAddress = uint64_t forces 8-byte struct alignment, rounding 100 up
 	// to 104) already gives the right size; do NOT #pragma pack(1) this.
-	// The GPU-side mirror (DispatchRaysArguments in ddgi.prism /
+	// The GPU-side mirror (DispatchRaysArguments in indirect.prism /
 	// dispatch_rays_args_build.hlsl) must match this 104-byte stride
 	// exactly -- see its own comment for the explicit trailing pad field
 	// that keeps it there, since HLSL has no equivalent automatic alignment
@@ -176,7 +175,7 @@ export
 		}
 	};
 
-	// One indirect mesh draw (meshrender.prism's DrawMeshCommand). draw_id is
+	// One indirect mesh draw (indirect.prism's DrawMeshCommand). draw_id is
 	// consumed by the D3D12 command signature as the IndirectDraw slot's root
 	// constant; Vulkan skips it and passes the draw's index as DrawIndex, which
 	// the shader resolves back to this entry.

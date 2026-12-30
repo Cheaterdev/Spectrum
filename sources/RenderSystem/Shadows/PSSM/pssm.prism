@@ -2,21 +2,21 @@ namespace Shadows
 {
 	namespace PSSM
 	{
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct PSSMConstants
 		{
 			int level;
 			float time;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct PSSMData
 		{	
 			Texture2DArray<float> light_buffer;
 			StructuredBuffer<Camera> light_cameras;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct PSSMDataGlobal
 		{	
 			Texture2D<float> light_buffer;
@@ -24,7 +24,7 @@ namespace Shadows
 		}
 
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct PSSMLighting
 		{
 			GBuffer gbuffer;
@@ -39,8 +39,6 @@ namespace Shadows
 
 		GraphicsPSO PSSMMask
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = VS]
 			vertex = "shadows/pssm/pssm.hlsl";
 
@@ -52,8 +50,6 @@ namespace Shadows
 
 		GraphicsPSO PSSMApply
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = VS]
 			vertex = "shadows/pssm/pssm.hlsl";
 
@@ -65,8 +61,6 @@ namespace Shadows
 
 		ComputePSO PSSMApplyCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_RESULT]
 			compute = "shadows/pssm/pssm.hlsl";
 		}

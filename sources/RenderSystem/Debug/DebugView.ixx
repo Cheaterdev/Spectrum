@@ -8,6 +8,9 @@ import :CullCapture;
 import FrameGraph;
 import HAL;
 import GUI;
+import Generated.Dev.Common;
+import Generated.Frame.Common;
+import Generated.Dev.Passes;
 
 // A separate window showing the scene from a free-flying debug camera, with
 // DebugDraw's shapes on top. Rendered by the DebugView pass (DebugView.prism)

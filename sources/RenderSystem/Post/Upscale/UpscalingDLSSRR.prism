@@ -21,7 +21,7 @@ namespace Post
 		# (see UpscalingDLSSRR.cpp's PassDefault<Passes::UpscalingDLSSRR>::render),
 		# not a shader this engine dispatches directly.
 
-		# Decodes GBuffer_Normals' best-fit-compressed normal (see FrameData.prism's
+		# Decodes GBuffer_Normals' best-fit-compressed normal (see frame.prism's
 		# compress_normals()) back to an unpacked world-space normal, and repacks it
 		# with roughness into one Streamline-compatible buffer for the
 		# kBufferTypeNormalRoughness tag -- Streamline can't consume the compressed
@@ -31,7 +31,7 @@ namespace Post
 		# reflection-specific, so this only gates on DLSS-RR being available -- see
 		# ReflectionRTX (reflections.prism) for the actual reflection-signal input, gated
 		# separately on RTX support.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct NormalRoughnessRepackParams
 		{
 			Texture2D<float4>   GBuffer_Normals;
@@ -42,8 +42,6 @@ namespace Post
 
 		ComputePSO NormalRoughnessRepack
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "gbuffer/normal_roughness_repack.hlsl";
 		}

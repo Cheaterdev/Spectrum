@@ -3,6 +3,7 @@ export module Graphics:VSMInvalidationTracker;
 import Core;
 import HAL;
 import :Scene;
+import Generated.Shadows.VSM.Common;
 
 export
 {

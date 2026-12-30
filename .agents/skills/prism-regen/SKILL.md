@@ -1,6 +1,6 @@
 ---
 name: prism-regen
-description: Regenerate C++ and HLSL code after editing any .prism file. Use this skill whenever you add, edit, or remove a struct, ComputePSO, GraphicsPSO, PassNode, Pipeline entry or HLSL function in a .prism file, or whenever generated code under sources/HAL/autogen, sources/RenderSystem/FrameGraph/autogen, or workdir/shaders/autogen looks stale or out of sync with the .prism sources. Also use it when a build fails with unknown Slots::, PSOS::, or Passes:: identifiers, since that almost always means the .prism edit was never regenerated.
+description: Regenerate C++ and HLSL code after editing any .prism file. Use this skill whenever you add, edit, or remove a struct, ComputePSO, GraphicsPSO, PassNode, Pipeline entry or HLSL function in a .prism file, or whenever generated code in an autogen folder looks stale or out of sync with the .prism sources. Also use it when a build fails with unknown Slots::, PSOS::, or Passes:: identifiers, since that almost always means the .prism edit was never regenerated, or the file lacks the import of the namespace's module (import Generated.Shadows.VSM.Common).
 ---
 
 # Regenerating Prism code
@@ -49,21 +49,22 @@ will not compile until the projects know about it.
 After running the generator, check whether the file set changed:
 
 ```bash
-git status --short sources/HAL/autogen sources/RenderSystem/FrameGraph/autogen workdir/shaders/autogen
+git status --short -- 'sources/**/autogen/**' workdir/shaders/autogen
 ```
 
 Lines starting with `??` (untracked) or `D` (deleted) mean the file set changed
 — run `generate_project.bat`. Only `M` lines means contents changed in place and
 the existing projects already cover it.
 
-Adding a new `struct`, `ComputePSO`/`GraphicsPSO`, or `PassNode` usually creates
-new files, so a new declaration generally does need the project regenerated.
+A new `PassNode` or a new namespace creates C++ files, so it needs the project regenerated. A new `struct` or PSO in an
+existing namespace goes into the files that namespace already has (module `Generated.<namespace>.Common`, `.PSO`, `.Passes` or `.Pipelines`, in
+`autogen/` next to the `.prism` file). C++ that uses it imports that module.
 
 ## Full sequence
 
 1. Edit the `.prism` file; it lives next to the code it describes (`sources/RenderSystem/Environment/sky.prism`). A new or moved one also needs `generate_project.bat`.
 2. Regenerate (Tools → Regenerate Prism code, or `cd sources/Prism && ../../bin/profile/prismc.exe`).
-3. `git status --short` the three autogen directories.
+3. `git status --short` the autogen directories, as above.
 4. If any file was added or removed, run `generate_project.bat` from the repo root.
 5. Build, and confirm the new `Slots::`/`PSOS::`/`Passes::` names resolve.
 

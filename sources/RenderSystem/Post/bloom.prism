@@ -23,7 +23,7 @@ namespace Post
 		bool enabled = true;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BloomDownsample
 	{
 		Texture2D<float4> source;
@@ -47,7 +47,7 @@ namespace Post
 		uint unjitter;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BloomUpsample
 	{
 		# The next-smaller level (already accumulated, or the last downsample).
@@ -62,7 +62,7 @@ namespace Post
 		float scatter;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BloomComposite
 	{
 		Texture2D<float4> scene;
@@ -89,24 +89,18 @@ namespace Post
 
 	ComputePSO BloomDownsample
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Downsample]
 		compute = "postprocess/bloom.hlsl";
 	}
 
 	ComputePSO BloomUpsample
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Upsample]
 		compute = "postprocess/bloom.hlsl";
 	}
 
 	ComputePSO BloomComposite
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Composite]
 		compute = "postprocess/bloom.hlsl";
 	}
@@ -115,7 +109,7 @@ namespace Post
 	# sub-pixel highlights make a single frame's downsample shimmer; blending
 	# with reprojected history (clamped to the current 3x3 neighborhood so
 	# moving content doesn't ghost) stabilizes it.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BloomTemporal
 	{
 		Texture2D<float4> current;
@@ -130,7 +124,7 @@ namespace Post
 		uint reset;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BloomCopy
 	{
 		Texture2D<float4> source;
@@ -139,16 +133,12 @@ namespace Post
 
 	ComputePSO BloomTemporal
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Temporal]
 		compute = "postprocess/bloom.hlsl";
 	}
 
 	ComputePSO BloomCopy
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Copy]
 		compute = "postprocess/bloom.hlsl";
 	}

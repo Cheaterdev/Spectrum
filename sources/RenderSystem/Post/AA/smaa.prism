@@ -4,7 +4,7 @@ namespace Post
 	{
 
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct SMAA_Global
 		{
 			Texture2D<float4> colorTex;
@@ -15,7 +15,7 @@ namespace Post
 			RWTexture2D<float2> edgesOut;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct SMAA_Weights
 		{
 			Texture2D<float4> areaTex;
@@ -26,7 +26,7 @@ namespace Post
 		}
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct SMAA_Blend
 		{
 			Texture2D<float4> blendTex;
@@ -40,8 +40,6 @@ namespace Post
 
 		GraphicsPSO EdgeDetect
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = DX10_SMAAEdgeDetectionVS]
 			vertex = "postprocess/smaa.hlsl";
 
@@ -53,8 +51,6 @@ namespace Post
 
 		GraphicsPSO BlendWeight
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = DX10_SMAABlendingWeightCalculationVS]
 			vertex = "postprocess/smaa.hlsl";
 
@@ -67,8 +63,6 @@ namespace Post
 
 		GraphicsPSO Blending
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = DX10_SMAANeighborhoodBlendingVS]
 			vertex = "postprocess/smaa.hlsl";
 
@@ -80,24 +74,18 @@ namespace Post
 
 		ComputePSO EdgeDetectCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_EdgeDetect]
 			compute = "postprocess/smaa.hlsl";
 		}
 
 		ComputePSO BlendWeightCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_BlendWeight]
 			compute = "postprocess/smaa.hlsl";
 		}
 
 		ComputePSO BlendingCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_Blending]
 			compute = "postprocess/smaa.hlsl";
 		}

@@ -7,6 +7,8 @@ import :BRDF;
 import :Materials.UniversalMaterial;
 import :QuantaSplat;
 import GUI;
+import Generated.Editor;
+import Generated.Frame.Common;
 
 using namespace GUI;
 
@@ -459,7 +461,6 @@ StencilRenderer::StencilRenderer() : VariableContext(L"stencil")
 			return;
 
 		auto& graphics = context.get_list()->get_graphics();
-		graphics.set_signature(Layouts::DefaultLayout);
 		graphics.set_viewport(data.ResultTexture->get_viewport());
 		graphics.set_scissor(data.ResultTexture->get_scissor());
 		{
@@ -490,9 +491,8 @@ StencilRenderer::StencilRenderer() : VariableContext(L"stencil")
 		}
 
 		auto& compute = context.get_list()->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 		// FrameInfo: camera / prevCamera for the sky reprojection.
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		const uint64_t frame = context.graph->get_context<TimeInfo>().frame;
 		const uint     id    = object_id_of(selected[0]);
@@ -564,7 +564,6 @@ StencilRenderer::StencilRenderer() : VariableContext(L"stencil")
 		auto selection = selected.empty() ? std::pair<MeshAssetInstance::ptr, int>{} : selected[0];
 
 		// Cleared even with nothing selected: stencil_gizmo_resolve reads it every frame.
-		graphics.set_signature(Layouts::DefaultLayout);
 		graphics.set_viewport(data.GizmoColor->get_viewport());
 		graphics.set_scissor(data.GizmoColor->get_scissor());
 		{
@@ -576,7 +575,7 @@ StencilRenderer::StencilRenderer() : VariableContext(L"stencil")
 		if (selection.first)
 		{
 			graphics.set(scene->compiled_scene);
-			context.graph->set_slot(SlotID::FrameInfo, graphics);
+			context.graph->set_slot(Slots::Frame::FrameInfo::ID, graphics);
 
 			draw_mask(graphics, data, selection);
 

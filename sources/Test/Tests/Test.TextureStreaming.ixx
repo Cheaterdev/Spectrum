@@ -10,6 +10,7 @@ import Core;
 import HAL;
 import RenderSystem;
 import Graphics;
+import Generated.TextureStreamingTests;
 
 SETUP_CATEGORY(TextureStreaming, []()
 {
@@ -268,7 +269,6 @@ TEST(TextureStreaming, ShaderClampsToTheResidentMip)
 	list->begin(L"TextureStreaming clamp probe");
 
 	auto& compute = list->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
 
 	auto view = texture->texture->resource->create_view<HAL::Texture2DView>(compute.get_base());
 	manager.bind_view(texture->texture->resource.get(), view.texture_2d.get_offset());
@@ -366,7 +366,6 @@ TEST(TextureStreaming, ReportedMipsAreStreamedIn)
 	auto report = [&](HAL::CommandList::ptr& list)
 	{
 		auto& compute = list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		auto view = texture->texture->resource->create_view<HAL::Texture2DView>(compute.get_base());
 		manager.bind_view(texture->texture->resource.get(), view.texture_2d.get_offset());

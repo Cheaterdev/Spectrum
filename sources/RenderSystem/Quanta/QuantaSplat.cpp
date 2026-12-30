@@ -6,8 +6,9 @@ import RenderSystem;
 import :PSSM;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.Quanta.Dev;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -66,16 +67,16 @@ namespace Quanta
 	}
 }
 
-FrameGraph::SetupResult PassDefault<Passes::Dev::QuantaSplat>::setup(
-	Passes::Dev::QuantaSplat::Context& data, FrameGraph::TaskBuilder& builder)
+extern "C++" FrameGraph::SetupResult PassDefault<Passes::Quanta::Dev::QuantaSplat>::setup(
+	Passes::Quanta::Dev::QuantaSplat::Context& data, FrameGraph::TaskBuilder& builder)
 {
 	if (!Quanta::splat_enabled())
 		return FrameGraph::SetupResult::Disabled;
 	return FrameGraph::SetupResult::NeedsRender;
 }
 
-void PassDefault<Passes::Dev::QuantaSplat>::render(
-	Passes::Dev::QuantaSplat::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Quanta::Dev::QuantaSplat>::render(
+	Passes::Quanta::Dev::QuantaSplat::Context& data, FrameContext& context)
 {
 	auto& scene = context.graph->get_context<SceneInfo>().scene;
 	if (!scene)
@@ -95,9 +96,8 @@ void PassDefault<Passes::Dev::QuantaSplat>::render(
 	}
 
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	compute.set_pipeline<PSOS::Dev::QuantaSplat>();
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	compute.set_pipeline<PSOS::Quanta::Dev::QuantaSplat>();
 
 	{
 		PROFILE(L"quanta_splat_dispatch");
@@ -113,7 +113,7 @@ void PassDefault<Passes::Dev::QuantaSplat>::render(
 
 				auto resident = residency.pin(asset_quanta[mesh_id]);
 
-				Slots::Dev::QuantaSplatData params;
+				Slots::Quanta::Dev::QuantaSplatData params;
 				params.GetPages() = residency.pages.buffer.structured_buffer;
 				params.GetGroups() = residency.groups.buffer.structured_buffer;
 				params.GetNodes() = residency.nodes.buffer.structured_buffer;

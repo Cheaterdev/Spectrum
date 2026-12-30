@@ -5,8 +5,12 @@ import :Context;
 import :UpscalingDLSS;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Common;
+import Generated.GI.PSO;
+import Generated.Meshes.Common;
+import Generated.GI.Passes;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -16,7 +20,7 @@ using namespace HAL;
 // instead of ReflCombine whenever the user has picked DLSS-RR (and it's
 // actually available).
 
-void PassDefault<Passes::GI::RTXCombine>::render(
+extern "C++" void PassDefault<Passes::GI::RTXCombine>::render(
 	Passes::GI::RTXCombine::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -25,8 +29,8 @@ void PassDefault<Passes::GI::RTXCombine>::render(
 	auto  sz           = target_tex.get_size();
 	auto& compute      = command_list->get_compute();
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	compute.set_pipeline<PSOS::GI::RTXCombine>();
 

@@ -4,19 +4,19 @@ import :FrameGraphContext;
 import :UpscalingDLSS;
 
 import HAL;
+import Generated.Post.Upscale;
 
 // CAS
 #define A_CPU
 #include "ffx_a.h"
 #include "ffx_fsr1.h"
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 
 // setup() is fully generated (FSR.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Post::Upscale::FSR>::render(Passes::Post::Upscale::FSR::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::Upscale::FSR>::render(Passes::Post::Upscale::FSR::Context& data, FrameContext& context)
 {
 	auto& frame   = context.graph->get_context<ViewportInfo>();
 	auto& compute = context.get_list()->get_compute();

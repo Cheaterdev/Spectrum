@@ -6,59 +6,13 @@ namespace Raytrace
 	# UpscalerSelectors is synced) rather than recomputed by every pass that
 	# cares. Exists so [RenderCondition=...]/[SetupCondition=...] (this file's
 	# own RTXShadow, e.g.) can read it via get_context<Table::RenderDeviceCapabilities>()
-	# -- their generated setup() body lives in autogen/pass_defaults.cpp, a
+	# -- their generated setup() body lives in the generated Passes .cpp, a
 	# dedicated TU that doesn't import RenderSystem, only HAL (see that file's
-	# own comment for why a raw RenderSystem::get() call wouldn't be safe there).
+	# own comment for why a raw RenderSystem::get() call would not compile there).
 	struct RenderDeviceCapabilities
 	{
 		bool rtx_supported = false;
 		bool dlss_available = false;
-	}
-
-	# GPU-driven indirect ray dispatch (D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_RAYS,
-	# DXR Tier 1.1). [shader_only]: the real C++ type is the hand-written mirror
-	# of D3D12_DISPATCH_RAYS_DESC in HAL/SIG/SIG.ixx (DispatchRaysArguments) --
-	# this declaration only drives the HLSL-side struct DispatchRaysArgsBuild
-	# writes into. Field names/types here don't need to match the C++ side
-	# (they never do for [shader_only] IndirectCommand types, see
-	# DispatchArguments/DispatchMeshArguments above this file's own sibling
-	# meshrender.prism), only total byte layout does -- three GPU-address ranges
-	# (uint2 = 8 bytes, matching a UINT64) then Width/Height/Depth, PLUS this
-	# struct's trailing _pad: the 11 uint2 + 3 uint fields above sum to exactly
-	# 100 bytes, tightly packed (HLSL has no C++-style trailing struct-size
-	# alignment padding for structured-buffer elements) -- but D3D12 flatly
-	# requires a DISPATCH_RAYS command signature's ByteStride to be at least 104
-	# bytes (confirmed the hard way: CreateCommandSignature's own D3D12 ERROR
-	# #743, "Command signature byte stride (100 bytes) is not large enough.
-	# Required size is (104 bytes)."), matching the C++ side's OWN natural
-	# 104-byte size (GPUAddress = uint64_t forces 8-byte struct alignment,
-	# rounding 100 up to 104 there automatically -- see SIG.ixx's own comment,
-	# and do NOT #pragma pack(1) that struct to "fix" this mismatch, which is
-	# backwards). Without this pad, every non-zero cascade index read via
-	# exec_indirect<DispatchRaysArguments>(buffer, 1, cascade) (DDGIGraph.cpp)
-	# -- whose offset math is `cascade * sizeof(DispatchRaysArguments)` = 104 --
-	# read 4*cascade bytes into the wrong place in a buffer GPU-written at a
-	# 100-byte stride, splicing one cascade's real record with the next's into a
-	# garbled D3D12_DISPATCH_RAYS_DESC and hanging the GPU (DRED:
-	# DXGI_ERROR_DEVICE_HUNG on DDGIProbeTrace's own indirect dispatch).
-	[shader_only]
-	struct DispatchRaysArguments
-	{
-		uint2 raygen_addr;
-		uint2 raygen_size;
-		uint2 miss_addr;
-		uint2 miss_size;
-		uint2 miss_stride;
-		uint2 hit_addr;
-		uint2 hit_size;
-		uint2 hit_stride;
-		uint2 callable_addr;
-		uint2 callable_size;
-		uint2 callable_stride;
-		uint width;
-		uint height;
-		uint depth;
-		uint _pad;
 	}
 
 	# Packs one DispatchRaysArguments record: shader-table addresses/sizes/
@@ -74,7 +28,7 @@ namespace Raytrace
 	# thread count. Height/Depth are always 1 -- a caller needing more than a
 	# 1D launch isn't supported yet. One thread: this is 100 bytes of
 	# bookkeeping, not a workload.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct DispatchRaysArgsBuildData
 	{
 		uint2 hit_addr;
@@ -97,13 +51,11 @@ namespace Raytrace
 
 	ComputePSO DispatchRaysArgsBuild
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "rtx/dispatch_rays_args_build.hlsl";
 	}
 
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct RaytracingRays
 	{
 		GBuffer gbuffer;
@@ -111,7 +63,7 @@ namespace Raytrace
 		float pixelAngle;
 	}
 
-	[Bind = DefaultLayout::Instance3]
+	[Bind = Instance3]
 	struct ColorRTXOutput
 	{
 		RWTexture2D<float4> output;
@@ -277,7 +229,9 @@ namespace Raytrace
 
 
 
-	[Bind = DefaultLayout::Raytracing]
+	slot Raytracing = 10;
+
+	[Bind = Raytracing]
 	struct Raytracing
 	{
 		RaytracingAccelerationStructure scene;
@@ -286,9 +240,6 @@ namespace Raytrace
 
 	RaytracePSO MainRTX
 	{
-		root = DefaultLayout;
-
-
 	}
 }
 
@@ -396,7 +347,7 @@ namespace Raytrace
 		}
 	}
 
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct TranslucentRTXData
 	{
 		Texture2D<float> depth;

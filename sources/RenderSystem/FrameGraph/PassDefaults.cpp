@@ -6,13 +6,26 @@ import FrameGraph;
 import HAL;
 
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.Common;
+import Generated.Raytrace.MainRTX;
+import Generated.Shadows.Common;
+import Generated.Shadows.PSO;
+import Generated.Shadows.Screen.Common;
+import Generated.Dev.Passes;
+import Generated.Raytrace.Dev.Passes;
+import Generated.Raytrace.Passes;
+import Generated.Renderer.Passes;
+import Generated.Shadows.Passes;
 
 #include "bend_sss_cpu.h"
 using namespace FrameGraph;
 
 // ── WorkGraph emulation — FlowGraph nodes ──────────────────────────────────
 
-using TileBufView = HAL::StructuredBufferView<Table::Dev::TileRecord>;
+using TileBufView = HAL::StructuredBufferView<Table::Shadows::TileRecord>;
 
 struct WGContext : FlowGraph::GraphContext
 {
@@ -37,17 +50,17 @@ struct ClassifyFlowNode : FlowGraph::GraphNode<WGContext>
 	{
 		auto tile_buf = ctx->wg_buffer->resource->create_view<TileBufView>(
 			*ctx->frame_ctx.frame,
-			HAL::StructuredBufferViewDesc{ 0, Constants::Dev::WG_TileSection, CounterType::Self });
+			HAL::StructuredBufferViewDesc{ 0, Constants::Shadows::WG_TileSection, CounterType::Self });
 
 		ctx->compute.clear_counter(tile_buf);
 
-		Slots::Dev::WorkGR_ClassifyPixels_NodeEmulation slot;
+		Slots::Shadows::WorkGR_ClassifyPixels_NodeEmulation slot;
 		slot.GetGraphInput().GetDispatch_grid() = vec3(ctx->entry.WaveCount[0], ctx->entry.WaveCount[1], ctx->entry.WaveCount[2]);
 		slot.GetGraphInput().GetWaveOffset()    = int2(ctx->entry.WaveOffset_Shader[0], ctx->entry.WaveOffset_Shader[1]);
 		slot.GetYZBase()                        = ctx->yz_base;
 		slot.GetShadows_Node()                  = tile_buf.append_structured_buffer;
 
-		ctx->compute.set_pipeline<PSOS::Dev::WorkGR_ClassifyPixels_Node>();
+		ctx->compute.set_pipeline<PSOS::Shadows::WorkGR_ClassifyPixels_Node>();
 		ctx->compute.set(slot);
 		ctx->compute.dispatch(ctx->entry.WaveCount[0], ctx->yz_count, 1);
 
@@ -68,10 +81,10 @@ struct ShadowsFlowNode : FlowGraph::GraphNode<WGContext>
 			disp_args.resource.get(), 0,
 			tile_buf.get_counter_buffer().get(), tile_buf.get_counter_offset(), 4);
 
-		Slots::Dev::WorkGR_Shadows_NodeEmulation slot;
+		Slots::Shadows::WorkGR_Shadows_NodeEmulation slot;
 		slot.GetInput() = tile_buf.consume_structured_buffer;
 
-		ctx->compute.set_pipeline<PSOS::Dev::WorkGR_Shadows_Node>();
+		ctx->compute.set_pipeline<PSOS::Shadows::WorkGR_Shadows_Node>();
 		ctx->compute.set(slot);
 		ctx->compute.exec_indirect(disp_args, 1);
 
@@ -83,10 +96,10 @@ struct ShadowsFlowNode : FlowGraph::GraphNode<WGContext>
 };
 
 // ── ResultCreation -----------------------------------------------------------
-// setup() is fully generated (helpers.prism). Clears the freshly created ResultTexture: its memory is reused, so a
+// setup() is fully generated (main_pipeline.prism). Clears the freshly created ResultTexture: its memory is reused, so a
 // pixel no lighting pass writes would otherwise show last frame's image.
 
-void PassDefault<Passes::Frame::ResultCreation>::render(Passes::Frame::ResultCreation::Context& data, FrameGraph::FrameContext& context)
+extern "C++" void PassDefault<Passes::Renderer::ResultCreation>::render(Passes::Renderer::ResultCreation::Context& data, FrameGraph::FrameContext& context)
 {
 	RT::Frame::SingleColor rt;
 	rt.GetColor() = data.ResultTexture->render_target;
@@ -98,13 +111,13 @@ void PassDefault<Passes::Frame::ResultCreation>::render(Passes::Frame::ResultCre
 // this pass never actually renders itself (some other UI/overlay pass owns
 // the real profiler drawing), it exists purely to keep itself graph-tracked.
 
-void PassDefault<Passes::Dev::Profiler>::render(
+extern "C++" void PassDefault<Passes::Dev::Profiler>::render(
 	Passes::Dev::Profiler::Context&, FrameGraph::FrameContext&) {}
 
 // ---- RTXShadow --------------------------------------------------------------
 // setup() is fully generated (shadow_rtx.prism's own [RenderCondition]).
 
-void PassDefault<Passes::Shadows::RTXShadow>::render(
+extern "C++" void PassDefault<Passes::Shadows::RTXShadow>::render(
 	Passes::Shadows::RTXShadow::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& scene_ctx  = context.graph->get_context<SceneInfo>();
@@ -117,8 +130,8 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 	if (data.ShadowMask.is_new())
 		context.get_list()->clear_uav(data.ShadowMask->rw_texture_2d);
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -217,15 +230,15 @@ void PassDefault<Passes::Shadows::RTXShadow>::render(
 // consumer (the debug view) needs ColorOutput.
 // setup() is fully generated (raytracing.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Raytrace::Dev::RTXColorPass>::render(
+extern "C++" void PassDefault<Passes::Raytrace::Dev::RTXColorPass>::render(
 	Passes::Raytrace::Dev::RTXColorPass::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 	auto& compute   = context.get_list()->get_compute();
 
 	compute.set_signature(RTX::get().rtx.root_sig);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	{
 		Slots::Raytrace::ColorRTXOutput output;
@@ -239,7 +252,7 @@ void PassDefault<Passes::Raytrace::Dev::RTXColorPass>::render(
 // ── TranslucentRTX — glass/water over the lit scene ────────────────────────
 // setup() is fully generated (raytracing.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Raytrace::TranslucentRTX>::render(
+extern "C++" void PassDefault<Passes::Raytrace::TranslucentRTX>::render(
 	Passes::Raytrace::TranslucentRTX::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
@@ -248,8 +261,8 @@ void PassDefault<Passes::Raytrace::TranslucentRTX>::render(
 	{
 		PROFILE(L"translucent_rtx_bind");
 		compute.set_signature(RTX::get().rtx.root_sig);
-		context.graph->set_slot(SlotID::FrameInfo, compute);
-		context.graph->set_slot(SlotID::SceneData, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+		context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 		Slots::Raytrace::TranslucentRTXData params;
 		params.GetDepth()       = data.GBuffer_Depth->texture_2d;

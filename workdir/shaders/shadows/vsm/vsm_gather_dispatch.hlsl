@@ -18,7 +18,7 @@
 static const GatherPipelineGlobal pip = GetGatherPipelineGlobal();
 
 // Both VSMGatherDispatchData and VSMGatherDispatchMaterialData bind
-// DefaultLayout::Instance1 -- their generated headers each claim that
+// Instance1 -- their generated headers each claim that
 // slot with a #ifndef/#error guard, so only ONE may ever be #included in a
 // given compile of this file, matching which entry point (CS vs
 // CS_MATERIAL) is actually being built.

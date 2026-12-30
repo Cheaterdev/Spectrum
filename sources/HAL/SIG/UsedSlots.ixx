@@ -1,7 +1,7 @@
 export module HAL:UsedSlots;
 
 import Core;
-import :Enums;
+import :SlotID;
 
 // On its own, away from :Slots, so that shaders and pipelines do not wait for resources and views to compile.
 export

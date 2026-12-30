@@ -2,6 +2,8 @@
 import RenderSystem;
 
 import HAL;
+import Generated.GI.Voxel.Common;
+import Generated.GI.Voxel.PSO;
 
 VisibilityBuffer::VisibilityBuffer(uint3 sizes) :sizes(sizes)
 {

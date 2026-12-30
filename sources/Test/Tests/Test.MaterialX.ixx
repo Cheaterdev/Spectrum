@@ -9,6 +9,8 @@ import Core;
 import HAL;
 import RenderSystem;
 import Graphics;
+import Generated.Frame.Common;
+import Generated.Subsurface;
 
 // Tests for the MaterialX node library: the registry, every node's HLSL, node
 // values evaluated on the GPU, and the .mtlx importer.
@@ -126,7 +128,6 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 				HAL::HeapType::DEFAULT);
 
 			SimpleGraphicsPSO mpso("TestMaterialXCases");
-			mpso.root_signature = Layouts::DefaultLayout;
 			mpso.vertex        = { source, "VS", HAL::ShaderOptions::None, {}, true };
 			mpso.pixel         = { source, "PS", HAL::ShaderOptions::None, {}, true };
 			mpso.rtv_formats   = { HAL::Format::R32G32B32A32_FLOAT };
@@ -639,7 +640,6 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 			HAL::Texture2DView depth_view(depth_tex, *list);
 
 			auto& compute = list->get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
 
 			Slots::Subsurface::SSSClassifyParams params;
 			params.GetGbuffer().GetAlbedo()   = albedo_view.texture_2d;
@@ -683,7 +683,6 @@ float frame_probe() { mx_set_time(2.0); return mx_frame(); }
 			HAL::Texture2DView target_view(target_tex, *list);
 
 			auto& compute = list->get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
 
 			{
 				Slots::Frame::FrameInfo frameInfo;

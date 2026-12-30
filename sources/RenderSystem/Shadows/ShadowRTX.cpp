@@ -6,8 +6,12 @@ import :RTX;
 import :UpscalingDLSS;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.MainRTX;
+import Generated.Shadows.Passes;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -20,7 +24,7 @@ using namespace HAL;
 // now -- always warm on RTX-capable hardware, independent of which
 // shadow source is actually selected.
 
-void PassDefault<Passes::Shadows::ShadowRTX>::render(
+extern "C++" void PassDefault<Passes::Shadows::ShadowRTX>::render(
 	Passes::Shadows::ShadowRTX::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -34,8 +38,8 @@ void PassDefault<Passes::Shadows::ShadowRTX>::render(
 
 	auto& compute = command_list->get_compute();
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	// Slots::GI::Voxel::VoxelScreen is this codebase's only GBuffer-to-raytracing
 	// binding path -- see ReflectionRTX.cpp's comment on the same. Its

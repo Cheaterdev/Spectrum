@@ -3,6 +3,7 @@ export module Graphics:BlueNoise;
 import :BinaryAsset;
 import :Asset;
 import FrameGraph;
+import Generated.Utility.Passes;
 
 export class BlueNoise
 {

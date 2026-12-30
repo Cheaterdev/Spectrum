@@ -5,6 +5,8 @@ import :MeshAsset;
 import RenderSystem;
 import HAL;
 import Core;
+import Generated.Raytrace.Common;
+import Generated.Raytrace.MainRTX;
 
 export class RTX :public singleton<RTX>, events::prop_handler,
 	public events::runner

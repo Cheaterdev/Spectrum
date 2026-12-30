@@ -5,7 +5,6 @@ import :API.Device;
 
 import :Types;
 
-export class EngineRootLayoutHolder;
 export class EnginePSOHolder;
 export namespace HAL
 {
@@ -14,6 +13,7 @@ export namespace HAL
 	class HeapFactory;
 	class StaticCompiledGPUData;
 	class PipelineStateCache;
+	class RootSignature;
 	class Queue;
 	class DirectStorageQueue;
 	class DescriptorHeapFactory;
@@ -49,7 +49,7 @@ export namespace HAL
 		std::unique_ptr<StaticCompiledGPUData> static_gpu_data;
 
 		std::unique_ptr<PipelineStateCache> pipeline_state_cache;
-		std::unique_ptr<EngineRootLayoutHolder> engine_root_layout_holder;
+		std::shared_ptr<RootSignature> root_signature;
 		std::unique_ptr<EnginePSOHolder> engine_pso_holder;
 
 		std::unique_ptr<QueryHeapFactory> query_heap_factory;
@@ -134,7 +134,7 @@ export namespace HAL
 		StaticCompiledGPUData& get_static_gpu_data() const;
 
 		PipelineStateCache& get_pipeline_state_cache() const;
-		EngineRootLayoutHolder& get_engine_root_layout_holder() const;
+		const std::shared_ptr<RootSignature>& get_root_signature() const;
 		EnginePSOHolder& get_engine_pso_holder() const;
 
 		QueryHeapFactory& get_query_heap_factory() const;

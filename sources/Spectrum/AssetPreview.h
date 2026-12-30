@@ -5,6 +5,7 @@ import HAL;
 import Core;
 import FrameGraph;
 import FrameGraphDebug;
+import Generated.Editor.Passes;
 import TextEngine;
 
 // This frame's asset previews that want a GPU pass, one per claimed

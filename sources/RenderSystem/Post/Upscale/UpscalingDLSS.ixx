@@ -5,6 +5,7 @@ import HAL;
 // standalone module (imports only HAL/Core), so no partition cycle.
 import RenderSystem;
 import Core;
+import Generated.Post.Upscale.Common;
 
 export
 {
@@ -34,9 +35,9 @@ export
 	bool upscaling_enabled = true;
 
 	// Post::Upscale::UpscalerType itself is SIG-declared now (UpscalingDLSS.prism), so it's
-	// visible via plain `import HAL;` -- needed by autogen/pass_defaults.cpp,
+	// visible via plain `import HAL;` -- needed by the generated Passes .cpp,
 	// a dedicated TU generated [SetupCondition]/[RenderCondition] bodies
-	// compile in (see that file's own comment).
+	// compile in (that of the pass's namespace).
 
 	// Is `type` runnable at all on this hardware/SDK? FSR has no gate, so it
 	// is always valid -- which makes it both the default and the fallback.

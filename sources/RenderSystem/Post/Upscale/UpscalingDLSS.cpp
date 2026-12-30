@@ -4,8 +4,8 @@ import :FrameGraphContext;
 import :Camera;
 
 import HAL;
+import Generated.Post.Upscale.Passes;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 
@@ -18,7 +18,7 @@ namespace
 
 // setup() is fully generated (UpscalingDLSS.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
+extern "C++" void PassDefault<Passes::Post::Upscale::UpscalingDLSS>::render(
 	Passes::Post::Upscale::UpscalingDLSS::Context& data, FrameContext& context)
 {
 	auto& frame = context.graph->get_context<ViewportInfo>();

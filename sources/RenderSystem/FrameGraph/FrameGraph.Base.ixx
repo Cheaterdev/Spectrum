@@ -1,22 +1,13 @@
-module;
-#include "autogen/resource_ids.h"
-#include "autogen/pass_ids.h"
-// Per-pass Table:: context-field dependency masks, derived from the parsed
-// [SetupCondition]/[RenderCondition]/[Optional] expressions. Pulls in <bitset>
-// itself; it must therefore stay in this global module fragment rather than
-// move below `export module`, where a #include would attach to the module.
-#include "autogen/context_deps.h"
-
 export module FrameGraph:Base;
 
 import Core;
 import HAL;
+import :Registry;
 import :UpscalerViewport;
 
 using namespace HAL;
 
 // Precompiled-graph structs, defined early so PipelineBase can expose them.
-// They only depend on ResourceID / PassID from the includes above.
 export namespace FrameGraph
 {
 	// A pass's static declaration of one resource it touches, from the SIG
@@ -74,7 +65,18 @@ export namespace FrameGraph
 	};
 }
 
-namespace Pipelines
+export namespace Passes
+{
+// The base of the generated pass classes.
+class PassNodeBase
+{
+public:
+	virtual ~PassNodeBase() = default;
+	virtual std::span<const FrameGraph::ResourceAccess> get_used_resources_list() const = 0;
+};
+}
+
+export namespace Pipelines
 {
 class PipelineBase
 {
@@ -248,11 +250,10 @@ public:
 	//
 	// Stable across frames: ResourceChain::reset_frame() rewinds pos but never
 	// clears items, so link N is the same object next frame. That is what makes
-	// this usable as a persisted key -- given the same generated ID space, which
-	// a plan header must check, since editing a .prism renumbers ResourceID.
+	// this usable as a persisted key.
 	struct ResourceVersion
 	{
-		ResourceID id      = ResourceID::Count;
+		ResourceID id      = ResourceID::None;
 		uint32_t   version = 0;   // chain index; 0 = the original create()
 
 		auto operator<=>(const ResourceVersion&) const = default;
@@ -422,7 +423,7 @@ public:
 
 	struct ResourceAllocInfo
 	{
-		ResourceID id = ResourceID::Count;
+		ResourceID id = ResourceID::None;
 
 		// This info's index within its ResourceChain; 0 for the original create().
 		// Together with `id` this is its ResourceVersion -- the identity used by
@@ -556,7 +557,7 @@ public:
 			using View = typename T::View;
 			Desc desc;
 
-			ResourceID id = ResourceID::Count;
+			ResourceID id = ResourceID::None;
 
 			// Which chain link this handler last resolved to. Today it is implied
 			// by call order -- create() takes the active link, recreate() advances
@@ -897,7 +898,8 @@ public:
 	private:
 
 	public:
-		std::array<ResourceChain, (size_t)ResourceID::Count> alloc_resources;
+		std::vector<ResourceChain> alloc_resources = std::vector<ResourceChain>(get_resource_count());   // by get_resource_index()
+		ResourceChain& chain_of(ResourceID id) { return alloc_resources[get_resource_index(id)]; }
 
 		// One physical allocation carried across a frame boundary: last frame's
 		// `current`, reserved (not freed) to serve as this frame's `prev`.
@@ -923,8 +925,8 @@ public:
 		// blending garbage into the history chain.
 		struct HistoryLink
 		{
-			ResourceID  current = ResourceID::Count;
-			ResourceID  prev    = ResourceID::Count;
+			ResourceID  current = ResourceID::None;
+			ResourceID  prev    = ResourceID::None;
 			HistorySlot carried;
 			HistorySlot pending_release;
 		};
@@ -953,12 +955,12 @@ public:
 		// and what each pass touched (used.resources).
 		void build_resource_states();
 
-		// Persistent pass cache, indexed by PassID (+ index for [Multiple] passes),
+		// Persistent pass cache, by get_pass_index() (+ index for [Multiple] passes),
 		// so library passes are reused frame to frame instead of reallocated. Every
 		// pass comes from a .prism PassNode: resource states record passes as
 		// PassRef{PassID, index}, so a pass without a PassID could never be found
 		// by the enable walk and would be culled every frame.
-		std::array<std::vector<std::shared_ptr<Pass>>, (size_t)PassID::Count> pass_cache;
+		std::vector<std::vector<std::shared_ptr<Pass>>> pass_cache = std::vector<std::vector<std::shared_ptr<Pass>>>(get_pass_count());
 
 		std::set<ResourceAllocInfo*> passed_resources;
 		std::shared_ptr<Pass>         external_pass;   // fake creator pass for passed_resources
@@ -995,7 +997,7 @@ public:
 		// This replaced a [NeedDynamic] option that resolved the resource id
 		// from a context every frame. The difference that matters is not
 		// ergonomics: a runtime-chosen ResourceID cannot be represented in a
-		// pass's context-field dependency mask (autogen/context_deps.h), so it
+		// pass's context-field dependencies (PassDeps), so it
 		// was an input to graph structure that no cache key could ever see.
 		// As an override it becomes an explicit, enumerable condition instead --
 		// see has_resource_overrides().
@@ -1019,7 +1021,7 @@ public:
 		template<class T>
 		void create(T& result, const typename T::Desc& desc, ResourceFlags flags = ResourceFlags::None)
 		{
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 
 			chain.reset_frame();
 			chain.ensure_first();
@@ -1047,7 +1049,7 @@ public:
 		template<class T>
 		void bind_history_prev(T& result)
 		{
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 			ASSERT(chain.created_this_frame); // provisioned by create(current) already
 
 			ResourceAllocInfo& info = chain.active();
@@ -1075,7 +1077,7 @@ public:
 		template<class T>
 		void provision_history_prev(ResourceID prev_id, const typename T::Desc& desc, ResourceFlags flags)
 		{
-			auto& chain = alloc_resources[(size_t)prev_id];
+			auto& chain = chain_of(prev_id);
 
 			chain.reset_frame();
 			chain.ensure_first();
@@ -1096,7 +1098,7 @@ public:
 		template<class T>
 		void recreate(T& result, ResourceFlags flags = ResourceFlags::None)
 		{
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 
 			ASSERT(chain.created_this_frame);
 			ResourceAllocInfo& old = chain.active();
@@ -1116,7 +1118,7 @@ public:
 		template<class T>
 		void recreate(T& result, const typename T::Desc& desc, ResourceFlags flags = ResourceFlags::None)
 		{
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 
 			ASSERT(chain.created_this_frame);
 			ResourceFlags old_flags = chain.active().flags;
@@ -1135,7 +1137,7 @@ public:
 		template<class T>
 		bool exists(T& result)
 		{
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 			return chain.created_this_frame;
 		}
 
@@ -1222,9 +1224,9 @@ public:
 					// DLSS-RR -- and showing the normal image beats asserting
 					// because a view was picked that this configuration never
 					// renders.
-					if (alloc_resources[(size_t)effective].created_this_frame)
+					if (chain_of(effective).created_this_frame)
 					{
-						ResourceAllocInfo& info = alloc_resources[(size_t)effective].active();
+						ResourceAllocInfo& info = chain_of(effective).active();
 						T& handler = info.get_handler<T>();
 						init_pass(info, flags);
 						result = handler;
@@ -1243,7 +1245,7 @@ public:
 				}
 			}
 
-			auto& chain = alloc_resources[(size_t)result.id];
+			auto& chain = chain_of(result.id);
 
 			// Unconditional, not the ASSERT(exists(result)) this replaced --
 			// ASSERT compiles to ((void)0) outside DEV builds (Core/Defines.h),
@@ -1253,7 +1255,7 @@ public:
 			// null-derefed several calls later inside HAL code with an access
 			// violation address that named neither the resource nor the pass.
 			// Usual cause: this pass is registered in the Pipeline block
-			// (test.prism) BEFORE whichever pass creates/writes this resource --
+			// (main_pipeline.prism) BEFORE whichever pass creates/writes this resource --
 			// Graph::setup() runs every pass's setup() in pipeline declaration
 			// order, so a resource's creator must appear earlier in that block
 			// than anything that need()s it. Fix the pipeline order, not this
@@ -1288,12 +1290,12 @@ public:
 
 		ResourceAllocInfo* get(ResourceID id);
 
-		// O(1): pass_cache is indexed by PassID then instance, and holds exactly
+		// pass_cache is indexed by pass then instance, and holds exactly
 		// the Pass objects add_library_pass reuses each frame.
 		Pass* get_pass(PassRef ref) const
 		{
-			if (ref.id == PassID::Count) return nullptr;
-			auto& slots = const_cast<TaskBuilder*>(this)->pass_cache[(size_t)ref.id];
+			if (ref.id == PassID::None) return nullptr;
+			auto& slots = const_cast<TaskBuilder*>(this)->pass_cache[get_pass_index(ref.id)];
 			if (ref.index >= slots.size()) return nullptr;
 			return slots[ref.index].get();
 		}
@@ -1381,8 +1383,8 @@ public:
 	// false <-> Disabled), so every existing `return true;`/`return false;`
 	// setup_func keeps compiling and behaving unchanged -- only a pass that
 	// wants the middle state needs to say so explicitly, by having its
-	// setup() declared to return SetupResult instead of bool (see pass_defaults.jinja's
-	// [TriState] option for PassDefault<T>-style passes).
+	// setup() declared to return SetupResult instead of bool (the
+	// generated setup of a pass with a [RenderCondition] does).
 	struct SetupResult
 	{
 		enum Value
@@ -1407,7 +1409,7 @@ public:
 	struct Pass
 	{
 		uint id = 0;
-		PassID type_id = PassID::Count;
+		PassID type_id = PassID::None;
 
 		// Last frame's setup decision, reused when none of this pass's
 		// condition_fields changed. Lives on the Pass because Pass objects (and
@@ -1429,9 +1431,8 @@ public:
 		uint64_t      last_setup_frame = 0;
 
 		// Whether this pass may skip re-evaluating its setup condition this
-		// frame. Defined in FrameGraph.cpp: it reads the generated
-		// pass_context_deps table and the graph's dirty mask, neither of which
-		// is reachable from here. Also bumps the graph's hit/miss tally.
+		// frame. Defined in FrameGraph.cpp, because Graph is incomplete here.
+		// Also bumps the graph's hit/miss tally.
 		bool can_reuse_setup(TaskBuilder& builder);
 		uint call_id;
 		int dependency_level;
@@ -1695,30 +1696,6 @@ public:
 	// already emits per pipeline -- this is the runtime-pruned instance of that
 	// same template, which is why the two use the same vocabulary.
 
-	// Re-exported from the generated header: context_deps.h sits in this
-	// interface's global module fragment, so its constants are invisible to
-	// implementation units and importers. Binding it to an exported constant
-	// here is the cheap fix -- re-including the header in FrameGraph.cpp would
-	// drag <bitset> into a module purview and collide with `import HAL`.
-	inline constexpr uint64_t sig_id_space_hash = generated_id_space_hash;
-
-	// Same reason: ContextFieldID and desc_only_fields live in the global module
-	// fragment, so an implementation unit can hold values of those types but
-	// cannot NAME them. These two give FrameGraph.cpp what it needs without
-	// re-including the header (which would pull <bitset> into a purview).
-	inline constexpr unsigned int sig_context_field_count = (unsigned int)ContextFieldID::Count;
-
-	// Not inline, for the same linkage reason as find_context_deps below: an
-	// inline function in a module interface that reads a GMF-local constant
-	// leaves every importing TU with an unresolvable reference.
-	bool sig_is_desc_only_field(unsigned int i);
-
-	// Whether a field can change graph topology: some pass's condition or
-	// [Optional] guard reads it. A field nothing reads (SkyState::prev_sun_dir is
-	// a pre_setup's own comparison state) must stay out of the graph key, or
-	// every change to it forks a new plan.
-	bool sig_is_graph_key_field(unsigned int i);
-
 	struct PlanAccess
 	{
 		ResourceVersion version;
@@ -1791,12 +1768,6 @@ public:
 		// link_history_always). Replay has to re-register them: they are consumed
 		// by create()'s provision_history_prev and by roll_history at frame end.
 		std::vector<std::pair<ResourceID, ResourceID>> history_links;
-
-		// Must equal generated_id_space_hash to be usable. A plan recorded before
-		// a .prism edit renumbered PassID/ResourceID would not fail to apply, it
-		// would apply to the WRONG passes and resources -- so this is checked
-		// before anything else, and a mismatch is a miss, not an error.
-		uint64_t id_space_hash = 0;
 
 		std::vector<PlanPass>        passes;
 		std::vector<PlanResource>    resources;
@@ -1948,7 +1919,7 @@ public:
 		{
 			if (!key) return nullptr;
 			for (auto& p : graph_plans)
-				if (p.key == key && p.id_space_hash == sig_id_space_hash)
+				if (p.key == key)
 					return &p;
 			return nullptr;
 		}
@@ -1970,30 +1941,27 @@ public:
 		uint32_t graph_plan_mismatches = 0;
 
 		// ---- Setup-result cache ------------------------------------------
-		// Last frame's context values and which fields differ from them, filled
-		// by update_context_dirty_mask() (autogen/context_snapshot.cpp) after
-		// run_pre_setups() and before setup(). A pass whose condition_fields
-		// (autogen/context_deps.h) miss this mask cannot produce a different
+		// Reads every context field again and notes which ones changed. A pass
+		// none of whose condition_fields changed cannot produce a different
 		// SetupResult than it did last frame, so it reuses it instead of
-		// re-evaluating.
+		// re-evaluating. Must run after run_pre_setups(), which write context
+		// fields, and before setup().
 		//
 		// Note what this does NOT skip: create_always()/need_always() still run.
 		// Those record into a builder that is reset every frame, so their effects
 		// have to be reproduced whatever the condition result was. Only the
 		// decision is cached here, not the resource declarations that follow it.
-		ContextSnapshot  prev_context_snapshot;
-		ContextFieldMask dirty_context_fields;
-		bool             has_context_snapshot = false;
+		void update_context_snapshot();
+
+		// All by index in get_context_fields().
+		std::vector<uint64_t> context_values = std::vector<uint64_t>(get_context_fields().size());
+		bool                  has_context_snapshot = false;
 
 		// Frame number each field last changed on, and the running frame count.
 		// This is what makes reuse safe for a pass that skipped frames -- see
 		// Pass::last_setup_frame.
-		uint64_t         context_field_changed_frame[(unsigned int)ContextFieldID::Count] = {};
-		uint64_t         context_frame_index = 0;
-
-		// Hash of the whole snapshot, updated alongside it. One half of the
-		// stored-plan key; see compute_graph_key().
-		uint64_t         context_snapshot_hash = 0;
+		std::vector<uint64_t> context_field_changed_frame = std::vector<uint64_t>(get_context_fields().size());
+		uint64_t              context_frame_index = 0;
 
 		// Per-frame tally, reset in start_new_frame(). Kept as real state rather
 		// than a debug-only counter because the hit rate is the number that says
@@ -2079,109 +2047,30 @@ public:
 		void reset();
 	};
 
-	// Defined here rather than in FrameGraph.cpp because it reads
-	// pass_context_deps, which lives in this interface's global module fragment
-	// and is therefore invisible to an implementation unit -- and re-including
-	// context_deps.h there is not an option either: it pulls <bitset>, and a
-	// standard header in an implementation unit's fragment collides with the
-	// same types arriving through `import HAL`/`import Core`.
-	//
-	// Out-of-line rather than inside Pass because it needs Graph complete.
-
-	// Looks this pass up in the generated dependency table. Linear over ~55
-	// entries, only on the decision path; if it ever shows up in a profile the
-	// table is indexable by PassID directly (it is emitted in PassID order).
-	// NOT inline: an inline function in a module interface that references
-	// pass_context_deps (internal linkage, from the global module fragment)
-	// leaves every importing TU with an unresolvable external reference.
-	bool sig_is_desc_only_field(unsigned int i)
-	{
-		return i < sig_context_field_count && desc_only_fields.test(i);
-	}
-
-	bool sig_is_graph_key_field(unsigned int i)
-	{
-		static const ContextFieldMask key_fields = []
-		{
-			ContextFieldMask m;
-			for (const auto& d : pass_context_deps)
-			{
-				// An incomplete mask is only a lower bound, so no field can be
-				// proven irrelevant: fall back to every non-desc field.
-				if (!d.deps_complete)
-					return ~desc_only_fields;
-				m |= d.condition_fields | d.optional_fields;
-			}
-			return m & ~desc_only_fields;
-		}();
-		return i < sig_context_field_count && key_fields.test(i);
-	}
-
-	const PassContextDeps* find_context_deps(PassID id)
-	{
-		for (const auto& d : pass_context_deps)
-			if (d.pass == id)
-				return &d;
-		return nullptr;
-	}
-
-	bool Pass::can_reuse_setup(TaskBuilder& builder)
-	{
-		Graph* graph = builder.graph;
-
-		// Every early-out below is followed by setup_func() actually running, so
-		// stamping here is the same thing as stamping at the call site -- which
-		// TypedPass::setup() cannot do, because Graph is still incomplete there.
-		auto miss = [&]
-		{
-			++graph->setup_cache_misses;
-			last_setup_frame = graph->context_frame_index;
-			return false;
-		};
-
-		// No prior result, or a pass with no PassID at all (no generated
-		// dependency data, so no way to know what it reads).
-		if (!graph)
-			return false;
-
-		if (!setup_result_valid || type_id == PassID::Count)
-			return miss();
-
-		// An override redirects which resource a pass reads, which is not
-		// expressible as a context field -- so the whole frame is uncacheable.
-		// Same contract Graph::has_resource_overrides() documents.
-		if (graph->has_resource_overrides())
-			return miss();
-
-		const PassContextDeps* deps = find_context_deps(type_id);
-
-		// deps_complete == false means the mask is a lower bound, not the full
-		// set: the pass reads something the extractor could not prove. Treat it
-		// as permanently dirty rather than trusting an incomplete mask -- an
-		// under-reported dependency is the one failure here that is silent.
-		if (!deps || !deps->deps_complete)
-			return miss();
-
-		// Any field this pass's condition reads that changed at or after the
-		// frame this pass last evaluated. Not a test against the current frame's
-		// dirty mask: that would miss changes made while this pass was absent
-		// from the graph entirely.
-		for (unsigned int i = 0; i < (unsigned int)ContextFieldID::Count; ++i)
-		{
-			if (!deps->condition_fields.test(i))
-				continue;
-
-			if (graph->context_field_changed_frame[i] >= last_setup_frame)
-				return miss();
-		}
-
-		++graph->setup_cache_hits;
-		return true;
-	}
-
 	class GraphGenerator
 	{
 	public:
 		virtual void generate(Graph& graph) = 0;
+	};
+}
+
+// Prism specializes these for the passes that need it, next to the pass. extern "C++", because their functions are
+// defined outside the pass's module: setup() in its generated .cpp, render() and pre_setup() in the owner's.
+export extern "C++"
+{
+	// The setup and render functions of a [Static] pass, which needs no object to run.
+	template<typename TPass>
+	struct PassDefault
+	{
+		static constexpr bool enabled = false;
+		static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::General;
+	};
+
+	// The generated setup of a pass that is not [Static]: its render function is a member of some object, which the
+	// pass's owner sets as render_func. SkyRender and PSSM, for example, exist twice, with different state.
+	template<typename TPass>
+	struct PassSetupDefault
+	{
+		static constexpr bool enabled = false;
 	};
 }

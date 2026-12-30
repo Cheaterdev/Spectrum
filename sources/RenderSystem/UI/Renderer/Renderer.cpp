@@ -5,6 +5,9 @@ import RenderSystem;
 import Graphics;
 
 import :Skin;
+import Generated.Frame.Common;
+import Generated.UI.Common;
+import Generated.UI.PSO;
 
 namespace GUI
 {
@@ -367,7 +370,6 @@ namespace GUI
 		else
 		{
 			auto& compute = list.get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
 
 			auto step = [&](const HAL::Texture2DView& src, int src_w, int src_h,
 							const HAL::Texture2DView& dst, int dst_w, int dst_h, bool up)

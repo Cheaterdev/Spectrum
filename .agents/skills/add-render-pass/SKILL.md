@@ -25,12 +25,12 @@ names include that namespace: a `MyEffect` declared in `Post` is
 `Passes::Post::MyEffect`, `PSOS::Post::MyEffectCompute`, `Slots::Post::MyEffectData`.
 HLSL keeps the short name.
 
-**Binding struct** — the shader-visible parameters. `[Bind = DefaultLayout::InstanceN]`
-selects the root-signature slot; distinct structs bound in the same pass need
+**Binding struct** — the shader-visible parameters. `[Bind = InstanceN]`
+selects the root constant; distinct structs bound in the same pass need
 distinct instance slots:
 
 ```
-[Bind = DefaultLayout::Instance0]
+[Bind = Instance0]
 struct MyEffectData
 {
     float4 params;
@@ -47,8 +47,6 @@ several PSOs through different entry points:
 ```
 ComputePSO MyEffectCompute
 {
-    root = DefaultLayout;
-
     [EntryPoint = CS]
     compute = "my_effect.hlsl";
 }
@@ -77,9 +75,10 @@ resource; introducing a new spelling silently creates an unrelated resource.
 - `[Required]` — never culled, even if nothing consumes its output.
 - `[Static]` — **this flag decides how you implement the pass.** It generates a
   `PassDefault<Passes::X>` specialization declaring `setup` and `render`, which
-  you then define out-of-line. Without `[Static]` no such specialization exists
+  you then define out-of-line, as `extern "C++" void PassDefault<Passes::X>::render(...)`,
+  importing the namespace's `Generated.<namespace>.Passes`. Without `[Static]` no such specialization exists
   and the pass must be wired at runtime by assigning `setup_func`/`render_func`.
-  See `sources/Prism/templates/cpp/pass_defaults.jinja` for the exact rule.
+  See `sources/Prism/templates/cpp/pass_default.jinja` for the exact rule.
 
 Choose `[Static]` when the pass is self-contained. Choose runtime wiring when
 the pass needs state owned by a C++ object — loaded textures, cached history
@@ -126,7 +125,7 @@ void PassDefault<Passes::Post::MyEffect>::render(
 {
     auto& compute = context.get_list()->get_compute();
 
-    context.graph->set_slot(SlotID::FrameInfo, compute);
+    context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
     {
         Slots::Post::MyEffectData params;
@@ -174,7 +173,7 @@ Pipeline AssetPipeline
 ```
 
 Add it to every pipeline that should run it — `AssetPipeline` and the pipeline
-in `test.prism` are separate graphs and adding to one does not affect the other.
+in `main_pipeline.prism` are separate graphs and adding to one does not affect the other.
 Then regenerate again, since the pipeline block changed.
 
 ## 6. Verify

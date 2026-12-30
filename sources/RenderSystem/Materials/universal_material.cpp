@@ -7,6 +7,8 @@ import :RTX;
 
 import HAL;
 import Core;
+import Generated.Editor;
+import Generated.Meshes.Common;
 
 using namespace HAL;
 
@@ -646,7 +648,6 @@ void Materials::UniversalMaterial::render_preview(HAL::ComputeContext& compute, 
 	if (!preview_pso)
 		return;
 
-	compute.set_signature(Layouts::DefaultLayout);
 	compute.set_pipeline(preview_pso->get_pso());
 
 	Slots::Editor::MaterialPreviewInfo data;
@@ -663,7 +664,6 @@ void Materials::UniversalMaterial::render_preview_3d(HAL::GraphicsContext& graph
 	if (!preview_pso)
 		return;
 
-	graphics.set_signature(Layouts::DefaultLayout);
 	graphics.set_pipeline(preview_pso->get_pso());
 
 	Slots::Editor::MaterialPreviewInfo data;

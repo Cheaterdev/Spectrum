@@ -1,6 +1,6 @@
 namespace Utility
 {
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BlueNoise
 	{
 		uint frame_index;
@@ -17,8 +17,6 @@ namespace Utility
 
 	ComputePSO BlueNoise
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		[Enable16bits]
 		compute = "postprocess/blue_noise.hlsl";

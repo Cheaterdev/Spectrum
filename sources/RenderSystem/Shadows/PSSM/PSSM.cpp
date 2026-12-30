@@ -9,6 +9,8 @@ import :QuantaSplat;
 import HAL;
 
 import :MeshRenderer;
+import Generated.Frame.Common;
+import Generated.Shadows.PSSM;
 using namespace FrameGraph;
 float jit = 0;
 using namespace HAL;
@@ -125,9 +127,6 @@ PSSM::PSSM()
 			auto& caminfo   = context.graph->get_context<CameraInfo>();
 			auto  cam       = caminfo.cam;
 
-			graphics.set_signature(Layouts::DefaultLayout);
-			compute.set_signature(Layouts::DefaultLayout);
-
 			Camera light_cam;
 			light_cam.set_projection_params(0, 1, 0, 1, 1, 1000);
 			light_cam.position = get_position();
@@ -205,8 +204,8 @@ PSSM::PSSM()
 		auto& graphics = list.get_graphics();
 		auto& compute  = list.get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, graphics);
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, graphics);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		{
 			Slots::Shadows::PSSM::PSSMLighting lighting;
@@ -256,7 +255,7 @@ PSSM::PSSM()
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		{
 			Slots::Shadows::PSSM::PSSMLighting lighting;

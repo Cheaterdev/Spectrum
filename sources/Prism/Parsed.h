@@ -23,8 +23,8 @@ struct GeneratedFile
 };
 
 // Deletes generated files under `roots` that this run didn't write. Only files
-// carrying the DO-NOT-EDIT banner are touched: hand-written files live in these
-// directories too (FrameGraph/autogen/PassNodeBase.h). Returns the removed paths.
+// carrying the DO-NOT-EDIT banner are touched, in case a hand-written one got into these
+// directories. Returns the removed paths.
 std::vector<std::string> remove_stale_outputs(const std::vector<std::string>& roots);
 
 template <class T>
@@ -49,6 +49,10 @@ struct SourceLocation
 	size_t column = 0;
 };
 
+// The part of the solution a file belongs to, which compiles the C++ generated from it: its folder in sources/ (HAL,
+// RenderSystem, Spectrum, Test, Tools). Empty for a file that isn't in one.
+std::string part_of(const SourceLocation& loc);
+
 struct ParsedType
 {
 	bool debug = false;
@@ -66,11 +70,7 @@ struct HaveName : public virtual ParsedType
 	// generated C++ names a declaration only through qn, since there is no flat
 	// alias on the C++ side.
 	std::string ns, qn;
-	// Where the declaration's generated C++ lives: dqn is qn with dots, for the
-	// module partition name (HAL:Autogen.Layouts.Frame.FrameLayout); ns_dir is the
-	// subfolder ("UI/Text/", or "" at file scope) and ns_up the "../" per level
-	// a file in it needs to reach its category folder, for relative #includes.
-	std::string dqn, ns_dir, ns_up;
+	std::string dqn; // qn with dots, for module names
 	// Markers a template puts around a definition (set_namespace_text in
 	// Main.cpp); GeneratedFile expands them (layout_namespaces, Parsed.cpp).
 	// ns_close adds the HLSL flat alias `using UI::Text::Name;`, ns_braces
@@ -87,8 +87,6 @@ struct HaveName : public virtual ParsedType
 		ar& NVP(ns);
 		ar& NVP(qn);
 		ar& NVP(dqn);
-		ar& NVP(ns_dir);
-		ar& NVP(ns_up);
 		ar& NVP(ns_open);
 		ar& NVP(ns_close);
 		ar& NVP(ns_braces);
@@ -479,74 +477,19 @@ struct Value : public HaveName, HaveOptions, HaveType, HaveExpr, HaveArray,HaveV
 	}
 };
 
-struct Layout;
-
-struct Sampler : public HaveName, HaveExpr
-{
-	SERIALIZE()
-	{
-		SAVE_PARENT_MERGED(HaveName);
-		SAVE_PARENT_MERGED(HaveExpr);
-	}
-};
-
 std::string get_name_for(ValueType type);
 
 std::string get_cpp_for(const Value& v);
-class Slot;
 
-struct Layout : public Inherited, HaveOptions, HaveName
+// `slot Name = 4;`: a name for one constant of the HAL's root signature.
+struct Slot : public HaveName, HaveExpr
 {
-	Layout* parent_ptr = nullptr;
-	std::list<Layout*> child_layouts;
-	ItemList<Slot> slots;
-	ItemList<Sampler> samplers;
-
-	int types_counts;
-	Slot* find_slot(std::string_view name);
-
-	void set_slots(int offset = 0);
-
-	void setup();
-	template <class T>
-	void recursive_slots(T f);
-
-	template <class T>
-	void recursive_samplers(T f);
-
-	SERIALIZE()
-	{
-		SAVE_PARENT_MERGED(HaveName);
-		SAVE_PARENT_MERGED(HaveOptions);
-		ar& NVP(slots);
-		ar& NVP(samplers);
-		ar& NVP(types_counts);
-
-		if (parent_ptr)
-			ar& NP("parent", *parent_ptr);
-	}
-};
-
-struct Slot : public HaveOptions, HaveName
-{
-	Layout* layout = nullptr;
 	int id = 0;
-	TableOffsets max_counts;
-	TableOffsets ids;
-
-	Slot();
 
 	SERIALIZE()
 	{
 		SAVE_PARENT_MERGED(HaveName);
-		SAVE_PARENT_MERGED(HaveOptions);
-		ar& NVP(max_counts);
-		ar& NVP(ids);
 		ar& NVP(id);
-
-		auto layout = this->layout->name;
-
-		ar& NVP(layout);
 	}
 };
 
@@ -581,10 +524,6 @@ struct RenderTarget : public Inherited, HaveOptions, HaveName
 		ar& NVP(dsv);
 		ar& NVP(rtvs);
 	}
-};
-
-struct RootSig : public HaveName
-{
 };
 
 struct EnumValue : public HaveName, HaveExpr
@@ -666,16 +605,6 @@ struct PSOParam : public HaveOptions, public HaveValues, public HaveType, public
 	}
 };
 
-struct RootHolder
-{
-	RootSig root_sig;
-
-	SERIALIZE()
-	{
-		ar& NVP(root_sig);
-	}
-};
-
 struct ShaderHolder
 {
 	ItemList<Shader> shaders;
@@ -732,7 +661,7 @@ struct Pass:public View
 	}
 };
 
-struct PSO : public Inherited, public HaveOptions, public HaveName, public ShaderHolder, public RootHolder
+struct PSO : public Inherited, public HaveOptions, public HaveName, public ShaderHolder
 {
 	ItemList<Define> defines;
 
@@ -746,7 +675,6 @@ struct PSO : public Inherited, public HaveOptions, public HaveName, public Shade
 		SAVE_PARENT_MERGED(Inherited);
 		SAVE_PARENT_MERGED(HaveName);
 		SAVE_PARENT_MERGED(HaveOptions);
-		SAVE_PARENT_MERGED(RootHolder);
 		SAVE_PARENT_MERGED(ShaderHolder);
 
 		ar& NVP(defines);
@@ -860,27 +788,6 @@ struct WorkgraphPSO : public PSO
 		ar& NVP(workgraph);
 	}
 };
-template <class T>
-void Layout::recursive_slots(T f)
-{
-	if (parent_ptr) parent_ptr->recursive_slots(f);
-
-	for (auto& s : slots)
-	{
-		f(s);
-	}
-}
-
-template <class T>
-void Layout::recursive_samplers(T f)
-{
-	if (parent_ptr) parent_ptr->recursive_samplers(f);
-
-	for (auto& s : samplers)
-	{
-		f(s);
-	}
-}
 
 struct Parsed;
 
@@ -981,9 +888,8 @@ struct Parsed : public ParsedType
 	// Not serialized: templates only need each declaration's own ns.
 	ItemList<Namespace> namespaces;
 
-	ItemList<Layout> layouts;
+	ItemList<Slot> slots;
 	ItemList<Table> tables;
-	std::list<Layout*> root_layouts;
 	ItemList<RenderTarget> rt;
 
 	ItemList<ComputePSO> compute_pso;
@@ -1005,7 +911,6 @@ struct Parsed : public ParsedType
 	// raw forms a bind_option's value already does.
 	ItemList<Option> consts;
 
-	Layout* find_layout(std::string_view name);
 	Table* find_table(std::string_view name);
 	RaytracePSO* find_rtx(std::string_view name);
 	Enum* find_enum(std::string_view name);
@@ -1015,7 +920,7 @@ struct Parsed : public ParsedType
 	void merge(Parsed& r)
 	{
 		namespaces.merge(r.namespaces);
-		layouts.merge(r.layouts);
+		slots.merge(r.slots);
 		tables.merge(r.tables);
 		rt.merge(r.rt);
 		workgraph_pso.merge(r.workgraph_pso);
@@ -1033,7 +938,6 @@ struct Parsed : public ParsedType
 
 	SERIALIZE()
 	{
-		ar& NVP(layouts);
 		ar& NVP(tables);
 		ar& NVP(rt);
 		ar& NVP(compute_pso);

@@ -1,0 +1,9 @@
+
+{%- if pso_sets %}
+export namespace PSOSets
+{
+{%- for s in pso_sets %}
+	const PSOSet& {{s.name}}();
+{%- endfor %}
+}
+{%- endif %}

@@ -11,6 +11,7 @@ import :QuantaAsset;
 import :QuantaResidency;
 
 import stl.core;
+import Generated.Meshes.Common;
 export
 {
 	class MeshAssetInstance;

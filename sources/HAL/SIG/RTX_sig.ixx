@@ -15,19 +15,7 @@ requires ()
 	typename T::LocalData;
 };
 
-template<class T>
-struct SelectLocal
-{
-	using type = int;
-	static const uint size = 0;
-};
 
-template<HasLocalData T>
-struct SelectLocal<T>
-{
-	using type = typename T::LocalData;
-	static const uint size = sizeof(type);
-};
 
 	struct alignas(64) RaygenType
 	{
@@ -522,8 +510,16 @@ struct SelectLocal<T>
 		RTXPSO(HAL::Device& device)
 		{
 			this->device = &device;
-			root_sig = device.get_engine_root_layout_holder().get_signature(T::global_sig)->template create_global_signature<typename SelectLocal<Passes>::type...>();
-			local_sig = create_local_signature<typename SelectLocal<Passes>::type...>(device);
+			std::vector<uint> local_constants;
+			auto add_local = [&]<class Pass>(Typelist<Pass>)
+			{
+				if constexpr (HasLocalData<Pass>)
+					local_constants.push_back(Pass::LocalData::Slot::ID);
+			};
+			(add_local(Typelist<Passes>{}), ...);
+
+			root_sig = HAL::RootSignature::create_global(device, local_constants);
+			local_sig = HAL::RootSignature::create_local(device, local_constants);
 			hitgroup_ids = std::make_shared< HAL::VirtualGPUBuffer<HitType>>(device, 1024 * 1024);
 
 			miss_ids = HAL::StructuredBufferView<HAL::ShaderIdentifier>(device, sizeof...(Passes));

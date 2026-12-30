@@ -2,6 +2,7 @@ module Graphics:Tonemap;
 
 import HAL;
 import Core;
+import Generated.Post.Common;
 
 using namespace FrameGraph;
 using namespace HAL;

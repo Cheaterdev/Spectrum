@@ -13,6 +13,8 @@ import GUI;
 import TextEngine;
 import Test.Framework;
 import Demo;
+import Generated.Dev.PSO;
+import Generated.UI.PSO;
 
 namespace
 {

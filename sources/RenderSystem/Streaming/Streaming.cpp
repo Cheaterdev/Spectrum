@@ -4,6 +4,7 @@ import :Streaming;
 
 import Core;
 import HAL;
+import Generated.StreamGpu;
 
 namespace Streaming
 {
@@ -685,7 +686,6 @@ namespace Streaming
 		// The feedback stays on the GPU: one thread per page id picks out the pages that were wanted and are
 		// missing, and the idle ones that can go, and only those lists are read back.
 		auto& compute = list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 		compute.clear(stream_out);
 
 		Slots::StreamGpu::StreamCompact compact;

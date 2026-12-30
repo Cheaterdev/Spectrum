@@ -18,7 +18,7 @@ namespace GI
 			}
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VoxelInfo
 		{
 			float4 min;
@@ -28,7 +28,7 @@ namespace GI
 		}
 
 
-		[Bind = DefaultLayout::Instance3]
+		[Bind = Instance3]
 		struct Voxelization
 		{
 			VoxelInfo info;
@@ -40,7 +40,7 @@ namespace GI
 		}
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelScreen
 		{
 			GBuffer gbuffer;
@@ -66,11 +66,11 @@ namespace GI
 		}
 
 		# A union of every raytrace pass's outputs (raytracing.hlsl has one struct
-		# per DefaultLayout instance slot): each pass binds only what its own raygen
+		# per Instance slot): each pass binds only what its own raygen
 		# reads -- ShadowRTX: noise + shadow_noise; Indirect/ReflectionRTX(Half):
 		# noise + blueNoise (+ DirAndPdf, + ddgi_*); VoxelGIGraph's Indirect/
 		# Reflection: noiseRaw + blueNoise. Hence [Auto] on every resource.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct VoxelOutput
 		{
 			[Auto = Texture_Null]
@@ -102,7 +102,7 @@ namespace GI
 
 			# DDGI probe-volume feedback term (see [[project-ddgi]] planning notes) --
 			# folded into this already-shared struct rather than a new [Bind] slot:
-			# raytracing.hlsl has one struct per DefaultLayout instance slot (0-5),
+			# raytracing.hlsl has one struct per Instance slot (0-5),
 			# all spoken for (see IndirectRTXHalfGBuffer's own comment, gi.prism).
 			# Only TraceIndirectDiffuse's raygens (IndirectRTX/IndirectRTXHalf) read
 			# these; every other VoxelOutput consumer leaves them unbound, same as
@@ -143,8 +143,6 @@ namespace GI
 		[Base]
 		GraphicsPSO Voxelization
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = VS]
 			mesh  = "voxelgi/mesh_shader_voxel.hlsl";
 
@@ -162,7 +160,7 @@ namespace GI
 			conservative = true;
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct VoxelUpscale
 		{
 			Texture2D<float4> tex_downsampled;
@@ -171,7 +169,7 @@ namespace GI
 		}
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelVisibility
 		{	
 			Texture3D<uint> visibility;
@@ -179,7 +177,7 @@ namespace GI
 		}
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelMipMap
 		{
 			# VoxelDownsample runs as Count(1): only OutMips[0] is bound and written;
@@ -191,7 +189,7 @@ namespace GI
 			VoxelTilingParams params;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelCopy
 		{
 			RWTexture3D<float4> Target[2];
@@ -200,7 +198,7 @@ namespace GI
 			VoxelTilingParams params;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelZero
 		{
 
@@ -209,7 +207,7 @@ namespace GI
 			VoxelTilingParams params;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VoxelLighting
 		{
 
@@ -229,7 +227,7 @@ namespace GI
 
 		namespace Dev
 		{
-			[Bind = DefaultLayout::Instance1]
+			[Bind = Instance1]
 			struct VoxelDebug
 			{
 				GBuffer gbuffer;
@@ -239,8 +237,6 @@ namespace GI
 
 		ComputePSO Lighting
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "voxelgi/voxel_lighting.hlsl";
 
@@ -252,8 +248,6 @@ namespace GI
 
 		ComputePSO VoxelDownsample
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "voxelgi/voxel_mipmap.hlsl";
 
@@ -266,8 +260,6 @@ namespace GI
 
 		ComputePSO VoxelCopy
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "voxelgi/voxel_copy.hlsl";
 		}
@@ -275,16 +267,12 @@ namespace GI
 
 		ComputePSO VoxelZero
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "voxelgi/voxel_zero.hlsl";
 		}
 
 		ComputePSO VoxelVisibility
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "voxelgi/voxel_visibility.hlsl";
 		}
@@ -293,8 +281,6 @@ namespace GI
 		{
 			GraphicsPSO VoxelDebug
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = VS]
 				vertex = "voxelgi/voxel_screen.hlsl";
 
@@ -316,7 +302,7 @@ namespace GI
 		# voxelize_scene/light_scene/reflecton) plus the one DebugContext::mode test
 		# VoxelDebug needs. Mirrored once per frame by VoxelGI::update_frame()
 		# (VoxelGIGraph.cpp) rather than read from `this`, because the generated
-		# setups below are static functions in autogen/pass_defaults.cpp with no
+		# setups below are static functions in the generated Passes .cpp with no
 		# VoxelGI instance to reach -- same reason as VSMSelectors (vsm.prism).
 		#
 		# debug_voxel_trace mirrors `DebugContext::mode == VoxelTrace` as a bool

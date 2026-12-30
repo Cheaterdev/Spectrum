@@ -7,7 +7,7 @@ namespace Environment
 	# and the mutator to run in the same function.
 	#
 	# Its own Table:: context rather than a field on SkyInfo because a generated
-	# [RenderCondition] body lives in autogen/pass_defaults.cpp, which only ever
+	# [RenderCondition] body lives in the generated Passes .cpp, which only ever
 	# sees SIG-declared Table:: contexts, not Graphics-layer structs.
 	#
 	# prev_sun_dir is the comparison state, and it lives HERE rather than as a
@@ -24,7 +24,7 @@ namespace Environment
 		bool sky_changed = false;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct SkyData
 	{
 
@@ -46,7 +46,7 @@ namespace Environment
 	}
 
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct SkyFace
 	{
 		# All six cube faces as one array UAV, so the bake is a single
@@ -55,7 +55,7 @@ namespace Environment
 	}
 
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct EnvFilter
 	{
 		# .x = edge length of the source cubemap (drives the solid-angle -> source
@@ -71,7 +71,7 @@ namespace Environment
 	}
 
 
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct EnvSource
 	{
 		TextureCube<float4> sourceTex;
@@ -80,8 +80,6 @@ namespace Environment
 
 	GraphicsPSO Sky
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "sky/sky.hlsl";
 
@@ -94,8 +92,6 @@ namespace Environment
 
 	ComputePSO SkyCompute
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "sky/sky.hlsl";
 	}
@@ -103,24 +99,18 @@ namespace Environment
 
 	ComputePSO SkyCube
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Cube]
 		compute = "sky/sky.hlsl";
 	}
 
 	ComputePSO CubemapENV
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "sky/cubemap_down.hlsl";
 	}
 
 	ComputePSO CubemapENVDiffuse
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Diffuse]
 		compute = "sky/cubemap_down.hlsl";
 	}

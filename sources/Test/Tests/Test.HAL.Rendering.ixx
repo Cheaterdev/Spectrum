@@ -9,6 +9,9 @@ import Core;
 import HAL;
 import RenderSystem;
 import Graphics;
+import Generated.Dev;
+import Generated.Frame.Common;
+import Generated.Tests.PSO;
 
 namespace
 {
@@ -128,7 +131,6 @@ namespace
 		compiled.table_dsv = depth_view.depth_stencil;
 
 		auto& gfx = list->get_graphics();
-		gfx.set_signature(Layouts::DefaultLayout);
 		gfx.set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth,
 			0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));
@@ -387,7 +389,6 @@ export namespace Test
 		compiled.table_dsv = depth_view.depth_stencil;
 
 		auto& gfx = list->get_graphics();
-		gfx.set_signature(Layouts::DefaultLayout);
 		gfx.set_rtv(compiled,
 			HAL::RTOptions::Default | HAL::RTOptions::ClearColor | HAL::RTOptions::ClearDepth,
 			0.0f, 0, vec4(0.05f, 0.05f, 0.1f, 1.0f));

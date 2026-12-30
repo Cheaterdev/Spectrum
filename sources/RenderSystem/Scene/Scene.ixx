@@ -5,6 +5,9 @@ import :MaterialAsset;
 import :MeshAsset;
 
 import HAL;
+import Generated.Frame.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
 
 using namespace HAL;
 export class Scene : public SceneObject, events::prop_handler
@@ -45,7 +48,7 @@ public:
 	// pipeline changes are picked up via UniversalMaterial::pipeline_epoch.
 	void invalidate_scene_caches();
 
-	Slots::Frame::SceneData::Compiled compiled_scene;
+	Slots::Meshes::SceneData::Compiled compiled_scene;
 
 	Slots::Meshes::GatherPipelineGlobal::Compiled compiled_gather[8];
 

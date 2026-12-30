@@ -1,6 +1,8 @@
-namespace Frame
+namespace Meshes
 {
-	[Bind = FrameLayout::SceneData]
+	slot SceneData = 1;
+
+	[Bind = SceneData]
 	struct SceneData
 	{
 		StructuredBuffer<node_data> nodes;
@@ -9,11 +11,8 @@ namespace Frame
 
 		StructuredBuffer<RaytraceInstanceInfo> raytraceInstanceInfo;
 	}
-}
 
-namespace Meshes
-{
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	[RenderTarget]
 	struct GBuffer
 	{
@@ -40,8 +39,6 @@ namespace Meshes
 	[Base]
 	GraphicsPSO GBufferDraw
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh  = "gbuffer/mesh_shader.hlsl";
 
@@ -88,8 +85,6 @@ namespace Meshes
 	[Base]
 	GraphicsPSO GBufferDrawVS
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VSVertex]
 		vertex = "gbuffer/vertex_shader.hlsl";
 
@@ -103,8 +98,6 @@ namespace Meshes
 	[Base]
 	GraphicsPSO DepthDraw
 	{
-		root = DefaultLayout;
-
 		[Erase]
 		pixel = None;
 
@@ -133,10 +126,7 @@ namespace Meshes
 
 		cull = Front;
 	}
-}
 
-namespace Frame
-{
 	# scene.raytrace_scene->new_frame() is a real side effect unconditional on
 	# this pass's own render decision (it always ran regardless of what setup()
 	# returned) -- moved to pre_setup() (PreSceneSystem.cpp), which runs once per
@@ -149,25 +139,7 @@ namespace Frame
 	{
 		[Always = UnorderedAccess] [Size = 1] StructuredBuffer<uint> scene;
 	}
-}
 
-namespace Dev
-{
-	[Static]
-	[Required]
-	# This pass exists purely to keep swapchain graph-tracked -- it never
-	# actually renders anything itself (some other UI/overlay pass owns the real
-	# profiler drawing). [RenderCondition = false]: setup() still runs every
-	# frame, it just never NeedsRender.
-	[RenderCondition = false]
-	PassNode Profiler
-	{
-		[Always = Required | RenderTarget] Texture swapchain;
-	}
-}
-
-namespace Meshes
-{
 	[Static]
 	[RunAlways]
 	PassNode Scene

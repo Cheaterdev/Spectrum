@@ -1,0 +1,174 @@
+namespace Dev
+{
+	[Bind = Instance0]
+	struct FrameGraph_Debug_Common
+	{
+		RWTexture2D<float4> target;
+		uint2 targetSize;
+		float3 minColor;
+		float3 maxColor;
+		uint selectedMip;
+		uint selectedArrayIndex;
+		uint channelMask;
+		int2 cursor;
+		uint flags;
+		float exposure;   # stops (EV); 0 = unchanged, so a table that never sets it still displays correctly
+
+		# [Auto]: only ResourcePreview binds it (pixel pick + histogram); the timeline thumbnails never touch it.
+		[Auto = Texture_Null]
+		RWStructuredBuffer<uint> stats;
+	}
+
+	ComputePSO FrameGraph_Debug_Histogram2D
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/histogram_2d.hlsl";
+	}
+
+	ComputePSO FrameGraph_Debug_Histogram2DArray
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/histogram_2d_array.hlsl";
+	}
+
+	[Bind = Instance1]
+	struct FrameGraph_Debug_Texture2D
+	{
+		Texture2D<float4> source;
+		uint2 sourceSize;
+		float2 scale;
+		float2 offset;
+	}
+
+	ComputePSO FrameGraph_Debug_Texture2D
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/draw_texture_2d.hlsl";
+	}
+
+	[Bind = Instance1]
+	struct FrameGraph_Debug_Texture2DArray
+	{
+		Texture2DArray<float4> source;
+		uint2 sourceSize;
+		float2 scale;
+		float2 offset;
+	}
+
+	ComputePSO FrameGraph_Debug_Texture2DArray
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/draw_texture_2d_array.hlsl";
+	}
+
+
+	[Bind = Instance1]
+	struct FrameGraph_Debug_Texture3D
+	{
+		Texture3D<float4> source;
+		uint3 sourceSize;
+
+		Camera camera;
+	}
+
+	ComputePSO FrameGraph_Debug_Texture3D
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/draw_texture_3d.hlsl";
+	}
+
+
+	[Bind = Instance1]
+	struct FrameGraph_Debug_TextureCube
+	{
+		TextureCube<float4> source;
+		uint2 sourceSize;
+	}
+
+	ComputePSO FrameGraph_Debug_TextureCube
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/draw_texture_cube.hlsl";
+	}
+
+
+
+	ComputePSO FrameGraph_Debug_NotImplemented
+	{
+		[EntryPoint = CS]
+		compute = "framegraph/draw_not_implemented.hlsl";
+	}
+
+
+	[Bind = Instance0]
+	struct StatGraph
+	{
+		uint  Count;
+		uint  Width;
+		uint  Height;
+		float Vmin;
+		float Vmax;
+
+		float4 LineColor;
+		float4 FillTop;
+		float4 FillBot;
+		float4 BgTop;
+		float4 BgBot;
+
+		StructuredBuffer<float> Samples;
+		RWTexture2D<float4>     Output;
+	}
+
+	ComputePSO StatGraph
+	{
+		[EntryPoint = CS]
+		compute = "gui/stat_graph.hlsl";
+	}
+
+	[Bind = Instance0]
+	struct StatGraphLine
+	{
+		uint  Count;
+		uint  Width;
+		uint  Height;
+		float Vmin;
+		float Vmax;
+
+		float4 LineColor;
+		float4 FillColor;
+		float4 BgTop;
+		float4 BgBot;
+
+		StructuredBuffer<float> Samples;
+	}
+
+	GraphicsPSO StatGraphLines
+	{
+		[EntryPoint = VS]
+		vertex = "gui/stat_graph_lines.hlsl";
+
+		[EntryPoint = GS]
+		geometry = "gui/stat_graph_lines.hlsl";
+
+		[EntryPoint = PS]
+		pixel = "gui/stat_graph_lines.hlsl";
+
+		rtv = { R8G8B8A8_UNORM };
+		blend = { AlphaBlend };
+		cull = None;
+		topology = LINE;
+		enable_depth = false;
+	}
+
+	[Static]
+	[Required]
+	# This pass exists purely to keep swapchain graph-tracked -- it never
+	# actually renders anything itself (some other UI/overlay pass owns the real
+	# profiler drawing). [RenderCondition = false]: setup() still runs every
+	# frame, it just never NeedsRender.
+	[RenderCondition = false]
+	PassNode Profiler
+	{
+		[Always = Required | RenderTarget] Texture swapchain;
+	}
+}

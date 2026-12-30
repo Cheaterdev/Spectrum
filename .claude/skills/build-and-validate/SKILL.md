@@ -68,8 +68,8 @@ Stop the process once it has run long enough, then read `workdir/log.txt`.
 Messages are written in a fixed shape, so counting is exact:
 
 ```bash
-grep -cE "^D3D12 (ERROR|CORRUPTION)" workdir/log.txt
-grep -E "^D3D12 (ERROR|CORRUPTION|WARNING)" workdir/log.txt | sed -E 's/^(D3D12 [A-Z]+ #[0-9]+).*/\1/' | sort | uniq -c | sort -rn
+grep -cE "D3D12 (ERROR|CORRUPTION)" workdir/log.txt
+grep -E "D3D12 (ERROR|CORRUPTION|WARNING)" workdir/log.txt | sed -E 's/.*(D3D12 [A-Z]+ #[0-9]+).*/\1/' | sort | uniq -c | sort -rn
 ```
 
 The second command groups by severity and message ID, which is what makes a

@@ -2,10 +2,8 @@ export module HAL:Shader;
 
 import :ShaderCompiler;
 import Core;
-import :Enums;
 import :UsedSlots;
 import :Utils;   // get_backend_name() for per-backend shader cache
-export std::optional<SlotID> get_slot(std::string_view slot_name);   // HAL.ixx exports it too; every declaration must agree (Clang)
 export
 {
 	// Compiled shaders can travel inside the asset that uses them (a material's pipelines): saving with

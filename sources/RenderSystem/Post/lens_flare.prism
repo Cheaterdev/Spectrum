@@ -18,7 +18,7 @@ namespace Post
 	# Ghosts + halo (Chapman-style): the thresholded bloom level mirrored
 	# through the screen center at several scales, plus a chromatic ring
 	# sampled toward the center.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct LensFlareGhosts
 	{
 		Texture2D<float4> source;
@@ -38,7 +38,7 @@ namespace Post
 	# further. Every level is also summed into accum (like Bloom's Sum mode):
 	# equal energy over 4x the length per level gives a bright core and a tail
 	# that runs to the screen edge.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct LensFlareStreak
 	{
 		Texture2D<float4> source;
@@ -56,16 +56,12 @@ namespace Post
 
 	ComputePSO LensFlareGhosts
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Ghosts]
 		compute = "postprocess/lens_flare.hlsl";
 	}
 
 	ComputePSO LensFlareStreak
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Streak]
 		compute = "postprocess/lens_flare.hlsl";
 	}

@@ -10,11 +10,9 @@ import HAL;
 import RenderSystem;
 import GUI;
 import FrameGraph;
+import Generated.RenderSystem.Resources;
+import Generated.UI.Pipelines;
 
-// PassDefault<T> specialisation declarations — bodies live in RenderSystem.
-// Must be included AFTER the module imports so Passes::* and FrameGraph::*
-// types are already in scope (mirrors how VulkanTest/main.cpp does it).
-#include "RenderSystem/FrameGraph/autogen/pass_defaults.h"
 
 export namespace Test
 {
@@ -74,7 +72,7 @@ export namespace Test
 		graph.start_new_frame();
 
 		pipeline.add_passes(graph);
-		graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, rt);
+		graph.builder.pass_texture(Resources::swapchain, rt);
 
 		ui.create_graph(graph);   // populates UIContext::draw_infos
 

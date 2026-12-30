@@ -9,6 +9,7 @@ import :TextureStreaming;
 import :QuantaSplat;
 
 import HAL;
+import Generated.Meshes.Common;
 using namespace HAL;
 
 // Engine mat4x4 is row-vector (v' = v*M, translation in row 3). DXR's transform

@@ -3,6 +3,7 @@ import RenderSystem;
 
 import :TextureAsset;
 import :Asset;
+import Generated.Environment;
 
 REGISTER_TYPE(BRDF);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(TextureAsset, BRDF);

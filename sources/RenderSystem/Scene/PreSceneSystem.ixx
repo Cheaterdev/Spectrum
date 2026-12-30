@@ -6,6 +6,5 @@ import :MeshAsset;
 import :FrameGraphContext;
 import FrameGraph;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;

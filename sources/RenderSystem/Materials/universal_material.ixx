@@ -7,6 +7,11 @@ import :MaterialAsset;
 import :BinaryAsset;
 import HAL;
 import Core;
+import Generated.Editor.PSO;
+import Generated.GI.Voxel.PSO;
+import Generated.Meshes;
+import Generated.Raytrace.MainRTX;
+import Generated.Shadows.VSM.PSO;
 
 using namespace HAL;
 export namespace Materials

@@ -6,6 +6,8 @@ import :Texture;
 
 import :Context;
 import :Asset;
+import Generated.Meshes.Common;
+import Generated.Shadows.VSM.PSO;
 
 export class MaterialAsset;   // defined below as exported; every declaration must agree (Clang)
 export namespace Materials

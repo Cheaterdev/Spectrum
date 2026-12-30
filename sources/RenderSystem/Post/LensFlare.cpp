@@ -2,6 +2,8 @@ module Graphics:LensFlare;
 
 import HAL;
 import Core;
+import Generated.Post.Common;
+import Generated.Post.PSO;
 
 using namespace HAL;
 

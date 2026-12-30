@@ -1027,21 +1027,10 @@ namespace HAL
 					Log::get() << Log::level_warning << "[Vulkan] resource descriptor heap limited to "
 							   << resource_heap_capacity << " of " << requested_resources << " by device limits" << Log::endl;
 
-				// Static samplers, in Frame::FrameLayout order (register sN = binding
-				// smp_base + N): linearWrap, pointClamp, linearClamp, anisoBorder,
-				// pointBorder, vsmShadow (comparison), linearBorderBlack.
-				const SamplerDesc* descs[num_inline_smp] = {
-					&Samplers::SamplerLinearWrapDesc,
-					&Samplers::SamplerPointClampDesc,
-					&Samplers::SamplerLinearClampDesc,
-					&Samplers::SamplerAnisoBorderDesc,
-					&Samplers::SamplerPointBorderDesc,
-					&Samplers::SamplerShadowComparisonDesc,
-					&Samplers::SamplerLinearBorderBlackDesc,
-				};
+				// register sN = binding smp_base + N.
 				for (uint32_t i = 0; i < num_inline_smp; ++i)
 				{
-					auto ci = to_native_sampler_ci(*descs[i]);
+					auto ci = to_native_sampler_ci(*Samplers::static_samplers[i]);
 					vkCreateSampler(vk_device, &ci, nullptr, &inline_samplers[i]);
 				}
 

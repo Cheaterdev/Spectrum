@@ -2,7 +2,7 @@
 // comment for the shim pattern). FIRST_PASS=1 permutation: no
 // gIn_Shadow_Translucency (only compiled when FIRST_PASS==0||TRANSLUCENCY==1).
 // Constants route through the real SIGMASharedConstants CBV (see
-// HAL.NRD.cpp's fill_sigma_shared_constants).
+// NRD.cpp's fill_sigma_shared_constants).
 #include "../autogen/SIGMA_BlurFirstPass1Resources.h"
 
 #define NRD_CONSTANTS_START( resourceName ) \

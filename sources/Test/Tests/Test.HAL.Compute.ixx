@@ -8,6 +8,7 @@ import Core;
 import HAL;
 import RenderSystem;
 import Graphics;
+import Generated.Tests;
 
 // Compute shaders against real GPU memory: the Append/counter path the VSM tile lists rely on, checked from
 // the CPU. Written to find why those lists stay empty on some GPUs.
@@ -46,7 +47,6 @@ export namespace Test
 		list->begin(L"AppendCounter");
 
 		auto& compute = list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		// Everything starts zero: a never-written element can't pass for a real one.
 		list->clear_uav(plain.rw_raw, vec4(0, 0, 0, 0));

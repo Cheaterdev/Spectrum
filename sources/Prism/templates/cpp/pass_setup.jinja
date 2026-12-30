@@ -1,0 +1,14 @@
+extern "C++" FrameGraph::SetupResult {{ "PassDefault" if pass.options.Static is defined else "PassSetupDefault" }}<Passes::{{pass.qn}}>::setup(
+	Passes::{{pass.qn}}::Context& data, FrameGraph::TaskBuilder& builder)
+{
+{%- if pass.options.SetupCondition is defined %}
+	if (!({{pass.options.SetupCondition.value_atom.expr}}))
+		return FrameGraph::SetupResult::Disabled;
+{%- endif %}
+{%- if pass.options.RenderCondition is defined and pass.options.RunAlways is undefined %}
+	return ({{pass.options.RenderCondition.value_atom.expr}}) ? FrameGraph::SetupResult::NeedsRender : FrameGraph::SetupResult::IgnoreRender;
+{%- else %}
+	return FrameGraph::SetupResult::NeedsRender;
+{%- endif %}
+}
+

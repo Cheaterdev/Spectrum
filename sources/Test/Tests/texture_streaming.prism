@@ -4,7 +4,7 @@ namespace TextureStreamingTests
 	# (see stream_min_mip in universal_material.hlsl): once with an explicit level raised to the resident mip, once
 	# with a gradient and the resident mip as the LOD clamp. Writes, per level, the red channel of both samples as an
 	# integer. One thread per level.
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct StreamClampProbe
 	{
 		Texture2D<float4> source;
@@ -23,8 +23,6 @@ namespace TextureStreamingTests
 
 	ComputePSO StreamClampProbe
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "test/stream_clamp_probe.hlsl";
 	}

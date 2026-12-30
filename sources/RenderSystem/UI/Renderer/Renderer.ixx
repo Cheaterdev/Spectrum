@@ -2,6 +2,7 @@ export module GUI:Renderer;
 
 import :Base;
 import HAL;
+import Generated.UI.Common;
 export namespace GUI
 {
 	class NinePatch

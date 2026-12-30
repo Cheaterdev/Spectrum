@@ -11,6 +11,15 @@ import HAL;
 
 import :Materials.UniversalMaterial;
 import :SceneFrameRenderer;
+import Generated.Frame.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.Common;
+import Generated.Shadows.VSM.Common;
+import Generated.Shadows.VSM.Dev.PSO;
+import Generated.Shadows.VSM.PSO;
+import Generated.RenderSystem.Resources;
+import Generated.Shadows.VSM.Dev.Passes;
+import Generated.Shadows.VSM.Passes;
 
 // Bend Studio's CPU-side dispatch-list builder for its screen-space shadow
 // march -- pure, stateless math, reused as-is (same header PassDefaults.cpp's
@@ -266,7 +275,7 @@ void VSM::pass_data(FrameGraph::TaskBuilder& builder)
 			flags = flags | HAL::ResFlags::Virtual;
 		vsm_atlas_tex.reset(new HAL::Texture(RenderSystem::get().get_device(), HAL::ResourceDesc::tex2d(HAL::Format::R32_TYPELESS, uint2(page_table.page_size, page_table.page_size), slices, 1, flags)));
 	}
-	builder.pass_texture(FrameGraph::ResourceID::VSM_Atlas, vsm_atlas_tex->resource);
+	builder.pass_texture(Resources::VSM_Atlas, vsm_atlas_tex->resource);
 }
 
 void VSM::fill_shadow_lookup_constants(Table::Shadows::VSM::VSMShadowLookup& out, float3 cam_world_pos) const
@@ -693,7 +702,6 @@ VSM::VSM() : VariableContext(L"VSM")
 		// (level_plans[]) -- this only decides which meshes matter for them.
 		auto& command_list = context.get_list();
 		auto& compute       = command_list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		auto& sceneinfo = context.graph->get_context<SceneInfo>();
 		auto  scene     = sceneinfo.scene;
@@ -834,9 +842,6 @@ VSM::VSM() : VariableContext(L"VSM")
 		auto& command_list = context.get_list();
 		auto& graphics      = command_list->get_graphics();
 		auto& compute       = command_list->get_compute();
-
-		graphics.set_signature(Layouts::DefaultLayout);
-		compute.set_signature(Layouts::DefaultLayout);
 
 		build_atlas_views();
 
@@ -1286,7 +1291,6 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		auto& command_list = context.get_list();
 		auto& compute       = command_list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		// This pass records on its own (async-compute) thread, possibly
 		// concurrently with VSM_RenderPages' -- build both view caches
@@ -1408,12 +1412,11 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		auto& caminfo = context.graph->get_context<CameraInfo>();
 		auto  cam     = caminfo.cam;
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
@@ -1504,12 +1507,11 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		auto& caminfo = context.graph->get_context<CameraInfo>();
 		auto  cam     = caminfo.cam;
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
@@ -1616,7 +1618,6 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
@@ -1668,12 +1669,11 @@ VSM::VSM() : VariableContext(L"VSM")
 
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		auto& caminfo = context.graph->get_context<CameraInfo>();
 		auto  cam     = caminfo.cam;
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
@@ -1709,7 +1709,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		//
 		// Set unconditionally rather than only when rtx_verify is on: it costs
 		// one root CBV, and tying it to a runtime flag is how it went missing.
-		context.graph->set_slot(SlotID::SceneData, compute);
+		context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 		{
 			Slots::Shadows::VSM::VSMShadowResolveIO io;
@@ -1743,7 +1743,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		if (rtx_verify)
 		{
 			// Same binding PassDefaults.cpp's RTXShadow::render uses --
-			// Raytracing has its own dedicated Frame::DefaultLayout root-signature
+			// Raytracing has its own dedicated root-signature
 			// slot, so this doesn't need a FrameGraph-tracked field on
 			// VSM_ShadowResolve's own PassNode.
 			auto& scene_ctx = context.graph->get_context<SceneInfo>();
@@ -1814,7 +1814,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
 		auto& compute = context.get_list()->get_compute();
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Slots::Shadows::VSM::VSMLighting lighting;
 		gbuffer.set_table(lighting.GetGbuffer());
@@ -1833,8 +1833,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
 		auto& compute = context.get_list()->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Slots::Shadows::VSM::SkyAmbientData ambient;
 		gbuffer.set_table(ambient.GetGbuffer());
@@ -1860,7 +1859,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		auto& caminfo = context.graph->get_context<CameraInfo>();
 		auto  cam     = caminfo.cam;
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		Camera light_cam = make_light_view_camera(frame_light_pos);
 		float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
@@ -1926,7 +1925,6 @@ VSM::VSM() : VariableContext(L"VSM")
 	{
 		auto& list    = *context.get_list();
 		auto& compute = list.get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 
 		// Moved here from VSM_Combine's own combine_result -- see this
 		// PassNode's own comment in vsm.prism. Full-screen, not tile-driven
@@ -1947,7 +1945,7 @@ VSM::VSM() : VariableContext(L"VSM")
 
 			auto& caminfo = context.graph->get_context<CameraInfo>();
 			auto  cam     = caminfo.cam;
-			context.graph->set_slot(SlotID::FrameInfo, compute);
+			context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 			Camera light_cam = make_light_view_camera(frame_light_pos);
 			float2 cam_pos_ls = (float4(cam->position, 1) * light_cam.get_view()).xy;
@@ -2053,7 +2051,6 @@ VSM::VSM() : VariableContext(L"VSM")
 		auto& compute = command_list->get_compute();
 		auto& copy    = command_list->get_copy();
 
-		compute.set_signature(Layouts::DefaultLayout);
 		// The shader reads GetFrameInfo().GetCamera() for InvViewProj/
 		// Position/Proj -- without this, that slot is never bound for this
 		// pass's compute context and the shader reads whatever garbage was
@@ -2062,7 +2059,7 @@ VSM::VSM() : VariableContext(L"VSM")
 		// pattern sorts above FLT_MAX's). Confirmed via diagnostic logging:
 		// the readback callback fired correctly, but the value never moved
 		// even standing right up against geometry -- this was why.
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		// No manual transitions anywhere in this pass -- update(), set(),
 		// and read()/read_buffer() all self-transition internally

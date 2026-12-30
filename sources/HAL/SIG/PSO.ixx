@@ -228,7 +228,6 @@ requires (T t)
 // of an eager set (a lazy one returns null, see PSOVariantMap).
 struct SimpleComputePSO
 {
-	Layouts root_signature;
 	HAL::ShaderHeader compute;
 	std::string name;
 	bool requires_raytracing = false;
@@ -243,7 +242,6 @@ struct SimpleComputePSO
 
 struct  SimpleGraphicsPSO
 {
-	Layouts root_signature;
 	HAL::ShaderHeader pixel;
 	HAL::ShaderHeader vertex;
 	HAL::ShaderHeader geometry;
@@ -799,6 +797,15 @@ public:
 	const uint position;   // in EnginePSOHolder::sets
 };
 
+// Adds sets to all_pso_sets(). Prism generates one, as a global, for every part of the solution that has PSOs.
+struct PSOSetList
+{
+	using Getter = const PSOSet&(*)();
+	PSOSetList(std::initializer_list<Getter> sets);
+};
+
+std::vector<const PSOSet*> all_pso_sets();
+
 // A PSOSet being built, or already built, on one device. A thread that needs a PSO nobody has started builds it itself
 // instead of waiting for the queued task: that task may sit behind the very worker that would wait for it.
 class PSOSetBuild : public std::enable_shared_from_this<PSOSetBuild>
@@ -832,19 +839,6 @@ public:
 
 	// The PSO, building or waiting for it if it is not there yet.
 	PSOBase& get(uint item);
-};
-
-class EngineRootLayoutHolder
-{
-	enum_array<Layouts, HAL::RootLayout::ptr> signatures;
-
-public:
-	void init(HAL::Device& device);
-
-	HAL::RootLayout::ptr get_signature(Layouts l)
-	{
-		return signatures[l];
-	}
 };
 
 class EnginePSOHolder

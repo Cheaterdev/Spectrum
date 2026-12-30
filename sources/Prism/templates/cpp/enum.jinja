@@ -1,0 +1,16 @@
+export
+{ {{- enum.ns_open }}
+	enum class {{enum.name}} : uint
+	{
+		{%- for v in enum.values %}
+		{{v.name}}{% if v.expr %} = {{v.expr}}{% endif %}{% if not loop.last %},{% endif %}
+		{%- endfor %}
+	};{{ enum.ns_braces }}
+}
+
+// magic_enum finds an enum's names by trying every value up to a global limit, again in each file that
+// uses them. The exact range is known, so give it that.
+template<> struct magic_enum::customize::enum_range<{{enum.qn}}>
+{
+	static constexpr int min = 0, max = std::max({ {% for v in enum.values %}int({{enum.qn}}::{{v.name}}){% if not loop.last %}, {% endif %}{% endfor %} });
+};

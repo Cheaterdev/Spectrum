@@ -2,6 +2,7 @@
 import Graphics;
 import Core;
 import HAL;
+import Generated.Meshes.Common;
 
 // Must match the mesh shaders' `out indices uint3 tris[...]` / `out vertices
 // verts[...]` declarations. meshopt requires the triangle limit to be a

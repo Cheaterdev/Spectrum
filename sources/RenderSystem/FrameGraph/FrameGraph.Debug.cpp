@@ -8,6 +8,7 @@ import GUI;
 import FrameGraph;
 
 import Graphics;
+import Generated.Dev;
 
 using namespace GUI::Elements;
 

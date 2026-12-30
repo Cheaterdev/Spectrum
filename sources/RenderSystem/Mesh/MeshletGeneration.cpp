@@ -5,6 +5,7 @@ import Core;
 import meshoptimizer;
 import HAL;
 import Graphics;
+import Generated.Meshes.Common;
 
 using Vertex = Table::Meshes::mesh_vertex_input::Compiled;
 

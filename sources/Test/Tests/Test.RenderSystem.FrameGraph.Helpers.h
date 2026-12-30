@@ -86,7 +86,7 @@ namespace
 			// After add_passes: TaskBuilder::init sizes per-resource state from
 			// the pass count, so nothing may be created or passed before the
 			// passes exist (ASSERT(!passes.empty())).
-			graph.builder.pass_texture(ResourceID::FGT_Sink, sink, {}, ResourceFlags::Required);
+			graph.builder.pass_texture(Resources::FGT_Sink, sink, {}, ResourceFlags::Required);
 			graph.setup();
 
 			last_passes.clear();

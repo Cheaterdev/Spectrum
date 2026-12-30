@@ -4,6 +4,7 @@ import RenderSystem;
 import :MipMapGenerator;
 import TextEngine;
 import Core;
+import Generated.Frame.Common;
 void removeme2() // TODO: VS issue - make dummy unused func to compile entire cpp =[
 {
 	auto res = serializer::deserialize<std::string>("");

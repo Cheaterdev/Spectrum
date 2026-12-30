@@ -4,13 +4,13 @@ export namespace Slots
 {%- if table.options.Template is defined %}
 {%- set T = table.options.Template.value_atom.expr %}
 	template<class {{T}}>
-	struct {{table.name}} :public DataHolder<{{table.name}}<{{T}}>, SlotID::{{table.name}}, Table::{{table.qn}}<{{T}}>, ::{{parsed.layouts[slot.layout].qn}}::{{slot.name}}>
+	struct {{table.name}} :public DataHolder<{{table.name}}<{{T}}>, make_slot_id("{{table.name}}"), Table::{{table.qn}}<{{T}}>, RootConstant<{{slot.id}}>>
 	{
 		static constexpr SigType TYPE = SigType::Slot;
 		{{table.name}}() = default;
 	};{{ table.ns_braces }}
 {%- else %}
-	struct {{table.name}} :public DataHolder<{{table.name}}, SlotID::{{table.name}}, Table::{{table.qn}}, ::{{parsed.layouts[slot.layout].qn}}::{{slot.name}}>
+	struct {{table.name}} :public DataHolder<{{table.name}}, make_slot_id("{{table.name}}"), Table::{{table.qn}}, RootConstant<{{slot.id}}>>
 	{
 		static constexpr SigType TYPE = SigType::Slot;
 		{{table.name}}() = default;

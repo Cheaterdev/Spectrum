@@ -15,7 +15,7 @@ export namespace Table
 {%- endif %}
 	struct {{table.name}}
 	{
-		static constexpr SlotID ID = SlotID::{{table.name}};
+		static constexpr SlotID ID = make_slot_id("{{table.name}}");
 
 		{{-declare_func(ValueType.CB)}}
 		{{-declare_func(ValueType.SRV)}}

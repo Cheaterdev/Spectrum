@@ -21,7 +21,7 @@ inline constexpr const char* prism_grammar_a = R"PEG(
 prism_file <- definition*
 
 definition
-  <- layout_definition / table_definition / rt_definition / workgraph_pso_definition
+  <- slot_definition / table_definition / rt_definition / workgraph_pso_definition
    / compute_pso_definition / graphics_pso_definition / rtx_pso_definition
    / rtx_pass_definition / rtx_raygen_definition / pass_definition / view_definition
    / pipeline_definition / enum_definition / const_definition / namespace_definition
@@ -84,8 +84,6 @@ array_count_id <- INT_SCALAR
 array          <- OSBRACE array_count_id? CSBRACE
 
 value_declaration <- option_block* type_id name_id array? (ASSIGN assigned_value)? SCOL
-slot_declaration  <- SLOT name_id SCOL
-sampler_declaration <- SAMPLER name_id ASSIGN value_id SCOL
 define_declaration  <- option_block* DEFINE name_id (ASSIGN array_value_ids)? SCOL
 rtv_formats_declaration <- option_block* RTV_FORMATS ASSIGN array_value_ids SCOL
 blends_declaration      <- option_block* BLEND ASSIGN array_value_ids SCOL
@@ -122,9 +120,8 @@ shader_path  <- STRING / ID
 
 inherit <- COLON inherit_id (COMMA inherit_id)* COMMA?
 
-layout_stat <- slot_declaration / sampler_declaration
-layout_block <- layout_stat*
-layout_definition <- LAYOUT name_id inherit? OBRACE layout_block CBRACE
+# `slot Name = 4;`: a name for one root constant, for [Bind = Name].
+slot_definition <- SLOT name_id ASSIGN value_id SCOL
 
 table_stat <- value_declaration / function_definition / insert_block
 
@@ -147,13 +144,12 @@ rt_definition <- RT name_id OBRACE rt_block CBRACE
 array_value_holder <- assigned_value
 array_value_ids    <- OBRACE (array_value_holder (COMMA array_value_holder)* COMMA?)? CBRACE
 
-root_sig <- ROOTSIG ASSIGN name_id SCOL
 shader   <- option_block* shader_type ASSIGN shader_path SCOL
 
 # Every kind of PSO shares one statement list; which statements a given kind
 # accepts is checked by the listener, which names the statement and the PSO in
 # its error ("blend is not allowed in ComputePSO").
-pso_stat  <- root_sig / shader / define_declaration / rtv_formats_declaration
+pso_stat  <- shader / define_declaration / rtv_formats_declaration
            / blends_declaration / pso_param / node_definition
 pso_block <- pso_stat*
 
@@ -287,11 +283,9 @@ CSBRACE <- < ']' >
 TRUE  <- < 'true' !IDCHAR >
 FALSE <- < 'false' !IDCHAR >
 
-LAYOUT        <- < 'layout' !IDCHAR >
 STRUCT        <- < 'struct' !IDCHAR >
 NAMESPACE     <- < 'namespace' !IDCHAR >
 CONST         <- < 'const' !IDCHAR >
-SAMPLER       <- < 'Sampler' !IDCHAR >
 DEFINE        <- < 'define' !IDCHAR >
 RTV_FORMATS   <- < 'rtv' !IDCHAR >
 BLEND         <- < 'blend' !IDCHAR >
@@ -309,7 +303,6 @@ PIPELINE      <- < 'Pipeline' !IDCHAR >
 SLOT          <- < 'slot' !IDCHAR >
 RT            <- < 'rt' !IDCHAR >
 DSV           <- < 'DSV' !IDCHAR >
-ROOTSIG       <- < 'root' !IDCHAR >
 ENUM          <- < 'enum' !IDCHAR >
 
 # Comments are whitespace: `#` and `//` run to the end of the line, `/* */` can

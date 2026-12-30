@@ -8,7 +8,6 @@ import :Sampler;
 
 import :API.RootSignature;
 import :Device;
-import :Enums;
 import :Concepts;
 
 export namespace HAL
@@ -117,47 +116,15 @@ export namespace HAL
 		using ptr = std::shared_ptr<RootSignature>;
 		virtual~RootSignature() = default;
 		RootSignature(Device& device, const RootSignatureDesc& desc);
+
+		// The signature every shader is written against (root_signature.hlsl): root_constant_count constants,
+		// number N at register(bN, spaceN), and Samplers::static_samplers. Device::get_root_signature() is the
+		// one everything uses; a raytracing pipeline makes its own, without the constants its hit shaders read
+		// from the hit table, which are in a local signature instead.
+		static ptr create_global(Device& device, const std::vector<uint>& local_constants = {});
+		static ptr create_local(Device& device, const std::vector<uint>& constants);
+
 		const RootSignatureDesc& get_desc() const;
 		Device& get_device();
-	};
-
-	class RootLayout :public RootSignature
-	{
-		// Register space for the placeholders below; no shader declares
-		// anything this high.
-		static constexpr uint local_slot_placeholder_space = 1000;
-
-		// A local slot must leave the global signature, but not by erasing it:
-		// parameters are flattened in key order into the native signature, so
-		// an erased slot shifts every later slot one native index down while
-		// binding still addresses them by slot ID. That was latent while only
-		// never-bound slots followed MaterialData, and surfaced as D3D12 #709
-		// once VSMShadow was added after it. A never-set 1-DWORD constant in
-		// its own register space keeps slot ID == native index.
-		template<class T>
-		void process_one_sig(RootSignatureDesc& desc) const
-		{
-			desc[T::Slot::ID] = DescriptorConstants(0, 1, ShaderVisibility::ALL, local_slot_placeholder_space + T::Slot::ID);
-		}
-
-		template<>
-		void process_one_sig<int>(RootSignatureDesc& desc) const
-		{
-		}
-
-	public:
-		using ptr = std::shared_ptr<RootLayout>;
-		const Layouts layout;
-		RootLayout(HAL::Device& device, const RootSignatureDesc& desc, Layouts layout);
-
-		template< class ...A>
-		RootSignature::ptr create_global_signature() const
-		{
-			RootSignatureDesc desc = get_desc();
-
-			(process_one_sig<A>(desc), ...);
-
-			return std::make_shared<RootSignature>(device, desc);
-		}
 	};
 }

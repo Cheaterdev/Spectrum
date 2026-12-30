@@ -6,8 +6,17 @@ import :SceneFrameRenderer;
 import :UpscalingDLSS;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Voxel.Common;
+import Generated.GI.Voxel.Dev;
+import Generated.GI.Voxel.PSO;
+import Generated.Meshes;
+import Generated.Post.Upscale;
+import Generated.Raytrace.MainRTX;
+import Generated.Reflections;
+import Generated.GI.Voxel.Passes;
+import Generated.RenderSystem.Resources;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -231,20 +240,20 @@ void VoxelGI::update_frame(FrameGraph::Graph& graph)
 void VoxelGI::pass_data(FrameGraph::TaskBuilder& builder)
 {
 	// Always register external textures with the frame graph
-	builder.pass_texture(FrameGraph::ResourceID::VoxelAlbedo,        albedo.tex_result->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelNormal,        normal.tex_result->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelLighted,       tex_lighting.tex_result->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelAlbedoStatic,  albedo.tex_static->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelNormalStatic,  normal.tex_static->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelAlbedoDynamic, albedo.tex_dynamic->resource);
-	builder.pass_texture(FrameGraph::ResourceID::VoxelNormalDynamic, normal.tex_dynamic->resource);
+	builder.pass_texture(Resources::VoxelAlbedo,        albedo.tex_result->resource);
+	builder.pass_texture(Resources::VoxelNormal,        normal.tex_result->resource);
+	builder.pass_texture(Resources::VoxelLighted,       tex_lighting.tex_result->resource);
+	builder.pass_texture(Resources::VoxelAlbedoStatic,  albedo.tex_static->resource);
+	builder.pass_texture(Resources::VoxelNormalStatic,  normal.tex_static->resource);
+	builder.pass_texture(Resources::VoxelAlbedoDynamic, albedo.tex_dynamic->resource);
+	builder.pass_texture(Resources::VoxelNormalDynamic, normal.tex_dynamic->resource);
 }
 
 // [Static] (see gbuffer.prism) -- this used to be a runtime-wired
 // add_library_pass with no call site left anywhere assigning it into a
 // pipeline (dead: never ran, before or after the compute rewrite). It is
 // fully stateless, so PassDefault<Passes::Meshes::GBufferDownsampler> + a
-// MainPipeline listing (test.prism) is the right shape, matching IndirectRTX.
+// MainPipeline listing (main_pipeline.prism) is the right shape, matching IndirectRTX.
 // setup() is fully generated (gbuffer.prism's own [RunAlways]).
 
 namespace
@@ -267,7 +276,7 @@ namespace
 	Variable<float> metallic_threshold  = { 0.05f, "Reflection metallic threshold",  &tile_classify_context(), 0.0f, 1.0f };
 }
 
-void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
+extern "C++" void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 	Passes::Meshes::GBufferDownsampler::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -276,20 +285,17 @@ void PassDefault<Passes::Meshes::GBufferDownsampler>::render(
 	auto& graphics = command_list->get_graphics();
 	auto& compute  = command_list->get_compute();
 
-	graphics.set_signature(Layouts::DefaultLayout);
-
-	context.graph->set_slot(SlotID::FrameInfo, graphics);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, graphics);
 
 	{
 		PROFILE_GPU(L"gbuffer_tile_classify");
 
-		compute.set_signature(Layouts::DefaultLayout);
 		// Every root-signature change invalidates prior root arguments --
 		// FrameInfo must be re-bound even though this shader doesn't sample
 		// it, or an unbound CBV slot trips GPU-based validation #939 (see
 		// FrameClassification's own render() for the same lesson learned
 		// the hard way).
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 		compute.clear_counter(*data.TileClassifyHi);
 		compute.clear_counter(*data.TileClassifyLow);
 		compute.clear_counter(*data.TileRoughnessHi);
@@ -464,8 +470,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			compute.set(ligthing);
 		}
 
-		context.graph->set_slot(SlotID::VoxelInfo, compute);
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::GI::Voxel::VoxelInfo::ID, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 		compute.exec_indirect(gpu_tiles_buffer[0]->dispatch_buffer, 1);
 	};
 
@@ -487,8 +493,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		auto& compute = mesh_ctx->list->get_compute();
 
-		compute.set_signature(Layouts::DefaultLayout);
-		context.graph->set_slot(SlotID::VoxelInfo, compute);
+		context.graph->set_slot(Slots::GI::Voxel::VoxelInfo::ID, compute);
 
 		const uint mip_levels = tex_lighting.tex_result->get_desc().as_texture().mip_levels;
 
@@ -585,8 +590,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		auto  sz           = target_tex.get_size();
 		auto& compute      = command_list->get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
-		context.graph->set_slot(SlotID::SceneData, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+		context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 		compute.set_pipeline<PSOS::Reflections::ReflectionCombine>();
 
@@ -599,7 +604,7 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 			compute.set(combine);
 		}
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 		compute.dispatch(sz);
 	};
 
@@ -637,8 +642,8 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 		}
 
 		graphics.set_pipeline<PSOS::GI::Voxel::Dev::VoxelDebug>();
-		context.graph->set_slot(SlotID::VoxelInfo, graphics);
-		context.graph->set_slot(SlotID::FrameInfo, graphics);
+		context.graph->set_slot(Slots::GI::Voxel::VoxelInfo::ID, graphics);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, graphics);
 
 		{
 			Slots::GI::Voxel::Dev::VoxelDebug debug;
@@ -668,9 +673,9 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		auto& compute = command_list->get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
-		context.graph->set_slot(SlotID::SceneData, compute);
-		context.graph->set_slot(SlotID::VoxelInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+		context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
+		context.graph->set_slot(Slots::GI::Voxel::VoxelInfo::ID, compute);
 
 		{
 			Slots::GI::Voxel::VoxelScreen voxel_screen;
@@ -711,9 +716,9 @@ VoxelGI::VoxelGI(Scene::ptr& scene, VSM& vsm) :scene(scene), vsm(vsm), VariableC
 
 		auto& compute = command_list->get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
-		context.graph->set_slot(SlotID::SceneData, compute);
-		context.graph->set_slot(SlotID::VoxelInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+		context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
+		context.graph->set_slot(Slots::GI::Voxel::VoxelInfo::ID, compute);
 
 		{
 			Slots::GI::Voxel::VoxelScreen voxel_screen;
@@ -822,7 +827,7 @@ void VoxelGI::voxelize(MeshRenderContext::ptr& context, MainRenderer* r, Graph& 
 
 		albedo_tiles->update(context->list);
 		compute.set_pipeline<PSOS::GI::Voxel::VoxelCopy>();
-		graph.set_slot(SlotID::VoxelInfo, compute);
+		graph.set_slot(Slots::GI::Voxel::VoxelInfo::ID, compute);
 		{
 			{
 				Slots::GI::Voxel::VoxelCopy utils;

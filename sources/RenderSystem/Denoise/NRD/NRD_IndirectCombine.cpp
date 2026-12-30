@@ -4,8 +4,9 @@ import RenderSystem;
 import :Context;
 import HAL;
 import Core;
+import Generated.Denoise.NRD;
+import Generated.Frame.Common;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -15,7 +16,7 @@ using namespace HAL;
 // complementary case to RTXCombine (which handles DLSS-RR itself).
 // setup() is fully generated (nrd_sig_test.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Denoise::NRD::NRD_IndirectCombine>::render(
+extern "C++" void PassDefault<Passes::Denoise::NRD::NRD_IndirectCombine>::render(
 	Passes::Denoise::NRD::NRD_IndirectCombine::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -24,7 +25,7 @@ void PassDefault<Passes::Denoise::NRD::NRD_IndirectCombine>::render(
 	auto  sz            = target_tex.get_size();
 	auto& compute       = command_list->get_compute();
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	compute.set_pipeline<PSOS::Denoise::NRD::NRD_IndirectCombine>();
 

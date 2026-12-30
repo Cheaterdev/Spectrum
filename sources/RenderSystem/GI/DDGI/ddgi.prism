@@ -169,7 +169,7 @@ namespace GI
 		# coarsest level is exempt from residency culling (nowhere further to fall
 		# back to, so it must stay fully resident as the guaranteed-valid floor
 		# other cascades lean on), see DDGIProbeResidencyMark's own comment.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DDGIInfo
 		{
 			# .xyz = this cascade's grid minimum corner (world space). .w =
@@ -397,7 +397,7 @@ namespace GI
 			bool show_probes = false;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct DDGIProbeSelectData
 		{
 			DDGIInfo info;
@@ -406,13 +406,11 @@ namespace GI
 
 		ComputePSO DDGIProbeSelect
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "ddgi/ddgi_probe_select.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DDGIProbeTraceData
 		{
 			DDGIInfo info;
@@ -454,7 +452,7 @@ namespace GI
 			RWStructuredBuffer<uint> residency_pending;
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DDGIProbeConvolveData
 		{
 			# DDGIInfo only, not DDGIProbes -- convolution needs atlas_info.x
@@ -481,8 +479,6 @@ namespace GI
 
 		ComputePSO DDGIProbeConvolve
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "ddgi/ddgi_probe_convolve.hlsl";
 		}
@@ -505,7 +501,7 @@ namespace GI
 		# DDGI_ProbeVisibility, even though this pass's own shader never touches
 		# them -- DDGIProbeTrace (below) needs to read them and DDGIProbeConvolve
 		# (further below) needs to write them, and setup() resolves need()/create()
-		# calls strictly in this frame's pipeline listing order (test.prism), not by a
+		# calls strictly in this frame's pipeline listing order (main_pipeline.prism), not by a
 		# data-flow topological sort. Since DDGIProbeTrace runs BEFORE
 		# DDGIProbeConvolve, having Convolve be the creator made DDGIProbeTrace's own
 		# need() assert-fail (ASSERT(exists(result)), FrameGraph.Base.ixx) --
@@ -581,7 +577,7 @@ namespace GI
 			StructuredBuffer<uint> DDGI_ProbeMissStreak;
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DDGIProbeResidencyMarkData
 		{
 			DDGIInfo info;
@@ -620,8 +616,6 @@ namespace GI
 
 		ComputePSO DDGIProbeResidencyMark
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "ddgi/ddgi_probe_residency_mark.hlsl";
 		}
@@ -788,7 +782,7 @@ namespace GI
 
 		namespace Dev
 		{
-			[Bind = DefaultLayout::Instance0]
+			[Bind = Instance0]
 			struct DDGIDebugData
 			{
 				# One DDGIInfo per cascade -- see DDGIIndirectDebugData's own comment for
@@ -816,8 +810,6 @@ namespace GI
 
 			ComputePSO DDGIDebug
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS]
 				compute = "ddgi/ddgi_debug.hlsl";
 			}
@@ -830,7 +822,7 @@ namespace GI
 			# camera, see DDGIDebugData's own comment), with a manual (shader-side)
 			# depth comparison against GBuffer_DepthMips standing in for real hardware
 			# depth testing. Placed after the NRD/RTXCombine/ReflCombine chain in
-			# test.prism's MainPipeline so ResultTexture already holds the fully
+			# main_pipeline.prism's MainPipeline so ResultTexture already holds the fully
 			# composited lit scene, and before Sky/SMAA/FSR so post-effects don't
 			# resample a slightly-stale image.
 			[Static]
@@ -845,13 +837,13 @@ namespace GI
 				[Always = UnorderedAccess] Texture ResultTexture;
 			}
 
-			[Bind = DefaultLayout::Instance0]
+			[Bind = Instance0]
 			struct DDGIIndirectDebugData
 			{
 				# One DDGIInfo per cascade (not an array -- fixed-size arrays of a
 				# nested [Bind] struct aren't an established pattern in this codebase;
 				# named fields mirror Camera/prevCamera's own two-instance precedent,
-				# FrameData.prism, just extended to 5). cascade0 is finest/smallest
+				# frame.prism, just extended to 5). cascade0 is finest/smallest
 				# spacing; ddgi_sample_irradiance_cascaded (ddgi_sample.hlsl) tries them
 				# in that order and uses the first one whose grid actually contains the
 				# shading point.
@@ -878,8 +870,6 @@ namespace GI
 			[Requires = Raytracing]
 			ComputePSO DDGIIndirectDebug
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS]
 				compute = "ddgi/ddgi_indirect_debug.hlsl";
 			}

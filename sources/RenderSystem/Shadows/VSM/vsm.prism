@@ -102,7 +102,7 @@ namespace Shadows
 			ShadowSource shadow_source = VSM;
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMConstants
 		{
 			# Phase 5.7: the active range is a contiguous [active_min, active_max]
@@ -179,7 +179,7 @@ namespace Shadows
 		# own passes that only need a simple depth-compare sample, not the full
 		# penumbra/PCSS pipeline -- e.g. VoxelGI's Lighting pass, which runs before
 		# VSM_BlockerClassify/VSM_BlockerSearch/VSM_ShadowResolve in the frame (see
-		# test.prism's MainPipeline ordering), so only the raw atlas+page-table lookup
+		# main_pipeline.prism's MainPipeline ordering), so only the raw atlas+page-table lookup
 		# is ever available to it. Mirrors VSMConstants' own level-lookup fields
 		# exactly (see VSM::fill_shadow_lookup_constants) plus the three VSMLighting
 		# resource fields get_shadow_vsm_simple actually reads -- the runtime-toggle-
@@ -201,6 +201,10 @@ namespace Shadows
 			StructuredBuffer<Camera> page_cameras;
 		}
 
+		# Its own slot because the reader is the shared RTX hit shader, and every
+		# Instance0-5 slot is already taken inside that one library.
+		slot VSMShadow = 14;
+
 		# VSMShadowLookup for the shared RTX hit shader (MyClosestHitShader's
 		# RayPayload::use_vsm_shadow path). Bound per pass by whichever pass opts
 		# into that path, which must also declare VSM_Atlas/VSM_PageTable/
@@ -209,7 +213,7 @@ namespace Shadows
 		# filled only when VSM happened to be in the graph; in views that culled VSM
 		# the hit shader read uninitialized active_min/active_max and looped until
 		# TDR.
-		[Bind = DefaultLayout::VSMShadow]
+		[Bind = VSMShadow]
 		struct VSMShadowLookupData
 		{
 			VSMShadowLookup lookup;
@@ -218,7 +222,7 @@ namespace Shadows
 		# Instance3, not Instance1: mesh_shader_vsm.hlsl needs this alongside MeshInfo
 		# (a fixed non-Instance slot), and MeshInfo happens to land on the same raw
 		# slot number as Instance1 -- Instance3 avoids the collision.
-		[Bind = DefaultLayout::Instance3]
+		[Bind = Instance3]
 		struct VSMPageTableData
 		{
 			Texture2DArray<uint> page_table;
@@ -244,7 +248,7 @@ namespace Shadows
 		# farther from light than the receiver) and "definitely everything blocks
 		# here" (.x still closer to light than the receiver) apart with one fetch,
 		# instead of only ever answering the first question.
-		[Bind = DefaultLayout::Instance4]
+		[Bind = Instance4]
 		struct VSMPageHiZ
 		{
 			Texture2DArray<float2> page_hiz;
@@ -255,7 +259,7 @@ namespace Shadows
 		# NOTE: unused legacy single-page (non-batched) form, superseded by
 		# VSMCopyPageDepthBatch below (nothing calls PSOS::VSMCopyPageDepth any
 		# more) -- left as-is, not touched by the Phase 5.18 float2 change.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMCopyPageDepth
 		{
 			Texture2D<float> atlas;
@@ -264,8 +268,6 @@ namespace Shadows
 
 		ComputePSO VSMCopyPageDepth
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_copy_page_depth.hlsl";
 		}
@@ -274,7 +276,7 @@ namespace Shadows
 		# dimension = dirty page count this frame) instead of one dispatch per
 		# dirty page -- atlas/dst_mip0 are whole-array views (every physical slot),
 		# and dirty_slots.Load(z) picks which slice each Z-group actually writes.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMCopyPageDepthBatch
 		{
 			# atlas / dst_mip0 are NARROWED views (one mip, physical_page_count array
@@ -292,8 +294,6 @@ namespace Shadows
 
 		ComputePSO VSMCopyPageDepthBatch
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_copy_page_depth_batch.hlsl";
 		}
@@ -311,7 +311,7 @@ namespace Shadows
 		# flicker. Keeping src a UAV too means the whole resource only ever needs
 		# UNORDERED_ACCESS for this entire loop, so there is no layout conflict to
 		# resolve in the first place.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMDownsampleHiZBatch
 		{
 			# Both sides are narrowed to exactly one mip across physical_page_count
@@ -327,13 +327,11 @@ namespace Shadows
 
 		ComputePSO VSMDownsampleHiZBatch
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_hiz_downsample_batch.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMPageBatch
 		{
 			# Which clipmap level this draw covers. Physical slots are no longer a
@@ -356,7 +354,7 @@ namespace Shadows
 		# shadow, resolve, blur, debug overlays), each binding only what its own
 		# entry point reads -- hence [Auto] on every resource. The nested gbuffer
 		# can't be [Auto]; every pass binds it.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct VSMLighting
 		{
 			GBuffer gbuffer;
@@ -416,7 +414,7 @@ namespace Shadows
 		#                   penumbra pixel in this tile -- can't go in either
 		#                   uniform bucket, since stage 3's full-lit/full-shadow
 		#                   PSOs write a flat value with no per-pixel check).
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VSMBlockerTilesAppend
 		{
 			AppendStructuredBuffer<uint2> lit_tiles;
@@ -430,7 +428,7 @@ namespace Shadows
 		# VSM_BlockerSearch (search_tiles) and all three of stage 3's PSOs (one
 		# list each) -- mirrors VoxelGI's own TilingPostprocess/Tiling struct,
 		# reused the same way across VoxelBlur/VoxelIndirectFilter/DenoiserHistoryFix.
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VSMTileListRead
 		{
 			StructuredBuffer<uint2> tiles;
@@ -438,8 +436,6 @@ namespace Shadows
 
 		ComputePSO VSMBlockerClassify
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_BLOCKER_CLASSIFY]
 			compute = "shadows/vsm/vsm_blocker_classify.hlsl";
 		}
@@ -466,7 +462,7 @@ namespace Shadows
 		# sentinel decode -- no actual tap-loop blur runs for those pixels either,
 		# just narrower coverage than launching over the whole original
 		# search_tiles would have.
-		[Bind = DefaultLayout::Instance5]
+		[Bind = Instance5]
 		struct VSMSearchVerdictAppend
 		{
 			AppendStructuredBuffer<uint2> confirmed_lit_tiles;
@@ -499,7 +495,7 @@ namespace Shadows
 		# individually within an otherwise-ambiguous tile (world_delta is otherwise
 		# always >=0 by construction); y/z = asuint(best_tc.x)/asuint(best_tc.y);
 		# w = best_slot directly (already a uint).
-		[Bind = DefaultLayout::Instance3]
+		[Bind = Instance3]
 		struct VSMBlockerSearchOutput
 		{
 			RWTexture2D<uint4> blocker_search_result;
@@ -511,7 +507,7 @@ namespace Shadows
 		# (plain float, not a packed uint4 -- blur has already happened by the time
 		# this is written, nothing left to decode). Same Instance3 slot as
 		# VSMBlockerSearchOutput above -- different PSO, no collision.
-		[Bind = DefaultLayout::Instance3]
+		[Bind = Instance3]
 		struct VSMShadowResolveIO
 		{
 			Texture2D<uint4> blocker_search_result;
@@ -526,16 +522,12 @@ namespace Shadows
 		# than kept as a permanently-unreachable "off" path.
 		ComputePSO VSMApplyCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_RESULT]
 			compute = "shadows/vsm/vsm.hlsl";
 		}
 
 		ComputePSO VSMUnshadowed
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_UNSHADOWED]
 			compute = "shadows/vsm/vsm.hlsl";
 		}
@@ -551,8 +543,6 @@ namespace Shadows
 		# ray-corrected distance feeds into), not here.
 		ComputePSO VSMBlockerSearchCompute
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_BLOCKER_SEARCH]
 			compute = "shadows/vsm/vsm_blocker_search.hlsl";
 		}
@@ -563,24 +553,18 @@ namespace Shadows
 		# VoxelCombine issuing its own blur+blur2 exec_indirects together).
 		ComputePSO VSMFullLit
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_FULL_LIT]
 			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
 		}
 
 		ComputePSO VSMFullShadow
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_FULL_SHADOW]
 			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
 		}
 
 		ComputePSO VSMShadowBlur
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_SHADOW_BLUR]
 			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
 
@@ -607,32 +591,24 @@ namespace Shadows
 			# painting a flat color directly onto the already-shaded ResultTexture.
 			ComputePSO VSMDebugOverlayLit
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_LIT]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayDark
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_DARK]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayConfirmedLit
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_CONFIRMED_LIT]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayBlur
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_BLUR]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
@@ -645,24 +621,18 @@ namespace Shadows
 			# other entry point in this file.
 			ComputePSO VSMDebugOverlayPageGrid
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_PAGE_GRID]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayRtxReference
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_RTX_REFERENCE]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayContactShadow
 			{
-				root = DefaultLayout;
-
 				[EntryPoint = CS_OVERLAY_CONTACT_SHADOW]
 				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
 			}
@@ -678,8 +648,6 @@ namespace Shadows
 		[Requires = TiledDepth]
 		GraphicsPSO VSMDepthDraw
 		{
-			root = DefaultLayout;
-
 			[Erase]
 			pixel = None;
 
@@ -726,8 +694,6 @@ namespace Shadows
 		# pages that are not redrawn, or have no slot, collapse to degenerate triangles.
 		GraphicsPSO VSMDepthDrawVS
 		{
-			root = DefaultLayout;
-
 			[Erase]
 			pixel = None;
 
@@ -752,8 +718,6 @@ namespace Shadows
 		[Requires = TiledDepth]
 		GraphicsPSO VSMDepthDrawConservative
 		{
-			root = DefaultLayout;
-
 			[Erase]
 			pixel = None;
 
@@ -793,8 +757,6 @@ namespace Shadows
 		[Requires = TiledDepth]
 		GraphicsPSO VSMDepthDrawMaterial
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = VS]
 			mesh = "shadows/vsm/mesh_shader_vsm.hlsl";
 
@@ -826,7 +788,7 @@ namespace Shadows
 			float lod_threshold;
 		}
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VSMGatherDispatchData
 		{
 			StructuredBuffer<VSMLevelDispatchInfo> levels;
@@ -844,8 +806,6 @@ namespace Shadows
 
 		ComputePSO VSMGatherDispatch
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_gather_dispatch.hlsl";
 
@@ -866,7 +826,7 @@ namespace Shadows
 		# material pipelines actually present in the scene (same batching loop
 		# shape as MeshRenderer::render_meshes), reusing 8 fixed VSM-owned bucket
 		# buffers across batches -- see VSM.cpp's own comment at the call site.
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct VSMGatherDispatchMaterialData
 		{
 			StructuredBuffer<VSMLevelDispatchInfo> levels;
@@ -883,8 +843,6 @@ namespace Shadows
 
 		ComputePSO VSMGatherDispatchMaterial
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_MATERIAL]
 			compute = "shadows/vsm/vsm_gather_dispatch.hlsl";
 		}
@@ -968,7 +926,7 @@ namespace Shadows
 		# this same frame -- VSM_BlockerSearch's classification step (VSM_impl.hlsl's
 		# vsm_search_blocker) now samples it too, so this pass has to actually
 		# finish before VSM_BlockerSearch runs, not just before next frame's
-		# VSM_RenderPages draw. test.prism's pipeline listing moves this immediately
+		# VSM_RenderPages draw. main_pipeline.prism's pipeline listing moves this immediately
 		# before VSM_BlockerSearch (both [Async2], same physical queue) so that
 		# ordering falls out of ordinary same-queue in-order execution rather than
 		# needing a new cross-queue fence. [Compute] still keeps it off the direct
@@ -1046,7 +1004,7 @@ namespace Shadows
 		# for pixels the pyramid alone can already answer confidently within an
 		# otherwise-ambiguous tile (see VSMPageHiZ's own comment for the two
 		# channels' meaning). This is why VSM_HiZRebuild moved to run immediately
-		# before stage 1 in test.prism's listing -- the pyramid both stage 1 and
+		# before stage 1 in main_pipeline.prism's listing -- the pyramid both stage 1 and
 		# stage 2 read must be this frame's freshly-rebuilt one, not last frame's.
 		[Compute]
 		[SetupCondition = VSMSelectors::supported && VSMSelectors::use_vsm_penumbra]
@@ -1065,7 +1023,7 @@ namespace Shadows
 			# Phase 5.18 Part A: vsm_search_blocker's classification step reads
 			# this -- needs this frame's freshly-rebuilt pyramid, hence
 			# VSM_HiZRebuild moving to run immediately before stage 1 (same
-			# [Async2] queue, test.prism).
+			# [Async2] queue, main_pipeline.prism).
 			[Always = Read] Texture VSM_PageHiZ;
 			[Always = Read] Texture BlueNoise;
 			# Stage 1 (VSM_BlockerClassify) owns creating this. Its own dispatch
@@ -1112,7 +1070,7 @@ namespace Shadows
 		# already-resolved tiles skips its own cooperative march via Bend's
 		# existing WaveActiveAnyTrue group-vote (see EarlyOutPixel's own doc
 		# comment in ss_shadow.hlsl for the precedent this mirrors).
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMScreenSpaceShadowParams
 		{
 			GBuffer gbuffer;
@@ -1138,8 +1096,6 @@ namespace Shadows
 
 		ComputePSO VSMScreenSpaceShadow
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_screen_space_shadow.hlsl";
 		}
@@ -1280,7 +1236,7 @@ namespace Shadows
 		# cosine-convolved cube, and the reflection a metal shows (the specular-filtered cube). Added onto the direct light
 		# VSM_Combine / VSM_ShadowResolve (or VSM_Unshadowed's own sky term) wrote. Without it a metallic material
 		# (spec_to_metallic) has no diffuse term and renders black.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct SkyAmbientData
 		{
 			GBuffer gbuffer;
@@ -1291,8 +1247,6 @@ namespace Shadows
 
 		ComputePSO SkyAmbient
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/sky_ambient.hlsl";
 		}
@@ -1302,16 +1256,12 @@ namespace Shadows
 		# AssetSkySpecular.
 		ComputePSO SkyAmbientDiffuse
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_DIFFUSE]
 			compute = "shadows/vsm/sky_ambient.hlsl";
 		}
 
 		ComputePSO SkyAmbientSpecular
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS_SPECULAR]
 			compute = "shadows/vsm/sky_ambient.hlsl";
 		}
@@ -1436,7 +1386,7 @@ namespace Shadows
 		# fires either. (Confirmed the hard way: removed manually-redundant resource
 		# transitions first as the suspected cause, no change; this was the actual
 		# one.)
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct VSMDepthAnalysis
 		{
 			GBuffer gbuffer;
@@ -1445,8 +1395,6 @@ namespace Shadows
 
 		ComputePSO VSMDepthAnalysis
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "shadows/vsm/vsm_depth_analysis.hlsl";
 		}

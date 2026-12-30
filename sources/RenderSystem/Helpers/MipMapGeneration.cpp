@@ -2,6 +2,9 @@ module Graphics:MipMapGenerator;
 
 import Core;
 import HAL;
+import Generated.Frame.Common;
+import Generated.Meshes.Common;
+import Generated.Utility;
 
 using namespace HAL;
 
@@ -16,8 +19,6 @@ using namespace HAL;
 void MipMapGenerator::generate_cube(HAL::ComputeContext& compute_context, HAL::CubeView view)
 {
 	PROFILE(L"MipMapGenerator_cube");
-
-	compute_context.set_signature(Layouts::DefaultLayout);
 
 	auto& desc = view.get_desc().as_texture();
 
@@ -92,7 +93,6 @@ void MipMapGenerator::generate(HAL::ComputeContext& compute_context, HAL::Textur
 {
 	PROFILE(L"MipMapGenerator");
 
-	compute_context.set_signature(Layouts::DefaultLayout);
 	uint32_t maps = view.get_mip_count() - 1;
 	auto size = view.get_size();
 
@@ -152,7 +152,6 @@ void MipMapGenerator::build_hiz_pyramid(HAL::ComputeContext& compute_context, HA
 {
 	PROFILE(L"build_hiz_pyramid");
 
-	compute_context.set_signature(Layouts::DefaultLayout);
 	compute_context.set_pipeline<PSOS::Utility::DownsampleDepthMip>();
 
 	uint32_t maps = view.get_mip_count() - 1;
@@ -206,7 +205,6 @@ void MipMapGenerator::generate_quality(HAL::GraphicsContext& list, Camera* cam, 
 	HAL::Texture2DView temp_color)
 {
 	PROFILE_GPU(L"generate_quality");
-	list.set_signature(Layouts::DefaultLayout);
 
 	list.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::STRIP);
 	list.set_viewport(temp_color.get_viewport());

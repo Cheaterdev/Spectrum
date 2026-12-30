@@ -8,7 +8,7 @@ export namespace HAL
 	namespace API
 	{
 		// A root signature owns no Vulkan objects: the SIG system uses
-		// DefaultLayout everywhere, so every pipeline shares the one
+		// one global root signature, so every pipeline shares the one
 		// VkPipelineLayout the Device creates (bindless sets + push constants
 		// for the root constants).  Kept only for HAL-layer type compatibility.
 		class RootSignature

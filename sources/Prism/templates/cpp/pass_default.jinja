@@ -1,0 +1,47 @@
+{%- set has_condition = pass.options.RunAlways is defined or pass.options.SetupCondition is defined or pass.options.RenderCondition is defined %}
+
+extern "C++"
+{
+{%- if pass.options.Static is defined %}
+	template<>
+	struct PassDefault<Passes::{{pass.qn}}>
+	{
+		static constexpr bool enabled = true;
+{%- set parts = create_list('parts') -%}
+{%- if pass.options.Compute is defined -%}{%- do myappend('parts', "FrameGraph::PassFlags::Compute") -%}{%- endif -%}
+{%- if pass.options.Required is defined -%}{%- do myappend('parts', "FrameGraph::PassFlags::Required") -%}{%- endif -%}
+{%- if get_list('parts') | length > 0 %}
+		static constexpr FrameGraph::PassFlags flags = {{ get_list('parts') | join(" | ") }};
+{%- else %}
+		static constexpr FrameGraph::PassFlags flags = FrameGraph::PassFlags::General;
+{%- endif %}
+
+{%- if has_condition %}
+
+		// Generated from the pass's conditions.
+{%- else %}
+
+		// Defined by the pass's owner, like render().
+{%- endif %}
+		static FrameGraph::SetupResult setup(Passes::{{pass.qn}}::Context& data, FrameGraph::TaskBuilder& builder);
+		static void render(Passes::{{pass.qn}}::Context& data, FrameGraph::FrameContext& context);
+{%- else %}
+	template<>
+	struct PassSetupDefault<Passes::{{pass.qn}}>
+	{
+		static constexpr bool enabled = {{ "true" if has_condition else "false" }};
+{%- if has_condition %}
+
+		// Generated from the pass's conditions.
+		static FrameGraph::SetupResult setup(Passes::{{pass.qn}}::Context& data, FrameGraph::TaskBuilder& builder);
+{%- endif %}
+{%- endif %}
+{%- if pass.options.PreSetup is defined %}
+
+		// [PreSetup]: defined by the pass's owner. The pipeline's run_pre_setups() calls it every frame, whether the
+		// pass is enabled or not, before any pass's setup. There is no Context yet, so what it computes goes to a
+		// Table:: context, which each graph has its own of.
+		static void pre_setup(FrameGraph::Graph& graph);
+{%- endif %}
+	};
+}

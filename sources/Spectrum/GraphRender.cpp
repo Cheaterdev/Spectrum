@@ -1,17 +1,14 @@
 ﻿#include "GraphRender.h"
 #include "AssetPreview.h"
+import Generated.Frame.Common;
+import Generated.UI.Common;
+import Generated.Utility;
+import Generated.Editor.Passes;
+import Generated.RenderSystem.Resources;
 
 using namespace FrameGraph;
 
 using namespace HAL;
-
-// Declared rather than pulled in via autogen/context_deps.h: that header
-// includes <bitset>, and textually including a standard header in a TU that
-// also imports HAL/Graphics reintroduces the std double-definition this
-// codebase keeps running into. The function has global module attachment (it
-// is declared in a global module fragment and defined in
-// autogen/context_snapshot.cpp), so a plain declaration here matches it.
-namespace FrameGraph { void update_context_dirty_mask(void* graph); }
 
 static uint64 frame_counter = 0;
 
@@ -191,23 +188,17 @@ void GraphRender::render()
 		{
 			auto frame = swap_chain->get_current_frame();
 			auto render_target = frame_target();
-			graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, render_target,
+			graph.builder.pass_texture(Resources::swapchain, render_target,
 				render_target == frame ? swap_chain->get_fence() : HAL::FenceWaiter{}, ResourceFlags::Required);
 		}
 
 		// This pipeline's [PreSetup] passes' real side effects (PreScene's
 		// raytrace_scene->new_frame(), NRD_REBLUR_Execute's ensure_pools(),
 		// CubeSky's sun-direction diff) run here, unconditionally, before
-		// any pass's own setup() -- see pass_defaults.h's own comment on
-		// the option.
+		// any pass's own setup().
 		pipeline.run_pre_setups(graph);
 
-		// Snapshots every context field and diffs it against last frame, so
-		// a pass whose condition inputs are unchanged can reuse its previous
-		// SetupResult (autogen/context_deps.h). Must run after
-		// run_pre_setups() -- [PreSetup] hooks write context fields -- and
-		// before setup() reads the mask.
-		FrameGraph::update_context_dirty_mask(&graph);
+		graph.update_context_snapshot();
 
 		// Contexts are frozen from here: every setup_func is generated and
 		// only reads Table:: contexts, and run_pre_setups() above was the

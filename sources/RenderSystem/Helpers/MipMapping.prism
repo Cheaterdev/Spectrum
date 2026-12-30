@@ -1,6 +1,6 @@
 namespace Utility
 {
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct MipMapping
 	{
 		uint SrcMipLevel;
@@ -33,13 +33,13 @@ namespace Utility
 	}
 
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct CopyTexture
 	{
 		Texture2D<float4> srcTex;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct DownsampleDepth
 	{
 		Texture2D<float> srcTex;
@@ -51,8 +51,6 @@ namespace Utility
 
 	ComputePSO DownsampleDepth
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "occlusion/downsample_depth.hlsl";
 	}
@@ -60,7 +58,7 @@ namespace Utility
 
 	# Hi-Z mip-chain step: one mip -> the next, 2x2->1 min-reduction (standard
 	# mip halving, unlike DownsampleDepth's one-shot 8x reduction).
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct DownsampleDepthMip
 	{
 		Texture2D<float> srcMip;
@@ -69,8 +67,6 @@ namespace Utility
 
 	ComputePSO DownsampleDepthMip
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "occlusion/downsample_depth_mip.hlsl";
 	}
@@ -79,8 +75,6 @@ namespace Utility
 
 	ComputePSO MipMapping
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "postprocess/generate_mips.hlsl";
 
@@ -102,8 +96,6 @@ namespace Utility
 
 	GraphicsPSO RenderToDS
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gbuffer/depth_render.hlsl";
 
@@ -119,8 +111,6 @@ namespace Utility
 
 	GraphicsPSO QualityColor
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gbuffer/gbuffer_quality.hlsl";
 
@@ -135,8 +125,6 @@ namespace Utility
 
 	GraphicsPSO QualityToStencil
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gbuffer/gbuffer_quality.hlsl";
 
@@ -160,8 +148,6 @@ namespace Utility
 	#remove it
 	GraphicsPSO QualityToStencilREfl
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gbuffer/gbuffer_quality.hlsl";
 
@@ -186,8 +172,6 @@ namespace Utility
 
 	GraphicsPSO CopyTexture
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "postprocess/copy_texture.hlsl";
 

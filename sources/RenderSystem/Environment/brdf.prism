@@ -1,7 +1,7 @@
 namespace Environment
 {
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BRDF
 	{
 		RWTexture3D<float4> output;	
@@ -10,8 +10,6 @@ namespace Environment
 
 	ComputePSO BRDF
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "common/brdf.hlsl";
 	}

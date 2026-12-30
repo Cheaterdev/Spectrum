@@ -2,7 +2,7 @@ namespace Editor
 {
 	# Scene depth for the selection mask's occlusion test (Instance5 is free in
 	# DrawMask: only the cluster-capture permutation of the mesh shader uses it).
-	[Bind = DefaultLayout::Instance5]
+	[Bind = Instance5]
 	struct MaskDepth
 	{
 		Texture2D<float> scene_depth;
@@ -17,7 +17,7 @@ namespace Editor
 		uint selected_id;
 	}
 
-	[Bind = DefaultLayout::Instance5]
+	[Bind = Instance5]
 	struct DrawStencil
 	{
 		StructuredBuffer<float4> vertices;
@@ -26,21 +26,21 @@ namespace Editor
 	# Gizmo picking: every gizmo pixel under mouse_pos InterlockedMax()es a key
 	# of (depth bits | handle id) into viewBuffer[0], so the nearest handle wins
 	# without a depth buffer. See gizmo_pick() in postprocess/gizmo_pick.hlsl.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct PickerBuffer
 	{
 		RWStructuredBuffer<uint> viewBuffer;
 		uint2 mouse_pos;
 	}
 
-	[Bind = DefaultLayout::Instance3]
+	[Bind = Instance3]
 	struct Instance
 	{
 		uint instanceId;
 	}
 
 
-	[Bind = DefaultLayout::Instance4]
+	[Bind = Instance4]
 	struct Color
 	{
 		float4 color;
@@ -49,8 +49,6 @@ namespace Editor
 
 	GraphicsPSO DrawBox
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "postprocess/triangle_stencil.hlsl";
 
@@ -68,8 +66,6 @@ namespace Editor
 
 	GraphicsPSO DrawAxis
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh = "gbuffer/mesh_shader.hlsl";
 
@@ -92,8 +88,6 @@ namespace Editor
 	# fractional part of alpha is the mask and the integer part is the gizmo.
 	GraphicsPSO DrawMask
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh = "gbuffer/mesh_shader.hlsl";
 
@@ -112,8 +106,6 @@ namespace Editor
 
 	GraphicsPSO DrawRing
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "postprocess/ring.hlsl";
 
@@ -133,7 +125,7 @@ namespace Editor
 	# outline is derived from the mask and everything is averaged 2x2 over the
 	# finished frame. DLSS has no depth/motion for either, so it can't antialias
 	# them; this does.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct GizmoResolveData
 	{
 		Texture2D<float4> source;
@@ -148,7 +140,7 @@ namespace Editor
 	# every frame, so the result is blended with last frame's reprojected by
 	# motion vectors, like a TAA resolve. history is a copy of edge for next
 	# frame (separate because the resolve reads neighbouring history texels).
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct OutlineData
 	{
 		Texture2D<float4> mask;
@@ -165,7 +157,7 @@ namespace Editor
 		uint reset;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct OutlineCopy
 	{
 		Texture2D<float> source;
@@ -174,24 +166,18 @@ namespace Editor
 
 	ComputePSO OutlineTemporal
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Outline]
 		compute = "postprocess/outline.hlsl";
 	}
 
 	ComputePSO OutlineCopy
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Copy]
 		compute = "postprocess/outline.hlsl";
 	}
 
 	GraphicsPSO GizmoResolve
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "postprocess/gizmo_resolve.hlsl";
 

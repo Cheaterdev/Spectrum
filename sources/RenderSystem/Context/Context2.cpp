@@ -2,6 +2,7 @@ module Graphics:Context;
 
 import Core;
 import HAL;
+import Generated.Meshes.Common;
 
 MeshRenderContext::MeshRenderContext()
 {

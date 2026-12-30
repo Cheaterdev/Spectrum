@@ -479,7 +479,7 @@ namespace FrameGraphTests
 		FGT_CopyResultToSink;
 	}
 
-	# [Async] as in MainPipeline (test.prism).
+	# [Async] as in MainPipeline (main_pipeline.prism).
 	Pipeline FGT_VSMUnshadowedPipeline
 	{
 		FGT_ProduceGBuffer;
@@ -504,7 +504,7 @@ namespace FrameGraphTests
 		[Async] VSM_DepthAnalysis;
 	}
 
-	# Every VSM pass in MainPipeline's order and queues (test.prism), over a
+	# Every VSM pass in MainPipeline's order and queues (main_pipeline.prism), over a
 	# synthetic GBuffer that matches a real scene the atlas pages are drawn from.
 	# The setup conditions pick ShadowResolve or Combine as in the app. PreScene
 	# uploads the scene and builds the TLAS the RTX blocker verify traces.
@@ -529,7 +529,7 @@ namespace FrameGraphTests
 	# One ray per texel straight down -Z over [-1,1]^2; output is the committed
 	# hit distance (0 on a miss), checked against the CPU's answer.
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct FGTRayQuery
 	{
 		uint2 size;
@@ -540,8 +540,6 @@ namespace FrameGraphTests
 	[Requires = Raytracing]
 	ComputePSO FGTRayQuery
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "framegraph/fgt_ray_query.hlsl";
 	}
@@ -551,7 +549,7 @@ namespace FrameGraphTests
 	# gradients (fgt_sampler_probe.hlsl): texture filtering alone, no
 	# rasterization or derivatives, so D3D12 and Vulkan get identical inputs.
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct FGTSamplerProbe
 	{
 		uint2 size;
@@ -562,8 +560,6 @@ namespace FrameGraphTests
 
 	ComputePSO FGTSamplerProbe
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "framegraph/fgt_sampler_probe.hlsl";
 	}
@@ -573,7 +569,7 @@ namespace FrameGraphTests
 	# known tile set, then copied raw (counter prefix included) into a Static
 	# buffer so the test can check where the counter and the elements land.
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct FGTAppendTiles
 	{
 		uint2 grid;
@@ -582,8 +578,6 @@ namespace FrameGraphTests
 
 	ComputePSO FGTAppendTiles
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "framegraph/fgt_append_tiles.hlsl";
 	}

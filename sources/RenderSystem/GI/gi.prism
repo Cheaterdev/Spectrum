@@ -47,7 +47,7 @@ namespace GI
 	# rest left default risks an unbound-descriptor read (the same #939 class of
 	# bug documented elsewhere in voxel.prism) for channels the shader never
 	# touches but the table still declares.
-	[Bind = DefaultLayout::Instance4]
+	[Bind = Instance4]
 	struct IndirectRTXHalfGBuffer
 	{
 		Texture2D<float> depth;
@@ -60,7 +60,7 @@ namespace GI
 	# to sampling then re-packing, and NRD's own internal passes already
 	# resample this exact packed shape the same way) and the resolved per-tile
 	# Hi/Low flag (TileClassifyData's tile_flags) this pixel's tile belongs to.
-	[Bind = DefaultLayout::Instance3]
+	[Bind = Instance3]
 	struct IndirectRTXUpscale
 	{
 		Texture2D<float4> noiseHalf;
@@ -75,7 +75,7 @@ namespace GI
 	# sun_visibility), with RTXShadowNoise standing in for that hit-shader's own
 	# traced sun_vis. Reflection/indirect GI add on top. Output goes to
 	# ResultTextureRTXNoise -- ResultTexture is untouched, not even read.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct RTXCombine
 	{
 		GBuffer gbuffer;
@@ -92,8 +92,6 @@ namespace GI
 
 	ComputePSO RTXCombine
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "rtx/rtx_combine.hlsl";
 	}
@@ -116,7 +114,7 @@ namespace GI
 		# DDGI probe-volume feedback term (see [[project-ddgi]] planning notes),
 		# sampled by TraceIndirectDiffuse (raytracing.hlsl), shared with
 		# IndirectRTX below. DDGIProbeSelect (ddgi.prism) is their sole [Size]
-		# creator and always runs earlier in test.prism's MainPipeline -- not
+		# creator and always runs earlier in main_pipeline.prism's MainPipeline -- not
 		# gated on DDGISelectors::enabled here yet since that toggle has no real
 		# control path today (always true); revisit once it does.
 		[Always = Read] [Optional = DDGISelectors::enabled] Texture DDGI_ProbeIrradiance;

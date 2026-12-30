@@ -14,6 +14,7 @@ import :Sky;
 import :SMAA;
 import :BlueNoise;
 import :VoxelGI;
+import Generated.Renderer.Pipelines;
 
 // What a scene frame depends on from outside: the editor viewport fills it
 // from its widget, camera and wall clock; tests fix it for reproducible frames.
@@ -26,7 +27,7 @@ export struct SceneFrameParams
 	bool    jitter = true;    // sub-pixel camera jitter for the temporal upscalers
 };
 
-// Builds the main scene frame (Pipelines::Frame::MainPipeline) for a Scene: owns
+// Builds the main scene frame (Pipelines::Renderer::MainPipeline) for a Scene: owns
 // the pipeline and the systems wired into it (VSM, sky, blue noise, SMAA, voxel
 // GI, DDGI) and the scene renderers.
 //
@@ -39,7 +40,7 @@ export class SceneFrameRenderer : public VariableContext
 {
 	// Declaration order is construction order: the systems below register their
 	// passes into the pipeline, and VoxelGI needs VSM.
-	Pipelines::Frame::MainPipeline pipeline;
+	Pipelines::Renderer::MainPipeline pipeline;
 	VSM        vsm;
 	SkyRender  sky;
 	BlueNoise  blue_noise;
@@ -75,7 +76,7 @@ public:
 	explicit SceneFrameRenderer(Scene::ptr scene);
 	~SceneFrameRenderer();
 
-	Pipelines::Frame::MainPipeline& get_pipeline() { return pipeline; }
+	Pipelines::Renderer::MainPipeline& get_pipeline() { return pipeline; }
 	Scene::ptr get_scene() const { return scene; }
 	VSM& get_vsm() { return vsm; }
 	MeshRenderer::ptr main_view_mesh_renderer() const { return main_view_meshes; }

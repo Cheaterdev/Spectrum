@@ -34,7 +34,6 @@ export import :Adapter;
 export import :Streamline;
 export import :DLSS;
 export import :DLSSRR;
-export import :NRD;
 
 export import :Shader;
 export import :TextureData;
@@ -50,13 +49,13 @@ export import :VirtualBuffer;
 
 export import :SIG;
 export import :RT;
-export import :Layout;
 export import :Slots;
 export import :PSO;
 export import :RTX;
-export import :Enums;
 
+export import :SlotID;
 export import :UsedSlots;
+export import :Generated.Binding;
 
 export import :API.IndirectCommand;
 
@@ -64,14 +63,6 @@ export import :API.IndirectCommand;
 	export import :Concepts;
 
 import Core;
-
-#include "autogen/autogen_imports.h"
-
-// Defined in autogen.cpp.
-export
-{
-	std::optional<SlotID> get_slot(std::string_view slot_name);
-}
 
 export namespace HAL
 {

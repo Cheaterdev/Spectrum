@@ -3,6 +3,7 @@ import RenderSystem;
 
 import HAL;
 import Core;
+import Generated.UI.Common;
 
 namespace
 {

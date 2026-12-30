@@ -8,6 +8,8 @@ export import Test.HAL.TextureUtils;
 import Core;
 import HAL;
 import RenderSystem;
+import Generated.UI.Common;
+import Generated.UI.PSO;
 
 export namespace Test
 {

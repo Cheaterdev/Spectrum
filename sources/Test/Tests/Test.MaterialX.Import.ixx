@@ -9,6 +9,7 @@ import Core;
 import HAL;
 import RenderSystem;
 import Graphics;
+import Generated.Meshes;
 
 // The .mtlx importer and the material previews. The category's setup is in Test.MaterialX.ixx.
 
@@ -913,7 +914,6 @@ export namespace Test
 			HAL::Texture2DView rough_flags_view(rough_flags, *list);
 
 			auto& compute = list->get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
 
 			Slots::Meshes::TileClassifyData params;
 			params.GetGbuffer().GetAlbedo()   = albedo_view.texture_2d;

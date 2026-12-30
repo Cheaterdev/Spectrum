@@ -9,6 +9,7 @@ import :QuantaResidency;
 import :TextureStreaming;
 
 import HAL;
+import Generated.Meshes;
 
 using namespace HAL;
 
@@ -27,7 +28,7 @@ void MeshRenderer::render(MeshRenderContext::ptr mesh_render_context, Scene::ptr
 
 	mesh_render_context->begin();
 
-	Slots::Frame::SceneData::Compiled& compiled_scene = scene->compiled_scene;
+	Slots::Meshes::SceneData::Compiled& compiled_scene = scene->compiled_scene;
 
 	uint meshes_count = (uint)scene->command_ids[(int)mesh_render_context->render_mesh].size();
 	graphics.set_topology(HAL::PrimitiveTopologyType::TRIANGLE, HAL::PrimitiveTopologyFeed::LIST);

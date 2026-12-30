@@ -21,26 +21,26 @@
 
 namespace Subsurface
 {
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct SSSClassifyParams
 	{
 		GBuffer gbuffer;
 	}
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct SSSTilesAppend
 	{
 		AppendStructuredBuffer<uint2> tiles;
 	}
 
 	# Read-side counterpart of SSSTilesAppend: the same buffer as a plain list.
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct SSSTilesRead
 	{
 		StructuredBuffer<uint2> tiles;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct SSSBlurParams
 	{
 		GBuffer gbuffer;
@@ -56,24 +56,18 @@ namespace Subsurface
 
 	ComputePSO SSSClassify
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_CLASSIFY]
 		compute = "postprocess/sss_classify.hlsl";
 	}
 
 	ComputePSO SSSBlurH
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_H]
 		compute = "postprocess/sss_blur.hlsl";
 	}
 
 	ComputePSO SSSBlurV
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_V]
 		compute = "postprocess/sss_blur.hlsl";
 	}

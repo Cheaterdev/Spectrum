@@ -5,6 +5,9 @@ import :MeshRenderer;
 import :FrameGraphContext;
 import FrameGraph;
 import HAL;
+import Generated.Frame.Common;
+import Generated.Meshes.Common;
+import Generated.Meshes.Passes;
 
 using namespace FrameGraph;
 
@@ -12,7 +15,7 @@ using namespace FrameGraph;
 // GBuffer_* field (including the two *Prev-linked ones) is auto-created,
 // see scene.prism's own comment.
 
-void PassDefault<Passes::Meshes::Scene>::render(
+extern "C++" void PassDefault<Passes::Meshes::Scene>::render(
 	Passes::Meshes::Scene::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& scene_ctx    = context.graph->get_context<SceneInfo>();
@@ -25,9 +28,6 @@ void PassDefault<Passes::Meshes::Scene>::render(
 	ctx->priority     = task_priority::High;
 	ctx->list         = command_list;
 	ctx->cam          = camera_ctx.cam;
-
-	command_list->get_graphics().set_signature(Layouts::DefaultLayout);
-	command_list->get_compute().set_signature(Layouts::DefaultLayout);
 
 	GBuffer gbuffer = GBufferViewDesc::actualize(data);
 	gbuffer.half_buffer.hiz_depth     = *(data.GBuffer_HiZ);
@@ -68,8 +68,8 @@ void PassDefault<Passes::Meshes::Scene>::render(
 	command_list->get_graphics().set_rtv(
 		gbuffer.compiled, HAL::RTOptions::Default | HAL::RTOptions::ClearAll);
 
-	context.graph->set_slot(SlotID::FrameInfo, command_list->get_graphics());
-	context.graph->set_slot(SlotID::FrameInfo, command_list->get_compute());
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, command_list->get_graphics());
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, command_list->get_compute());
 
 	scene_ctx.renderer->render(ctx, scene_ctx.scene);
 

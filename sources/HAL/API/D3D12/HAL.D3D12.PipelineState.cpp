@@ -3,6 +3,7 @@
 import d3d12;
 import dxgi;
 import windows;
+import :Generated.Binding;
 
 template <D3D12_PIPELINE_STATE_SUBOBJECT_TYPE T>
 struct TypeToOBJ;
@@ -286,7 +287,7 @@ namespace HAL
 					lib->DefineExport(f.wname.c_str(), new_name.empty() ? nullptr : new_name.c_str());
 				}
 
-			debuggable |= l.library && l.library->slots_usage.uses(SlotID::DebugInfo);
+			debuggable |= l.library && l.library->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 
 			// Every other PSO type (Graphics/Compute) merges its shaders'
 			// reflected slot usage into `slots` here -- that's what
@@ -530,13 +531,13 @@ namespace HAL
 		cache.clear();
 
 		debuggable = false;
-		debuggable |= desc.vertex && desc.vertex->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.pixel && desc.pixel->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.geometry && desc.geometry->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.domain && desc.domain->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.hull && desc.hull->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.mesh && desc.mesh->slots_usage.uses(SlotID::DebugInfo);
-		debuggable |= desc.amplification && desc.amplification->slots_usage.uses(SlotID::DebugInfo);
+		debuggable |= desc.vertex && desc.vertex->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.pixel && desc.pixel->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.geometry && desc.geometry->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.domain && desc.domain->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.hull && desc.hull->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.mesh && desc.mesh->slots_usage.uses(Slots::Binding::DebugInfo::ID);
+		debuggable |= desc.amplification && desc.amplification->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 
 		name = desc.name;
 	}
@@ -577,7 +578,7 @@ namespace HAL
 				&pso_desc, IID_PPV_ARGS(&tracked_info->pipeline_state)));
 		}
 
-		debuggable = desc.shader && desc.shader->slots_usage.uses(SlotID::DebugInfo);
+		debuggable = desc.shader && desc.shader->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 
 		name = desc.name;
 

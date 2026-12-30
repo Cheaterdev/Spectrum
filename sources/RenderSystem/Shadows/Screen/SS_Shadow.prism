@@ -5,7 +5,7 @@ namespace Shadows
 		# This is the list of runtime properties to pass to the shader
 		# Wherever possible, it is highly recommended to have these values be compile-time constants
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct DispatchParameters
 		{
 			# Visual configuration:
@@ -84,8 +84,6 @@ namespace Shadows
 
 		ComputePSO SS_Shadow
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = CS]
 			compute = "denoiser/ss_shadow.hlsl";
 		}

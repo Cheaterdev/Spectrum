@@ -5,6 +5,8 @@ import :Materials.UniversalMaterial;
 import :MeshAsset;
 
 import HAL;
+import Generated.Frame.Common;
+import Generated.Meshes;
 using namespace HAL;
 
 void Scene::iterate_meshes(MeshType mesh_type, std::function<void(SceneObject::ptr)> f)
@@ -469,7 +471,7 @@ void Scene::update(HAL::FrameResources& frame)
 
 	{
 		PROFILE(L"SceneData");
-		Slots::Frame::SceneData scene_data;
+		Slots::Meshes::SceneData scene_data;
 		scene_data.GetNodes() = UniversalNodesManager::get().buffer;
 		scene_data.GetMaterials() = UniversalMaterialInfoPartManager::get().buffer;
 		scene_data.GetMeshes() = scene->mesh_infos->buffer;

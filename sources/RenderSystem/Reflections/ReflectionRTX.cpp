@@ -7,15 +7,21 @@ import :DDGI;
 import :SMAA;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.MainRTX;
+import Generated.Reflections.Common;
+import Generated.Reflections.Passes;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
 
 // setup() is fully generated (reflections.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
+extern "C++" void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	Passes::Reflections::ReflectionRTXHalf::Context& data, FrameContext& context)
 {
 	auto noisy_output = *data.RTXReflectionNoiseHalf;
@@ -24,8 +30,8 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 	auto& compute     = context.get_list()->get_compute();
 
 	compute.set_signature(RTX::get().rtx.root_sig);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	{
 		Slots::GI::IndirectRTXHalfGBuffer half_gbuffer;
@@ -64,7 +70,7 @@ void PassDefault<Passes::Reflections::ReflectionRTXHalf>::render(
 // under DLSS-RR, RTXCombine -- gated purely on RTX/hardware support now,
 // independent of upscaler (NRD is the only reflection denoiser).
 
-void PassDefault<Passes::Reflections::ReflectionRTX>::render(
+extern "C++" void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 	Passes::Reflections::ReflectionRTX::Context& data, FrameContext& context)
 {
 	auto& command_list = context.get_list();
@@ -79,14 +85,14 @@ void PassDefault<Passes::Reflections::ReflectionRTX>::render(
 
 	auto& compute = command_list->get_compute();
 
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	// Slots::GI::Voxel::VoxelScreen is this codebase's only GBuffer-to-raytracing
 	// binding path (RTXShadow reuses it the same way, GBuffer only) -- its
 	// voxel-texture/cubemap fields are left unset and fall back to [Auto] null
 	// views (see the struct in reflections.prism). MyRaygenShaderReflectionRTXOnly
-	// never calls GetVoxels()/GetTex_cube(), and SlotID::VoxelInfo is never
+	// never calls GetVoxels()/GetTex_cube(), and Slots::GI::Voxel::VoxelInfo::ID is never
 	// bound at all -- this pass touches no voxel data whatsoever.
 	{
 		Slots::GI::Voxel::VoxelScreen voxel_screen;

@@ -3,6 +3,8 @@ import :Renderer;
 import RenderSystem;
 import HAL;
  import Graphics;
+ import Generated.Dev;
+ import Generated.Frame.Common;
 
 namespace GUI
 {
@@ -361,7 +363,6 @@ namespace GUI
 			{
 				// ── Graphics LINE_STRIP ────────────────────────────────────────
 				auto& graphics = list->get_graphics();
-				graphics.set_signature(Layouts::DefaultLayout);
 
 				RT::Frame::SingleColor rt;
 				rt.GetColor() = gpu->output_view.render_target;
@@ -389,7 +390,6 @@ namespace GUI
 			{
 				// ── Compute shader with gradient fill ──────────────────────────
 				auto& compute = list->get_compute();
-				compute.set_signature(Layouts::DefaultLayout);
 
 				Slots::Dev::StatGraph sg;
 				sg.GetCount()     = (uint32_t)count;

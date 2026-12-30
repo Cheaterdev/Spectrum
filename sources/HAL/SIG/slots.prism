@@ -1,0 +1,14 @@
+namespace Binding
+{
+	# A slot is a name for one of the 16 root constants of the engine's root
+	# signature (HAL.RootSignature.ixx). [Bind = Name] on a struct passes it
+	# through that constant, so two structs with the same slot can't be used in
+	# one draw. These are for anything; a struct that needs a constant of its own
+	# has its slot declared next to it.
+	slot Instance0 = 4;
+	slot Instance1 = 5;
+	slot Instance2 = 6;
+	slot Instance3 = 7;
+	slot Instance4 = 8;
+	slot Instance5 = 9;
+}

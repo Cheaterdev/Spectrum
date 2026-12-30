@@ -5,8 +5,15 @@ import :VSM;
 import :RTX;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.GI.DDGI.Common;
+import Generated.GI.DDGI.Dev;
+import Generated.GI.DDGI.PSO;
+import Generated.Meshes.Common;
+import Generated.Raytrace;
+import Generated.Shadows.VSM.Common;
+import Generated.GI.DDGI.Passes;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -341,8 +348,7 @@ void ddgi_probe_select_render(Passes::GI::DDGI::DDGIProbeSelect::Context& data, 
 	uint32_t cascade = data.pass_index;
 
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	// Cascade 0 creates every probe resource ([Optional = pass_index == 0]), all of them [Static]: a new one holds
 	// whatever its memory held, which can be a destroyed graph's probe lighting, and the probes only ever blend into
@@ -427,8 +433,7 @@ void ddgi_probe_residency_mark_render(Passes::GI::DDGI::DDGIProbeResidencyMark::
 	uint32_t cascade = data.pass_index;
 
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	Slots::GI::DDGI::DDGIInfo info = ddgi_make_info(ddgi_camera_pos(context), cascade);
 
@@ -489,8 +494,7 @@ void ddgi_probe_dispatch_args_build_render(Passes::GI::DDGI::DDGIProbeDispatchAr
 	uint32_t cascade = data.pass_index;
 
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	auto& rtx = RTX::get().rtx;
 	auto split_address = [](HAL::GPUAddressPtr v)
@@ -552,8 +556,8 @@ void ddgi_probe_trace_render(Passes::GI::DDGI::DDGIProbeTrace::Context& data, Fr
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
 
 	compute.set_signature(RTX::get().rtx.root_sig);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
-	context.graph->set_slot(SlotID::SceneData, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+	context.graph->set_slot(Slots::Meshes::SceneData::ID, compute);
 
 	Slots::GI::DDGI::DDGIInfo info = ddgi_make_info(ddgi_camera_pos(context), cascade);
 
@@ -662,8 +666,7 @@ void ddgi_probe_convolve_render(Passes::GI::DDGI::DDGIProbeConvolve::Context& da
 	// residency early-out) decides whether that probe's texels get
 	// reconvolved this frame.
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	{
 		uint32_t cascade = data.pass_index;
@@ -690,12 +693,11 @@ void ddgi_probe_convolve_render(Passes::GI::DDGI::DDGIProbeConvolve::Context& da
 // DDGI_ProbeCount*DDGI_CascadeCount; the shader decodes which cascade each
 // dispatch index belongs to from the shared per-cascade probe count).
 // setup() is fully generated (ddgi.prism's own [SetupCondition]).
-void PassDefault<Passes::GI::DDGI::Dev::DDGIDebug>::render(
+extern "C++" void PassDefault<Passes::GI::DDGI::Dev::DDGIDebug>::render(
 	Passes::GI::DDGI::Dev::DDGIDebug::Context& data, FrameContext& context)
 {
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	float3 cam_pos = ddgi_camera_pos(context);
 	Slots::GI::DDGI::DDGIInfo info0 = ddgi_make_info(cam_pos, 0);
@@ -725,19 +727,18 @@ void PassDefault<Passes::GI::DDGI::Dev::DDGIDebug>::render(
 // see ddgi_indirect_debug.hlsl for the per-pixel math (picks the finest of
 // all 5 cascades that actually contains each pixel's world position).
 // setup() is fully generated (ddgi.prism's own [SetupCondition]).
-void PassDefault<Passes::GI::DDGI::Dev::DDGIIndirectDebug>::render(
+extern "C++" void PassDefault<Passes::GI::DDGI::Dev::DDGIIndirectDebug>::render(
 	Passes::GI::DDGI::Dev::DDGIIndirectDebug::Context& data, FrameContext& context)
 {
 	auto& compute   = context.get_list()->get_compute();
 	auto& sceneinfo = context.graph->get_context<SceneInfo>();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	// Inline-ray-traced occlusion (DDGIProbeDispatchArgsBuild-style scene
 	// binding, see ddgi_sample.hlsl's ddgi_sample_irradiance_cascaded_inline_traced)
 	// -- explicitly bound here rather than relying on the RTX-signature
 	// passes earlier in the pipeline having left it set, since this pass
-	// uses the plain Frame::DefaultLayout signature, not RTX::get().rtx.root_sig.
+	// uses the plain global root signature, not RTX::get().rtx.root_sig.
 	{
 		Slots::Raytrace::Raytracing raytracing;
 		raytracing.GetScene() = sceneinfo.scene->raytrace_scene->get_handle();

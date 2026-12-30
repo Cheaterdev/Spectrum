@@ -8,6 +8,9 @@ import :EngineAssets;
 import :BRDF;
 import :QuantaSplat;
 import :QuantaResidency;
+import Generated.Dev;
+import Generated.Frame.Common;
+import Generated.Meshes.Common;
 
 using namespace HAL;
 using namespace FrameGraph;
@@ -60,9 +63,6 @@ DebugView::DebugView() : VariableContext(L"Debug View")
 		auto& graphics = list.get_graphics();
 		auto& compute  = list.get_compute();
 		auto& copy     = list.get_copy();
-
-		graphics.set_signature(Layouts::DefaultLayout);
-		compute.set_signature(Layouts::DefaultLayout);
 
 		uint mesh_count = draw_scene ? (uint)scene->command_ids[(int)MeshType::All].size() : 0;
 

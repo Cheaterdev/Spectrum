@@ -6,6 +6,9 @@ import :TextureStreaming;
 
 import HAL;
 import Core;
+import Generated.GI.Voxel.PSO;
+import Generated.Meshes;
+import Generated.Shadows.VSM.PSO;
 
 using namespace HAL;
 

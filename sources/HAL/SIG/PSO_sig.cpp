@@ -1,23 +1,16 @@
 module HAL;
 import Core;
 
-void init_signatures(HAL::Device& device, enum_array<Layouts, HAL::RootLayout::ptr>&);
-
 static void init_indirect_commands(HAL::Device& device, enum_array<IndirectCommands, HAL::IndirectCommand>& commands)
 {
 	using HAL::IndirectCommand;
-	commands[IndirectCommands::DrawIndexedArguments]  = IndirectCommand::create_command_layout<DrawIndexedArguments>(device);
-	commands[IndirectCommands::DispatchMeshArguments] = IndirectCommand::create_command_layout<DispatchMeshArguments>(device);
-	commands[IndirectCommands::DispatchArguments]     = IndirectCommand::create_command_layout<DispatchArguments>(device);
-	commands[IndirectCommands::DispatchRaysArguments] = IndirectCommand::create_command_layout<DispatchRaysArguments>(device);
-	// draw_id lands in the IndirectDraw slot's root constant (D3D12); the
-	// signature then needs the root signature that slot belongs to.
+	commands[IndirectCommands::DrawIndexedArguments]  = IndirectCommand::create_command<DrawIndexedArguments>(device);
+	commands[IndirectCommands::DispatchMeshArguments] = IndirectCommand::create_command<DispatchMeshArguments>(device);
+	commands[IndirectCommands::DispatchArguments]     = IndirectCommand::create_command<DispatchArguments>(device);
+	commands[IndirectCommands::DispatchRaysArguments] = IndirectCommand::create_command<DispatchRaysArguments>(device);
+	// draw_id lands in the IndirectDraw slot's root constant (D3D12).
 	commands[IndirectCommands::DrawMeshCommand] =
-		IndirectCommand::create_command_layout<Slots::Meshes::IndirectDraw, DispatchMeshArguments>(device, Layouts::DefaultLayout);
-	// Its draws' shaders fetch these tables by draw id (draw_data.hlsl) rather
-	// than from their slots, which stay unbound during the draw.
-	for (auto slot : { SlotID::MeshInfo, SlotID::MeshInstanceInfo, SlotID::MaterialInfo, SlotID::VSMPageBatch })
-		commands[IndirectCommands::DrawMeshCommand].slots.merge(slot);
+		IndirectCommand::create_command<Slots::Binding::IndirectDraw, DispatchMeshArguments>(device);
 }
 
 // PSOs a specific GPU's driver cannot build, by GPU name fragment and PSO name. These are skipped
@@ -52,7 +45,6 @@ HAL::ComputePipelineState::ptr SimpleComputePSO::create(HAL::Device& device)
 	};
 
 	HAL::ComputePipelineStateDesc desc;
-	desc.layout = root_signature;
 
 	if ((requires_raytracing && !device.is_ray_query_supported()) || (requires_tiled_depth && !device.is_tiled_depth_supported()))
 	{
@@ -94,7 +86,6 @@ std::optional<HAL::PipelineStateDesc> SimpleGraphicsPSO::make_desc(HAL::Device& 
 	};
 
 	HAL::PipelineStateDesc desc;
-	desc.layout = root_signature;
 
 	auto load_shaders = [&]()
 	{
@@ -238,9 +229,24 @@ bool PSOVariant::settled() const
 	}
 }
 
-void EngineRootLayoutHolder::init(HAL::Device& device)
+// A function's static, not a global: the lists are globals of other files, which can be constructed first.
+static std::vector<PSOSetList::Getter>& registered_sets()
 {
-	init_signatures(device, signatures);
+	static std::vector<PSOSetList::Getter> sets;
+	return sets;
+}
+
+PSOSetList::PSOSetList(std::initializer_list<Getter> sets)
+{
+	registered_sets().append_range(sets);
+}
+
+std::vector<const PSOSet*> all_pso_sets()
+{
+	std::vector<const PSOSet*> result;
+	for (auto get : registered_sets())
+		result.push_back(&get());
+	return result;
 }
 
 static uint next_set_position()

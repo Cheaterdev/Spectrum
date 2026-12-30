@@ -19,7 +19,6 @@ export namespace PSOS
 			SimplePSO mpso("{{pso.name}}_{{node.name}}");
 			if(f) f(mpso,key);
 
-			mpso.root_signature = Layouts::{{pso.root_sig.name}};
 {% for v in (pso.shaders|list) %}
 {%- set shader = pso.shaders[v]-%}
 			mpso.compute.file_name = "shaders/{{shader.path}}.hlsl";

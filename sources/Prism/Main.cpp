@@ -9,11 +9,9 @@ import cereal.json;
 #include "LSP.h"
 
 static const std::string sources_path = "../../sources";
-static const std::string cpp_path = "../../sources/HAL/autogen";
 static const std::string shaders_path = "../../workdir/shaders";
 static const std::string hlsl_path = shaders_path + "/autogen";
 
-static const std::string cpp_path_render = "../../sources/RenderSystem/FrameGraph/autogen";
 
 // Mirrors FrameGraph::WRITEABLE_FLAGS (sources/RenderSystem/FrameGraph/FrameGraph.Base.ixx).
 // Prism can't include that C++ module, so keep these two lists in sync by hand -
@@ -25,7 +23,7 @@ static const std::set<std::string> writeable_flag_names = {
 // A PassNode field of one of these types is plain per-frame CPU state (e.g.
 // an index a [Multiple] instance's own setup lambda writes for a later
 // [Optional=...] guard to read), not a FrameGraph resource -- no Handlers::/
-// ResourceID::, not part of resource_accesses[]/get_all_resources().
+// ResourceID, not part of resource_accesses[]/resources_of().
 static const std::set<std::string> primitive_scalar_types = {
 	"int", "uint", "bool", "float"
 };
@@ -172,7 +170,7 @@ static std::string qualify_cpp_type(const std::string& type)
 // Spacing is not cosmetic: single spaces around binary operators, none after a
 // prefix '!' or inside parentheses, reproduces byte-for-byte what the
 // hand-written backtick conditions produced. That is what makes "the generated
-// pass_defaults.cpp is unchanged" a usable acceptance test for the migration --
+// setup functions are unchanged" a usable acceptance test for the migration --
 // any difference in the output is a real difference in meaning, not whitespace.
 static void render_expr(const Parsed& parsed, HaveExpr& e)
 {
@@ -383,8 +381,6 @@ static void set_namespace_text(Parsed& parsed)
 	{
 		d.qn = d.ns.empty() ? d.name : d.ns + "::" + d.name;
 		d.dqn = d.name;
-		d.ns_dir.clear();
-		d.ns_up.clear();
 		if (d.ns.empty())
 			return;
 		std::string dotted;
@@ -393,8 +389,6 @@ static void set_namespace_text(Parsed& parsed)
 			size_t e = d.ns.find("::", b);
 			std::string part = d.ns.substr(b, e == std::string::npos ? std::string::npos : e - b);
 			dotted += part + ".";
-			d.ns_dir += part + "/";
-			d.ns_up += "../";
 			b = e == std::string::npos ? d.ns.size() : e + 2;
 		}
 		d.dqn = dotted + d.name;
@@ -404,7 +398,6 @@ static void set_namespace_text(Parsed& parsed)
 	};
 	auto all = [&](auto& container) { for (auto& d : container) set(d); };
 	all(parsed.tables);
-	all(parsed.layouts);
 	all(parsed.rt);
 	all(parsed.compute_pso);
 	all(parsed.graphics_pso);
@@ -575,7 +568,6 @@ int main(int argc, char** argv)
 					item.source_file = sig_path;
 			};
 			tag(p.tables);
-			tag(p.layouts);
 			tag(p.compute_pso);
 			tag(p.graphics_pso);
 			tag(p.workgraph_pso);
@@ -631,37 +623,6 @@ int main(int argc, char** argv)
 							 {"CB", ValueType::CB}, {"SRV", ValueType::SRV}, {"UAV", ValueType::UAV},
 							 {"SMP", ValueType::SMP}, {"Struct", ValueType::Struct}
 						 });
-
-		global.AddGlobal("recursive_slots", jinja2::MakeCallable(
-							 [&](const std::string& name)
-							 {
-								 auto* layout = parsed.find_layout(name);
-								 ValuesList list;
-								 layout->recursive_slots([&](Slot& slot)
-								 {
-									 list.emplace_back(slot.name);
-								 });
-
-								 return list;
-							 },
-							 ArgInfo{"name"}
-						 ));
-
-		global.AddGlobal("recursive_samplers", jinja2::MakeCallable(
-							 [&](const std::string& name)
-							 {
-								 auto* layout = parsed.find_layout(name);
-								 ValuesList list;
-
-								 layout->recursive_samplers([&](Sampler& slot)
-								 {
-									 list.emplace_back("HAL::Samplers::" + slot.expr);
-								 });
-
-								 return list;
-							 },
-							 ArgInfo{"name"}
-						 ));
 
 		global.AddGlobal("get_name_for", jinja2::MakeCallable(
 							 [&](const int& i)
@@ -809,87 +770,24 @@ int main(int argc, char** argv)
 							 ArgInfo{"a"}, ArgInfo{"b"}, ArgInfo{"c"}
 						 ));
 
-		global.AddGlobal("get_offset", jinja2::MakeCallable(
-							 [&](const GenericList& offsets, const int& i)
-							 {
-								 return offsets.GetAccessor()->GetIndexer()->GetItemByIndex(i);
-							 },
-
-							 ArgInfo{"offsets"}, ArgInfo{"i"}
-						 ));
-		global.AddGlobal("get_all_resources", jinja2::MakeCallable(
-			[&]() -> ValuesList
+		// Names of the resources the passes declare, in declaration order.
+		auto resources_of = [&](const std::vector<const Pass*>& passes)
+		{
+			std::vector<std::string> result;
+			std::function<void(const std::list<ViewParam>&)> collect = [&](const std::list<ViewParam>& params)
 			{
-				std::set<std::string> seen;
-				ValuesList result;
-
-				std::function<void(const std::list<ViewParam>&)> collect;
-				collect = [&](const std::list<ViewParam>& params)
+				for (const auto& p : params)
 				{
-					for (const auto& p : params)
-					{
-						View* view = parsed.views.find(p.class_no_template);
-						if (view)
-							collect(view->params);
-						else if (primitive_scalar_types.count(p.class_no_template) == 0)
-						{
-							if (seen.insert(p.name).second)
-								result.emplace_back(p.name);
-						}
-					}
-				};
-
-				for (const auto& pass : parsed.passes)
-					collect(pass.params);
-
-				return result;
-			}
-		));
-
-		// Fingerprint of the generated ID space -- every PassID and ResourceID
-		// name, in the exact order the enums emit them.
-		//
-		// A stored graph plan records passes and resources by ID, and editing a
-		// .prism renumbers those enums. Loading a plan built against a different ID
-		// space does not fail, it MISAPPLIES: wrong resource, wrong pass, wrong
-		// barriers. Comparing this constant turns that silent corruption into a
-		// plain cache miss.
-		global.AddGlobal("id_space_hash", jinja2::MakeCallable(
-			[&]() -> std::string
-			{
-				unsigned long long h = 1469598103934665603ull;
-				auto mix = [&](const std::string& n)
-				{
-					for (unsigned char c : n) { h ^= c; h *= 1099511628211ull; }
-					h ^= '|'; h *= 1099511628211ull;
-				};
-
-				for (const auto& pass : parsed.passes)
-					mix(pass.name);
-
-				// Same traversal resource_ids.jinja uses, so the two stay in step.
-				std::set<std::string> seen;
-				std::function<void(const std::list<ViewParam>&)> collect;
-				collect = [&](const std::list<ViewParam>& params)
-				{
-					for (const auto& prm : params)
-					{
-						View* view = parsed.views.find(prm.class_no_template);
-						if (view)
-							collect(view->params);
-						else if (primitive_scalar_types.count(prm.class_no_template) == 0)
-						{
-							if (seen.insert(prm.name).second)
-								mix(prm.name);
-						}
-					}
-				};
-				for (const auto& pass : parsed.passes)
-					collect(pass.params);
-
-				return std::to_string(h) + "ull";
-			}
-		));
+					if (View* view = parsed.views.find(p.class_no_template))
+						collect(view->params);
+					else if (!primitive_scalar_types.contains(p.class_no_template) && std::ranges::find(result, p.name) == result.end())
+						result.push_back(p.name);
+				}
+			};
+			for (const Pass* pass : passes)
+				collect(pass->params);
+			return result;
+		};
 
 		// Shared source of truth for a pass's ordered (resource_id, write)
 		// accesses. A leaf's write-ness comes from: its own [Write] if declared
@@ -994,182 +892,90 @@ int main(int argc, char** argv)
 			ArgInfo{"pass_name"}
 		));
 
-		// ---- Context-field dependency data -------------------------------
-		// Every Table:: context field named by a condition, plus, per pass,
-		// which of them its enable decision and its resource selection read.
-		// This is what a FrameGraph computation cache keys off: a stage whose
-		// field set is unchanged since last frame cannot have a different
-		// result, so the stage can be reused instead of recomputed.
-		//
-		// Field IDs are assigned in (struct declaration, field declaration)
-		// order over every struct a condition actually references, so the
-		// numbering is deterministic across runs.
-		// Owners split by ROLE, not merged: a field that only ever feeds a [Size]
-		// changes a resource's geometry but never the pass set, so keying the
-		// topology plan on it would fork a separate plan per window size --
-		// N enable-set variants x M sizes instead of N + M. Emitted as a mask so
-		// compute_graph_key can hash the two halves separately.
-		std::set<std::string> condition_owners;
-		std::set<std::string> desc_owners;
-
-		auto context_field_list = [&]() -> std::vector<std::pair<std::string, std::string>>
+		// FrameGraph::PassInfo of each pass, and the fields of every context they read. The FrameGraph reuses a pass's
+		// last setup result while none of the fields it depends on changed, so these lists come from the parsed
+		// conditions: a field missing from them would silently keep a stale graph.
+		struct ContextUse
 		{
-			std::set<std::string> owners;
+			ValuesList passes, fields;
+			std::string tables; // C++ names of the contexts
+		};
+		auto context_use_of = [&](const std::vector<const Pass*>& passes)
+		{
+			std::set<std::string> condition_owners, desc_owners;
 			auto scan = [&](const HaveOptions& holder)
 			{
 				for (const auto& opt : holder.options)
 				{
-					if (condition_options.count(opt.name))
-					{
-						for (const auto& r : opt.value_atom.field_refs)
-						{
-							owners.insert(r.owner);
-							condition_owners.insert(r.owner);
-						}
-					}
-
-					// Descriptor options (`[Size = ViewportContext::frame_size]`)
-					// read contexts too. They feed no pass's condition mask -- a
-					// size change never moves the enable set -- but the SNAPSHOT
-					// has to cover them, because it is what a stored graph plan is
-					// keyed on and a resize does change every sized resource's
-					// desc.
-					//
-					// Only the single-atom form resolves here; an arithmetic
-					// [Size] is still a raw backtick (REFACTOR_TODO item 6). That
-					// costs nothing at this level: the key hashes every field of
-					// an included struct regardless of who reads it, so pulling
-					// ViewportContext in covers the opaque expressions as well.
-					// A [Size] expression names its contexts in field_refs
-					// (render_size_options), possibly several.
-					else if (!opt.value_atom.field_refs.empty())
-					{
-						for (const auto& r : opt.value_atom.field_refs)
-						{
-							owners.insert(r.owner);
-							desc_owners.insert(r.owner);
-						}
-					}
-					else if (!opt.value_atom.owner_name.empty())
-					{
-						owners.insert(opt.value_atom.owner_name);
+					auto& owners = condition_options.contains(opt.name) ? condition_owners : desc_owners;
+					for (const auto& r : opt.value_atom.field_refs)
+						owners.insert(r.owner);
+					// [Size = ViewportContext::frame_size]
+					if (opt.value_atom.field_refs.empty() && !opt.value_atom.owner_name.empty())
 						desc_owners.insert(opt.value_atom.owner_name);
-					}
 				}
 			};
-			for (const auto& pass : parsed.passes)
+			for (const Pass* pass : passes)
 			{
-				scan(pass);
-				for (const auto& param : pass.params) scan(param);
+				scan(*pass);
+				for (const auto& param : pass->params) scan(param);
 			}
 
-			std::vector<std::pair<std::string, std::string>> out;
+			ContextUse use;
+			std::set<std::string> known;
 			for (const auto& table : parsed.tables)
-				if (owners.count(table.name))
-					for (const auto& v : table.values)
-						out.emplace_back(table.name, v.name);
-			return out;
-		}();
-
-		auto field_index = [context_field_list](const std::string& owner, const std::string& field) -> int
-		{
-			for (size_t i = 0; i < context_field_list.size(); ++i)
-				if (context_field_list[i].first == owner && context_field_list[i].second == field)
-					return (int)i;
-			return -1;
-		};
-
-		// Which fields belong to which half of the split cache. A field can be in
-		// both (a struct read by a condition AND a [Size]); it then counts as a
-		// condition input, since anything that can move the pass set has to
-		// invalidate topology.
-		global.AddGlobal("get_desc_only_fields", jinja2::MakeCallable(
-			[context_field_list, condition_owners, desc_owners]() -> ValuesList
 			{
-				ValuesList result;
-				for (const auto& [owner, field] : context_field_list)
-					if (desc_owners.count(owner) && !condition_owners.count(owner))
-						result.push_back(owner + "_" + field);
-				return result;
-			}
-		));
-
-		global.AddGlobal("get_context_fields", jinja2::MakeCallable(
-			[context_field_list]() -> ValuesList
-			{
-				ValuesList result;
-				for (const auto& [owner, field] : context_field_list)
+				if (!condition_owners.contains(table.name) && !desc_owners.contains(table.name))
+					continue;
+				use.tables += "Table::" + table.qn + " ";
+				for (const auto& v : table.values)
 				{
-					ValuesMap m;
-					m["owner"] = owner;
-					m["field"] = field;
-					m["id"]    = owner + "_" + field;
-					result.push_back(std::move(m));
+					known.insert(table.name + "::" + v.name);
+					use.fields.emplace_back(ValuesMap{
+						{ "name", table.name + "::" + v.name },
+						{ "table", table.qn },
+						{ "field", v.name },
+						{ "desc_only", !condition_owners.contains(table.name) },
+					});
 				}
-				return result;
 			}
-		));
 
-		global.AddGlobal("get_pass_context_deps", jinja2::MakeCallable(
-			[&, field_index](const std::string& pass_name) -> ValuesMap
+			for (const Pass* pass : passes)
 			{
-				ValuesMap out;
-				Pass* pass = parsed.passes.find(pass_name);
-				if (!pass) return out;
-
-				// Two separate sets on purpose. A change to a condition field
-				// can add or remove passes, which invalidates the whole
-				// dependency graph; a change to an Optional field only moves
-				// which resources an already-enabled pass touches. Callers that
-				// cache those two stages separately need to tell them apart.
-				std::set<int> cond, opt_fields;
-				bool cond_complete = true, opt_complete = true;
-
-				auto take = [&](const HaveOptions& holder, std::set<int>& into, bool& complete)
+				bool complete = true;
+				auto fields_of = [&](const HaveOptions& holder, std::set<std::string>& into)
 				{
 					for (const auto& o : holder.options)
 					{
-						if (!condition_options.count(o.name)) continue;
+						if (unprovable_structural_options.contains(o.name)) complete = false;
+						if (!condition_options.contains(o.name)) continue;
 						if (!o.value_atom.deps_complete) complete = false;
 						for (const auto& r : o.value_atom.field_refs)
 						{
-							int i = field_index(r.owner, r.field);
-							if (i >= 0) into.insert(i);
+							const std::string name = r.owner + "::" + r.field;
+							if (known.contains(name)) into.insert(name);
 							else complete = false;
 						}
 					}
 				};
-
-				take(*pass, cond, cond_complete);
-				for (const auto& param : pass->params)
-					take(param, opt_fields, opt_complete);
-
-				for (const auto& o : pass->options)
-					if (unprovable_structural_options.count(o.name))
-						cond_complete = false;
-
-				// Emits the field NAMES, not indices: the generated table then
-				// reads as the condition it came from instead of as a pile of
-				// shift amounts, and it stops depending on the enum's ordering
-				// -- inserting a field into a struct renumbers every bit after
-				// it, which would silently rewrite every mask below it if the
-				// table stored raw indices.
-				auto to_list = [context_field_list](const std::set<int>& s)
+				auto quoted = [](const std::set<std::string>& names)
 				{
-					ValuesList l;
-					for (int i : s)
-						l.push_back(context_field_list[i].first + "_" + context_field_list[i].second);
-					return l;
+					std::string s;
+					for (const auto& n : names) s += (s.empty() ? "\"" : ", \"") + n + "\"";
+					return s;
 				};
-
-				out["condition_fields"]   = to_list(cond);
-				out["condition_complete"] = cond_complete;
-				out["optional_fields"]    = to_list(opt_fields);
-				out["optional_complete"]  = opt_complete;
-				return out;
-			},
-			ArgInfo{"pass_name"}
-		));
+				std::set<std::string> condition, optional;
+				fields_of(*pass, condition);
+				for (const auto& param : pass->params) fields_of(param, optional);
+				use.passes.emplace_back(ValuesMap{
+					{ "name", pass->name },
+					{ "condition_fields", quoted(condition) },
+					{ "optional_fields", quoted(optional) },
+					{ "complete", complete },
+				});
+			}
+			return use;
+		};
 
 		// [Always = A] or [Always = A | B] on a leaf PassNode field, expanded
 		// into a ready-to-interpolate "FrameGraph::ResourceFlags::A |
@@ -1645,31 +1451,145 @@ int main(int argc, char** argv)
 		TemplatesLibrary cpp_templates("cpp");
 		TemplatesLibrary hlsl_templates("hlsl");
 
-		// Generated C++ goes into a subfolder per namespace (tables/UI/Text/), so
-		// two declarations of the same name in different namespaces can't share
-		// a file. HLSL stays flat: shaders #include it by path.
-		auto ns_folder = [](const std::string& base, const HaveName& d)
+		// The C++ of a namespace is written next to its .prism files (validate() keeps a namespace in one folder) as
+		// module Generated.<namespace>:
+		//   Generated.X.Common  enums, tables, constants, slots, render targets
+		//   Generated.X.PSO     PSOs, in partitions if there are many
+		//   Generated.X.<Name>  one per RaytracePSO, with its raygens and passes; apart from Common because those are
+		//                       in the namespaces of the effects, which would then depend on this one and it on them
+		//   Generated.X.Passes  the PassNodes; Generated.X.Pipelines the pipelines, which use passes of other namespaces
+		//   Generated.X         re-exports those and the modules of the namespaces inside X
+		// All but the last are what generated code imports, so X::Y can use what X declares.
+		//
+		// Each part of the solution (a folder of sources/) also has, in its own autogen folder:
+		//   Generated.<Part>            re-exports the modules of its namespaces; its .cpp adds what the part declares to
+		//                               the engine's lists of PSOs, slots, passes and resources
+		//   Generated.<Part>.Resources  the ids of the resources its passes declare
+		struct Section
 		{
-			return d.ns_dir.empty() ? base : base + "/" + d.ns_dir.substr(0, d.ns_dir.size() - 1);
+			std::string folder;
+			std::string part;
+			std::string enums, tables, constants, slots, rt;
+			std::string passes, pass_bodies, pipelines, pipeline_bodies;
+			const HaveName* first_const = nullptr;
+			std::map<std::string, std::string> psos, rtx; // name -> definition; sorted, so the output does not depend on file order
+		};
+		std::map<std::string, Section> sections; // by namespace, "GI.DDGI"
+
+		auto dotted_ns = [](const HaveName& d)
+		{
+			return d.ns.empty() ? std::string("Global") : d.dqn.substr(0, d.dqn.size() - d.name.size() - 1);
+		};
+		auto section_of = [&](const HaveName& d) -> Section&
+		{
+			Section& s = sections[dotted_ns(d)];
+			s.folder = std::filesystem::absolute(d.loc.file).parent_path().lexically_normal().generic_string();
+			s.part = part_of(d.loc);
+			return s;
+		};
+		// The HAL's are part of module HAL, as partition HAL:Generated.X, because the HAL uses them itself.
+		auto autogen_root = [&](const std::string& part) { return sources_path + "/" + part; };
+
+		// Full C++ name -> the module that declares it.
+		std::map<std::string, std::string> module_of;
+		auto declare = [&](const HaveName& d, const std::string& cpp_name, const std::string& part)
+		{
+			module_of[cpp_name] = section_of(d).part == "HAL" ? "HAL" : "Generated." + dotted_ns(d) + "." + part;
+		};
+		for (auto& e : parsed.enums) declare(e, e.qn, "Common");
+		for (auto& c : parsed.consts) declare(c, "Constants::" + c.qn, "Common");
+		for (auto& t : parsed.tables)
+		{
+			if (t.find_option("RenderTarget")) declare(t, "RT::" + t.qn, "Common");
+			if (t.find_option("shader_only")) continue;
+			declare(t, "Table::" + t.qn, "Common");
+			if (t.slot) declare(t, "Slots::" + t.qn, "Common");
+		}
+
+		for (auto& p : parsed.passes) declare(p, "Passes::" + p.qn, "Passes");
+		for (auto& v : parsed.views) declare(v, "Passes::" + v.qn, "Passes");
+
+		// The modules that declare what `text` names, besides the HAL.
+		auto modules_in = [&](const std::string& text)
+		{
+			auto is_id = [&](size_t i) { return i < text.size() && (std::isalnum((unsigned char)text[i]) || text[i] == '_'); };
+			std::set<std::string> found;
+			for (size_t begin = 0; begin < text.size();)
+			{
+				if (!is_id(begin)) { ++begin; continue; }
+				size_t end = begin;
+				for (;;)
+				{
+					while (is_id(end)) ++end;
+					// Each prefix: Table::UI::NinePatch::Compiled names Table::UI::NinePatch.
+					if (auto it = module_of.find(text.substr(begin, end - begin)); it != module_of.end() && it->second != "HAL")
+						found.insert(it->second);
+					if (text.compare(end, 2, "::") != 0 || !is_id(end + 2)) break;
+					end += 2;
+				}
+				begin = end;
+			}
+			return found;
+		};
+		std::map<std::string, std::string> part_of_module;
+		for (const auto& [ns, s] : sections) part_of_module["Generated." + ns] = s.part;
+		// Spectrum, Test and Tools are programs of their own and can't use each other; the engine's parts are below them.
+		auto check_part_use = [&](const std::string& user, const std::string& part, const std::set<std::string>& used)
+		{
+			for (const auto& m : used)
+			{
+				const std::string& owner = part_of_module.at(m.substr(0, m.rfind('.')));
+				if (owner != part && (owner != "RenderSystem" || part == "HAL"))
+					throw std::runtime_error(user + " is in sources/" + part + " and uses " + m + " from sources/" + owner +
+						"; a part can only use its own declarations and those of the engine below it (HAL, then RenderSystem)");
+			}
 		};
 
-		// Tables, slots and PSOs are written as a few module partitions, not one per declaration. Importing HAL's
-		// SIG/HLSL/PSO partitions costs a compile ~0.8 s whatever it declares: 235 tables take 1.3 s as one
-		// partition, against 0.8 s each. PSOs carry real code (~0.08 s each), so they are split to build in parallel.
-		constexpr size_t max_pso_per_partition = 12;
-
-		auto write_partition = [&](const std::string& dir, const std::string& partition, const std::vector<std::string>& imports, const std::string& body)
+		std::map<std::string, std::set<std::string>> common_imports;
+		auto write_module = [&](const std::string& part, const std::string& folder, const std::string& name, const std::vector<std::string>& exports,
+			const std::string& body, bool frame_graph = false)
 		{
-			ValuesList import_list;
-			for (const auto& i : imports) import_list.emplace_back(i);
-			GeneratedFile(dir, "autogen." + partition + ".ixx") << cpp_templates.generate(L"group", ValuesMap{
-				{ "partition", partition },
-				{ "imports", import_list },
+			auto imports = modules_in(body);
+			imports.erase(name);
+			check_part_use(name, part, imports);
+			if (name.ends_with(".Common")) common_imports[name] = imports;
+			std::string file = name;
+			std::replace(file.begin(), file.end(), ':', '.');
+			const bool hal = part == "HAL";
+			GeneratedFile(folder + "/autogen", file + ".ixx") << cpp_templates.generate(L"module", ValuesMap{
+				{ "name", hal ? "HAL:" + name : name },
+				{ "hal", hal },
+				{ "frame_graph", frame_graph },
+				{ "imports", ValuesList(imports.begin(), imports.end()) },
+				{ "exports", ValuesList(exports.begin(), exports.end()) },
+				{ "body", body },
+			});
+		};
+		auto write_module_impl = [&](const std::string& part, const std::string& folder, const std::string& name, const std::string& body)
+		{
+			auto imports = modules_in(body);
+			imports.erase(name);
+			check_part_use(name, part, imports);
+			GeneratedFile(folder + "/autogen", name + ".cpp") << cpp_templates.generate(L"module_impl", ValuesMap{
+				{ "name", name },
+				{ "imports", ValuesList(imports.begin(), imports.end()) },
 				{ "body", body },
 			});
 		};
 
-		std::string tables_body, slots_body;
+		for (auto& e : parsed.enums)
+			section_of(e).enums += cpp_templates.generate2(L"enum", "enum", e) + "\n";
+
+		for (auto& c : parsed.consts)
+		{
+			Section& s = section_of(c);
+			if (!s.first_const) s.first_const = &c;
+			s.constants += "\tconstexpr auto " + c.name + " = " + c.value_atom.expr + ";\n";
+		}
+		for (auto& [ns, s] : sections)
+			if (s.first_const)
+				s.constants = "export namespace Constants\n{\n\t" + s.first_const->ns_open + "\n" + s.constants + "\t" + s.first_const->ns_braces + "\n}\n";
+
 		std::set<std::string> tables_done;
 		// A table embeds the tables it uses by value, so those have to be defined above it.
 		std::function<void(Table&)> add_table = [&](Table& table)
@@ -1677,24 +1597,22 @@ int main(int argc, char** argv)
 			if (table.find_option("shader_only") || !tables_done.insert(table.name).second) return;
 			for (const auto& used : table.used_tables)
 				if (Table* t = parsed.find_table(used)) add_table(*t);
-			tables_body += cpp_templates.generate2(L"table", "table", table) + "\n";
+			section_of(table).tables += cpp_templates.generate2(L"table", "table", table) + "\n";
 		};
 
-		// Namespace -> (PSO name, its generated definition). Sorted, so the output does not depend on file order.
-		std::map<std::string, std::map<std::string, std::string>> pso_bodies;
 		// Top-level namespace -> the PSOs of its PSOSet, which the engine builds together.
 		struct PsoSet { std::set<std::string> items, d3d12_items; };
-		std::map<std::string, PsoSet> pso_sets;
+		std::map<std::string, std::map<std::string, PsoSet>> pso_sets; // by part
 		auto add_pso = [&](const auto& pso, const std::string& name, std::string body)
 		{
-			const std::string ns = pso.dqn.substr(0, pso.dqn.size() - pso.name.size());
-			pso_bodies[ns.empty() ? "Global" : ns.substr(0, ns.size() - 1)][name] = std::move(body);
+			section_of(pso).psos[name] = std::move(body);
 
 			// [Template] PSOs are never built from their .prism default file and entry point: some caller always
 			// fills in its own source (MaterialPreviewSession::rebuild_pso), so building one would be wasted.
 			if (pso.find_option("Template"))
 				return;
-			auto& set = pso_sets[ns.empty() ? "Global" : ns.substr(0, ns.find('.'))];
+			const std::string ns = dotted_ns(pso);
+			auto& set = pso_sets[section_of(pso).part][ns.substr(0, ns.find('.'))];
 			(pso.find_option("ExcludeVulkan") ? set.d3d12_items : set.items).insert((pso.ns.empty() ? "" : pso.ns + "::") + name);
 		};
 
@@ -1720,32 +1638,14 @@ int main(int argc, char** argv)
 				add_table(table);
 
 				if (table.slot)
-					slots_body += cpp_templates.generate2(L"slot", "table", table) + "\n";
+					section_of(table).slots += cpp_templates.generate2(L"slot", "table", table) + "\n";
 			}
 
 			if (table.find_option("RenderTarget"))
 			{
 				GeneratedFile(hlsl_path + "/rt", table.name + ".h") << hlsl_templates.generate2(L"rt", "rt", table);
-				GeneratedFile(ns_folder(cpp_path + "/rt", table), table.name + ".rt.ixx") << cpp_templates.generate2(L"rt", "rt", table);
-				std::filesystem::remove(cpp_path + "/rt/" + table.name + ".h");
-				std::filesystem::remove(cpp_path + "/rt/" + table.name + ".ixx");
+				section_of(table).rt += cpp_templates.generate2(L"rt", "rt", table) + "\n";
 			}
-		}
-
-		write_partition(cpp_path, "Tables", { "SIG", "Types", "HLSL", "Enums" }, tables_body);
-
-		std::vector<std::string> slot_imports = { "Autogen.Tables", "SIG", "Types", "Enums", "Slots" };
-		for (auto& layout : parsed.layouts)
-			slot_imports.push_back("Autogen.Layouts." + layout.dqn);
-		write_partition(cpp_path, "Slots", slot_imports, slots_body);
-
-		// Layout
-		for (auto& layout : parsed.layouts)
-		{
-			GeneratedFile(hlsl_path + "/layout", layout.name + ".h") << hlsl_templates.generate2(
-				L"layout", "layout", layout);
-			GeneratedFile(ns_folder(cpp_path + "/layout", layout), layout.name + ".layout.ixx") << cpp_templates.generate2(
-				L"layout", "layout", layout);
 		}
 
 		// PSO
@@ -1778,54 +1678,23 @@ int main(int argc, char** argv)
 			}
 		}
 
-		ValuesList pso_groups;
-		for (const auto& [ns, bodies] : pso_bodies)
+		// RTX. In file order, which is what assign_rtx_ids numbered them in.
+		std::map<std::string, std::string> rtx_bodies;
+		auto add_rtx = [&](auto& item, auto list, const wchar_t* cpp_template)
 		{
-			const size_t parts = (bodies.size() + max_pso_per_partition - 1) / max_pso_per_partition;
-			auto it = bodies.begin();
-			for (size_t part = 0; part < parts; ++part)
-			{
-				std::string body;
-				for (size_t left = (bodies.size() + parts - 1 - part) / parts; left; --left, ++it)
-					body += it->second + "\n";
-				const std::string partition = "PSO." + ns + (parts > 1 ? "_" + std::to_string(part + 1) : "");
-				write_partition(cpp_path + "/pso", partition, { "PSO", "Enums", "Types" }, body);
-				pso_groups.emplace_back(partition);
-			}
-		}
-
-		ValuesList pso_set_list;
-		for (const auto& [name, set] : pso_sets)
-			pso_set_list.emplace_back(ValuesMap{
-				{ "name", name },
-				{ "items", ValuesList(set.items.begin(), set.items.end()) },
-				{ "d3d12_items", ValuesList(set.d3d12_items.begin(), set.d3d12_items.end()) },
-			});
-
-		// RTX
-		for (auto& pso : parsed.raytrace_gen)
+			const std::string& name = item.find_option("Bind")->value_atom.expr;
+			(parsed.find_rtx(name)->*list).emplace_back(item);
+			rtx_bodies[name] += cpp_templates.generate2(cpp_template, "pso", item) + "\n";
+		};
+		for (auto& gen : parsed.raytrace_gen)
+			add_rtx(gen, &RaytracePSO::gens, L"raygen_pass");
+		for (auto& pass : parsed.raytrace_pass)
 		{
-			auto bind = pso.find_option("Bind");
-			parsed.find_rtx(bind->value_atom.expr)->gens.emplace_back(pso);
-
-			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raygen_pass", "pso", pso);
+			add_rtx(pass, &RaytracePSO::passes, L"raytrace_pass");
+			GeneratedFile(hlsl_path + "/rtx", pass.name + ".h") << hlsl_templates.generate2(L"pass", "pso", pass);
 		}
-
-		for (auto& pso : parsed.raytrace_pass)
-		{
-			auto bind = pso.find_option("Bind");
-			parsed.find_rtx(bind->value_atom.expr)->passes.emplace_back(pso);
-
-			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".h") << cpp_templates.generate2(L"raytrace_pass", "pso", pso);
-			GeneratedFile(hlsl_path + "/rtx", pso.name + ".h") << hlsl_templates.generate2(L"pass", "pso", pso);
-		}
-
 		for (auto& pso : parsed.raytrace_pso)
-		{
-			GeneratedFile(ns_folder(cpp_path + "/rtx", pso), pso.name + ".rtx.ixx") << cpp_templates.generate2(L"rtx_pso", "pso", pso);
-			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".h");
-			std::filesystem::remove(cpp_path + "/rtx/" + pso.name + ".ixx");
-		}
+			section_of(pso).rtx[pso.name] = "export\n{\n" + rtx_bodies[pso.name] + cpp_templates.generate2(L"rtx_pso", "pso", pso) + "\n}\n";
 
 		// Moves each `//@impl Class` ... `//@end` function out of the rendered header: the header keeps the
 		// declaration and `bodies` gets the definition, qualified with Class.
@@ -1860,57 +1729,241 @@ int main(int argc, char** argv)
 			return header + text.substr(pos);
 		};
 
-		std::string pass_bodies, pipeline_bodies;
+		std::map<std::string, std::vector<const Pass*>> part_passes;
+		for (auto& view : parsed.views)
+			section_of(view).passes += cpp_templates.generate2(L"pass_view", "view", view) + "\n";
 		for (auto& pass : parsed.passes)
 		{
-			GeneratedFile(ns_folder(cpp_path_render + "/pass", pass), pass.name + ".h") << move_bodies(cpp_templates.generate2(L"pass", "pass", pass), pass_bodies);
-		}
-		for (auto& view : parsed.views)
-		{
-			GeneratedFile(ns_folder(cpp_path_render + "/pass", view), view.name + ".h") << cpp_templates.generate2(L"pass_view", "view", view);
+			Section& s = section_of(pass);
+			part_passes[s.part].push_back(&pass);
+			s.passes += move_bodies(cpp_templates.generate2(L"pass", "pass", pass), s.pass_bodies) + "\n";
+
+			const bool condition = pass.find_option("RunAlways") || pass.find_option("SetupCondition") || pass.find_option("RenderCondition");
+			if (condition || pass.find_option("Static") || pass.find_option("PreSetup"))
+				s.passes += cpp_templates.generate2(L"pass_default", "pass", pass) + "\n";
+			if (condition)
+				s.pass_bodies += cpp_templates.generate2(L"pass_setup", "pass", pass);
 		}
 		for (auto& pipeline : parsed.pipelines)
 		{
-			GeneratedFile(ns_folder(cpp_path_render + "/pass", pipeline), pipeline.name + ".pipeline.h") << move_bodies(cpp_templates.generate2(L"pipeline", "pipeline", pipeline), pipeline_bodies);
+			Section& s = section_of(pipeline);
+			s.pipelines += move_bodies(cpp_templates.generate2(L"pipeline", "pipeline", pipeline), s.pipeline_bodies) + "\n";
 		}
-		GeneratedFile(cpp_path_render, "passes.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pass_bodies } });
-		GeneratedFile(cpp_path_render, "pipelines.cpp") << cpp_templates.generate(L"framegraph_impl", ValuesMap{ { "body", pipeline_bodies } });
 
-		GeneratedFile(cpp_path_render, "pass_defaults.h") << cpp_templates.generate(L"pass_defaults");
-		GeneratedFile(cpp_path_render, "pass_defaults.cpp") << cpp_templates.generate(L"pass_defaults_cpp");
-		GeneratedFile(cpp_path_render, "resource_ids.h") << cpp_templates.generate(L"resource_ids");
-		GeneratedFile(cpp_path_render, "pass_ids.h") << cpp_templates.generate(L"pass_ids");
-		GeneratedFile(cpp_path_render, "context_deps.h") << cpp_templates.generate(L"context_deps");
-		GeneratedFile(cpp_path_render, "context_snapshot.cpp") << cpp_templates.generate(L"context_snapshot_cpp");
+		// PSOs carry real code (~0.08 s each to compile), so many are split to build in parallel.
+		constexpr size_t max_pso_per_partition = 12;
 
-		GeneratedFile(cpp_path, "Constants.ixx") << cpp_templates.generate(L"constants");
+		std::map<std::string, std::vector<std::string>> umbrella_exports;
+		std::map<std::string, std::filesystem::path> umbrella_folders;
+		std::map<std::string, std::string> umbrella_parts;
+		std::map<std::string, std::vector<std::string>> part_exports;
+		for (const auto& [ns, s] : sections)
+		{
+			const std::string name = "Generated." + ns;
+			const std::string common = s.enums + s.tables + s.constants + s.slots + s.rt;
 
-		// includes
-		GeneratedFile(cpp_path, "autogen_imports.h") << cpp_templates.generate(L"autogen", ValuesMap{ { "pso_groups", pso_groups }, { "pso_sets", pso_set_list } });
-		GeneratedFile(cpp_path, "autogen.cpp") << cpp_templates.generate(L"autogen_impl");
-		// Every table used as the element of a structured buffer, for the debug buffer viewer.
-		std::set<std::string> element_tables;
-		for (auto& table : parsed.tables)
-			for (auto& v : table.values)
-				if (v.class_no_template.find("StructuredBuffer") != std::string::npos)
-					if (auto element = parsed.tables.find(v.template_arg); element && !element->find_option("shader_only"))
-						element_tables.insert("Table::" + element->qn);
-		GeneratedFile(cpp_path, "buffer_elements.cpp") << cpp_templates.generate(L"buffer_elements",
-			ValuesMap{ { "types", ValuesList(element_tables.begin(), element_tables.end()) } });
+			if (s.part == "HAL")
+			{
+				if (!s.psos.empty() || !s.rtx.empty() || !s.passes.empty() || !s.pipelines.empty())
+					throw std::runtime_error("namespace " + ns + " is in sources/HAL and has a PSO or a pass; only the layers above the HAL can have those");
+				write_module(s.part, s.folder, name, {}, common);
+				continue;
+			}
 
-		GeneratedFile(cpp_path, "enums.ixx") << cpp_templates.generate(L"enums");
+			std::vector<std::string> own;
+			if (!common.empty())
+			{
+				write_module(s.part, s.folder, name + ".Common", {}, common);
+				own.push_back(name + ".Common");
+			}
+			if (!s.psos.empty())
+			{
+				const size_t parts = (s.psos.size() + max_pso_per_partition - 1) / max_pso_per_partition;
+				std::vector<std::string> partitions;
+				auto it = s.psos.begin();
+				for (size_t part = 0; part < parts; ++part)
+				{
+					std::string body;
+					for (size_t left = (s.psos.size() + parts - 1 - part) / parts; left; --left, ++it)
+						body += it->second + "\n";
+					partitions.push_back(":Part" + std::to_string(part + 1));
+					write_module(s.part, s.folder, name + ".PSO" + (parts > 1 ? partitions.back() : ""), {}, body);
+				}
+				if (parts > 1)
+					write_module(s.part, s.folder, name + ".PSO", partitions, "");
+				own.push_back(name + ".PSO");
+			}
+			for (const auto& [rtx, body] : s.rtx)
+			{
+				write_module(s.part, s.folder, name + "." + rtx, {}, body);
+				own.push_back(name + "." + rtx);
+			}
+			if (!s.passes.empty())
+			{
+				write_module(s.part, s.folder, name + ".Passes", {}, s.passes, true);
+				write_module_impl(s.part, s.folder, name + ".Passes", s.pass_bodies);
+				own.push_back(name + ".Passes");
+			}
+			if (!s.pipelines.empty())
+			{
+				write_module(s.part, s.folder, name + ".Pipelines", {}, s.pipelines, true);
+				write_module_impl(s.part, s.folder, name + ".Pipelines", s.pipeline_bodies);
+				own.push_back(name + ".Pipelines");
+			}
+			if (own.empty()) continue;
+
+			auto& exports = umbrella_exports[ns];
+			exports.insert(exports.end(), own.begin(), own.end());
+			umbrella_folders[ns] = s.folder;
+
+			// Its parents, up to the module of the part. One with no declarations of its own goes to the folder
+			// that has all of its children.
+			for (std::string child = ns; !child.empty();)
+			{
+				const size_t dot = child.rfind('.');
+				const std::string parent = dot == std::string::npos ? "" : child.substr(0, dot);
+				auto& list = parent.empty() ? part_exports[s.part] : umbrella_exports[parent];
+				umbrella_parts[child] = s.part;
+				if (std::find(list.begin(), list.end(), "Generated." + child) == list.end())
+					list.push_back("Generated." + child);
+				if (auto p = sections.find(parent); p != sections.end())
+					umbrella_folders[parent] = p->second.folder;
+				else if (!parent.empty())
+				{
+					std::filesystem::path both;
+					const std::filesystem::path a = umbrella_folders[child];
+					// Denoise.NRD is in Denoise/NRD, but Quanta.Dev is in Quanta.
+					const auto [at, first] = umbrella_folders.emplace(parent, a.filename() == child.substr(dot + 1) ? a.parent_path() : a);
+					if (!first)
+					{
+						for (auto x = a.begin(), y = at->second.begin(); x != a.end() && y != at->second.end() && *x == *y; ++x, ++y)
+							both /= *x;
+						at->second = both;
+					}
+				}
+				child = parent;
+			}
+		}
+
+		// Two namespaces that use each other's types can't be compiled as modules.
+		std::set<std::string> checked;
+		std::vector<std::string> path;
+		std::function<void(const std::string&)> check_cycle = [&](const std::string& name)
+		{
+			if (auto at = std::find(path.begin(), path.end(), name); at != path.end())
+			{
+				std::string text;
+				for (; at != path.end(); ++at) text += *at + " -> ";
+				throw std::runtime_error("these namespaces use each other's types: " + text + name);
+			}
+			if (!checked.insert(name).second) return;
+			path.push_back(name);
+			for (const auto& used : common_imports[name]) check_cycle(used);
+			path.pop_back();
+		};
+		for (const auto& [ns, s] : sections) check_cycle("Generated." + ns + ".Common");
+
+		for (const auto& [ns, exports] : umbrella_exports)
+			write_module(umbrella_parts.at(ns), umbrella_folders[ns].generic_string(), "Generated." + ns, exports, "");
+
+		std::set<std::string> parts;
+		for (const auto& [ns, s] : sections) parts.insert(s.part);
+		const auto engine_resources = resources_of(part_passes["RenderSystem"]);
+		for (const auto& part : parts)
+		{
+			const bool hal = part == "HAL";
+			const std::string name = "Generated." + part;
+			const std::string folder = autogen_root(part);
+			const auto& passes = part_passes[part];
+			const auto resources = resources_of(passes);
+
+			// A program that has a resource of the engine's takes its id from there: a second declaration would be ambiguous.
+			ValuesList own_resources;
+			for (const auto& r : resources)
+				if (part == "RenderSystem" || std::ranges::find(engine_resources, r) == engine_resources.end())
+					own_resources.emplace_back(r);
+
+			ValuesList slots;
+			// Every table used as the element of a structured buffer, for the debug buffer viewer.
+			std::set<std::string> element_tables;
+			std::string element_names;
+			for (auto& table : parsed.tables)
+			{
+				if (part_of(table.loc) != part) continue;
+				if (table.slot)
+					slots.emplace_back(ValuesMap{ { "name", table.name }, { "id", table.slot->id } });
+				for (auto& v : table.values)
+					if (v.class_no_template.find("StructuredBuffer") != std::string::npos)
+						if (auto element = parsed.tables.find(v.template_arg); element && !element->find_option("shader_only"))
+							if (element_tables.insert("Table::" + element->qn).second)
+								element_names += "Table::" + element->qn + " ";
+			}
+
+			ValuesList pso_set_list;
+			std::set<std::string> list_imports;
+			for (const auto& [set_name, set] : pso_sets[part])
+			{
+				pso_set_list.emplace_back(ValuesMap{
+					{ "name", set_name },
+					{ "items", ValuesList(set.items.begin(), set.items.end()) },
+					{ "d3d12_items", ValuesList(set.d3d12_items.begin(), set.d3d12_items.end()) },
+				});
+			}
+			for (const auto& [ns, s] : sections)
+				if (s.part == part && !s.psos.empty())
+					list_imports.insert("Generated." + ns + ".PSO");
+
+			auto context = context_use_of(passes);
+			list_imports.merge(modules_in(context.tables));
+			check_part_use(name, part, list_imports);
+
+			auto element_imports = modules_in(element_names);
+			check_part_use(name, part, element_imports);
+
+			if (!hal)
+			{
+				auto exports = part_exports[part];
+				if (!own_resources.empty())
+				{
+					write_module(part, folder, name + ".Resources", {}, cpp_templates.generate(L"resources", ValuesMap{ { "resources", own_resources } }), true);
+					exports.push_back(name + ".Resources");
+				}
+				write_module(part, folder, name, exports, cpp_templates.generate(L"pso_sets", ValuesMap{ { "pso_sets", pso_set_list } }));
+			}
+			const std::string module = hal ? "HAL" : name;
+			GeneratedFile(folder + "/autogen", name + ".cpp") << cpp_templates.generate(L"part", ValuesMap{
+				{ "module", module },
+				{ "part", part },
+				{ "hal", hal },
+				{ "imports", ValuesList(list_imports.begin(), list_imports.end()) },
+				{ "slots", slots },
+				{ "resources", ValuesList(resources.begin(), resources.end()) },
+				{ "fields", context.fields },
+				{ "passes", context.passes },
+				{ "pso_sets", pso_set_list },
+			});
+			GeneratedFile(folder + "/autogen", name + ".BufferElements.cpp") << cpp_templates.generate(L"buffer_elements", ValuesMap{
+				{ "module", module },
+				{ "part", part },
+				{ "hal", hal },
+				{ "imports", ValuesList(element_imports.begin(), element_imports.end()) },
+				{ "types", ValuesList(element_tables.begin(), element_tables.end()) },
+			});
+		}
+
 		// Lives at the shader root (next to sig_hlsl.hlsl), not under autogen/,
 		// and is included by bare filename everywhere -- see the comment on
 		// those #include lines for why.
 		GeneratedFile(shaders_path, "enums.h") << hlsl_templates.generate(L"enums");
-		GeneratedFile(cpp_path, "pso.cpp") << cpp_templates.generate(L"psos", ValuesMap{ { "pso_sets", pso_set_list } });
 
-		GeneratedFile(cpp_path_render, "enums.h") << cpp_templates.generate(L"pass_enums");
-		GeneratedFile(cpp_path_render, "passes.ixx") << cpp_templates.generate(L"passes");
+		std::vector<std::string> generated_folders = { hlsl_path };
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(sources_path))
+			if (entry.is_directory() && entry.path().filename() == "autogen")
+				generated_folders.push_back(entry.path().generic_string());
 
 		// shaders_path itself is not swept: it holds hand-written shaders, and
 		// its one generated file (enums.h) is always written.
-		for (auto& f : remove_stale_outputs({ cpp_path, cpp_path_render, hlsl_path }))
+		for (auto& f : remove_stale_outputs(generated_folders))
 			std::cout << "removed stale " << f << std::endl;
 	}
 	catch (std::exception& e)

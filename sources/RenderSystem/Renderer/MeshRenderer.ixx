@@ -8,6 +8,7 @@ import :SceneObject;
 import :TextureAsset;
 import :MeshAsset;
 import :CullCapture;
+import Generated.Meshes.Common;
 
 using namespace HAL;
 export
@@ -18,7 +19,7 @@ export
 // After set_pipeline, which resets the slot to draw_id_none.
 inline void exec_draw_mesh_indirect(HAL::GraphicsContext& graphics, HAL::StructuredBufferView<DrawMeshCommand>& commands, uint max_commands)
 {
-	Slots::Meshes::IndirectDraw draw;
+	Slots::Binding::IndirectDraw draw;
 	draw.GetCommands() = commands.structured_buffer;
 	draw.GetBase()     = 0;
 	graphics.set(draw);

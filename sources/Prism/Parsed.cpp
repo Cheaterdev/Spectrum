@@ -20,6 +20,18 @@ static std::wstring normalized(const std::filesystem::path& p)
 	return s;
 }
 
+std::string part_of(const SourceLocation& loc)
+{
+	const auto path = std::filesystem::absolute(loc.file).lexically_normal();
+	for (auto it = path.begin(); it != path.end(); ++it)
+		if (*it == "sources")
+		{
+			auto part = std::next(it);
+			return part != path.end() && std::next(part) != path.end() ? part->string() : "";
+		}
+	return "";
+}
+
 GeneratedFile::GeneratedFile(std::string dir, const std::string& filename)
 	: path(dir + "/" + filename)
 {
@@ -56,6 +68,12 @@ std::vector<std::string> remove_stale_outputs(const std::vector<std::string>& ro
 		{
 			std::filesystem::remove(p);
 			removed.push_back(p.lexically_normal().generic_string());
+
+			for (auto dir = p.parent_path(); std::filesystem::is_empty(dir); dir = dir.parent_path())
+			{
+				std::filesystem::remove(dir);
+				if (dir == std::filesystem::path(root)) break;
+			}
 		}
 	}
 	std::sort(removed.begin(), removed.end());
@@ -341,64 +359,6 @@ void HaveType::detect_type(HaveOptions* options)
 	type = get_type();
 }
 
-Slot::Slot()
-{
-	max_counts[ValueType::SMP] = 0;
-	max_counts[ValueType::UAV] = 0;
-	max_counts[ValueType::SRV] = 0;
-	max_counts[ValueType::CB] = 2;
-	max_counts[ValueType::Struct] = 0;
-
-	ids[ValueType::SMP] = -1;
-	ids[ValueType::UAV] = -1;
-	ids[ValueType::SRV] = -1;
-	ids[ValueType::CB] = -1;
-	ids[ValueType::Struct] = -1;
-}
-
-Slot* Layout::find_slot(std::string_view name)
-{
-	return slots.find(name);
-}
-
-void Layout::set_slots(int offset /*= 0*/)
-{
-	for (auto& s : slots)
-	{
-		s.id = offset++;
-	}
-
-	for (auto& c : child_layouts)
-	{
-		c->set_slots(offset);
-	}
-}
-
-void Layout::setup()
-{
-	if (parent_ptr)
-		types_counts = parent_ptr->types_counts;
-	for (auto& s : slots)
-	{
-		for (int type = 0; type < ValueType::Count; type++)
-		{
-			auto count = s.max_counts[type];
-
-			if (type == ValueType::Struct) continue;
-			if (s.max_counts[type])
-			{
-				s.ids[type] = types_counts++;
-
-				// for offset, remove later, use cb
-				if (type == ValueType::CB) types_counts++;
-			}
-		}
-	}
-
-	for (auto& l : child_layouts)
-		l->setup();
-}
-
 void Table::setup(Parsed* all)
 {
 	counts[ValueType::SMP] = 0;
@@ -491,39 +451,6 @@ void Table::setup(Parsed* all)
 		}
 		else
 			counts[v.value_type] += v.array_count;
-
-		if (slot)
-		{
-			if (v.value_type == ValueType::Struct)
-			{
-				for (int i = 0; i < ValueType::Struct; i++)
-				{
-					slot->max_counts[i] = std::max(slot->max_counts[i], counts[i]);
-				}
-			}
-			else
-
-				slot->max_counts[v.value_type] = std::max(slot->max_counts[v.value_type], counts[v.value_type]);
-		}
-	}
-
-	if (bindless_srv)
-		slot->max_counts[ValueType::SRV] = std::max(slot->max_counts[ValueType::SRV], 1);
-
-	//check aligning
-	if (slot)
-	{
-		for (auto& v : values)
-		{
-			int offset = 0;
-
-			if (v.value_type == ValueType::CB)
-			{
-				offset += v.size;
-			}
-
-			offset = offset % 4;
-		}
 	}
 
 	for (auto& v : values)
@@ -547,11 +474,6 @@ RaytracePSO* Parsed::find_rtx(std::string_view name)
 	return raytrace_pso.find(name);
 }
 
-Layout* Parsed::find_layout(std::string_view name)
-{
-	return layouts.find(name);
-}
-
 Table* Parsed::find_table(std::string_view name)
 {
 	return tables.find(name);
@@ -564,51 +486,13 @@ Enum* Parsed::find_enum(std::string_view name)
 
 void Parsed::setup()
 {
-	for (auto& l : layouts)
-	{
-		if (!l.parent.empty())
-		{
-			l.parent_ptr = find_layout(l.parent.front());
-			l.parent_ptr->child_layouts.push_back(&l);
-		}
-		for (auto& s : l.slots)
-		{
-			s.layout = &l;
-		}
-	}
-
-	for (auto& l : layouts)
-	{
-		if (!l.parent.empty())
-			l.parent_ptr = find_layout(l.parent.front());
-		else
-			root_layouts.push_back(&l);
-
-		for (auto& s : l.slots)
-		{
-			s.layout = &l;
-		}
-	}
-
-	for (auto& l : root_layouts)
-		l->set_slots();
+	for (auto& s : slots)
+		s.id = std::stoi(s.expr);
 
 	for (auto& t : tables)
 	{
-		for (auto& o : t.options)
-		{
-			if (o.name == "Bind")
-			{
-				t.slot = find_layout(o.value_atom.owner_name)->find_slot(o.value_atom.expr);
-				if (!t.slot)
-					throw std::runtime_error("cannot find slot " + o.value_atom.owner_name + " " + o.value_atom.expr);
-			}
-		}
+		if (const Option* bind = t.find_option("Bind"))
+			t.slot = slots.find(bind->value_atom.expr);
 		t.setup(this);
-	}
-
-	for (auto& layout : root_layouts)
-	{
-		layout->setup();
 	}
 }

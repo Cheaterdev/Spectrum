@@ -4,7 +4,7 @@ import wrl;
 import Core;
 import d3d12;        // ID3D12ShaderReflection / ID3D12LibraryReflection
 import dxc;
-import :Slots;       // get_slot
+import :SlotID;      // get_slot
 
 // D3D12 implementation of the reflect_shader() seam declared in
 // DXC/DXC.ShaderCompiler.cpp.  Extracts per-pass constant-buffer slot usage from

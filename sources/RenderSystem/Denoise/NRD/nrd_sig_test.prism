@@ -17,10 +17,10 @@ namespace Denoise
 		# PSO correlated with a wrap->clamp sampler bug on mesh rendering/material
 		# previews going away, but no causal mechanism was found -- NRD_Clear_Test's
 		# samplers are baked as isolated D3D12_STATIC_SAMPLER_DESC entries in its own
-		# root signature (no shared heap), and DefaultLayout's generated files were
+		# root signature (no shared heap), and the generated layout files were
 		# byte-identical with/without it. Brought back at user's request to debug
 		# directly rather than treat the correlation as proof.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct Clear_Constants
 		{
 			float gDebug;
@@ -31,8 +31,6 @@ namespace Denoise
 
 		ComputePSO NRD_Clear_Test
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = main]
 			compute = "nrd/sig_clear.hlsl";
 		}
@@ -96,7 +94,7 @@ namespace Denoise
 			uint gIsRectChanged;
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_ClassifyTilesResources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -107,12 +105,11 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_ClassifyTiles
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_classifytiles.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_SmoothTilesResources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -122,12 +119,11 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_SmoothTiles
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_smoothtiles.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_CopyResources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -140,14 +136,13 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_Copy
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_copy.hlsl";
 		}
 
 		# FIRST_PASS=1: no gIn_Shadow_Translucency (only compiled in when
 		# FIRST_PASS==0 || TRANSLUCENCY==1, and TRANSLUCENCY=0 here).
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_BlurFirstPass1Resources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -161,13 +156,12 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_BlurFirstPass1
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_blur_fp1.hlsl";
 		}
 
 		# FIRST_PASS=0: gIn_Shadow_Translucency IS compiled in.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_BlurFirstPass0Resources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -182,12 +176,11 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_BlurFirstPass0
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_blur_fp0.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_TemporalStabilizationResources
 		{
 			SIGMASharedConstants sharedConstants;
@@ -204,12 +197,11 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_TemporalStabilization
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_temporalstabilization.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct SIGMA_SplitScreenResources
 		{
 			Texture2D<float> gIn_ViewZ;
@@ -219,7 +211,6 @@ namespace Denoise
 
 		ComputePSO NRD_SIGMA_SplitScreen
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_sigma_splitscreen.hlsl";
 		}
@@ -230,7 +221,7 @@ namespace Denoise
 		# kernels (Validation embeds this plus 2 extra uint fields of its own, see
 		# REBLUR_ValidationResources below). Embedded (not [Bind] on its own) into
 		# each REBLUR_*Resources struct below, same plain-struct-composition pattern
-		# as Frustum/Camera in FrameData.prism -- accessed as
+		# as Frustum/Camera in frame.prism -- accessed as
 		# resources.GetSharedConstants().GetGWorldToClip() etc from C++. Field name
 		# is "sharedConstants", not "shared" -- "shared" is an HLSL storage-class
 		# keyword (groupshared-adjacent), and DXC misparses "REBLURSharedConstants
@@ -316,7 +307,7 @@ namespace Denoise
 			uint gReturnHistoryLengthInsteadOfOcclusion;
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_ClassifyTilesResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -326,12 +317,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_ClassifyTiles
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_classifytiles.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_HitDistReconstructionResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -344,7 +334,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_HitDistReconstruction
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_hitdistreconstruction.hlsl";
 		}
@@ -354,16 +343,15 @@ namespace Denoise
 		# as a distinct pipeline, so it needs its own PSO for item 8's dispatch loop.
 		ComputePSO NRD_REBLUR_HitDistReconstruction5x5
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_hitdistreconstruction_5x5.hlsl";
 		}
 
 		# REBLUR_SPECULAR's permutation of the same kernel (see
-		# [[project-nrd-integration]] and HAL.NRD.cpp's dispatch.identifier routing) --
+		# [[project-nrd-integration]] and NRD.cpp's dispatch.identifier routing) --
 		# same resource *count* as diffuse (4 in + 1 out), Diff->Spec renamed, per
 		# REBLUR_HitDistReconstruction.resources.hlsli's NRD_SPEC-only branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_HitDistReconstructionSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -376,19 +364,17 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_HitDistReconstruction_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_hitdistreconstruction_specular.hlsl";
 		}
 
 		ComputePSO NRD_REBLUR_HitDistReconstruction5x5_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_hitdistreconstruction_5x5_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PrePassResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -401,7 +387,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PrePass
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_prepass.hlsl";
 		}
@@ -409,7 +394,7 @@ namespace Denoise
 		# REBLUR_SPECULAR's permutation -- one extra output (gOut_SpecHitDistForTracking,
 		# no diffuse equivalent) vs the diffuse struct, per
 		# REBLUR_PrePass.resources.hlsli's NRD_SPEC-only branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PrePassSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -423,12 +408,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PrePass_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_prepass_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_TemporalAccumulationResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -452,7 +436,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_TemporalAccumulation
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_temporalaccumulation.hlsl";
 		}
@@ -464,7 +447,7 @@ namespace Denoise
 		# (14 inputs total, vs diffuse's 12 -- specular tracks an extra hit-distance
 		# pair diffuse doesn't need), and gOut_Data1/gOut_Spec/gOut_SpecFast/
 		# gOut_SpecHitDistForTracking/gOut_Data2 (5 outputs, vs diffuse's 4).
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_TemporalAccumulationSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -491,12 +474,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_TemporalAccumulation_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_temporalaccumulation_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_HistoryFixResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -512,7 +494,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_HistoryFix
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_historyfix.hlsl";
 		}
@@ -520,7 +501,7 @@ namespace Denoise
 		# REBLUR_SPECULAR's permutation -- one extra input (gIn_SpecHitDistForTracking,
 		# no diffuse equivalent) vs the diffuse struct, per
 		# REBLUR_HistoryFix.resources.hlsli's NRD_SPEC-only branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_HistoryFixSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -537,12 +518,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_HistoryFix_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_historyfix_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_BlurResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -557,7 +537,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_Blur
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_blur.hlsl";
 		}
@@ -565,7 +544,7 @@ namespace Denoise
 		# REBLUR_SPECULAR's permutation -- same resource count as diffuse (5 in + 2
 		# out), Diff->Spec renamed, per REBLUR_Blur.resources.hlsli's NRD_SPEC-only
 		# branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_BlurSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -580,7 +559,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_Blur_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_blur_specular.hlsl";
 		}
@@ -588,7 +566,7 @@ namespace Denoise
 		# TEMPORAL_STABILIZATION=0: PostBlur also emits gOut_InternalData/gOut_DiffCopy
 		# (TemporalStabilization pass is disabled, so PostBlur itself must produce
 		# the data those would have carried forward).
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PostBlurTS0Resources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -605,7 +583,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PostBlurTS0
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_postblur_ts0.hlsl";
 		}
@@ -613,7 +590,7 @@ namespace Denoise
 		# REBLUR_SPECULAR's permutation -- same resource count as diffuse (5 in + 4
 		# out), Diff->Spec renamed, per REBLUR_PostBlur.resources.hlsli's
 		# TEMPORAL_STABILIZATION=0, NRD_SPEC-only branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PostBlurTS0SpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -630,14 +607,13 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PostBlurTS0_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_postblur_ts0_specular.hlsl";
 		}
 
 		# TEMPORAL_STABILIZATION=1: the TemporalStabilization pass runs afterward and
 		# owns gOut_InternalData itself, so PostBlur skips producing it here.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PostBlurTS1Resources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -652,7 +628,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PostBlurTS1
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_postblur_ts1.hlsl";
 		}
@@ -660,7 +635,7 @@ namespace Denoise
 		# REBLUR_SPECULAR's permutation -- same resource count as diffuse (5 in + 2
 		# out), Diff->Spec renamed, per REBLUR_PostBlur.resources.hlsli's
 		# TEMPORAL_STABILIZATION=1, NRD_SPEC-only branch.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_PostBlurTS1SpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -675,12 +650,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_PostBlurTS1_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_postblur_ts1_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_TemporalStabilizationResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -699,7 +673,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_TemporalStabilization
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_temporalstabilization.hlsl";
 		}
@@ -708,7 +681,7 @@ namespace Denoise
 		# REBLUR_TemporalStabilization.resources.hlsli's NRD_SPEC-only branch: one
 		# extra input (gIn_SpecHitDistForTracking, no diffuse equivalent) vs the
 		# diffuse struct (8 inputs vs 7), same 4 outputs (Diff->Spec renamed).
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_TemporalStabilizationSpecularResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -728,12 +701,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_TemporalStabilization_Specular
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_temporalstabilization_specular.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_SplitScreenResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -744,12 +716,11 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_SplitScreen
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_splitscreen.hlsl";
 		}
 
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct REBLUR_ValidationResources
 		{
 			REBLURSharedConstants sharedConstants;
@@ -767,7 +738,6 @@ namespace Denoise
 
 		ComputePSO NRD_REBLUR_Validation
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_reblur_validation.hlsl";
 		}
@@ -775,7 +745,7 @@ namespace Denoise
 		# Clear.cs.hlsl|FLOAT=0 -- the uint4 permutation of the kernel already ported
 		# (FLOAT=1) as Clear_Constants/NRD_Clear_Test. Separate struct: gOut's type
 		# differs (uint4 vs float4), so it can't share Clear_Constants' name/shape.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct Clear_UInt4Resources
 		{
 			RWTexture2D<uint4> gOut;
@@ -783,7 +753,6 @@ namespace Denoise
 
 		ComputePSO NRD_Clear_UInt4
 		{
-			root = DefaultLayout;
 			[EntryPoint = main]
 			compute = "nrd/sig_clear_uint4.hlsl";
 		}
@@ -828,7 +797,7 @@ namespace Denoise
 		# once already before this settled). A real fix is a broader RenderSystem
 		# pass to have NRD's inputs arrive already in its shape instead of packing
 		# anywhere at all.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct NRD_GBufferPackParams
 		{
 			GBuffer gbuffer;
@@ -864,7 +833,6 @@ namespace Denoise
 
 		ComputePSO NRD_GBufferPack
 		{
-			root = DefaultLayout;
 			[EntryPoint = CS]
 			compute = "nrd/gbuffer_pack.hlsl";
 		}
@@ -928,7 +896,7 @@ namespace Denoise
 		# RGB, purely so the debug-view dropdown ("RTX Indirect (REBLUR), Unpacked")
 		# can show a true-color preview -- the real consumer, RTXCombine, does its
 		# own unpack in rtx_combine.hlsl and doesn't use this texture.
-		[Bind = DefaultLayout::Instance2]
+		[Bind = Instance2]
 		struct NRD_UnpackDebugParams
 		{
 			Texture2D<float4> Packed;
@@ -937,14 +905,13 @@ namespace Denoise
 
 		ComputePSO NRD_UnpackDebug
 		{
-			root = DefaultLayout;
 			[EntryPoint = CS]
 			compute = "nrd/unpack_debug.hlsl";
 		}
 
 		# Real per-frame REBLUR_DIFFUSE execution (see [[project-nrd-integration]]).
 		# No ComputePSO of its own -- like UpscalingDLSSRR, this is an opaque
-		# multi-dispatch C++ call (nvidia::NRD::get().execute_reblur(), HAL.NRD.cpp) issuing
+		# multi-dispatch C++ call (nvidia::NRD::get().execute_reblur(), NRD.cpp) issuing
 		# NRD's own returned dispatch list against the 21 kernel PSOs already
 		# declared above, not a single shader this engine compiles directly.
 		# ensure_pools() is a real side effect (sizes NRD's pool textures), moved to
@@ -979,9 +946,9 @@ namespace Denoise
 		# nothing (that pass stays gated to RTXReference only, see its own PassNode
 		# comment), purely so VSM's own signal can be inspected/compared denoised.
 		# Same "opaque multi-dispatch C++ call" shape as NRD_REBLUR_Execute above
-		# (nvidia::NRD::get().execute_shadow(), HAL.NRD.cpp) issuing the SIGMA kernel
+		# (nvidia::NRD::get().execute_shadow(), NRD.cpp) issuing the SIGMA kernel
 		# PSOs already declared above. A SEPARATE nrd::Instance from REBLUR's (see
-		# HAL.NRD.ixx's own comment on why: independent gates, and NRD requires
+		# NRD.ixx's own comment on why: independent gates, and NRD requires
 		# CommonSettings::frameIndex to increment exactly once per real frame per
 		# Instance, which two totally independent Instances make trivially true
 		# without any cross-pass coordination). Both branches still require
@@ -1024,7 +991,7 @@ namespace Denoise
 		# DLSS-RR (see [[project-nrd-integration]]): adds REBLUR's denoised indirect
 		# GI onto ResultTexture. Runs whenever DLSS-RR is NOT the active upscaler --
 		# RTXCombine covers the DLSS-RR case itself.
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct NRD_IndirectCombineParams
 		{
 			GBuffer gbuffer;
@@ -1035,7 +1002,6 @@ namespace Denoise
 
 		ComputePSO NRD_IndirectCombine
 		{
-			root = DefaultLayout;
 			[EntryPoint = CS]
 			compute = "nrd/nrd_indirect_combine.hlsl";
 		}
@@ -1069,7 +1035,7 @@ namespace Denoise
 		# passes would otherwise have written; exactly one of NRD_ShadowCombine/
 		# VSM_ShadowResolve/VSM_Combine writes it each frame (see
 		# VSMSelectors::shadow_source, [[project-nrd-integration]]).
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct NRD_ShadowCombineParams
 		{
 			GBuffer gbuffer;
@@ -1080,7 +1046,6 @@ namespace Denoise
 
 		ComputePSO NRD_ShadowCombine
 		{
-			root = DefaultLayout;
 			[EntryPoint = CS]
 			compute = "nrd/nrd_shadow_combine.hlsl";
 		}

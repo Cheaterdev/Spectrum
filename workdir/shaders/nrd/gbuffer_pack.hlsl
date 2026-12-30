@@ -53,7 +53,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
 	}
     Out_ViewZ[dispatchID.xy] = viewZ;
 
-	// compress_normals() (FrameData.prism) always scales the unit normal by a
+	// compress_normals() (frame.prism) always scales the unit normal by a
 	// positive scalar before biasing to [0,1] -- re-normalizing recovers the
 	// original direction exactly (same decode as normal_roughness_repack.hlsl).
 	float4 encoded = GBuffer_Normals[dispatchID.xy];
@@ -69,7 +69,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
 	// REBLUR's gIn_Mv is hardcoded Texture2D<float3> regardless of 2D/3D
 	// mode (see this pass's .prism comment) -- GBuffer_Speed is only 2D
 	// screen-space, so z is a constant 0 pad, matching
-	// CommonSettings::motionVectorScale.z = 0 (set in HAL.NRD.cpp).
+	// CommonSettings::motionVectorScale.z = 0 (set in NRD.cpp).
 	Out_Mv[dispatchID.xy] = float4(GBuffer_Speed[dispatchID.xy], 0, 0);
 
 	// Front-end pack only the selected raw (RGB=hit color, A=hit distance)

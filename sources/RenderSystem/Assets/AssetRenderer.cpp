@@ -8,6 +8,14 @@ import :FrameGraphContext;
 import :MipMapGenerator;
 import :EngineAssets;
 import :BRDF;
+import Generated.Editor;
+import Generated.Frame.Common;
+import Generated.Frame.Dev.Common;
+import Generated.Meshes.Common;
+import Generated.Raytrace.Common;
+import Generated.Shadows.VSM.Common;
+import Generated.Shadows.VSM.PSO;
+import Generated.RenderSystem.Resources;
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -26,7 +34,7 @@ public:
 
 	float time = 0;
 
-	// FrameInfo::debugFlags for this graph's frame (Dev::RTXDebugFlags), set by the
+	// FrameInfo::debugFlags for this graph's frame (Frame::Dev::RTXDebugFlags), set by the
 	// preview before each render.
 	uint32_t debug_flags = 0;
 
@@ -51,8 +59,7 @@ public:
 			GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
 			auto& compute = context.get_list()->get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
-			context.graph->set_slot(SlotID::FrameInfo, compute);
+			context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 			Slots::Shadows::VSM::SkyAmbientData ambient;
 			gbuffer.set_table(ambient.GetGbuffer());
@@ -87,9 +94,6 @@ public:
 			auto& frame = graph->get_context<ViewportInfo>();
 			auto& scene = graph->get_context<SceneInfo>();
 			auto& cam   = graph->get_context<CameraInfo>();
-
-			command_list->get_graphics().set_signature(Layouts::DefaultLayout);
-			command_list->get_compute().set_signature(Layouts::DefaultLayout);
 
 			MeshRenderContext::ptr context(new MeshRenderContext());
 			context->current_time = (size_t)time;
@@ -128,8 +132,8 @@ public:
 
 			context->list->get_graphics().set_rtv(gbuffer.compiled, RTOptions::Default | RTOptions::ClearAll);
 
-			graph->set_slot(SlotID::FrameInfo, command_list->get_graphics());
-			graph->set_slot(SlotID::FrameInfo, command_list->get_compute());
+			graph->set_slot(Slots::Frame::FrameInfo::ID, command_list->get_graphics());
+			graph->set_slot(Slots::Frame::FrameInfo::ID, command_list->get_compute());
 
 			scene_renderer->render(context, scene.scene->get_ptr<Scene>());
 
@@ -170,11 +174,11 @@ public:
 			PROFILE(L"FrameInfo");
 			Slots::Frame::FrameInfo frame_info;
 			//// hack zone
-			auto sky = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered);
+			auto sky = graph.builder.get(Resources::sky_cubemap_filtered);
 			if (sky && sky->resource)
 				frame_info.GetSky() = sky->get_handler<Handlers::TextureCube>()->texture_cube;
 
-			auto sky_diffuse = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered_diffuse);
+			auto sky_diffuse = graph.builder.get(Resources::sky_cubemap_filtered_diffuse);
 			if (sky_diffuse && sky_diffuse->resource)
 				frame_info.GetSky_diffuse() = sky_diffuse->get_handler<Handlers::TextureCube>()->texture_cube;
 			/////////
@@ -241,7 +245,7 @@ void AssetRenderer::draw(Scene::ptr scene, HAL::Texture::ptr result)
 	caminfo.cam        = &cam;
 
 	rendering->render(graph);
-	graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, result->resource, {}, ResourceFlags::Required);
+	graph.builder.pass_texture(Resources::swapchain, result->resource, {}, ResourceFlags::Required);
 
 	graph.setup();
 	graph.compile(frame++);
@@ -449,7 +453,7 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
 		skyinfo.studio_fill = (float)settings->studio_fill;
 	}
 
-	rendering->debug_flags = hide_lobe ? (uint32_t)Dev::RTXDebugFlags::HideMaterialLobe : 0u;
+	rendering->debug_flags = hide_lobe ? (uint32_t)Frame::Dev::RTXDebugFlags::HideMaterialLobe : 0u;
 
 	graph.builder.debug = true;
 	// See AssetRenderer::draw's identical comment -- these are thumbnail/
@@ -463,7 +467,7 @@ void SceneTextureRenderer::render_scene(Scene::ptr scene, HAL::Texture::ptr resu
 	caminfo.cam        = &cam;
 
 	rendering->render(graph);
-	graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, result->resource, {}, ResourceFlags::Required);
+	graph.builder.pass_texture(Resources::swapchain, result->resource, {}, ResourceFlags::Required);
 
 	graph.setup();
 	graph.compile(frame++);
@@ -540,7 +544,6 @@ void SceneTextureRenderer::subtract_lobes(HAL::Texture::ptr with, HAL::Texture::
 	}
 
 	auto& compute = list->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
 
 	Slots::Editor::PreviewDiffParams params;
 	params.GetA()      = with_view.texture_2d;

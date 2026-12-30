@@ -8,6 +8,9 @@ import :Utils;   // get_backend_name() for per-backend PSO cache
 SERIALIZE_IMPL(HAL::PipelineStateDesc)
 {
 	ar& NVP(name);
+
+	// Unused: saved materials have the number of a root layout here, from when there were several.
+	int layout = 0;
 	ar& NVP(layout);
 
 	ar& NVP(topology);
@@ -28,7 +31,6 @@ SERIALIZE_IMPL(HAL::PipelineStateDesc)
 SERIALIZE_IMPL(HAL::ComputePipelineStateDesc)
 {
 	ar& NVP(name);
-	ar& NVP(layout);
 	ar& NVP(shader);
 }
 
@@ -47,7 +49,7 @@ namespace HAL
 	PipelineState::PipelineState(Device& device, PipelineStateDesc _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
-		root_signature = device.get_engine_root_layout_holder().get_signature(desc.layout);
+		root_signature = device.get_root_signature();
 		on_change();
 		register_shader(desc.pixel);
 		register_shader(desc.vertex);
@@ -213,7 +215,7 @@ namespace HAL
 	ComputePipelineState::ComputePipelineState(Device& device, const ComputePipelineStateDesc& _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
-		root_signature = device.get_engine_root_layout_holder().get_signature(desc.layout);
+		root_signature = device.get_root_signature();
 		on_change();
 		register_shader(desc.shader);
 	}

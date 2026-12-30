@@ -3,7 +3,7 @@
 // SIGMA_Copy.resources.hlsli itself, but all 12 macros must still be
 // #defined for NRD.hlsli's "custom engine" branch detection to activate.
 // Constants route through the real SIGMASharedConstants CBV (see
-// HAL.NRD.cpp's fill_sigma_shared_constants).
+// NRD.cpp's fill_sigma_shared_constants).
 #include "../autogen/SIGMA_CopyResources.h"
 
 #define NRD_CONSTANTS_START( resourceName ) \

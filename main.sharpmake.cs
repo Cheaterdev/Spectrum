@@ -669,6 +669,9 @@ namespace Spectrum
         {
             SourceRootPath = @"[project.SharpmakeCsPath]\sources\Tools";
             AssemblyName = "SpectrumTools";
+            // The tests' PSOs: spectrum_tool precompiles them too, for the devices that have no shader compiler.
+            AdditionalSourceRootPaths.Add(@"[project.SharpmakeCsPath]\sources\Test\autogen");
+            AdditionalSourceRootPaths.Add(@"[project.SharpmakeCsPath]\sources\Test\Tests\autogen");
         }
 
         public override void ConfigureAll(Configuration conf, CustomTarget target)

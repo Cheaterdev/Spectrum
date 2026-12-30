@@ -5,8 +5,11 @@ import :Context;
 import :UpscalingDLSS;
 import HAL;
 import Core;
+import Generated.Denoise.NRD;
+import Generated.Frame.Common;
+import Generated.GI.Common;
+import Generated.Reflections.Common;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -26,7 +29,7 @@ using namespace HAL;
 // DLSS-RR is selected.
 // setup() is fully generated (nrd_sig_test.prism's own [SetupCondition]).
 
-void PassDefault<Passes::Denoise::NRD::NRD_GBufferPack>::render(
+extern "C++" void PassDefault<Passes::Denoise::NRD::NRD_GBufferPack>::render(
 	Passes::Denoise::NRD::NRD_GBufferPack::Context& data, FrameContext& context)
 {
 	auto& compute = context.get_list()->get_compute();
@@ -34,14 +37,14 @@ void PassDefault<Passes::Denoise::NRD::NRD_GBufferPack>::render(
 
 	GBuffer gbuffer = GBufferViewDesc::actualize(data);
 
-	// FrameInfo (camera matrices, jitter -- Frame::FrameLayout::CameraData) isn't
+	// FrameInfo (camera matrices, jitter -- the CameraData slot) isn't
 	// bound automatically; every other pass reading it (IndirectRTX,
 	// RTXCombine) sets it explicitly first. Missed this originally --
 	// CreateFrameInfo() in gbuffer_pack.hlsl was reading whatever the root
 	// signature's CameraData slot happened to still hold from a previous
 	// dispatch (or nothing, on the first dispatch of this list), not this
 	// frame's real camera.
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	compute.set_pipeline<PSOS::Denoise::NRD::NRD_GBufferPack>();
 	Slots::Denoise::NRD::NRD_GBufferPackParams params;

@@ -8,7 +8,7 @@ must agree between the GPU and the CPU, or that are pure boilerplate to write
 by hand:
 
   - GPU/CPU shared structs and how they bind to root-signature slots
-  - root layouts (slots and static samplers)
+  - slots: names for the root constants those structs bind to
   - graphics, compute, raytracing and work-graph pipeline state objects
   - FrameGraph passes: their resources, how those are created/read/written,
     and when the pass runs
@@ -44,24 +44,62 @@ groups.
 Generated output (checked in, never edited by hand — every file carries a
 DO-NOT-EDIT banner and is overwritten on the next run):
 
-  sources/HAL/autogen/                    C++: tables, slots, layouts, PSOs,
-                                          RTX PSOs, enums, Constants.ixx,
-                                          autogen.ixx (the HAL:Autogen module)
-  sources/RenderSystem/FrameGraph/autogen/ C++: per-pass headers (pass/*.h),
-                                          pipelines (*.pipeline.h),
-                                          pass_defaults.h/.cpp, resource_ids.h,
-                                          pass_ids.h, context_deps.h,
-                                          context_snapshot.cpp, passes.ixx
-  workdir/shaders/autogen/                HLSL: tables, layouts, RTX passes,
+  autogen/ next to the .prism files       C++: modules per namespace with its
+                                          tables, slots, enums, constants, PSOs,
+                                          passes and pipelines
+  sources/<Part>/autogen/                 C++: Generated.<Part>, which re-exports
+                                          the modules of that part (see PARTS)
+  workdir/shaders/autogen/                HLSL: tables, RTX passes,
                                           work-graph node macros
   workdir/shaders/enums.h                 HLSL enums
 
-Generated C++ files sit in a subfolder per namespace, and module partitions
-carry the namespace too: a struct Glyph in UI::Text is
-sources/HAL/autogen/tables/UI/Text/Glyph.table.ixx, module
-HAL:Autogen.Tables.UI.Text.Glyph (pass headers: autogen/pass/UI/Text/...).
-HLSL files stay flat, since shaders #include them by path. Moving a
-declaration to another namespace moves its files: run generate_project.bat.
+The C++ for namespace UI::Text, declared in Font/font_render.prism, is in
+sources/RenderSystem/Font/autogen/:
+
+  Generated.UI.Text.Common   structs, slots, enums, constants, render targets
+  Generated.UI.Text.PSO      PSOs (:Part1, :Part2 ... if there are many)
+  Generated.UI.Text.Passes     its PassNodes, with their generated setup
+  Generated.UI.Text.Pipelines  its pipelines
+  Generated.UI.Text          all of them, and the namespaces inside UI::Text
+
+Import what the file uses: `import Generated.UI.Text.Common;` for a struct,
+`import Generated.UI;` for everything in UI. A change to a .prism file
+recompiles the files that import its namespace. A RaytracePSO with its raygens
+and passes is a module of its own (Generated.Raytrace.MainRTX). A namespace
+can use the types of others, but two can't use each other's: that is an error.
+
+Namespaces declared in sources/HAL (Binding) are partitions of module HAL
+instead and come with `import HAL;`, because the HAL uses them itself.
+
+HLSL files stay flat, since shaders #include them by path. A new namespace, or a
+new folder for one, means new files: run generate_project.bat.
+
+
+--------------------------------------------------------------------------------
+  PARTS
+--------------------------------------------------------------------------------
+
+A .prism file can be in any folder of sources/: HAL, RenderSystem, Spectrum,
+Test, Tools. Each of those is a part, and its project compiles what is generated
+from its files. Test's passes, PSOs and slots are in test.exe, not in the engine.
+(spectrum_tool compiles Test's generated files too, to precompile the shaders.)
+
+  Generated.Test             everything the part declares, and its PSOSets::
+  Generated.Test.Resources   Resources::X, the ids of its passes' resources
+  autogen/Generated.Test.cpp adds the part's PSO sets, slots, passes, resources
+                             and context fields to the engine's lists, from
+                             globals: they are complete before main() starts
+
+What prismc checks:
+
+  - A part uses its own declarations and those of the engine below it (HAL, then
+    RenderSystem). Test can use RenderSystem's structs, not the other way round,
+    and Test and Spectrum can't use each other's.
+  - A top-level namespace belongs to one part, and can't have a part's name.
+  - sources/HAL can't declare PSOs or passes.
+
+A resource with the same name in two parts is the same resource, so a test pass
+can read GBuffer_Albedo. Its Resources:: constant is then in the engine's module.
 
 
 --------------------------------------------------------------------------------
@@ -100,7 +138,7 @@ Comments        # to end of line. (Inside HLSL function bodies and %{ }%
                 there is reported as an error.)
 
 Declarations    <kind> Name [: Parent, ...] { body }
-                struct, layout, enum, ComputePSO, GraphicsPSO, WorkgraphPSO,
+                struct, slot, enum, ComputePSO, GraphicsPSO, WorkgraphPSO,
                 RaytracePSO, RaytraceRaygen, RaytracePass, PassNode, PassView,
                 Pipeline, rt, plus top-level `const`, all of which may sit
                 inside a `namespace` block (see NAMESPACES).
@@ -115,7 +153,7 @@ Option values
   literal              [Size = 128]  [MipCount = 1]
   name                 [Format = R16G16B16A16_FLOAT]  [EntryPoint = CS]
   Owner::name          [Size = ViewportContext::frame_size]
-                       [Bind = DefaultLayout::Instance0]
+                       [Bind = Instance0]
   flag set             [Always = UnorderedAccess | Static]
   list                 [Write = {albedo, normals}]
   raw C++ (backticks)  [Size = `sizeof(Table::TileRecord) * 256`]
@@ -134,7 +172,7 @@ Types (fields)  HLSL scalars/vectors/matrices (uint, float3, float4x4, int2,
   struct — GPU/CPU SHARED DATA AND BINDINGS
 --------------------------------------------------------------------------------
 
-    [Bind = DefaultLayout::Instance0]
+    [Bind = Instance0]
     struct VoxelTilingParams
     {
         uint4 voxels_per_tile;
@@ -153,7 +191,7 @@ accessors. Fields of another struct type nest; `struct B : A` inherits A's
 fields.
 
 Struct options
-  [Bind = Layout::slot]   bind to that root-signature slot (Slots::Name in
+  [Bind = Slot]           bind to that root-signature slot (Slots::Name in
                           C++). Two structs on the SAME slot overwrite each
                           other within one draw/dispatch — give each struct
                           used together its own InstanceN slot.
@@ -223,20 +261,17 @@ HLSL functions
 
 
 --------------------------------------------------------------------------------
-  layout, enum, const
+  slot, enum, const
 --------------------------------------------------------------------------------
 
-    layout FrameLayout
-    {
-        slot CameraData;
-        slot SceneData;
-        Sampler linearSampler = SamplerLinearWrapDesc;
-    }
-    layout DefaultLayout : FrameLayout { slot Instance0; ... }
+    slot CameraData = 0;
 
-A layout is a root signature: its slots (which structs bind to with
-[Bind = Layout::slot]) and static samplers. `: Parent` inherits the parent's
-slots first. Generates Layouts::Name, SlotID values, and HLSL layout headers.
+A name for one of the 16 constants of the engine's root signature, for
+[Bind = CameraData]. There is one root signature (HAL.RootSignature.ixx, and
+workdir/shaders/root_signature.hlsl for the static samplers), so nothing
+declares or chooses one. Two slots can't have the same number. Instance0 to
+Instance5 (sources/HAL/SIG/slots.prism) are for anything; a struct that is
+bound together with everything else has its own slot, declared next to it.
 
     enum ShadowSource { VSM; RTXReference; }
 
@@ -267,14 +302,16 @@ remain for what the expression language can't say (sizeof, a lambda).
     }
 
 Groups declarations by system. Any declaration can go inside, blocks nest,
-and a namespace can be reopened in the same or another file (ui.prism and
-font_render.prism can both add to UI).
+and a namespace can be reopened in the same file or another one in the same
+folder (debug_view.prism and graph_debug.prism both add to Dev). prismc reports an error when
+one namespace has declarations in two folders; a nested namespace may have its
+own (UI::Text is in Font/).
 
 Generated C++ and HLSL use the namespace: a struct Glyph in UI::Text becomes
 Table::UI::Text::Glyph and Slots::UI::Text::Glyph in C++ (PSOS::, RT::,
 Passes::, Pipelines::, Constants:: likewise) and UI::Text::Glyph in HLSL.
-Enums, layouts and RTX raygens/passes are declared at global scope, so in C++
-they are Shadows::VSM::ShadowSource, Frame::DefaultLayout, GI::DDGI::DDGIProbeTrace.
+Enums and RTX raygens/passes are declared at global scope, so in C++
+they are Shadows::VSM::ShadowSource, GI::DDGI::DDGIProbeTrace.
 
 C++ has only the full names -- engine code writes PSOS::Environment::
 CubemapENVDiffuse, not PSOS::CubemapENVDiffuse. HLSL additionally gets a flat
@@ -282,14 +319,15 @@ alias (`using UI::Text::Glyph;`), so shaders keep using the short name.
 Because of that alias, declaration names must still be unique across all
 namespaces. References inside .prism files stay unqualified, except inside
 raw backtick C++, which is pasted as written and needs the full name
-(`sizeof(Table::Dev::TileRecord)`).
+(`sizeof(Table::Shadows::TileRecord)`).
 
-The flat enum values of the generated ID enums are unaffected: PSO::X,
-SlotID::X, Layouts::X, PassID::X, ResourceID::X, IndirectCommands::X.
+IDs: a pass's is Passes::UI::UI_Render::ID, a resource's is Resources::X
+(import Generated.<Part>.Resources). Both are the CRC32 of the name, like SlotID.
+Resource names have no namespace.
 
 A namespace can't be named after a declaration, or after a scope the
 generated code qualifies names with (HAL, FrameGraph, Table, Slots, PSOS,
-Constants, Math, std, ...): from inside Table::X, a namespace Table::HAL
+Common, Constants, Math, std, ...): from inside Table::X, a namespace Table::HAL
 would hide ::HAL. Both are errors.
 
 What else it adds:
@@ -310,8 +348,6 @@ What else it adds:
 
     ComputePSO MipMapping
     {
-        root = DefaultLayout;
-
         [EntryPoint = CS]
         compute = "postprocess/generate_mips.hlsl";
 
@@ -322,7 +358,6 @@ What else it adds:
 
     GraphicsPSO GBufferDraw
     {
-        root = DefaultLayout;
         [EntryPoint = VS] mesh = "gbuffer/mesh_shader.hlsl";
         [EntryPoint = AS] amplification = "gbuffer/mesh_shader.hlsl";
         rtv = { R8G8B8A8_UNORM, R8G8B8A8_UNORM, R16G16_FLOAT };
@@ -331,9 +366,8 @@ What else it adds:
     }
 
 Generates PSOS::Name with a Keys struct (one member per define) and the
-code that fills in a SimplePSO, and registers the PSO in the PSO enum.
+code that fills in a SimplePSO, and adds the PSO to the set of its top-level namespace.
 
-root = Layout              the root signature to use.
 
 Shaders   <stage> = "path.hlsl";   path relative to workdir/shaders, extension
           included. The file must exist (checked). Stages: compute, vertex,
@@ -369,7 +403,7 @@ registered), [ExcludeVulkan] (D3D12 only). Inheritance: `ComputePSO B : A`.
   RaytracePSO / RaytraceRaygen / RaytracePass
 --------------------------------------------------------------------------------
 
-    RaytracePSO MainRTX { root = DefaultLayout; }
+    RaytracePSO MainRTX {}
 
     [Bind = MainRTX]
     RaytraceRaygen Shadow
@@ -404,7 +438,6 @@ per_material, recursion_depth.
 
     [ExcludeVulkan] WorkgraphPSO WorkGR
     {
-        root = DefaultLayout;
         shader = "dev/workgraph_test.hlsl";
 
         Node ClassifyPixels_Node
@@ -444,7 +477,7 @@ entry, num_threads, max_dispatch_grid, input. Outputs: NodeOutput <record>
     }
 
 Each field is a FrameGraph resource, named by its field name — the same name
-in any pass is the same resource (ResourceID::Name). Field types are
+in any pass is the same resource (Resources::Name). Field types are
 FrameGraph handler types: Texture, TextureCube, Texture3D,
 StructuredBuffer<T>, FormattedBuffer, ByteAdressBuffer (spelled that way in
 FrameGraph.Base.ixx), or a PassView name (a group of fields). A field of type
@@ -475,7 +508,7 @@ Field options
   [Optional = cond]     the need()/create() only happens when cond is true
                         (see CONDITIONS).
   [Recreate = NewName]  after this pass, the resource continues as a new
-                        version called NewName (a separate ResourceID) — for
+                        version called NewName (the same id, the next link of its chain) — for
                         in-place update chains. [RecreateFlags = Flags] gives
                         the new version's flags.
   [PrevFor = X]         this field is last frame's copy of resource X (a
@@ -495,9 +528,11 @@ Pass options
   [Multiple = N]        N instances of the pass (Names[N], per-instance
                         render_funcs); each instance gets data.pass_index.
   [Static]              render() is a hand-written free function,
-                        PassDefault<Passes::Name>::render (declared in
-                        pass_defaults.h); the pipeline calls it instead of
-                        the pass's render_func.
+                        extern "C++" void PassDefault<Passes::Name>::
+                        render(...), declared in the Passes module; the
+                        pipeline calls it instead of the pass's render_func.
+                        It needs the extern "C++" because its class is in
+                        another module; Clang refuses it otherwise.
   [SetupCondition = c]  the pass is disabled for the frame when c is false.
   [RenderCondition = c] the pass is set up (its resources stay alive) but its
                         render is skipped when c is false.
@@ -507,7 +542,7 @@ Pass options
                         up enabled — for real side effects.
 
   With any of RunAlways/SetupCondition/RenderCondition the whole setup() is
-  generated (into pass_defaults.cpp) and you supply only render. Without
+  generated (into the .cpp of the Passes module) and you supply only render. Without
   them, the owner supplies setup_func as well.
 
   Converting a pass between [Static] and [Multiple] changes the C++ shape you
@@ -536,7 +571,7 @@ boolean expression, but parsed and checked by Prism:
                 && exists(VSM_PCSS_ShadowNoise)]
 
 Because conditions are parsed, Prism knows exactly which context fields each
-pass's enable decision reads (context_deps.h) — the basis for caching graph
+pass's enable decision reads (FrameGraph::PassInfo) — the basis for caching graph
 plans. A backtick condition works but makes that dependency set unknown.
 
 
@@ -653,7 +688,7 @@ Install bin/editor/prism.vsix (built by
     user-declared names via the language server) with the C++ grammar inside
     HLSL bodies
   - live errors in the Error List as you type, with quick fixes (Ctrl+.)
-  - go-to-definition (F12): structs, fields, enum values, layouts/slots,
+  - go-to-definition (F12): structs, fields, enum values, slots,
     passes, functions, and shader paths (opens the .hlsl)
   - hover: struct bodies, field types, function signatures (all overloads),
     where an option is accepted and which values are in use
@@ -675,7 +710,7 @@ a server without reinstalling.
 --------------------------------------------------------------------------------
 
 Add shader data a pass binds
-  1. `[Bind = DefaultLayout::InstanceN] struct MyParams { ... }` — pick a
+  1. `[Bind = InstanceN] struct MyParams { ... }` — pick a
      slot no other struct used in the same draw/dispatch occupies.
   2. Regenerate; fill Slots::MyParams in C++ and set it on the list.
   3. In HLSL include the generated header and read GetMyParams().

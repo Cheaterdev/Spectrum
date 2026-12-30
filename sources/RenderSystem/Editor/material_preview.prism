@@ -8,10 +8,10 @@ namespace Editor
 	# after that node's value is computed, so a single dispatch fills every
 	# node's preview slice at once instead of needing one PSO per node.
 	#
-	# Deliberately NOT sharing MaterialInfo/DefaultLayout::MaterialData: this
+	# Deliberately NOT sharing MaterialInfo/MaterialData: this
 	# keeps the preview path fully decoupled from the production material
 	# root signature used by every object in the real scene.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct MaterialPreviewInfo
 	{
 		[dynamic] MaterialCB data;
@@ -26,8 +26,6 @@ namespace Editor
 	[Template]
 	ComputePSO MaterialPreview
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "materials/material_preview.hlsl";
 	}
@@ -48,8 +46,6 @@ namespace Editor
 	[Template]
 	GraphicsPSO MaterialPreview3D
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh = "gbuffer/mesh_shader.hlsl";
 

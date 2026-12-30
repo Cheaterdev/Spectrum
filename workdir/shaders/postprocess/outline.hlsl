@@ -1,7 +1,7 @@
 // Selection outline from the supersampled mask, accumulated over frames (see
 // OutlineData in stenciler.prism).
 
-#include "../autogen/layout/DefaultLayout.h"
+#include "../root_signature.hlsl"
 
 #ifdef BUILD_FUNC_CS_Outline
 #include "../autogen/OutlineData.h"

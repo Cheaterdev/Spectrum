@@ -6,8 +6,8 @@ import :UpscalingDLSS;
 
 import RenderSystem;
 import HAL;
+import Generated.Post.Upscale.Passes;
 
-#include "../../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 
@@ -22,7 +22,7 @@ namespace
 // (upscaler_type == DLSSRR implies RTX support), which is what guarantees the
 // resource is there whenever this pass needs it.
 
-void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
+extern "C++" void PassDefault<Passes::Post::Upscale::UpscalingDLSSRR>::render(
 	Passes::Post::Upscale::UpscalingDLSSRR::Context& data, FrameContext& context)
 {
 	auto& frame = context.graph->get_context<ViewportInfo>();

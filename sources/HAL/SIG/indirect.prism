@@ -1,0 +1,83 @@
+namespace Binding
+{
+	# Indirect argument layouts. The C++ side and the command signatures are
+	# fixed in SIG.ixx; these declare the HLSL mirrors only.
+	[shader_only]
+	struct DrawIndexedArguments
+	{
+		uint data[5];
+	}
+
+	[shader_only]
+	struct DispatchMeshArguments
+	{
+		uint3 counts;
+	}
+
+	[shader_only]
+	struct DispatchArguments
+	{
+		uint3 counts;
+	}
+
+	[shader_only]
+	struct GPUAddress
+	{
+		uint2 data;
+	}
+
+	# GPU-driven indirect ray dispatch (D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_RAYS,
+	# DXR Tier 1.1). Only the total byte layout has to match DispatchRaysArguments
+	# in SIG.ixx, not the field names. The fields above _pad add up to 100 bytes,
+	# and HLSL adds no trailing padding, but a DISPATCH_RAYS command signature
+	# needs a stride of at least 104 (CreateCommandSignature, D3D12 ERROR #743),
+	# which is also the C++ struct's size (uint64_t aligns it to 8). Without _pad
+	# every record after the first is written at the wrong offset, which hangs the
+	# GPU (DXGI_ERROR_DEVICE_HUNG in DDGIProbeTrace). Do not "fix" the mismatch
+	# with #pragma pack(1) on the C++ side instead.
+	[shader_only]
+	struct DispatchRaysArguments
+	{
+		uint2 raygen_addr;
+		uint2 raygen_size;
+		uint2 miss_addr;
+		uint2 miss_size;
+		uint2 miss_stride;
+		uint2 hit_addr;
+		uint2 hit_size;
+		uint2 hit_stride;
+		uint2 callable_addr;
+		uint2 callable_size;
+		uint2 callable_stride;
+		uint width;
+		uint height;
+		uint depth;
+		uint _pad;
+	}
+
+	# One indirect mesh draw. Indirect commands carry no slots: Vulkan cannot
+	# set per-draw constants from a command buffer, so a draw only names itself
+	# (draw_id) and its shaders fetch everything else by that id -- see
+	# draw_data.hlsl. draw_id: the mesh id (SceneData.meshes) in the low 24
+	# bits; the high 8 bits are free for the pass (VSM: the clipmap level).
+	[shader_only]
+	struct DrawMeshCommand
+	{
+		uint draw_id;
+		DispatchMeshArguments args;
+	}
+
+	slot DrawId = 15;
+
+	# The draw id of the indirect draw in flight. D3D12: the slot's root
+	# constant IS the draw id, written per draw by the command signature.
+	# Vulkan: this table, and the shader reads commands[base + DrawIndex].
+	# DRAW_ID_NONE (set by the HAL on set_pipeline) marks a direct draw, whose
+	# shaders read the MeshInfo/MeshInstanceInfo/MaterialInfo slots instead.
+	[Bind = DrawId]
+	struct IndirectDraw
+	{
+		StructuredBuffer<DrawMeshCommand> commands;
+		uint base;
+	}
+}

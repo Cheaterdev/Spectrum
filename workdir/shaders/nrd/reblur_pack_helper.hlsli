@@ -11,7 +11,7 @@
 //
 // gHitDistParams mirrors nrd::ReblurSettings::hitDistanceParameters' library
 // default (A=3, B=0.1, C=20, see NRDSettings.h) -- both sides are left at
-// NRD's defaults deliberately (see HAL.NRD.cpp), so this hardcoded copy must
+// NRD's defaults deliberately (see NRD.cpp), so this hardcoded copy must
 // move together with that C++ default if either is ever tuned. Roughness is
 // a constant 1.0: NRD's own diffuse-lobe call sites always pass 1.0 here
 // (REBLUR_HitDistReconstruction.cs.hlsl et al).

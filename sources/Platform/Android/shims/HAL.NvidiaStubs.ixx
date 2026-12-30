@@ -86,6 +86,7 @@ export namespace Nvidia
 		friend class singleton<NRD>;
 		NRD() = default;
 	public:
+		void smoke_test() const {}
 		template<class Size>
 		void ensure_pools(HAL::Device&, const Size&) {}
 		void execute_reblur(HAL::CommandList&, const NRDFrameInputs&) {}

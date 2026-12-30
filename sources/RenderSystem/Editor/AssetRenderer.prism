@@ -1,7 +1,7 @@
 namespace Editor
 {
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct TextureRenderer
 	{
 		Texture2D<float4> texture;
@@ -46,7 +46,7 @@ namespace Editor
 
 	# PreviewLobes::LobeDifference: |a - b| x gain, the two renders of the material preview with and
 	# without the material's extra lobe.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct PreviewDiffParams
 	{
 		Texture2D<float4> a;
@@ -57,8 +57,6 @@ namespace Editor
 
 	ComputePSO PreviewDiff
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "postprocess/preview_diff.hlsl";
 	}

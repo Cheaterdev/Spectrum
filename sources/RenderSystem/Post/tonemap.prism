@@ -14,7 +14,7 @@ namespace Post
 		bool enabled = true;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct TonemapData
 	{
 		# log2-luminance range covered by histogram bins 1..255; bin 0 collects
@@ -63,32 +63,24 @@ namespace Post
 
 	ComputePSO TonemapHistogramClear
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Clear]
 		compute = "postprocess/tonemap.hlsl";
 	}
 
 	ComputePSO TonemapHistogramBuild
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Histogram]
 		compute = "postprocess/tonemap.hlsl";
 	}
 
 	ComputePSO TonemapExposureAdapt
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Adapt]
 		compute = "postprocess/tonemap.hlsl";
 	}
 
 	ComputePSO TonemapApply
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_Apply]
 		compute = "postprocess/tonemap.hlsl";
 	}

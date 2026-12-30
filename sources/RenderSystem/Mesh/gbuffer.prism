@@ -15,7 +15,7 @@ namespace Meshes
 	# tile-resolution texture (1 = Hi), for a shader that just wants to test its
 	# own tile without a full indirect-dispatch setup -- IndirectRTX's raygen is
 	# the first consumer of this form.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct TileClassifyData
 	{
 		GBuffer gbuffer;
@@ -52,7 +52,7 @@ namespace Meshes
 
 
 
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct GBufferQuality
 	{
 		Texture2D<float4> ref;
@@ -60,8 +60,6 @@ namespace Meshes
 
 	ComputePSO GBufferDownsample
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "postprocess/downsample.hlsl";
 	}
@@ -92,7 +90,7 @@ namespace Meshes
 	# PassView, and untouched by this change.
 
 	# See TileClassifyData's own comment (above) for the algorithm. [Static]
-	# and listed in MainPipeline (test.prism), same as IndirectRTX -- this used to
+	# and listed in MainPipeline (main_pipeline.prism), same as IndirectRTX -- this used to
 	# be a runtime-wired add_library_pass with no actual call site left calling
 	# it (dead: the pass never ran, before or after this rewrite), stateless
 	# enough that [Static] + PassDefault<Passes::GBufferDownsampler> is the

@@ -7,6 +7,9 @@ import HAL;
 import GUI;
 import FrameGraph;
 import Graphics;
+import Generated.Dev;
+import Generated.UI.Common;
+import Generated.UI.PSO;
 
 using namespace GUI::Elements;
 

@@ -4,8 +4,9 @@ import RenderSystem;
 import :Context;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.Subsurface;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -44,7 +45,7 @@ namespace
 		GBuffer gbuffer    = GBufferViewDesc::actualize(data);
 		auto& compute      = command_list->get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		if (vertical)
 			compute.set_pipeline<PSOS::Subsurface::SSSBlurV>();
@@ -79,7 +80,7 @@ namespace
 // Not on first use in render(): the classify and blur passes record in parallel,
 // so two of them would create the context and the buffer at the same time and
 // one would record with a buffer the other had just replaced.
-void PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(FrameGraph::Graph& graph)
+extern "C++" void PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(FrameGraph::Graph& graph)
 {
 	auto& holder = graph.get_context<SSSTileArgs>();
 	if (holder.args.resource)
@@ -94,7 +95,7 @@ void PassDefault<Passes::Subsurface::SSS_Classify>::pre_setup(FrameGraph::Graph&
 	upload->execute_and_wait();
 }
 
-void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::SSS_Classify::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::SSS_Classify::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_classify");
 
@@ -125,25 +126,25 @@ void PassDefault<Passes::Subsurface::SSS_Classify>::render(Passes::Subsurface::S
 		data.SSSTiles->get_counter_buffer().get(), data.SSSTiles->get_counter_offset(), 4);
 }
 
-void PassDefault<Passes::Subsurface::SSS_BlurH>::render(Passes::Subsurface::SSS_BlurH::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Subsurface::SSS_BlurH>::render(Passes::Subsurface::SSS_BlurH::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_blur_h");
 	dispatch_blur(data, context, false, *data.ResultTexture, *data.SSSTemp, nullptr);
 }
 
-void PassDefault<Passes::Subsurface::SSS_BlurV>::render(Passes::Subsurface::SSS_BlurV::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Subsurface::SSS_BlurV>::render(Passes::Subsurface::SSS_BlurV::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_blur_v");
 	dispatch_blur(data, context, true, *data.SSSTemp, *data.ResultTexture, nullptr);
 }
 
-void PassDefault<Passes::Subsurface::SSSRR_BlurH>::render(Passes::Subsurface::SSSRR_BlurH::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Subsurface::SSSRR_BlurH>::render(Passes::Subsurface::SSSRR_BlurH::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_rr_blur_h");
 	dispatch_blur(data, context, false, *data.ResultTextureRTXNoise, *data.SSSTemp, nullptr);
 }
 
-void PassDefault<Passes::Subsurface::SSSRR_BlurV>::render(Passes::Subsurface::SSSRR_BlurV::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Subsurface::SSSRR_BlurV>::render(Passes::Subsurface::SSSRR_BlurV::Context& data, FrameContext& context)
 {
 	PROFILE_GPU(L"sss_rr_blur_v");
 	HAL::Texture2DView specular = *data.RTXCombineSpecular;

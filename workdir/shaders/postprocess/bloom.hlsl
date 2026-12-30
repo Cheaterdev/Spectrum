@@ -2,7 +2,7 @@
 // Warfare" -- 13-tap downsample (with Karis average on the first level) and
 // 3x3 tent upsample.
 
-#include "../autogen/layout/DefaultLayout.h"
+#include "../root_signature.hlsl"
 
 float bloom_luma(float3 c)
 {

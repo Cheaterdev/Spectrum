@@ -4,6 +4,7 @@ import :FrameGraphContext;
 import :TextureAsset;
 
 import HAL;
+import Generated.Post.AA;
 
 #define STRINGIFY(x) #x
 #define PPCAT_NX(A, B) A ## B

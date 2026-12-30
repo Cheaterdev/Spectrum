@@ -78,8 +78,7 @@ export namespace HAL
 		}
 
 		template<class... Args>
-		static IndirectCommand create_command(Device& /*device*/,
-											  RootSignature* /*layout*/ = nullptr)
+		static IndirectCommand create_command(Device& /*device*/)
 		{
 			UsedSlots    slots;
 			uint         total_size  = 0;
@@ -87,18 +86,6 @@ export namespace HAL
 			IndirectKind kind = IndirectKind::Unknown;
 			(process_one<Args>(slots, total_size, kind, args_offset), ...);
 			return IndirectCommand(slots, kind, total_size, args_offset);
-		}
-
-		template<class... Args>
-		static IndirectCommand create_command_layout(Device& device)
-		{
-			return create_command<Args...>(device, nullptr);
-		}
-
-		template<class... Args>
-		static IndirectCommand create_command_layout(Device& device, auto layout)
-		{
-			return create_command<Args...>(device, nullptr);
 		}
 	};
 }

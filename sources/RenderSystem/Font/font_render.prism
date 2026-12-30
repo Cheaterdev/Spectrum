@@ -17,7 +17,7 @@ namespace UI
 			uint is_pattern;
 		}
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct GlyphRender
 		{
 			StructuredBuffer<GlyphQuad> quads;
@@ -40,8 +40,6 @@ namespace UI
 
 		GraphicsPSO GlyphRender
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = VS]
 			vertex = "gui/glyph.hlsl";
 

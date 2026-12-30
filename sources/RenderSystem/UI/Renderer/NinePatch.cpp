@@ -3,6 +3,8 @@
 import GUI;
 import HAL;
  import Core;
+ import Generated.UI.Common;
+ import Generated.UI.PSO;
 
 using namespace HAL;
 namespace GUI

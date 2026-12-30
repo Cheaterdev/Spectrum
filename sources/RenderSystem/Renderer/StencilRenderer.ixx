@@ -9,6 +9,7 @@ import FrameGraph;
 import HAL;
 import GUI;
 import Core;   // plane; MSVC leaks it through the other partitions' imports
+import Generated.Editor.Passes;
 
 export class StencilRenderer : public GUI::Base, public events::runner, public VariableContext
 {

@@ -261,7 +261,7 @@ export
 				return *this;
 			}
 
-			void create(const Resource::ptr& resource, uint first_mip = 1, uint mip_levels = 0, uint array_offset = 0, Format format_override = Format::UNKNOWN);
+			void create(const Resource::ptr& resource, uint first_mip = 1, uint mip_levels = 0, uint array_offset = 0, HAL::Format format_override = HAL::Format::UNKNOWN);
 		};
 
 		template<typename T> concept HasTexture2DArray =

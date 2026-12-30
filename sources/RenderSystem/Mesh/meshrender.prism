@@ -25,7 +25,7 @@ namespace Meshes
 	    AABB aabb;
 	}
 
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct MeshInstanceInfo
 	{
 		StructuredBuffer<mesh_vertex_input> vertexes;
@@ -48,7 +48,7 @@ namespace Meshes
 	}
 
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct MeshInfo
 	{
 	    uint vertex_offset_local;
@@ -91,7 +91,7 @@ namespace Meshes
 	# most clusters; their stale frame reads as "not in the LOD cut", so the
 	# buffer needs no per-frame clear. Only meaningful for a part the main view
 	# drew on the captured frame (CullCaptureWrite stamps).
-	[Bind = DefaultLayout::Instance5]
+	[Bind = Instance5]
 	struct MeshletCaptureWrite
 	{
 		RWStructuredBuffer<uint> masks;
@@ -103,7 +103,7 @@ namespace Meshes
 	# [2p]   max over the frame's requests of (epoch << 16 | half-float error): a page the cut wanted but
 	#        lacked, valid for the frame whose epoch is in the high half;
 	# [2p+1] the last epoch a resident page was drawn from. No clearing: stale epochs are ignored.
-	[Bind = DefaultLayout::Instance4]
+	[Bind = Instance4]
 	struct QuantaFeedback
 	{
 		RWStructuredBuffer<uint> pages;
@@ -120,7 +120,7 @@ namespace Meshes
 
 	# QuantaFeedback for the shadow pages' draw (VSMDepthDraw): Instance4 is VSMPageHiZ there, and Instance5 is the
 	# only slot left in that draw. Same fields, same meaning.
-	[Bind = DefaultLayout::Instance5]
+	[Bind = Instance5]
 	struct QuantaShadowFeedback
 	{
 		RWStructuredBuffer<uint> pages;
@@ -194,61 +194,10 @@ namespace Meshes
 
 
 
-	# Indirect argument layouts. The C++ side and the command signatures are
-	# fixed in the HAL (SIG.ixx); these declare the HLSL mirrors only.
-	[shader_only]
-	struct DrawIndexedArguments
-	{
-		uint data[5];
-	}
-
-	[shader_only]
-	struct DispatchMeshArguments
-	{
-		uint3 counts;
-	}
-
-	[shader_only]
-	struct DispatchArguments
-	{
-		uint3 counts;
-	}
-
-	[shader_only]
-	struct GPUAddress
-	{
-		uint2 data;
-	}
-
-
 	struct MeshInstance
 	{
 		uint vertex_offset;
 		uint index_offset;
-	}
-
-	# One indirect mesh draw. Indirect commands carry no slots: Vulkan cannot
-	# set per-draw constants from a command buffer, so a draw only names itself
-	# (draw_id) and its shaders fetch everything else by that id -- see
-	# draw_data.hlsl. draw_id: the mesh id (SceneData.meshes) in the low 24
-	# bits; the high 8 bits are free for the pass (VSM: the clipmap level).
-	[shader_only]
-	struct DrawMeshCommand
-	{
-		uint draw_id;
-		DispatchMeshArguments args;
-	}
-
-	# The draw id of the indirect draw in flight. D3D12: the slot's root
-	# constant IS the draw id, written per draw by the command signature.
-	# Vulkan: this table, and the shader reads commands[base + DrawIndex].
-	# DRAW_ID_NONE (set by the HAL on set_pipeline) marks a direct draw, whose
-	# shaders read the MeshInfo/MeshInstanceInfo/MaterialInfo slots instead.
-	[Bind = DefaultLayout::DrawId]
-	struct IndirectDraw
-	{
-		StructuredBuffer<DrawMeshCommand> commands;
-		uint base;
 	}
 
 	struct MeshCommandData
@@ -313,7 +262,7 @@ namespace Meshes
 		uint opacity_texture_index;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct GatherPipelineGlobal
 	{
 		StructuredBuffer<uint> meshes_count;
@@ -327,7 +276,7 @@ namespace Meshes
 
 	}
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct GatherPipeline
 	{
 		uint4 pip_ids[2]; # PACK TO!!!! uint4 pip_ids[2];
@@ -337,7 +286,7 @@ namespace Meshes
 	# Debug view culling capture (Graphics:CullCapture): every mesh this gather
 	# sends to a draw gets stamps[mesh id] = stamp, (frame << 2) | stage. Only the
 	# main view's GBuffer draws set it -- see MeshRenderer::capture.
-	[Bind = DefaultLayout::Instance2]
+	[Bind = Instance2]
 	struct CullCaptureWrite
 	{
 		RWStructuredBuffer<uint> stamps;
@@ -355,7 +304,7 @@ namespace Meshes
 	# full-buffer 999 clears) and bumps the consumer's DispatchArguments /
 	# DrawIndexedArguments via InterlockedMax (kills the InitDispatch dispatches
 	# and the counter->draw-args copy).
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct GatherBoxes
 	{
 		RWStructuredBuffer<BoxInfo> culledMeshes;
@@ -374,7 +323,7 @@ namespace Meshes
 	# Scene BVH culling (Graphics:Scene's Bvh): one thread per treelet walks its tree against a convex volume
 	# and appends the mesh parts that survive to `ids`, in the shape the box gather (GatherBoxes) takes as its
 	# input list, with `args` the indirect dispatch for it (bumped by InterlockedMax like the other producers).
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct SceneBvhCull
 	{
 		# Eight dwords per node: min.xyz, a, max.xyz, b. A leaf has b == 0 and a = the mesh id; an inner node has
@@ -392,7 +341,7 @@ namespace Meshes
 		RWStructuredBuffer<DispatchArguments> args;
 	}
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct DrawBoxes
 	{
 		StructuredBuffer<float4> vertices;
@@ -401,7 +350,7 @@ namespace Meshes
 		RWStructuredBuffer<uint> visible_meshes;
 	}
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct InitDispatch
 	{
 		RWStructuredBuffer<uint> counter;
@@ -409,7 +358,7 @@ namespace Meshes
 		RWStructuredBuffer<DispatchArguments> dispatch_data;
 	}
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct GatherMeshesBoxes
 	{
 		StructuredBuffer<BoxInfo> input_meshes;
@@ -430,8 +379,6 @@ namespace Meshes
 
 	ComputePSO GatherPipeline
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "gbuffer/gather_pipeline.hlsl";
 
@@ -461,8 +408,6 @@ namespace Meshes
 
 	ComputePSO GatherBoxes
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_boxes]
 		compute = "gbuffer/gather_pipeline.hlsl";
 
@@ -473,16 +418,12 @@ namespace Meshes
 
 	ComputePSO SceneBvhCull
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "gbuffer/scene_bvh_cull.hlsl";
 	}
 
 	ComputePSO InitDispatch
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "occlusion/occluder_cs_dispatch_init.hlsl";
 
@@ -494,8 +435,6 @@ namespace Meshes
 
 	ComputePSO GatherMeshes
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS_meshes_from_boxes]
 		compute = "gbuffer/gather_pipeline.hlsl";
 
@@ -514,8 +453,6 @@ namespace Meshes
 
 	GraphicsPSO RenderBoxes
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "occlusion/occluder.hlsl";
 

@@ -6,6 +6,8 @@ import :FrameManager;
 import :DescriptorHeap;
 import :HeapAllocators;
 import :PSO;
+import :RootSignature;
+import :SlotID;
 
 namespace HAL
 {
@@ -103,6 +105,7 @@ namespace HAL
 
 	Device::Device(HAL::DeviceDesc desc)
 	{
+		link_generated_lists();
 		init(desc);
 	}
 
@@ -145,8 +148,7 @@ namespace HAL
 
 		pipeline_state_cache = std::make_unique<PipelineStateCache>(*this);
 
-		engine_root_layout_holder = std::make_unique<EngineRootLayoutHolder>();
-		engine_root_layout_holder->init(*this);
+		root_signature = RootSignature::create_global(*this);
 
 		engine_pso_holder = std::make_unique<EnginePSOHolder>();
 		engine_pso_holder->init(*this);
@@ -178,9 +180,9 @@ namespace HAL
 	{
 		return *pipeline_state_cache;
 	}
-	EngineRootLayoutHolder& Device::get_engine_root_layout_holder() const
+	const RootSignature::ptr& Device::get_root_signature() const
 	{
-		return *engine_root_layout_holder;
+		return root_signature;
 	}
 
 	EnginePSOHolder& Device::get_engine_pso_holder() const

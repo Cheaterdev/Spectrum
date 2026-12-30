@@ -7,6 +7,10 @@ import :Texture;
 import FrameGraph;
 
 import :Camera;
+import Generated.Frame.Common;
+import Generated.GI.Voxel.Common;
+import Generated.Meshes.Common;
+import Generated.RenderSystem.Resources;
 
 export class GBuffer;   // defined below as exported; every declaration must agree (Clang)
 
@@ -163,18 +167,18 @@ export
 	class GBufferViewDesc
 	{
 	public:
-		Handlers::Texture GBuffer_Albedo = FrameGraph::ResourceID::GBuffer_Albedo;
-		Handlers::Texture GBuffer_Normals = FrameGraph::ResourceID::GBuffer_Normals;
-		Handlers::Texture GBuffer_Depth = FrameGraph::ResourceID::GBuffer_Depth;
-		Handlers::Texture GBuffer_Specular = FrameGraph::ResourceID::GBuffer_Specular;
-		Handlers::Texture GBuffer_Speed = FrameGraph::ResourceID::GBuffer_Speed;
-		Handlers::Texture GBuffer_ObjectID = FrameGraph::ResourceID::GBuffer_ObjectID;
-		Handlers::Texture GBuffer_Material = FrameGraph::ResourceID::GBuffer_Material;
-		Handlers::Texture GBuffer_DepthMips = FrameGraph::ResourceID::GBuffer_DepthMips;
-		Handlers::Texture GBuffer_DepthPrev = FrameGraph::ResourceID::GBuffer_DepthPrev;
+		Handlers::Texture GBuffer_Albedo = Resources::GBuffer_Albedo;
+		Handlers::Texture GBuffer_Normals = Resources::GBuffer_Normals;
+		Handlers::Texture GBuffer_Depth = Resources::GBuffer_Depth;
+		Handlers::Texture GBuffer_Specular = Resources::GBuffer_Specular;
+		Handlers::Texture GBuffer_Speed = Resources::GBuffer_Speed;
+		Handlers::Texture GBuffer_ObjectID = Resources::GBuffer_ObjectID;
+		Handlers::Texture GBuffer_Material = Resources::GBuffer_Material;
+		Handlers::Texture GBuffer_DepthMips = Resources::GBuffer_DepthMips;
+		Handlers::Texture GBuffer_DepthPrev = Resources::GBuffer_DepthPrev;
 
-		Handlers::Texture GBuffer_Quality = FrameGraph::ResourceID::GBuffer_Quality;
-		Handlers::Texture GBuffer_TempColor = FrameGraph::ResourceID::GBuffer_TempColor;
+		Handlers::Texture GBuffer_Quality = Resources::GBuffer_Quality;
+		Handlers::Texture GBuffer_TempColor = Resources::GBuffer_TempColor;
 
 	public:
 

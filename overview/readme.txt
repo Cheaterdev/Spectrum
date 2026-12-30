@@ -45,7 +45,7 @@ Convention observed in the project:
 
 Key partitions:
   :FrameGraphContext  — shared per-frame context structs (see below)
-  :Context            — SlotID enum, layout helpers
+  :Context            — MeshRenderContext, RenderType
   :MeshRenderer       — GBuffer, GBufferViewDesc, MeshRenderContext
   :Scene              — Scene, SceneObject
   :RTX                — RTX singleton (ray tracing dispatch helpers)
@@ -110,7 +110,7 @@ Jinja2 templates:
 
 Main pass options: [Static] (render is PassDefault<T>::render), [Multiple=N]
 (N instances, data.pass_index), [SetupCondition]/[RenderCondition]/
-[RunAlways] (setup generated into pass_defaults.cpp), [Compute] (+ [Async] on
+[RunAlways] (setup generated), [Compute] (+ [Async] on
 the pipeline entry), [Required], [PreSetup].
 
 Regenerate: Tools > Regenerate Prism code in Visual Studio, or
@@ -122,8 +122,9 @@ when generated files were added or removed.
   PASSDEFAULT PATTERN
 --------------------------------------------------------------------------------
 
-PassDefault<T> is a traits struct declared in pass_defaults.h (auto-generated)
-and implemented by hand in partition .ixx files.
+PassDefault<T> is a traits struct specialized in the generated Passes modules
+(Generated.<namespace>.Passes); its functions are written by hand in a .cpp, as
+extern "C++" void PassDefault<Passes::Foo>::render(...).
 
   template<> struct PassDefault<Passes::Foo>
   {
@@ -172,8 +173,8 @@ Populated once per frame before graph setup, consumed by any pass:
   MAIN PIPELINE  (Pipelines::MainPipeline)
 --------------------------------------------------------------------------------
 
-Defined in test.prism, generated into MainPipeline.pipeline.h.
-Pass execution order (from test.prism comments):
+Defined in main_pipeline.prism, generated into MainPipeline.pipeline.h.
+Pass execution order (from main_pipeline.prism comments):
 
   PreScene                          [Static]
   BlueNoise

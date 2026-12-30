@@ -47,13 +47,13 @@ namespace Reflections
 	# half-res buffer untrustworthy regardless of material, and a glossy+
 	# metallic surface needs real detail regardless of how flat it is.
 	#
-	# Instance5 -- raytracing.hlsl now has one struct per DefaultLayout instance
+	# Instance5 -- raytracing.hlsl now has one struct per instance
 	# slot (0-5, VoxelInfo/VoxelScreen/VoxelOutput/IndirectRTXUpscale/
 	# IndirectRTXHalfGBuffer/this), all six spoken for; a future addition to
 	# that shader needs to fold into an existing struct rather than declare a new
 	# one (see IndirectRTXHalfGBuffer's own comment for why co-included structs
 	# can't share an instance).
-	[Bind = DefaultLayout::Instance5]
+	[Bind = Instance5]
 	struct ReflectionRTXUpscale
 	{
 		Texture2D<float4> noiseHalf;
@@ -62,7 +62,7 @@ namespace Reflections
 		Texture2D<uint> roughnessTileFlags;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct ReflectionCombine
 	{
 		GBuffer gbuffer;
@@ -75,8 +75,6 @@ namespace Reflections
 
 	ComputePSO ReflectionCombine
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "postprocess/reflection_combine.hlsl";
 	}

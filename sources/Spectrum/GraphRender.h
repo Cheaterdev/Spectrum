@@ -8,6 +8,7 @@ import Graphics;
 import GUI;
 import FrameGraph;
 import FrameGraphDebug;
+import Generated.UI.Pipelines;
 import NativeWindow;
 
 // The application window: the UI tree, the frame graph and the loop that renders them.

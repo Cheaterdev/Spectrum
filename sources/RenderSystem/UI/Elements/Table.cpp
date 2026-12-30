@@ -1,6 +1,7 @@
 ﻿module GUI:Table;
 
 import :Renderer;
+import Generated.Frame.Common;
 
 namespace GUI
 {

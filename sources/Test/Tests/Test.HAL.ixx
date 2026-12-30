@@ -9,6 +9,8 @@ import Core;
 import HAL;
 import Graphics;
 import GUI;
+import Generated.Dev.Common;
+import Generated.FrameGraphTests;
 SETUP_CATEGORY(Core.HAL, []()
 {
 	if (!GraphicsSystem::create())
@@ -727,7 +729,6 @@ export namespace Test
 		list->begin(L"Sampler probe");
 		HAL::Texture2DView output_view(output, *list);
 		auto& compute = list->get_compute();
-		compute.set_signature(Layouts::DefaultLayout);
 		{
 			Slots::FrameGraphTests::FGTSamplerProbe probe;
 			probe.GetSize()     = uint2(W, H);

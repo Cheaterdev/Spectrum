@@ -5,6 +5,11 @@ import :DDGI;
 import :Tonemap;
 import :Bloom;
 import :UpscalingDLSS;
+import Generated.Frame.Common;
+import Generated.Frame.Dev.Common;
+import Generated.Post.Upscale.Common;
+import Generated.Raytrace.Common;
+import Generated.RenderSystem.Resources;
 
 using namespace FrameGraph;
 
@@ -226,11 +231,11 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			auto& cam     = graph.get_context<CameraInfo>();
 
 			Slots::Frame::FrameInfo frame_info;
-			auto sky = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered);
+			auto sky = graph.builder.get(Resources::sky_cubemap_filtered);
 			if (sky && sky->resource)
 				frame_info.GetSky() = *sky->get_handler<Handlers::TextureCube>();
 
-			auto sky_diffuse = graph.builder.get(FrameGraph::ResourceID::sky_cubemap_filtered_diffuse);
+			auto sky_diffuse = graph.builder.get(Resources::sky_cubemap_filtered_diffuse);
 			if (sky_diffuse && sky_diffuse->resource)
 				frame_info.GetSky_diffuse() = *sky_diffuse->get_handler<Handlers::TextureCube>();
 
@@ -243,7 +248,7 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			frame_info.GetBrdf() = EngineAssets::brdf.get_asset()->get_texture()->texture_3d();
 			frame_info.GetBestFitNormals() = EngineAssets::best_fit_normals.get_asset()->get_texture()->texture_2d();
 
-			// Material texture LOD bias — see FrameData.prism's mipBias comment.
+			// Material texture LOD bias — see frame.prism's mipBias comment.
 			{
 				auto& vp = graph.get_context<ViewportInfo>();
 				frame_info.GetMipBias() = params.upscale
@@ -254,15 +259,15 @@ void SceneFrameRenderer::end_frame(Graph& graph)
 			// Hi-Z pyramid for per-meshlet occlusion; the PSO permutation
 			// decides whether it is sampled (scene.prism's HiZOcclusion).
 			{
-				auto hiz = graph.builder.get(FrameGraph::ResourceID::GBuffer_HiZ_UAV);
+				auto hiz = graph.builder.get(Resources::GBuffer_HiZ_UAV);
 				if (hiz && hiz->resource)
 					frame_info.GetMainHiZ() = hiz->get_handler<Handlers::Texture>()->texture_2d;
 			}
 
-			// Dev::RTXDebugFlags bitmask -- see DDGI.ixx's ddgi_sky_fallback_disabled
+			// Frame::Dev::RTXDebugFlags bitmask -- see DDGI.ixx's ddgi_sky_fallback_disabled
 			// comment for why this DDGI-owned toggle is mirrored here instead of
 			// living on DDGIInfo (its effect isn't DDGI-exclusive).
-			frame_info.GetDebugFlags() = ddgi_sky_fallback_disabled() ? (uint32_t)Dev::RTXDebugFlags::DisableSkyFallback : 0u;
+			frame_info.GetDebugFlags() = ddgi_sky_fallback_disabled() ? (uint32_t)Frame::Dev::RTXDebugFlags::DisableSkyFallback : 0u;
 			frame_info.GetLodThreshold() = lod_threshold;
 
 			auto compiled = frame_info.compile(*graph.builder.current_frame);

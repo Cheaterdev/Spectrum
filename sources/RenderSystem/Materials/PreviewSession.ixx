@@ -4,6 +4,7 @@ import :Materials.UniversalMaterial;
 import HAL;
 import Core;
 import GUI;
+import Generated.Editor.PSO;
 
 export namespace Materials
 {

@@ -104,7 +104,7 @@ export namespace HAL
 			// Every pipeline shares one layout, created here (see init() for the
 			// set/binding table it must match).  A shader-visible heap is one
 			// descriptor set of set_layouts[set].
-			static constexpr uint32_t num_inline_smp     = 7;   // Frame::FrameLayout static samplers
+			static constexpr uint32_t num_inline_smp     = static_cast<uint32_t>(Samplers::static_samplers.size());
 			static constexpr uint32_t push_constant_size = 128; // Vulkan's guaranteed minimum
 			VkSampler             inline_samplers[num_inline_smp] = {};
 			VkDescriptorSetLayout resource_set_layout = VK_NULL_HANDLE;   // set 0

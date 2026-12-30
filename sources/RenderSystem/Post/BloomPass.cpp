@@ -1,10 +1,13 @@
-// The Bloom pass bodies. Members of PassDefault<Passes::Post::Bloom*>, which module FrameGraph owns, so they are
-// defined from a FrameGraph unit; the settings come through bloom_settings() (Bloom.cpp).
+// The Bloom pass bodies; the settings come through bloom_settings() (Bloom.cpp).
 module FrameGraph;
 
 import Graphics;
 import HAL;
 import Core;
+import Generated.Frame.Common;
+import Generated.Post.Common;
+import Generated.Post.PSO;
+import Generated.Post.Passes;
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -138,13 +141,12 @@ namespace
 }
 
 // setup() is fully generated for all four (bloom.prism's own [SetupCondition]s).
-void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Context& data, FrameContext& context)
 {
 	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
 	// camera.jitter for the unjitter, camera/prevCamera for sky reprojection.
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	HAL::Texture2DView& current = *data.BloomCurrent;
 	HAL::Texture2DView& taa     = *data.BloomTAA;
@@ -187,37 +189,34 @@ void PassDefault<Passes::Post::BloomBuild>::render(Passes::Post::BloomBuild::Con
 	}
 }
 
-void PassDefault<Passes::Post::BloomProcess>::render(Passes::Post::BloomProcess::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::BloomProcess>::render(Passes::Post::BloomProcess::Context& data, FrameContext& context)
 {
 	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
 	// BloomDownsample declares FrameInfo (level 0's unjitter); levels 1+ never
 	// read it, but the PSO's slot check can't know that.
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 	bloom_process(data, context);
 }
 
-void PassDefault<Passes::Post::BloomBuildPost>::render(Passes::Post::BloomBuildPost::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::BloomBuildPost>::render(Passes::Post::BloomBuildPost::Context& data, FrameContext& context)
 {
 	s = bloom_settings();
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
-	context.graph->set_slot(SlotID::FrameInfo, compute);
+	context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 	reset_exposure_if_new(data, context);
 	bloom_level0(compute, *data.ResultTexture, *data.BloomTAA, data.ExposureState->structured_buffer, false);
 	bloom_process(data, context);
 }
 
-void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomComposite::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::BloomComposite>::render(Passes::Post::BloomComposite::Context& data, FrameContext& context)
 {
 	s = bloom_settings();
 	PROFILE(L"bloom_composite");
 
 	auto& compute = context.get_list()->get_compute();
 	auto& list    = context.get_list();
-	compute.set_signature(Layouts::DefaultLayout);
 	compute.set_pipeline<PSOS::Post::BloomComposite>();
 
 	HAL::Texture2DView& up = *data.BloomUp;

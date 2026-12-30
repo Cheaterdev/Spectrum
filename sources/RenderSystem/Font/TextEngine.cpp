@@ -5,6 +5,7 @@ import windows;
 import RenderSystem;
 import Graphics;
 import skribidi;
+import Generated.UI.Text;
 
 namespace Text
 {

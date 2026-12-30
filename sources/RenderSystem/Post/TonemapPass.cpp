@@ -1,10 +1,13 @@
-// The Tonemap pass body. A member of PassDefault<Passes::Post::Tonemap>, which module FrameGraph owns, so it
-// is defined from a FrameGraph unit; the settings come through tonemap_settings() (Tonemap.cpp).
+// The Tonemap pass body; the settings come through tonemap_settings() (Tonemap.cpp).
 module FrameGraph;
 
 import Graphics;
 import HAL;
 import Core;
+import Generated.Post.Common;
+import Generated.Post.PSO;
+import Generated.UI.Common;
+import Generated.Post.Passes;
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -17,10 +20,9 @@ namespace
 	constexpr float c_log_lum_range = 36.0f;
 }
 
-void PassDefault<Passes::Post::Tonemap>::render(Passes::Post::Tonemap::Context& data, FrameContext& context)
+extern "C++" void PassDefault<Passes::Post::Tonemap>::render(Passes::Post::Tonemap::Context& data, FrameContext& context)
 {
 	auto& compute = context.get_list()->get_compute();
-	compute.set_signature(Layouts::DefaultLayout);
 
 	const TonemapSettings settings = tonemap_settings();
 	const ivec2 size = context.graph->get_context<ViewportInfo>().upscale_size;

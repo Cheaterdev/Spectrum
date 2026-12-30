@@ -12,7 +12,6 @@ export namespace HAL
 	struct PipelineStateDesc
 	{
 		std::string name;
-		Layouts layout;
 		VertexShader::ptr vertex;
 		PixelShader::ptr pixel;
 		GeometryShader::ptr geometry;
@@ -85,8 +84,6 @@ export namespace HAL
 
 	struct ComputePipelineStateDesc
 	{
-		Layouts layout;
-
 		ComputeShader::ptr shader;
 
 		std::string name;

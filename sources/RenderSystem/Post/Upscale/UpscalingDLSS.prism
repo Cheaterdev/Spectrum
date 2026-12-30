@@ -15,7 +15,7 @@ namespace Post
 		# read the live selection via get_context<Table::UpscalerSelectors>()
 		# instead of the raw global. That matters specifically for a [SetupCondition]/
 		# [RenderCondition]/[RunAlways] pass: its setup() body is generated into
-		# autogen/pass_defaults.cpp (a dedicated TU that imports HAL broadly, so any
+		# the generated Passes .cpp (a dedicated TU that imports HAL broadly, so any
 		# Table:: context is safe to read there) rather than a hand-written .cpp --
 		# see that file's own header comment for why a raw Graphics-layer global
 		# instead of a Table:: context wouldn't be safe to reference there.

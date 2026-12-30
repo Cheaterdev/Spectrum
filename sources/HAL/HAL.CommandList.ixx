@@ -616,8 +616,6 @@ export
 
 			void set_signature(const RootSignature::ptr& signature);
 
-			void set_signature(Layouts layout);
-
 			// Forces the next set_signature() call to reissue. See CommandList::invalidate_state().
 			void invalidate_signature() { root_sig = nullptr; }
 

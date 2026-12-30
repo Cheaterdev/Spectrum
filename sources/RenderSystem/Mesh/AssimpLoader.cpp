@@ -4,6 +4,7 @@ import HAL;
 import GUI;
 import Graphics;
 import assimp;
+import Generated.Meshes.Common;
 
 #include "Simplifyer/Simplifyer.h"
 #include "Mesh/MeshletGeneration.h"

@@ -1,6 +1,6 @@
 // Item 7/8 SIG port (see [[project-nrd-integration]] and sig_clear.hlsl's
 // comment for the general shim pattern). Constants route through the real
-// SIGMASharedConstants CBV now (Item 8 -- see HAL.NRD.cpp's
+// SIGMASharedConstants CBV now (Item 8 -- see NRD.cpp's
 // fill_sigma_shared_constants), same pattern REBLUR's own shims use
 // (sig_reblur_classifytiles.hlsl).
 #include "../autogen/SIGMA_ClassifyTilesResources.h"

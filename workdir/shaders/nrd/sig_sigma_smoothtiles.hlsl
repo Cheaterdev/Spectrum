@@ -1,6 +1,6 @@
 // Item 7/8 SIG port (see [[project-nrd-integration]] and sig_clear.hlsl's
 // comment for the shim pattern). Constants route through the real
-// SIGMASharedConstants CBV (see HAL.NRD.cpp's fill_sigma_shared_constants).
+// SIGMASharedConstants CBV (see NRD.cpp's fill_sigma_shared_constants).
 #include "../autogen/SIGMA_SmoothTilesResources.h"
 
 #define NRD_CONSTANTS_START( resourceName ) \

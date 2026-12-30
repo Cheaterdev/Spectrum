@@ -10,6 +10,11 @@ import HAL;
 import RenderSystem;
 import Graphics;
 import FrameGraph;
+import Generated.Denoise.NRD.Common;
+import Generated.GI.Common;
+import Generated.GI.DDGI.Common;
+import Generated.Reflections.Common;
+import Generated.FrameGraphTests.Pipelines;
 
 // The app's own scene frame (SceneFrameRenderer: MainPipeline with VSM, sky,
 // GI, post), rendered headless with every input fixed -- scene, camera, sun,

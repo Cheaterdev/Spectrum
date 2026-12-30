@@ -5,8 +5,9 @@ import :TextureAsset;
 import :MipMapGenerator;
 import FrameGraph;
 import HAL;
+import Generated.Environment;
+import Generated.Frame.Common;
 
-#include "../FrameGraph/autogen/pass_defaults.h"
 
 using namespace FrameGraph;
 using namespace HAL;
@@ -58,7 +59,7 @@ SkyRender::SkyRender()
 			skydata.GetStudio_fill()   = sky.studio_fill;
 			compute.set(skydata);
 
-			context.graph->set_slot(SlotID::FrameInfo, compute);
+			context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 		}
 
 		{
@@ -91,7 +92,7 @@ SkyRender::SkyRender()
 		auto& sky     = context.graph->get_context<SkyInfo>();
 		auto& compute = context.get_list()->get_compute();
 
-		context.graph->set_slot(SlotID::FrameInfo, compute);
+		context.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
 
 		{
 			Slots::Environment::SkyData skydata;
@@ -121,7 +122,7 @@ SkyRender::SkyRender()
 // it lives in Table::Environment::SkyState instead, which is per-Graph and therefore still
 // separate between the main and asset pipelines (see its own comment, sky.prism).
 
-void PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(FrameGraph::Graph& graph)
+extern "C++" void PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(FrameGraph::Graph& graph)
 {
 	auto& sky   = graph.get_context<SkyInfo>();
 	auto& state = graph.get_context<Table::Environment::SkyState>();
@@ -141,7 +142,7 @@ void PassSetupDefault<Passes::Environment::CubeSky>::pre_setup(FrameGraph::Graph
 // Generates mipmaps for the sky cubemap whenever it has been re-baked.
 // setup() is fully generated (sky.prism's own [RenderCondition]).
 
-void PassDefault<Passes::Environment::CubeMapDownsample>::render(
+extern "C++" void PassDefault<Passes::Environment::CubeMapDownsample>::render(
 	Passes::Environment::CubeMapDownsample::Context& data, FrameContext& context)
 {
 	MipMapGenerator::get().generate_cube(context.get_list()->get_compute(), *data.sky_cubemap);
@@ -151,12 +152,10 @@ void PassDefault<Passes::Environment::CubeMapDownsample>::render(
 // Filters the sky cubemap into specular and diffuse IBL targets.
 // setup() is fully generated (sky.prism's own [RenderCondition]).
 
-void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
+extern "C++" void PassDefault<Passes::Environment::CubeMapEnviromentProcessor>::render(
 	Passes::Environment::CubeMapEnviromentProcessor::Context& data, FrameContext& context)
 {
 	auto& compute = context.get_list()->get_compute();
-
-	compute.set_signature(Layouts::DefaultLayout);
 
 	{
 		Slots::Environment::EnvSource downsample;

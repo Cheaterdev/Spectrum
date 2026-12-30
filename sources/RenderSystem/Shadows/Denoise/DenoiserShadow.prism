@@ -4,7 +4,7 @@ namespace Shadows
 	{
 
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DenoiserShadow_Prepare
 		{
 			int2 BufferDimensions;
@@ -14,8 +14,6 @@ namespace Shadows
 
 		ComputePSO DenoiserShadow_Prepare
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = main]
 			compute = "denoiser/prepare_shadow_mask_d3d12.hlsl";
 		}
@@ -23,7 +21,7 @@ namespace Shadows
 
 
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DenoiserShadow_TileClassification
 		{
 			float3   Eye;
@@ -54,14 +52,12 @@ namespace Shadows
 
 		ComputePSO DenoiserShadow_TileClassification
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = main]
 			compute = "denoiser/tile_classification_d3d12.hlsl";
 		}
 
 
-		[Bind = DefaultLayout::Instance0]
+		[Bind = Instance0]
 		struct DenoiserShadow_Filter
 		{
 			float4x4 ProjectionInverse;
@@ -76,7 +72,7 @@ namespace Shadows
 		}
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct DenoiserShadow_FilterLocal
 		{
 			Texture2D<float16_t2>  rqt2d_input;
@@ -85,7 +81,7 @@ namespace Shadows
 
 
 
-		[Bind = DefaultLayout::Instance1]
+		[Bind = Instance1]
 		struct DenoiserShadow_FilterLast
 		{
 			Texture2D<float16_t2>  rqt2d_input;
@@ -93,8 +89,6 @@ namespace Shadows
 		}
 		ComputePSO DenoiserShadow_Filter
 		{
-			root = DefaultLayout;
-
 			[EntryPoint = main]
 			[Enable16bits]
 			compute = "denoiser/filter_soft_shadows_pass_d3d12.hlsl";

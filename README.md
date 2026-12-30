@@ -62,10 +62,11 @@
 
 ## Code generation
 
-Large parts of the engine are generated rather than hand-written. The source of truth is **Prism**, the engine's declaration language: `.prism` files, kept next to the code they describe (`sources/RenderSystem/Environment/sky.prism`), declare GPU/CPU shared structs and their slot bindings, root layouts, graphics/compute/raytracing/work-graph PSOs, FrameGraph passes and pipelines, enums, constants and HLSL helper functions. The `prismc` compiler (`sources/Prism/`, cpp-peglib grammar `PrismGrammar.h`, Jinja2 templates) validates them and generates, into `autogen/` directories that are checked in but never edited by hand:
-- **HAL** (`sources/HAL/autogen/`): binding tables and slots, root layouts, PSOs with permutation keys, raytracing PSOs, enums, constants
-- **FrameGraph** (`sources/RenderSystem/FrameGraph/autogen/`): per-pass headers with generated setup (resource creation/needs, enable conditions), pipelines, `pass_ids.h`, `resource_ids.h`, `pass_defaults.*`, context dependency tables
-- **HLSL** (`workdir/shaders/autogen/`): the matching shader-side structs, layouts, raytracing and work-graph node headers
+Large parts of the engine are generated rather than hand-written. The source of truth is **Prism**, the engine's declaration language: `.prism` files, kept next to the code they describe (`sources/RenderSystem/Environment/sky.prism`), declare GPU/CPU shared structs and their slot bindings, graphics/compute/raytracing/work-graph PSOs, FrameGraph passes and pipelines, enums, constants and HLSL helper functions. The `prismc` compiler (`sources/Prism/`, cpp-peglib grammar `PrismGrammar.h`, Jinja2 templates) validates them and generates, into `autogen/` directories that are checked in but never edited by hand:
+- **A C++ module per namespace** (`autogen/` next to the `.prism` file, `import Generated.UI;`): binding tables and slots, PSOs with permutation keys, raytracing PSOs, enums, constants
+- **FrameGraph passes and pipelines** (`Generated.UI.Passes`, `Generated.UI.Pipelines`): passes with generated setup (resource creation/needs, enable conditions) and the pipelines that schedule them
+- **One module per part of the solution** (`Generated.RenderSystem`, `Generated.Test`): a `.prism` file can be in any project, which compiles what is generated from it and registers its PSOs, slots, passes and resources at startup
+- **HLSL** (`workdir/shaders/autogen/`): the matching shader-side structs, raytracing and work-graph node headers
 
 Regenerate after editing a `.prism` file with **Tools → Regenerate Prism code** in Visual Studio, or `cd sources/Prism && ../../bin/profile/prismc.exe`; run `generate_project.bat` when generated files were added or removed. A mistake in a `.prism` file stops generation with `file(line,col): error:` messages and writes nothing.
 

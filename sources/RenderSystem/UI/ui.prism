@@ -45,16 +45,18 @@ namespace UI
 		float sdr_white_nits = 80;
 	}
 
+	slot PassData = 2;
+
 	# Every UI pixel shader writes the scRGB swapchain (linear, 1.0 = 80 nits)
 	# through ui_output() (gui/display_output.hlsl), which scales SDR white to
 	# ui_scale: 1 on an SDR display, sdr_white_nits / 80 in HDR.
-	[Bind = FrameLayout::PassData]
+	[Bind = PassData]
 	struct DisplayOutput
 	{
 		float ui_scale;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct NinePatch
 	{
 		StructuredBuffer<vertex_input> vb;
@@ -68,7 +70,7 @@ namespace UI
 		Texture2D<float4> textures[];
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct ColorRect
 	{
 		float4 pos[2];
@@ -77,7 +79,7 @@ namespace UI
 
 
 
-	[Bind = DefaultLayout::Instance1]
+	[Bind = Instance1]
 	struct FlowGraph
 	{
 		float4 size;
@@ -87,8 +89,6 @@ namespace UI
 
 	GraphicsPSO NinePatch
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/ninepatch.hlsl";
 
@@ -104,8 +104,6 @@ namespace UI
 
 	GraphicsPSO SimpleRect
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/rect.hlsl";
 
@@ -119,8 +117,6 @@ namespace UI
 
 	GraphicsPSO CanvasBack
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/ninepatch.hlsl";
 
@@ -138,7 +134,7 @@ namespace UI
 	# One step of the backdrop blur (Dual Kawase): src mip -> dst mip. The same
 	# kernel pair serves every radius -- the caller picks how many down/up steps
 	# to run and the sample offset (fractional spread between whole octaves).
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BackdropBlur
 	{
 		Texture2D<float4> src;
@@ -150,8 +146,6 @@ namespace UI
 
 	ComputePSO BackdropBlur
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "gui/backdrop_blur.hlsl";
 
@@ -164,7 +158,7 @@ namespace UI
 	# Composites the blurred snapshot back over the element's rect. `map`
 	# turns a window-space position (the same units as `rect`) into a UV of the
 	# blurred texture: uv = window_pos * map.xy + map.zw.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct BackdropDraw
 	{
 		Texture2D<float4> blurred;
@@ -186,7 +180,7 @@ namespace UI
 
 	# Procedural soft shadow / glow (Renderer::draw_shadow). All positions and
 	# sizes are window pixels (the same space as BackdropDraw.rect).
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct UIShadow
 	{
 		# The quad drawn: the shape grown by the blur reach.
@@ -203,7 +197,7 @@ namespace UI
 
 	# Cursor-driven light inside a rounded rect (Renderer::draw_fx). All
 	# positions and sizes are window pixels; a zero strength turns that part off.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct UIFx
 	{
 		# The quad drawn: the element's rect clipped to its parent.
@@ -232,7 +226,7 @@ namespace UI
 	# when the group began, drawn back over the finished group with alpha
 	# (1 - opacity). That is opacity * group + (1 - opacity) * what was below, for
 	# any content, without rendering the group offscreen.
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct UILayerRestore
 	{
 		Texture2D<float4> snapshot;
@@ -246,8 +240,6 @@ namespace UI
 
 	GraphicsPSO UILayerRestore
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/layer_restore.hlsl";
 
@@ -262,8 +254,6 @@ namespace UI
 
 	GraphicsPSO UIFx
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/fx.hlsl";
 
@@ -278,8 +268,6 @@ namespace UI
 
 	GraphicsPSO UIShadow
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/shadow.hlsl";
 
@@ -294,8 +282,6 @@ namespace UI
 
 	GraphicsPSO BackdropDraw
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/backdrop_draw.hlsl";
 
@@ -321,7 +307,7 @@ namespace UI
 		float4 color;
 	}
 
-	[Bind = DefaultLayout::Instance0]
+	[Bind = Instance0]
 	struct LineRender
 	{
 		StructuredBuffer<VSLine> vb;
@@ -330,8 +316,6 @@ namespace UI
 
 	GraphicsPSO CanvasLines
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "gui/flow_line.hlsl";
 
@@ -353,186 +337,6 @@ namespace UI
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
-	}
-}
-
-namespace Dev
-{
-	[Bind = DefaultLayout::Instance0]
-	struct FrameGraph_Debug_Common
-	{
-		RWTexture2D<float4> target;
-		uint2 targetSize;
-		float3 minColor;
-		float3 maxColor;
-		uint selectedMip;
-		uint selectedArrayIndex;
-		uint channelMask;
-		int2 cursor;
-		uint flags;
-		float exposure;   # stops (EV); 0 = unchanged, so a table that never sets it still displays correctly
-
-		# [Auto]: only ResourcePreview binds it (pixel pick + histogram); the timeline thumbnails never touch it.
-		[Auto = Texture_Null]
-		RWStructuredBuffer<uint> stats;
-	}
-
-	ComputePSO FrameGraph_Debug_Histogram2D
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/histogram_2d.hlsl";
-	}
-
-	ComputePSO FrameGraph_Debug_Histogram2DArray
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/histogram_2d_array.hlsl";
-	}
-
-	[Bind = DefaultLayout::Instance1]
-	struct FrameGraph_Debug_Texture2D
-	{
-		Texture2D<float4> source;
-		uint2 sourceSize;
-		float2 scale;
-		float2 offset;
-	}
-
-	ComputePSO FrameGraph_Debug_Texture2D
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_2d.hlsl";
-	}
-
-	[Bind = DefaultLayout::Instance1]
-	struct FrameGraph_Debug_Texture2DArray
-	{
-		Texture2DArray<float4> source;
-		uint2 sourceSize;
-		float2 scale;
-		float2 offset;
-	}
-
-	ComputePSO FrameGraph_Debug_Texture2DArray
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_2d_array.hlsl";
-	}
-
-
-	[Bind = DefaultLayout::Instance1]
-	struct FrameGraph_Debug_Texture3D
-	{
-		Texture3D<float4> source;
-		uint3 sourceSize;
-
-		Camera camera;
-	}
-
-	ComputePSO FrameGraph_Debug_Texture3D
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_3d.hlsl";
-	}
-
-
-	[Bind = DefaultLayout::Instance1]
-	struct FrameGraph_Debug_TextureCube
-	{
-		TextureCube<float4> source;
-		uint2 sourceSize;
-	}
-
-	ComputePSO FrameGraph_Debug_TextureCube
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_cube.hlsl";
-	}
-
-
-
-	ComputePSO FrameGraph_Debug_NotImplemented
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = CS]
-		compute = "framegraph/draw_not_implemented.hlsl";
-	}
-
-
-	[Bind = DefaultLayout::Instance0]
-	struct StatGraph
-	{
-		uint  Count;
-		uint  Width;
-		uint  Height;
-		float Vmin;
-		float Vmax;
-
-		float4 LineColor;
-		float4 FillTop;
-		float4 FillBot;
-		float4 BgTop;
-		float4 BgBot;
-
-		StructuredBuffer<float> Samples;
-		RWTexture2D<float4>     Output;
-	}
-
-	ComputePSO StatGraph
-	{
-		root = DefaultLayout;
-		[EntryPoint = CS]
-		compute = "gui/stat_graph.hlsl";
-	}
-
-	[Bind = DefaultLayout::Instance0]
-	struct StatGraphLine
-	{
-		uint  Count;
-		uint  Width;
-		uint  Height;
-		float Vmin;
-		float Vmax;
-
-		float4 LineColor;
-		float4 FillColor;
-		float4 BgTop;
-		float4 BgBot;
-
-		StructuredBuffer<float> Samples;
-	}
-
-	GraphicsPSO StatGraphLines
-	{
-		root = DefaultLayout;
-
-		[EntryPoint = VS]
-		vertex = "gui/stat_graph_lines.hlsl";
-
-		[EntryPoint = GS]
-		geometry = "gui/stat_graph_lines.hlsl";
-
-		[EntryPoint = PS]
-		pixel = "gui/stat_graph_lines.hlsl";
-
-		rtv = { R8G8B8A8_UNORM };
-		blend = { AlphaBlend };
-		cull = None;
-		topology = LINE;
-		enable_depth = false;
 	}
 }
 
@@ -573,7 +377,7 @@ namespace UI
 		#
 		# The distinction is not cosmetic. A resource id resolved from a context
 		# every frame is an input to graph structure that no dependency mask can
-		# represent (autogen/context_deps.h), so UI_Render used to report
+		# represent (FrameGraph::PassInfo), so UI_Render used to report
 		# deps_complete=true while having a resource set that silently varied. As a
 		# declared field plus an explicit override, the normal path -- DebugMode
 		# Final, which is essentially every frame -- is fully static and cacheable,

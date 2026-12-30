@@ -2,6 +2,7 @@ export module Graphics:DebugDraw;
 
 import Core;
 import HAL;
+import Generated.Dev.Common;
 
 // Immediate-mode schematic shapes (lines, boxes, frustums, ...) for debug views.
 // Callable from any thread; everything submitted is drawn once, by the next

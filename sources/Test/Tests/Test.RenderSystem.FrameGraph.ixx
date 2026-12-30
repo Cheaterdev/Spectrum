@@ -1,11 +1,3 @@
-module;
-
-// FrameGraph.Base.ixx includes this in the global module, outside its export,
-// so importing FrameGraph doesn't make ResourceID nameable. Including it here
-// in the purview instead would attach a second, distinct ResourceID to this
-// module (link errors on every API taking one).
-#include "RenderSystem/FrameGraph/autogen/resource_ids.h"
-
 export module Test.RenderSystem.FrameGraph;
 
 #define TEST_MODULE_ID RSFG
@@ -18,6 +10,10 @@ import HAL;
 import RenderSystem;
 import Graphics;
 import FrameGraph;
+import Generated.Frame.Common;
+import Generated.FrameGraphTests;
+import Generated.Test.Resources;
+import Generated.Post.Common;
 
 // FrameGraph mechanics, driven through the test pipelines in
 // sources/Test/Tests/framegraph_tests.prism. Their passes only clear and copy,

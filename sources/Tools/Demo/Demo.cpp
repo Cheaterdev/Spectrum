@@ -6,6 +6,15 @@ import Graphics;
 import FrameGraph;
 import GUI;
 import FrameGraphDebug;
+import Generated.Frame.Common;
+import Generated.Shadows.VSM.Common;
+import Generated.Shadows.VSM.PSO;
+import Generated.UI.Common;
+import Generated.Utility;
+import Generated.Environment.Pipelines;
+import Generated.RenderSystem.Resources;
+import Generated.Shadows.VSM.Passes;
+import Generated.UI.Pipelines;
 
 namespace
 {
@@ -622,7 +631,7 @@ namespace
 				graph.register_slot_setter(graph.get_context<SceneInfo>().scene->compiled_scene);
 			});
 			// After every pass exists: per-resource state is sized from the pass count at creation.
-			graph.builder.pass_texture(FrameGraph::ResourceID::swapchain, ui_target, {}, FrameGraph::ResourceFlags::Required);
+			graph.builder.pass_texture(Resources::swapchain, ui_target, {}, FrameGraph::ResourceFlags::Required);
 			g_vsm->pass_data(graph.builder);
 			// Single-threaded page allocation for every clip level, before VSM_RenderPages records.
 			graph.add_slot_generator([](FrameGraph::Graph& graph) { g_vsm->plan_frame(graph); });

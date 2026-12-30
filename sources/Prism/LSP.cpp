@@ -551,7 +551,7 @@ namespace
 
 		// Declaration keyword -> KNOWN_OPTIONS kind of that declaration.
 		inline static const std::map<std::string, std::string> DECL_KIND = {
-			{ "struct", "struct" }, { "PassNode", "PassNode" }, { "PassView", "view" }, { "layout", "layout" },
+			{ "struct", "struct" }, { "PassNode", "PassNode" }, { "PassView", "view" },
 			{ "rt", "render target" }, { "enum", "enum" }, { "Pipeline", "Pipeline" },
 			{ "ComputePSO", "ComputePSO" }, { "GraphicsPSO", "GraphicsPSO" }, { "WorkgraphPSO", "WorkgraphPSO" },
 			{ "RaytracePSO", "RaytracePSO" }, { "RaytraceRaygen", "RaytraceRaygen" }, { "RaytracePass", "RaytracePass" },
@@ -560,7 +560,7 @@ namespace
 		// Declaration keyword -> KNOWN_OPTIONS kind of the things declared in its body.
 		inline static const std::map<std::string, std::string> BODY_KIND = {
 			{ "struct", "struct field" }, { "PassNode", "PassNode field" }, { "PassView", "view field" },
-			{ "layout", "slot" }, { "Pipeline", "pipeline entry" },
+			{ "Pipeline", "pipeline entry" },
 		};
 
 		// Mirrors PrismGrammar.h's shader_type rule.
@@ -801,7 +801,7 @@ namespace
 			};
 			add(model.tables, "struct", kind_struct);
 			add(model.enums, "enum", kind_enum);
-			add(model.layouts, "layout", kind_module);
+			add(model.slots, "slot", kind_constant);
 			add(model.views, "PassView", kind_class);
 			add(model.passes, "PassNode", kind_class);
 			add(model.compute_pso, "ComputePSO", kind_class);
@@ -837,15 +837,6 @@ namespace
 			if (owner == "Constants")
 				for (const auto& c : model.consts)
 					out.push_back({ c.name, "const = " + c.value_atom.expr, kind_constant, c.name_loc });
-			if (const Layout* l = model.layouts.find(owner))
-			{
-				for (const auto& s : l->slots)
-					out.push_back({ s.name, "slot", kind_field, s.name_loc });
-				for (const auto& s : l->samplers)
-					out.push_back({ s.name, "sampler", kind_field, s.name_loc });
-				for (const auto& parent : l->parent)
-					collect_members(parent, out, depth + 1);
-			}
 			auto add_params = [&](const View* v)
 			{
 				for (const auto& p : v->params)
@@ -971,7 +962,6 @@ namespace
 				for (const auto& d : p.defines) f(d);
 			};
 			for (const auto& t : model.tables) { f(t); for (const auto& v : t.values) f(v); }
-			for (const auto& l : model.layouts) { f(l); for (const auto& s : l.slots) f(s); }
 			for (const auto& r : model.rt) f(r);
 			for (const auto& p : model.compute_pso) pso(p);
 			for (const auto& p : model.graphics_pso) { pso(p); for (const auto& x : p.params) f(x); }
@@ -1193,7 +1183,7 @@ namespace
 			};
 			add(model.tables, "struct", 23);
 			add(model.enums, "enum", 10);
-			add(model.layouts, "layout", 3);
+			add(model.slots, "slot", 14);
 			add(model.views, "PassView", 5);
 			add(model.passes, "PassNode", 5);
 			add(model.compute_pso, "ComputePSO", 5);
@@ -1423,7 +1413,7 @@ namespace
 						std::string owner = t.substr(ob, e - ob);
 						if (model.enums.find(owner))
 							emit(b, id.size(), EnumMemberToken);
-						else if (model.tables.find(owner) || model.layouts.find(owner))
+						else if (model.tables.find(owner))
 							emit(b, id.size(), PropertyToken);
 						continue;
 					}

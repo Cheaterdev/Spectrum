@@ -180,10 +180,10 @@ public:
 	// that is not listed is never called.
 
 #define GENERATED_RULES(X) \
-	X(layout_definition) X(table_definition) X(const_definition) X(slot_declaration) X(value_declaration) \
-	X(option) X(sampler_declaration) X(rt_definition) X(rt_color_declaration) X(rt_ds_declaration) \
+	X(slot_definition) X(table_definition) X(const_definition) X(value_declaration) \
+	X(option) X(rt_definition) X(rt_color_declaration) X(rt_ds_declaration) \
 	X(compute_pso_definition) X(graphics_pso_definition) X(rtx_pso_definition) X(workgraph_pso_definition) \
-	X(node_definition) X(node_param) X(rtx_pass_definition) X(rtx_raygen_definition) X(root_sig) X(shader) \
+	X(node_definition) X(node_param) X(rtx_pass_definition) X(rtx_raygen_definition) X(shader) \
 	X(options_assign) X(define_declaration) X(rtv_formats_declaration) X(blends_declaration) X(pso_param) \
 	X(array_value_holder) X(flag_value_holder) X(view_definition) X(pass_definition) X(view_declaration) \
 	X(pipeline_definition) X(pipeline_stat) X(enum_definition) X(enum_value_declaration)
@@ -210,13 +210,13 @@ public:
 	{
 		static const PsoKind kinds[] = {
 			{ prism_tag("compute_pso_definition"), "ComputePSO",
-				{ prism_tag("root_sig"), prism_tag("shader"), prism_tag("define_declaration") } },
+				{ prism_tag("shader"), prism_tag("define_declaration") } },
 			{ prism_tag("graphics_pso_definition"), "GraphicsPSO",
-				{ prism_tag("root_sig"), prism_tag("shader"), prism_tag("define_declaration"),
+				{ prism_tag("shader"), prism_tag("define_declaration"),
 				  prism_tag("rtv_formats_declaration"), prism_tag("blends_declaration"), prism_tag("pso_param") } },
-			{ prism_tag("rtx_pso_definition"), "RaytracePSO", { prism_tag("root_sig") } },
+			{ prism_tag("rtx_pso_definition"), "RaytracePSO", {} },
 			{ prism_tag("workgraph_pso_definition"), "WorkgraphPSO",
-				{ prism_tag("root_sig"), prism_tag("shader"), prism_tag("define_declaration"), prism_tag("node_definition") } },
+				{ prism_tag("shader"), prism_tag("define_declaration"), prism_tag("node_definition") } },
 			{ prism_tag("rtx_pass_definition"), "RaytracePass", { prism_tag("shader"), prism_tag("pso_param") } },
 			{ prism_tag("rtx_raygen_definition"), "RaytraceRaygen", { prism_tag("shader") } },
 		};
@@ -256,7 +256,6 @@ public:
 		const char* statement = nullptr;
 		switch (n.tag)
 		{
-		case prism_tag("root_sig"): statement = "root"; break;
 		case prism_tag("shader"): statement = "shader"; break;
 		case prism_tag("define_declaration"): statement = "define"; break;
 		case prism_tag("rtv_formats_declaration"): statement = "rtv"; break;
@@ -346,9 +345,9 @@ public:
 		ns_stack.pop_back();
 	}
 
-	GENERATE(layout_definition)
+	GENERATE(slot_definition)
 	{
-		setup_map(get_elem<Parsed>().layouts);
+		setup_map(get_elem<Parsed>().slots);
 	}
 
 	GENERATE(table_definition)
@@ -399,11 +398,6 @@ public:
 			get_elem<Table>().hlsl += "\n" + fn.source + "\n";
 	}
 
-	GENERATE(slot_declaration)
-	{
-		setup_map(get_elem<Layout>().slots);
-	}
-
 	GENERATE(value_declaration)
 	{
 		setup_list(get_elem<Table>().values);
@@ -412,11 +406,6 @@ public:
 	GENERATE(option)
 	{
 		setup_map(get_elem<HaveOptions>().options);
-	}
-
-	GENERATE(sampler_declaration)
-	{
-		setup_map(get_elem<Layout>().samplers);
 	}
 
 	GENERATE(rt_definition)
@@ -491,11 +480,6 @@ public:
 	GENERATE(rtx_raygen_definition)
 	{
 		setup_map(get_elem<Parsed>().raytrace_gen);
-	}
-
-	GENERATE(root_sig)
-	{
-		setup_elem(get_elem<RootHolder>().root_sig);
 	}
 
 	GENERATE(shader)

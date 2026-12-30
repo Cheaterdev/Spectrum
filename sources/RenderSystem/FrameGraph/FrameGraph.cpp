@@ -1,6 +1,4 @@
-﻿module;
-#include "autogen/resource_ids.h"
-module FrameGraph;
+﻿module FrameGraph;
 import windows;
 import RenderSystem;
 import HAL;
@@ -19,7 +17,7 @@ namespace FrameGraph
 	{
 		char message[320];
 		std::snprintf(message, sizeof(message),
-			"FrameGraph::TaskBuilder::need(): resource '%s' needed by pass '%ls' before it was created this frame -- move '%ls' after whichever pass creates/writes '%s' in the Pipeline block (test.prism)",
+			"FrameGraph::TaskBuilder::need(): resource '%s' needed by pass '%ls' before it was created this frame -- move '%ls' after whichever pass creates/writes '%s' in the Pipeline block (main_pipeline.prism)",
 			resource_id_name(id), requesting_pass ? requesting_pass->name.ptr : L"?",
 			requesting_pass ? requesting_pass->name.ptr : L"?", resource_id_name(id));
 		CORE_ASSERT_FAIL(message, __FILE__, __LINE__);
@@ -103,7 +101,7 @@ namespace FrameGraph
 			l.pending_release = l.carried;
 			l.carried = HistorySlot{};
 
-			auto& cur_chain = alloc_resources[(size_t)l.current];
+			auto& cur_chain = chain_of(l.current);
 			if (cur_chain.empty()) continue;
 			ResourceAllocInfo& cur = cur_chain.active();
 
@@ -556,7 +554,6 @@ namespace FrameGraph
 
 		GraphPlan plan;
 		plan.key           = key;
-		plan.id_space_hash = sig_id_space_hash;
 
 		{
 			PROFILE(L"dump_passes");
@@ -694,7 +691,7 @@ namespace FrameGraph
 		// them; anything else is not a plan for this run.
 		for (auto& pr : plan->resources)
 		{
-			auto& chain = builder.alloc_resources[(size_t)pr.version.id];
+			auto& chain = builder.chain_of(pr.version.id);
 			if (chain.size() <= pr.version.version || !chain.at(pr.version.version).handler)
 				return false;
 		}
@@ -719,7 +716,7 @@ namespace FrameGraph
 			PROFILE(L"load_resources");
 			for (auto& pr : plan->resources)
 			{
-				auto& chain = builder.alloc_resources[(size_t)pr.version.id];
+				auto& chain = builder.chain_of(pr.version.id);
 				// created_this_frame must be true BEFORE any pass resolves:
 				// exists() reads it, and every [Optional = exists(X)] guard in a
 				// generated need_always would otherwise silently read false and
@@ -800,7 +797,7 @@ namespace FrameGraph
 			{
 				if (!pr.desc_from_prev || pr.version.version == 0)
 					continue;
-				auto& chain = builder.alloc_resources[(size_t)pr.version.id];
+				auto& chain = builder.chain_of(pr.version.id);
 				auto& from  = *chain.at(pr.version.version - 1).handler;
 				auto& to    = *chain.at(pr.version.version).handler;
 				ASSERT(from.desc_size() == to.desc_size());
@@ -815,6 +812,64 @@ namespace FrameGraph
 		// enabled_passes stayed empty and render() had no passes to walk.
 		finalize_graph();
 
+		return true;
+	}
+
+	void Graph::update_context_snapshot()
+	{
+		PROFILE(L"context_snapshot");
+
+		++context_frame_index;
+		const auto fields = get_context_fields();
+		for (size_t i = 0; i < fields.size(); ++i)
+		{
+			const uint64_t value = fields[i].read(*this);
+			if (has_context_snapshot && value == context_values[i])
+				continue;
+			context_values[i] = value;
+			context_field_changed_frame[i] = context_frame_index;
+		}
+		has_context_snapshot = true;
+	}
+
+	bool Pass::can_reuse_setup(TaskBuilder& builder)
+	{
+		Graph* graph = builder.graph;
+		if (!graph)
+			return false;
+
+		// Every early-out below is followed by setup_func() actually running, so
+		// stamping here is the same thing as stamping at the call site -- which
+		// TypedPass::setup() cannot do, because Graph is still incomplete there.
+		auto miss = [&]
+		{
+			++graph->setup_cache_misses;
+			last_setup_frame = graph->context_frame_index;
+			return false;
+		};
+
+		if (!setup_result_valid || type_id == PassID::None)
+			return miss();
+
+		// An override redirects which resource a pass reads, which is not
+		// expressible as a context field -- so the whole frame is uncacheable.
+		// Same contract Graph::has_resource_overrides() documents.
+		if (graph->has_resource_overrides())
+			return miss();
+
+		const PassDeps& deps = get_pass_deps(type_id);
+		if (!deps.complete)
+			return miss();
+
+		// Any field this pass's condition reads that changed at or after the
+		// frame this pass last evaluated. Not a test against the current frame's
+		// changes: that would miss changes made while this pass was absent
+		// from the graph entirely.
+		for (uint i : deps.condition_fields)
+			if (graph->context_field_changed_frame[i] >= last_setup_frame)
+				return miss();
+
+		++graph->setup_cache_hits;
 		return true;
 	}
 
@@ -837,11 +892,9 @@ namespace FrameGraph
 		// only size a resource are recomputed on replay (load_from_cache), and
 		// fields nothing reads cannot change the graph.
 		uint64_t h = 0;
-		for (unsigned int i = 0; i < sig_context_field_count; ++i)
-		{
-			if (!sig_is_graph_key_field(i)) continue;
-			h = mix(h, prev_context_snapshot.values[i]);
-		}
+		for (uint i = 0; i < context_values.size(); ++i)
+			if (is_graph_key_field(i))
+				h = mix(h, context_values[i]);
 
 		h = mix(h, optimize ? 1ull : 2ull);
 
@@ -2693,7 +2746,7 @@ namespace FrameGraph
 
 	std::shared_ptr<Pass>& Graph::pass_slot(PassID type_id, uint32_t index)
 	{
-		auto& slots = builder.pass_cache[(size_t)type_id];
+		auto& slots = builder.pass_cache[get_pass_index(type_id)];
 		if (slots.size() <= index)
 			slots.resize(index + 1);
 		return slots[index];
@@ -2744,15 +2797,15 @@ namespace FrameGraph
 
 	ResourceAllocInfo* TaskBuilder::get(ResourceVersion v) const
 	{
-		if (v.id == ResourceID::Count) return nullptr;
-		auto& chain = const_cast<TaskBuilder*>(this)->alloc_resources[(size_t)v.id];
+		if (v.id == ResourceID::None) return nullptr;
+		auto& chain = const_cast<TaskBuilder*>(this)->chain_of(v.id);
 		if (v.version >= chain.size()) return nullptr;
 		return &chain.at(v.version);
 	}
 
 	ResourceAllocInfo* TaskBuilder::get(ResourceID id)
 	{
-		auto& chain = alloc_resources[(size_t)id];
+		auto& chain = chain_of(id);
 		if (chain.empty()) return nullptr;
 		ResourceAllocInfo& info = chain.active();
 		if (!info.enabled) return nullptr;

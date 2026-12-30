@@ -10,6 +10,14 @@ import HAL;
 import RenderSystem;
 import Graphics;
 import FrameGraph;
+import Generated.Frame.Common;
+import Generated.FrameGraphTests;
+import Generated.Meshes.Common;
+import Generated.Raytrace.Common;
+import Generated.Raytrace.MainRTX;
+import Generated.Meshes.Passes;
+import Generated.Raytrace.Dev.Passes;
+import Generated.RenderSystem.Resources;
 
 SETUP_CATEGORY(Core.RTX, []()
 {
@@ -121,10 +129,10 @@ export namespace Test
 		RTX::get().update();
 
 		// Pass 1: build TLAS + prepare RTX hit-group table.
-		graph.add_library_pass<Passes::Frame::PreScene>(
-			PassDefault<Passes::Frame::PreScene>::setup,
-			PassDefault<Passes::Frame::PreScene>::render,
-			PassDefault<Passes::Frame::PreScene>::flags);
+		graph.add_library_pass<Passes::Meshes::PreScene>(
+			PassDefault<Passes::Meshes::PreScene>::setup,
+			PassDefault<Passes::Meshes::PreScene>::render,
+			PassDefault<Passes::Meshes::PreScene>::flags);
 
 		// Pass 2: primary-ray color pass — no GBuffer, writes to ColorOutput.
 		// The generated need_always()/create_always() link `scene` (PreScene)
@@ -149,8 +157,8 @@ export namespace Test
 				// Switch to the RTX root signature for the dispatch.
 				compute.set_signature(RTX::get().rtx.root_sig);
 
-				ctx.graph->set_slot(SlotID::FrameInfo, compute);
-				ctx.graph->set_slot(SlotID::SceneData,  compute);
+				ctx.graph->set_slot(Slots::Frame::FrameInfo::ID, compute);
+				ctx.graph->set_slot(Slots::Meshes::SceneData::ID,  compute);
 
 				// Bind the output UAV through the dedicated ColorRTXOutput slot.
 				Slots::Raytrace::ColorRTXOutput output;
@@ -193,12 +201,12 @@ export namespace Test
 		auto sky_stub = std::make_shared<HAL::TextureResource>(device,
 			HAL::ResourceDesc::tex2d(HAL::Format::R11G11B10_FLOAT, {1, 1}, 6, 1),
 			HAL::HeapType::DEFAULT);
-		graph.builder.pass_texture(FrameGraph::ResourceID::sky_cubemap_filtered, sky_stub);
+		graph.builder.pass_texture(Resources::sky_cubemap_filtered, sky_stub);
 
 		// PreScene's [PreSetup] hook (raytrace_scene->new_frame()); a Pipeline
 		// runs it via run_pre_setups(), a hand-built graph has to call it.
 		// Without it the TLAS stays empty and every ray misses.
-		PassDefault<Passes::Frame::PreScene>::pre_setup(graph);
+		PassDefault<Passes::Meshes::PreScene>::pre_setup(graph);
 
 		graph.setup();
 		graph.compile(frame_idx++);
@@ -314,7 +322,6 @@ export namespace Test
 			list->begin(L"RayQuery trace");
 			HAL::Texture2DView output_view(output, *list);
 			auto& compute = list->get_compute();
-			compute.set_signature(Layouts::DefaultLayout);
 			{
 				Slots::FrameGraphTests::FGTRayQuery rq;
 				rq.GetSize()   = uint2(size, size);

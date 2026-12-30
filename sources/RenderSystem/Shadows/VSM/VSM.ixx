@@ -12,6 +12,9 @@ import :VSMInvalidationTracker;
 
 import FrameGraph;
 import HAL;
+import Generated.Shadows.VSM.Common;
+import Generated.Shadows.VSM.Dev.Passes;
+import Generated.Shadows.VSM.Passes;
 
 // Virtual Shadow Map: directional-light clipmap, Phase 1a.
 //
@@ -514,7 +517,7 @@ private:
 	// three stages -- see vsm.prism's own PassNode comments (VSM_BlockerClassify,
 	// VSM_BlockerSearch, VSM_ShadowResolve) for the full design and the
 	// root-cause finding (VoxelGIGraph's VoxelCombine precedent) that shaped
-	// it. Registered in order ahead of VSM_Combine in test.prism's pipeline
+	// it. Registered in order ahead of VSM_Combine in main_pipeline.prism's pipeline
 	// listing.
 	Passes::Shadows::VSM::VSM_BlockerClassify::render_func_type blockerclassify_render;
 
@@ -579,7 +582,7 @@ public:
 	// depth-compare sample (VSMShadowLookup/get_shadow_vsm_simple), not the
 	// full penumbra/PCSS pipeline -- e.g. VoxelGI's Lighting pass, which
 	// runs before VSM_BlockerClassify/Search/ShadowResolve in the frame (see
-	// test.prism's MainPipeline ordering). Fills only the scalar level-lookup
+	// main_pipeline.prism's MainPipeline ordering). Fills only the scalar level-lookup
 	// fields (active_min/max/page_size/pages_per_level/light_view/
 	// level_info) -- every VSM render() function rebuilds this same block
 	// inline today (see VSM.cpp), this is that block factored out for reuse.

@@ -45,7 +45,6 @@ export namespace PSOS
 			SimplePSO mpso("{{pso.name}}");
 			if(f) f(mpso,key);
 
-			mpso.root_signature = Layouts::{{pso.root_sig.name}};
 {% for v in (pso.shaders|list) %}
 {%- set shader = pso.shaders[v]-%}
 {%-if shader.options.Erase is defined%}

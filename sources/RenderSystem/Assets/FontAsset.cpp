@@ -4,6 +4,7 @@ import RenderSystem;
 import :MipMapGenerator;
 import TextEngine;
 import Core;
+import Generated.Frame.Common;
 
 REGISTER_TYPE(FontAsset);
 CEREAL_REGISTER_POLYMORPHIC_RELATION(Asset, FontAsset);

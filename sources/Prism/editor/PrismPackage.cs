@@ -29,11 +29,10 @@ namespace Spectrum.Prism
 
         static readonly Guid PaneGuid = new Guid("3924caf2-9eb2-40b4-80c0-c9e50ee5d2f3");
 
-        // Generator output folders, relative to the repo root: what the summary diffs.
-        static readonly string[] OutputDirs =
-        {
-            @"sources\HAL\autogen", @"sources\RenderSystem\FrameGraph\autogen", @"workdir\shaders\autogen",
-        };
+        // Where generator output is, relative to the repo root: what the summary diffs. C++ goes to an "autogen" folder
+        // next to each .prism file.
+        const string OutputFolderName = "autogen";
+        static readonly string[] OutputRoots = { "sources", @"workdir\shaders" };
         static readonly string[] OutputFiles = { @"workdir\shaders\enums.h" };
 
         bool running;
@@ -176,13 +175,10 @@ namespace Spectrum.Prism
                 var info = new FileInfo(path);
                 result[path.Substring(repo.Length + 1)] = info.Length + "/" + info.LastWriteTimeUtc.Ticks;
             }
-            foreach (string dir in OutputDirs)
-            {
-                string full = Path.Combine(repo, dir);
-                if (Directory.Exists(full))
-                    foreach (string f in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
+            foreach (string root in OutputRoots)
+                foreach (string dir in Directory.EnumerateDirectories(Path.Combine(repo, root), OutputFolderName, SearchOption.AllDirectories))
+                    foreach (string f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
                         add(f);
-            }
             foreach (string f in OutputFiles)
                 if (File.Exists(Path.Combine(repo, f)))
                     add(Path.Combine(repo, f));

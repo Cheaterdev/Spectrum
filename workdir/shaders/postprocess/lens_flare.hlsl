@@ -2,7 +2,7 @@
 // Flare"; streaks are Masaki Kawase's streak filter (GDC 2003). The source is
 // Bloom's thresholded downsample chain, so only what blooms flares.
 
-#include "../autogen/layout/DefaultLayout.h"
+#include "../root_signature.hlsl"
 
 // Fades samples toward the source image border so ghosts of off-screen or
 // edge content don't cut off hard.

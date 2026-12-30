@@ -1,7 +1,23 @@
 # Shaders for the GPU tests (sources/Test/Tests/Test.HAL.Compute.ixx).
 namespace Tests
 {
-	[Bind = DefaultLayout::Instance0]
+	enum TestEnumMode
+	{
+		None;
+		FirstMode;
+		SecondMode = 5;
+	}
+
+	[Bind = Instance0]
+	struct Test
+	{
+		float data[16];
+		TestEnumMode mode = None;
+		Texture2D<float4> tex[];
+		StructuredBuffer<MeshInstanceInfo> instances[];
+	}
+
+	[Bind = Instance0]
 	struct TestAppendData
 	{
 		AppendStructuredBuffer<uint2> items;
@@ -13,8 +29,6 @@ namespace Tests
 
 	ComputePSO AppendCounter
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = CS]
 		compute = "test/append_counter.hlsl";
 	}
@@ -26,8 +40,6 @@ namespace Tests
 	# Test.HAL.Rendering RenderTriangle.
 	GraphicsPSO TestTriangle
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/triangle.hlsl";
 
@@ -42,8 +54,6 @@ namespace Tests
 	# RenderInstancing: 9 instances of a small triangle.
 	GraphicsPSO TestInstancing
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/instancing.hlsl";
 
@@ -58,8 +68,6 @@ namespace Tests
 	# RenderCube: depth-tested, reversed-Z (the default depth_func).
 	GraphicsPSO TestCube
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/cube.hlsl";
 
@@ -74,8 +82,6 @@ namespace Tests
 	# RenderCull_None / _Back / _Front: the same two triangles, culling is baked into the PSO.
 	GraphicsPSO TestCullNone
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/cull.hlsl";
 
@@ -89,8 +95,6 @@ namespace Tests
 
 	GraphicsPSO TestCullBack
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/cull.hlsl";
 
@@ -104,8 +108,6 @@ namespace Tests
 
 	GraphicsPSO TestCullFront
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/cull.hlsl";
 
@@ -120,8 +122,6 @@ namespace Tests
 	# RenderGeometryShader: one point expanded to a triangle by the GS.
 	GraphicsPSO TestGeometryShader
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/geometry_shader.hlsl";
 
@@ -140,8 +140,6 @@ namespace Tests
 	# RenderMeshDirect: the engine's mesh and amplification stages with a normal-visualization pixel shader.
 	GraphicsPSO TestMeshDirect
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		mesh = "gbuffer/mesh_shader.hlsl";
 
@@ -160,8 +158,6 @@ namespace Tests
 	# Test.HAL.SIG: a full-screen triangle that reads a slot (Color / CopyTexture) through the generated bindings.
 	GraphicsPSO TestSIGColor
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/sig_color.hlsl";
 
@@ -175,8 +171,6 @@ namespace Tests
 
 	GraphicsPSO TestSIGCopy
 	{
-		root = DefaultLayout;
-
 		[EntryPoint = VS]
 		vertex = "test/sig_copy_texture.hlsl";
 

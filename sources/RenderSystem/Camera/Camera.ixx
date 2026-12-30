@@ -4,6 +4,7 @@ import HAL;
 import Core;
 
 import windows;
+import Generated.Frame.Common;
 export class Camera : public frustum
 {
 	public:

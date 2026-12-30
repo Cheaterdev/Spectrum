@@ -9,6 +9,7 @@ import :EngineAssets;
 import :FontAsset;
 import :Materials.UniversalMaterial;
 import :MeshAsset;
+import :NRD;
 import :QuantaResidency;
 import :TextureStreaming;
 import :UpscalingDLSS;
@@ -75,6 +76,8 @@ void GraphicsSystem::create_rtx()
 		if (RenderSystem::get().get_device().is_rtx_supported())
 			RTX::create();
 	});
+	// Creates the denoiser instances (CPU only) here instead of in the first frame.
+	run_startup_step([] { Nvidia::NRD::get().smoke_test(); });
 	++startup_finished;
 }
 

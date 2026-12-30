@@ -1,4 +1,9 @@
 ﻿#include "Viewport.h"
+import Generated.Denoise.NRD.Common;
+import Generated.GI.Common;
+import Generated.Post.Upscale.Common;
+import Generated.Reflections.Common;
+import Generated.Shadows.VSM.Common;
 
 SceneViewport::~SceneViewport()
 		 {

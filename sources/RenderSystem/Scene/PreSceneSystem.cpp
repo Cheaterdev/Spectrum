@@ -6,12 +6,13 @@ import :RTX;
 import :MeshAsset;
 import :FrameGraphContext;
 import FrameGraph;
+import Generated.Meshes.Passes;
 
 using namespace FrameGraph;
 
 // setup() is fully generated (scene.prism's own [RunAlways]).
 
-void PassDefault<Passes::Frame::PreScene>::pre_setup(FrameGraph::Graph& graph)
+extern "C++" void PassDefault<Passes::Meshes::PreScene>::pre_setup(FrameGraph::Graph& graph)
 {
 	if (RenderSystem::get().get_device().is_ray_query_supported())
 	{
@@ -20,8 +21,8 @@ void PassDefault<Passes::Frame::PreScene>::pre_setup(FrameGraph::Graph& graph)
 	}
 }
 
-void PassDefault<Passes::Frame::PreScene>::render(
-	Passes::Frame::PreScene::Context& data, FrameGraph::FrameContext& context)
+extern "C++" void PassDefault<Passes::Meshes::PreScene>::render(
+	Passes::Meshes::PreScene::Context& data, FrameGraph::FrameContext& context)
 {
 	auto& command_list = context.get_list();
 	auto& scene = *context.graph->get_context<SceneInfo>().scene;

@@ -11,6 +11,7 @@ import RenderSystem;
 import GUI;
 import FrameGraph;
 import TextEngine;
+import windows;
 
 #include "Test.GUI.Helpers.h"
 
