@@ -28,8 +28,18 @@ std::vector<std::string> option_flags(const Option& opt);
 // field's own [Read]/[Write], else its [Access], else the struct's [Access].
 std::vector<std::string> payload_access(const Table& table, const Value& field, bool write);
 
-// workdir/shaders of the checkout a .prism file belongs to; empty if not found.
-std::filesystem::path shaders_root(const std::string& sig_file);
+// A shader as written in a .prism file: a path relative to that file or, for one in workdir/shaders, its path there.
+struct ShaderFile
+{
+	std::filesystem::path file; // empty outside a checkout
+	bool exists = false;
+	std::string name;     // the name the engine knows it by ("sky/sky.hlsl"); empty if it has none
+	std::string moved_to; // if a name was written instead of a path: the path
+};
+ShaderFile shader_file(const std::string& prism_file, const std::string& written);
+
+// Every .hlsl file of the checkout, as `prism_file` would write it; sorted.
+std::vector<std::string> shader_paths(const std::string& prism_file);
 
 // A C++ enum whose names an option's value must be: [Always]/[RecreateFlags]
 // take FrameGraph::ResourceFlags, [Format] takes HAL::Format. The names are read

@@ -90,10 +90,10 @@ namespace UI
 	GraphicsPSO NinePatch
 	{
 		[EntryPoint = VS]
-		vertex = "gui/ninepatch.hlsl";
+		vertex = "ninepatch.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/ninepatch.hlsl";
+		pixel = "ninepatch.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
@@ -105,10 +105,10 @@ namespace UI
 	GraphicsPSO SimpleRect
 	{
 		[EntryPoint = VS]
-		vertex = "gui/rect.hlsl";
+		vertex = "rect.hlsl";
 
 		[EntryPoint = PS_COLOR]
-		pixel = "gui/rect.hlsl";
+		pixel = "rect.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
@@ -118,10 +118,10 @@ namespace UI
 	GraphicsPSO CanvasBack
 	{
 		[EntryPoint = VS]
-		vertex = "gui/ninepatch.hlsl";
+		vertex = "ninepatch.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/canvas.hlsl";
+		pixel = "canvas.hlsl";
 
 		enable_depth = false;
 		cull = None;
@@ -147,7 +147,7 @@ namespace UI
 	ComputePSO BackdropBlur
 	{
 		[EntryPoint = CS]
-		compute = "gui/backdrop_blur.hlsl";
+		compute = "backdrop_blur.hlsl";
 
 		# Up: 8-tap tent upsample of the smaller mip; off: 5-tap downsample.
 		[rename = BACKDROP_UP]
@@ -241,10 +241,10 @@ namespace UI
 	GraphicsPSO UILayerRestore
 	{
 		[EntryPoint = VS]
-		vertex = "gui/layer_restore.hlsl";
+		vertex = "layer_restore.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/layer_restore.hlsl";
+		pixel = "layer_restore.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
@@ -255,10 +255,10 @@ namespace UI
 	GraphicsPSO UIFx
 	{
 		[EntryPoint = VS]
-		vertex = "gui/fx.hlsl";
+		vertex = "fx.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/fx.hlsl";
+		pixel = "fx.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
@@ -269,10 +269,10 @@ namespace UI
 	GraphicsPSO UIShadow
 	{
 		[EntryPoint = VS]
-		vertex = "gui/shadow.hlsl";
+		vertex = "shadow.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/shadow.hlsl";
+		pixel = "shadow.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { AlphaBlend };
@@ -283,10 +283,10 @@ namespace UI
 	GraphicsPSO BackdropDraw
 	{
 		[EntryPoint = VS]
-		vertex = "gui/backdrop_draw.hlsl";
+		vertex = "backdrop_draw.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/backdrop_draw.hlsl";
+		pixel = "backdrop_draw.hlsl";
 
 		# Small radii: filter the snapshot right here with a 5x5 binomial kernel
 		# instead of running the blur chain -- same look at the default radius,
@@ -317,19 +317,19 @@ namespace UI
 	GraphicsPSO CanvasLines
 	{
 		[EntryPoint = VS]
-		vertex = "gui/flow_line.hlsl";
+		vertex = "flow_line.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/flow_line.hlsl";
+		pixel = "flow_line.hlsl";
 
 		[EntryPoint = GS]
-		geometry = "gui/flow_line.hlsl";
+		geometry = "flow_line.hlsl";
 
 		[EntryPoint = DS]
-		domain = "gui/flow_line.hlsl";
+		domain = "flow_line.hlsl";
 
 		[EntryPoint = HS]
-		hull = "gui/flow_line.hlsl";
+		hull = "flow_line.hlsl";
 
 		enable_depth = false;
 		cull = None;

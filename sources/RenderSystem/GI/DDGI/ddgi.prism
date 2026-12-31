@@ -35,7 +35,7 @@ namespace GI
 		RaytraceRaygen DDGIProbeTrace
 		{
 			[EntryPoint = DDGIProbeTraceRaygenShader]
-			raygen = "ddgi/ddgi_probe_trace.hlsl";
+			raygen = "ddgi_probe_trace.hlsl";
 		}
 
 		# Bit values for DDGIInfo::flags.z (below) -- a real SIG enum instead of
@@ -407,7 +407,7 @@ namespace GI
 		ComputePSO DDGIProbeSelect
 		{
 			[EntryPoint = CS]
-			compute = "ddgi/ddgi_probe_select.hlsl";
+			compute = "ddgi_probe_select.hlsl";
 		}
 
 		[Bind = Instance0]
@@ -480,7 +480,7 @@ namespace GI
 		ComputePSO DDGIProbeConvolve
 		{
 			[EntryPoint = CS]
-			compute = "ddgi/ddgi_probe_convolve.hlsl";
+			compute = "ddgi_probe_convolve.hlsl";
 		}
 
 		# Budgeted probe selection -- v1 is a naive round-robin over
@@ -617,7 +617,7 @@ namespace GI
 		ComputePSO DDGIProbeResidencyMark
 		{
 			[EntryPoint = CS]
-			compute = "ddgi/ddgi_probe_residency_mark.hlsl";
+			compute = "ddgi_probe_residency_mark.hlsl";
 		}
 
 		# Marks which probes (this cascade's own DDGI_ProbeResidency slice) are
@@ -811,7 +811,7 @@ namespace GI
 			ComputePSO DDGIDebug
 			{
 				[EntryPoint = CS]
-				compute = "ddgi/ddgi_debug.hlsl";
+				compute = "ddgi_debug.hlsl";
 			}
 
 			# Debug-only screen-space probe visualization (see DDGISelectors::show_probes
@@ -871,7 +871,7 @@ namespace GI
 			ComputePSO DDGIIndirectDebug
 			{
 				[EntryPoint = CS]
-				compute = "ddgi/ddgi_indirect_debug.hlsl";
+				compute = "ddgi_indirect_debug.hlsl";
 			}
 
 			# Full-screen debug view (selected via FrameGraph::DebugMode::DDGIIndirect,

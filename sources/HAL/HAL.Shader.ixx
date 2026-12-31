@@ -196,6 +196,10 @@ export
 	};
 	namespace HAL
 	{
+		// Makes the shaders kept in sources/ (sources/shader_folders.txt) available under their names. Call it before
+		// anything loads a shader, with workdir as the current folder; does nothing where there are no sources.
+		void mount_shader_folders();
+
 		template<class _shader_type>
 		class Shader : public ResourceManager<_shader_type, ShaderHeader>
 		{

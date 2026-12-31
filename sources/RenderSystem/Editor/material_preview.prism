@@ -27,7 +27,7 @@ namespace Editor
 	ComputePSO MaterialPreview
 	{
 		[EntryPoint = CS]
-		compute = "materials/material_preview.hlsl";
+		compute = "../Materials/material_preview.hlsl";
 	}
 
 	# 3D node preview: draws the real material_tester mesh (a direct, non-indirect
@@ -47,13 +47,13 @@ namespace Editor
 	GraphicsPSO MaterialPreview3D
 	{
 		[EntryPoint = VS]
-		mesh = "gbuffer/mesh_shader.hlsl";
+		mesh = "../Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "gbuffer/mesh_shader.hlsl";
+		amplification = "../Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = PS_PREVIEW]
-		pixel = "materials/material_preview_3d_stub.hlsl";
+		pixel = "../Materials/material_preview_3d_stub.hlsl";
 
 		ds = D32_FLOAT;
 		cull = Back;

@@ -85,7 +85,7 @@ namespace Shadows
 		ComputePSO SS_Shadow
 		{
 			[EntryPoint = CS]
-			compute = "denoiser/ss_shadow.hlsl";
+			compute = "ss_shadow.hlsl";
 		}
 
 

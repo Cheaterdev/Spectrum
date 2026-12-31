@@ -26,6 +26,6 @@ namespace StreamGpu
 	ComputePSO StreamCompact
 	{
 		[EntryPoint = CS]
-		compute = "streaming/stream_compact.hlsl";
+		compute = "stream_compact.hlsl";
 	}
 }

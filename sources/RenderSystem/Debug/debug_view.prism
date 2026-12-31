@@ -26,10 +26,10 @@ namespace Dev
 	GraphicsPSO DebugLinesDraw
 	{
 		[EntryPoint = VS]
-		vertex = "debug/debug_lines.hlsl";
+		vertex = "debug_lines.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "debug/debug_lines.hlsl";
+		pixel = "debug_lines.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		blend = { AlphaBlend };
@@ -44,10 +44,10 @@ namespace Dev
 	GraphicsPSO DebugLinesOccluded
 	{
 		[EntryPoint = VS]
-		vertex = "debug/debug_lines.hlsl";
+		vertex = "debug_lines.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "debug/debug_lines.hlsl";
+		pixel = "debug_lines.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		blend = { AlphaBlend };
@@ -137,7 +137,7 @@ namespace Dev
 	ComputePSO DebugViewGather
 	{
 		[EntryPoint = CS]
-		compute = "debug/debug_view_gather.hlsl";
+		compute = "debug_view_gather.hlsl";
 	}
 
 	# The GBuffer's mesh + amplification shaders with a flat headlight PS. The AS
@@ -148,13 +148,13 @@ namespace Dev
 	{
 		# gbuffer/mesh_shader.hlsl with DEBUG_VIEW defined -- see that file.
 		[EntryPoint = VS]
-		mesh = "debug/debug_view_mesh_shader.hlsl";
+		mesh = "debug_view_mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "debug/debug_view_mesh_shader.hlsl";
+		amplification = "debug_view_mesh_shader.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "debug/debug_view_mesh.hlsl";
+		pixel = "debug_view_mesh.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		ds = D32_FLOAT;
@@ -167,13 +167,13 @@ namespace Dev
 	GraphicsPSO DebugViewQuantaMesh
 	{
 		[EntryPoint = VS]
-		mesh = "debug/debug_view_quanta_mesh_shader.hlsl";
+		mesh = "debug_view_quanta_mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "debug/debug_view_quanta_mesh_shader.hlsl";
+		amplification = "debug_view_quanta_mesh_shader.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "debug/debug_view_mesh.hlsl";
+		pixel = "debug_view_mesh.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		ds = D32_FLOAT;

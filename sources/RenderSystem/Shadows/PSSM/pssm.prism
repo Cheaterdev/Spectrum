@@ -40,10 +40,10 @@ namespace Shadows
 		GraphicsPSO PSSMMask
 		{
 			[EntryPoint = VS]
-			vertex = "shadows/pssm/pssm.hlsl";
+			vertex = "pssm.hlsl";
 
 			[EntryPoint = PS]
-			pixel = "shadows/pssm/pssm.hlsl";
+			pixel = "pssm.hlsl";
 
 			rtv = { R8_UNORM };
 		}
@@ -51,10 +51,10 @@ namespace Shadows
 		GraphicsPSO PSSMApply
 		{
 			[EntryPoint = VS]
-			vertex = "shadows/pssm/pssm.hlsl";
+			vertex = "pssm.hlsl";
 
 			[EntryPoint = PS_RESULT]
-			pixel = "shadows/pssm/pssm.hlsl";
+			pixel = "pssm.hlsl";
 
 			rtv = { R16G16B16A16_FLOAT };
 		}
@@ -62,7 +62,7 @@ namespace Shadows
 		ComputePSO PSSMApplyCompute
 		{
 			[EntryPoint = CS_RESULT]
-			compute = "shadows/pssm/pssm.hlsl";
+			compute = "pssm.hlsl";
 		}
 	}
 }

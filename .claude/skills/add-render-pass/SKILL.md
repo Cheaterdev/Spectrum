@@ -39,9 +39,10 @@ struct MyEffectData
 }
 ```
 
-**PSO** — `compute = "<dir>/<name>.hlsl"` is a quoted path relative to
-`workdir/shaders`, extension included (the generator rejects a missing file), and
-`[EntryPoint = X]` selects the function within it. One shader file can back
+**PSO** — `compute = "<name>.hlsl"` is the shader's quoted path relative to the
+`.prism` file, extension included (the generator rejects a missing file). A shader in
+`workdir/shaders` is written by its path there (`"nrd/sig_clear.hlsl"`).
+`[EntryPoint = X]` selects the function within the file. One shader file can back
 several PSOs through different entry points:
 
 ```
@@ -152,9 +153,11 @@ no D3D12 output at all. In that pass, use the owning `HAL::Texture` directly.
 
 ## 4. Write the shader
 
-Create the file the PSO's `compute =`/`vertex =`/`pixel =` string names under
-`workdir/shaders/`, with a function named by `[EntryPoint = ...]`. Include the
-generated binding header so the struct layout stays in sync with the `.prism`.
+Create the file the PSO's `compute =`/`vertex =`/`pixel =` string names, next to
+the C++ code (a new folder needs a line in `sources/shader_folders.txt`, which gives
+the shader its name, such as `sky/sky.hlsl`), with a function named by `[EntryPoint = ...]`. Include
+the generated binding header (`"../autogen/X.h"`, relative to the shader's name, not
+its place on disk) so the struct layout stays in sync with the `.prism`.
 
 ## 5. Register in a pipeline
 

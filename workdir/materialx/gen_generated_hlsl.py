@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates workdir/shaders/materialx/mx_generated.hlsl.
+Generates sources/RenderSystem/Materials/mx_generated.hlsl.
 
 Every MaterialX stdlib nodedef that is not hand-written in mx_stdlib.hlsl is
 defined in MaterialX either by an inline expression ("sourcecode" in
@@ -24,8 +24,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-VCPKG_LIBS = os.path.join(REPO, "vcpkg_installed", "x64-windows", "x64-windows", "libraries", "stdlib")
-HLSL_DIR = os.path.join(REPO, "workdir", "shaders", "materialx")
+VCPKG_LIBS = os.path.join(REPO, "build", "vcpkg_installed","x64-windows", "x64-windows", "libraries", "stdlib")
+HLSL_DIR = os.path.join(REPO, "sources", "RenderSystem", "Materials")
 HAND = os.path.join(HLSL_DIR, "mx_stdlib.hlsl")
 OUT = os.path.join(HLSL_DIR, "mx_generated.hlsl")
 

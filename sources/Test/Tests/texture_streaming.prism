@@ -24,6 +24,6 @@ namespace TextureStreamingTests
 	ComputePSO StreamClampProbe
 	{
 		[EntryPoint = CS]
-		compute = "test/stream_clamp_probe.hlsl";
+		compute = "stream_clamp_probe.hlsl";
 	}
 }

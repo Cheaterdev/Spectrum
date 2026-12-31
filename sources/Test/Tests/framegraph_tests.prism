@@ -541,7 +541,7 @@ namespace FrameGraphTests
 	ComputePSO FGTRayQuery
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/fgt_ray_query.hlsl";
+		compute = "fgt_ray_query.hlsl";
 	}
 
 	# ---- sampler probe ---------------------------------------------------------------
@@ -561,7 +561,7 @@ namespace FrameGraphTests
 	ComputePSO FGTSamplerProbe
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/fgt_sampler_probe.hlsl";
+		compute = "fgt_sampler_probe.hlsl";
 	}
 
 	# ---- counted tile lists ---------------------------------------------------------
@@ -579,7 +579,7 @@ namespace FrameGraphTests
 	ComputePSO FGTAppendTiles
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/fgt_append_tiles.hlsl";
+		compute = "fgt_append_tiles.hlsl";
 	}
 
 	[Compute]

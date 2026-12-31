@@ -269,7 +269,7 @@ namespace Shadows
 		ComputePSO VSMCopyPageDepth
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_copy_page_depth.hlsl";
+			compute = "vsm_copy_page_depth.hlsl";
 		}
 
 		# Phase 5.14: batches the copy step across every dirty page at once (Z
@@ -295,7 +295,7 @@ namespace Shadows
 		ComputePSO VSMCopyPageDepthBatch
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_copy_page_depth_batch.hlsl";
+			compute = "vsm_copy_page_depth_batch.hlsl";
 		}
 
 		# Phase 5.14: one dispatch per mip level, covering every dirty page at once
@@ -328,7 +328,7 @@ namespace Shadows
 		ComputePSO VSMDownsampleHiZBatch
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_hiz_downsample_batch.hlsl";
+			compute = "vsm_hiz_downsample_batch.hlsl";
 		}
 
 		[Bind = Instance0]
@@ -437,7 +437,7 @@ namespace Shadows
 		ComputePSO VSMBlockerClassify
 		{
 			[EntryPoint = CS_BLOCKER_CLASSIFY]
-			compute = "shadows/vsm/vsm_blocker_classify.hlsl";
+			compute = "vsm_blocker_classify.hlsl";
 		}
 
 		# Stage 2 follow-up: even a tile stage 1 bucketed as search_tiles can turn
@@ -523,13 +523,13 @@ namespace Shadows
 		ComputePSO VSMApplyCompute
 		{
 			[EntryPoint = CS_RESULT]
-			compute = "shadows/vsm/vsm.hlsl";
+			compute = "vsm.hlsl";
 		}
 
 		ComputePSO VSMUnshadowed
 		{
 			[EntryPoint = CS_UNSHADOWED]
-			compute = "shadows/vsm/vsm.hlsl";
+			compute = "vsm.hlsl";
 		}
 
 		# Blocker-search extraction: INDIRECT dispatch (Phase 5.18 Part A follow-up:
@@ -544,7 +544,7 @@ namespace Shadows
 		ComputePSO VSMBlockerSearchCompute
 		{
 			[EntryPoint = CS_BLOCKER_SEARCH]
-			compute = "shadows/vsm/vsm_blocker_search.hlsl";
+			compute = "vsm_blocker_search.hlsl";
 		}
 
 		# Stage 3: three PSOs sharing one file (VSM_ShadowResolve.hlsl), one
@@ -554,19 +554,19 @@ namespace Shadows
 		ComputePSO VSMFullLit
 		{
 			[EntryPoint = CS_FULL_LIT]
-			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
+			compute = "vsm_shadow_resolve.hlsl";
 		}
 
 		ComputePSO VSMFullShadow
 		{
 			[EntryPoint = CS_FULL_SHADOW]
-			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
+			compute = "vsm_shadow_resolve.hlsl";
 		}
 
 		ComputePSO VSMShadowBlur
 		{
 			[EntryPoint = CS_SHADOW_BLUR]
-			compute = "shadows/vsm/vsm_shadow_resolve.hlsl";
+			compute = "vsm_shadow_resolve.hlsl";
 
 			# Once the blocker search (stage 2) finds a blocker, fires one RayQuery
 			# toward the sun to verify/correct its distance against the real BVH --
@@ -592,25 +592,25 @@ namespace Shadows
 			ComputePSO VSMDebugOverlayLit
 			{
 				[EntryPoint = CS_OVERLAY_LIT]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayDark
 			{
 				[EntryPoint = CS_OVERLAY_DARK]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayConfirmedLit
 			{
 				[EntryPoint = CS_OVERLAY_CONFIRMED_LIT]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayBlur
 			{
 				[EntryPoint = CS_OVERLAY_BLUR]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			# Moved here from VSM_Combine's own combine_result (VSM.hlsl) now that stage
@@ -622,19 +622,19 @@ namespace Shadows
 			ComputePSO VSMDebugOverlayPageGrid
 			{
 				[EntryPoint = CS_OVERLAY_PAGE_GRID]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayRtxReference
 			{
 				[EntryPoint = CS_OVERLAY_RTX_REFERENCE]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 
 			ComputePSO VSMDebugOverlayContactShadow
 			{
 				[EntryPoint = CS_OVERLAY_CONTACT_SHADOW]
-				compute = "shadows/vsm/vsm_debug_tile_overlay.hlsl";
+				compute = "vsm_debug_tile_overlay.hlsl";
 			}
 		}
 
@@ -652,10 +652,10 @@ namespace Shadows
 			pixel = None;
 
 			[EntryPoint = VS]
-			mesh = "shadows/vsm/mesh_shader_vsm.hlsl";
+			mesh = "mesh_shader_vsm.hlsl";
 
 			[EntryPoint = AS]
-			amplification = "shadows/vsm/mesh_shader_vsm.hlsl";
+			amplification = "mesh_shader_vsm.hlsl";
 
 			# The Quanta draw (see scene.prism's GBufferDraw): a grid of (hierarchy node, page) instead of
 			# (meshlet, page) pairs, the cut taken from Quanta's shared buffers. One define for both stages: separate
@@ -698,7 +698,7 @@ namespace Shadows
 			pixel = None;
 
 			[EntryPoint = VSVertex]
-			vertex = "shadows/vsm/vertex_shader_vsm.hlsl";
+			vertex = "vertex_shader_vsm.hlsl";
 
 			ds = D32_FLOAT;
 			cull = Front;
@@ -722,10 +722,10 @@ namespace Shadows
 			pixel = None;
 
 			[EntryPoint = VS]
-			mesh = "shadows/vsm/mesh_shader_vsm.hlsl";
+			mesh = "mesh_shader_vsm.hlsl";
 
 			[EntryPoint = AS]
-			amplification = "shadows/vsm/mesh_shader_vsm.hlsl";
+			amplification = "mesh_shader_vsm.hlsl";
 
 			[rename = QUANTA]
 			[AS, MS, nullable]
@@ -758,10 +758,10 @@ namespace Shadows
 		GraphicsPSO VSMDepthDrawMaterial
 		{
 			[EntryPoint = VS]
-			mesh = "shadows/vsm/mesh_shader_vsm.hlsl";
+			mesh = "mesh_shader_vsm.hlsl";
 
 			[EntryPoint = AS]
-			amplification = "shadows/vsm/mesh_shader_vsm.hlsl";
+			amplification = "mesh_shader_vsm.hlsl";
 
 			ds = D32_FLOAT;
 			cull = Front;
@@ -807,7 +807,7 @@ namespace Shadows
 		ComputePSO VSMGatherDispatch
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_gather_dispatch.hlsl";
+			compute = "vsm_gather_dispatch.hlsl";
 
 			# Hands out Quanta's hierarchy nodes per page (a grid of node x page) instead of meshlet x page pairs, and
 			# no entry for a mesh without Quanta data. Must match VSMDepthDraw's Quanta.
@@ -844,7 +844,7 @@ namespace Shadows
 		ComputePSO VSMGatherDispatchMaterial
 		{
 			[EntryPoint = CS_MATERIAL]
-			compute = "shadows/vsm/vsm_gather_dispatch.hlsl";
+			compute = "vsm_gather_dispatch.hlsl";
 		}
 
 		# GPU-driven replacement for VSM.cpp's old per-frame scene->iterate_meshes()
@@ -1050,7 +1050,7 @@ namespace Shadows
 
 		# Screen-space contact-shadow patch, between stage 2 and stage 3. A
 		# deliberately SEPARATE, self-contained copy of Bend Studio's public
-		# screen-space shadow march (workdir/shaders/denoiser/ss_shadow.hlsl,
+		# screen-space shadow march (denoiser/ss_shadow.hlsl,
 		# already used unmodified by RTXShadow's own classify/shadows dispatch
 		# pair in PassDefaults.cpp) -- NOT a shared #include, and RTXShadow's own
 		# pass is untouched. Two reasons to duplicate rather than share: (1) this
@@ -1097,7 +1097,7 @@ namespace Shadows
 		ComputePSO VSMScreenSpaceShadow
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_screen_space_shadow.hlsl";
+			compute = "vsm_screen_space_shadow.hlsl";
 		}
 
 		[Compute]
@@ -1248,7 +1248,7 @@ namespace Shadows
 		ComputePSO SkyAmbient
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/sky_ambient.hlsl";
+			compute = "sky_ambient.hlsl";
 		}
 
 		# The same sky split into its diffuse and specular halves, for a pipeline that blurs the
@@ -1257,13 +1257,13 @@ namespace Shadows
 		ComputePSO SkyAmbientDiffuse
 		{
 			[EntryPoint = CS_DIFFUSE]
-			compute = "shadows/vsm/sky_ambient.hlsl";
+			compute = "sky_ambient.hlsl";
 		}
 
 		ComputePSO SkyAmbientSpecular
 		{
 			[EntryPoint = CS_SPECULAR]
-			compute = "shadows/vsm/sky_ambient.hlsl";
+			compute = "sky_ambient.hlsl";
 		}
 
 		[Compute]
@@ -1396,7 +1396,7 @@ namespace Shadows
 		ComputePSO VSMDepthAnalysis
 		{
 			[EntryPoint = CS]
-			compute = "shadows/vsm/vsm_depth_analysis.hlsl";
+			compute = "vsm_depth_analysis.hlsl";
 		}
 
 		[Compute]

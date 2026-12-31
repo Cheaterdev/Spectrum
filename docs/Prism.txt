@@ -349,7 +349,7 @@ What else it adds:
     ComputePSO MipMapping
     {
         [EntryPoint = CS]
-        compute = "postprocess/generate_mips.hlsl";
+        compute = "generate_mips.hlsl";
 
         [rename = NON_POWER_OF_TWO]
         [CS]
@@ -358,8 +358,8 @@ What else it adds:
 
     GraphicsPSO GBufferDraw
     {
-        [EntryPoint = VS] mesh = "gbuffer/mesh_shader.hlsl";
-        [EntryPoint = AS] amplification = "gbuffer/mesh_shader.hlsl";
+        [EntryPoint = VS] mesh = "mesh_shader.hlsl";
+        [EntryPoint = AS] amplification = "mesh_shader.hlsl";
         rtv = { R8G8B8A8_UNORM, R8G8B8A8_UNORM, R16G16_FLOAT };
         ds = D32_FLOAT;
         cull = None;
@@ -369,8 +369,11 @@ Generates PSOS::Name with a Keys struct (one member per define) and the
 code that fills in a SimplePSO, and adds the PSO to the set of its top-level namespace.
 
 
-Shaders   <stage> = "path.hlsl";   path relative to workdir/shaders, extension
-          included. The file must exist (checked). Stages: compute, vertex,
+Shaders   <stage> = "path.hlsl";   relative to the .prism file ("sky.hlsl",
+          "../Mesh/mesh_shader.hlsl"), or, for a shader in workdir/shaders, its
+          path there ("nrd/sig_clear.hlsl"). The file must exist (checked).
+          The generated C++ has the shader's name instead ("sky/sky.hlsl"),
+          which prismc takes from sources/shader_folders.txt. Stages: compute, vertex,
           pixel, geometry, hull, domain, mesh, amplification.
           Options: [EntryPoint = fn] (required), [Enable16bits] (FP16),
                    [Erase] (remove a stage inherited from a parent PSO; used
@@ -409,13 +412,13 @@ registered), [ExcludeVulkan] (D3D12 only). Inheritance: `ComputePSO B : A`.
     RaytraceRaygen Shadow
     {
         [EntryPoint = ShadowRaygenShader]
-        raygen = "rtx/raytracing.hlsl";
+        raygen = "raytracing.hlsl";
     }
 
     [Bind = MainRTX]
     RaytracePass ColorPass
     {
-        [EntryPoint = MyMissShader]        miss = "rtx/raytracing.hlsl";
+        [EntryPoint = MyMissShader]        miss = "raytracing.hlsl";
         [EntryPoint = MyClosestHitShader]  closest_hit = None;
         [EntryPoint = MyAnyHitShader]      any_hit = None;
         payload = RayPayload;
@@ -438,7 +441,7 @@ per_material, recursion_depth.
 
     [ExcludeVulkan] WorkgraphPSO WorkGR
     {
-        shader = "dev/workgraph_test.hlsl";
+        shader = "workgraph_test.hlsl";
 
         Node ClassifyPixels_Node
         {
@@ -665,7 +668,8 @@ Semantic checks (Validate.cpp):
   - [Write = {leaves}] names fields of that PassView
   - Pipeline entries name existing PassNodes
   - RaytraceRaygen/RaytracePass have a [Bind] naming a RaytracePSO
-  - shader paths: quoted, end in .hlsl, file exists under workdir/shaders
+  - shader paths: quoted, end in .hlsl, file exists, its folder has a line in
+    sources/shader_folders.txt
   - duplicate declarations of the same kind across all files
   - `#` lines in HLSL function bodies / %{ }% that aren't preprocessor
     directives
@@ -717,7 +721,7 @@ Add shader data a pass binds
 
 Add a compute pass
   Use the add-render-pass skill (.claude/skills/add-render-pass). In short:
-  ComputePSO with `compute = "dir/file.hlsl"`, a PassNode with the resources
+  ComputePSO with `compute = "file.hlsl"`, a PassNode with the resources
   it reads/writes, an entry in the Pipeline, regenerate, then implement the
   render function and the shader.
 

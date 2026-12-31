@@ -30,7 +30,7 @@ namespace Tests
 	ComputePSO AppendCounter
 	{
 		[EntryPoint = CS]
-		compute = "test/append_counter.hlsl";
+		compute = "append_counter.hlsl";
 	}
 
 	# Graphics tests (Test.HAL.Rendering, Test.HAL.SIG). Their shaders are files rather than HLSL strings in
@@ -41,10 +41,10 @@ namespace Tests
 	GraphicsPSO TestTriangle
 	{
 		[EntryPoint = VS]
-		vertex = "test/triangle.hlsl";
+		vertex = "triangle.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/triangle.hlsl";
+		pixel = "triangle.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -55,10 +55,10 @@ namespace Tests
 	GraphicsPSO TestInstancing
 	{
 		[EntryPoint = VS]
-		vertex = "test/instancing.hlsl";
+		vertex = "instancing.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/instancing.hlsl";
+		pixel = "instancing.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -69,10 +69,10 @@ namespace Tests
 	GraphicsPSO TestCube
 	{
 		[EntryPoint = VS]
-		vertex = "test/cube.hlsl";
+		vertex = "cube.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/cube.hlsl";
+		pixel = "cube.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		ds = D32_FLOAT;
@@ -83,10 +83,10 @@ namespace Tests
 	GraphicsPSO TestCullNone
 	{
 		[EntryPoint = VS]
-		vertex = "test/cull.hlsl";
+		vertex = "cull.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/cull.hlsl";
+		pixel = "cull.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -96,10 +96,10 @@ namespace Tests
 	GraphicsPSO TestCullBack
 	{
 		[EntryPoint = VS]
-		vertex = "test/cull.hlsl";
+		vertex = "cull.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/cull.hlsl";
+		pixel = "cull.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -109,10 +109,10 @@ namespace Tests
 	GraphicsPSO TestCullFront
 	{
 		[EntryPoint = VS]
-		vertex = "test/cull.hlsl";
+		vertex = "cull.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/cull.hlsl";
+		pixel = "cull.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -123,13 +123,13 @@ namespace Tests
 	GraphicsPSO TestGeometryShader
 	{
 		[EntryPoint = VS]
-		vertex = "test/geometry_shader.hlsl";
+		vertex = "geometry_shader.hlsl";
 
 		[EntryPoint = GS]
-		geometry = "test/geometry_shader.hlsl";
+		geometry = "geometry_shader.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/geometry_shader.hlsl";
+		pixel = "geometry_shader.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -141,13 +141,13 @@ namespace Tests
 	GraphicsPSO TestMeshDirect
 	{
 		[EntryPoint = VS]
-		mesh = "gbuffer/mesh_shader.hlsl";
+		mesh = "../../RenderSystem/Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "gbuffer/mesh_shader.hlsl";
+		amplification = "../../RenderSystem/Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/mesh_direct_normal.hlsl";
+		pixel = "mesh_direct_normal.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		ds = D32_FLOAT;
@@ -159,10 +159,10 @@ namespace Tests
 	GraphicsPSO TestSIGColor
 	{
 		[EntryPoint = VS]
-		vertex = "test/sig_color.hlsl";
+		vertex = "sig_color.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/sig_color.hlsl";
+		pixel = "sig_color.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;
@@ -172,10 +172,10 @@ namespace Tests
 	GraphicsPSO TestSIGCopy
 	{
 		[EntryPoint = VS]
-		vertex = "test/sig_copy_texture.hlsl";
+		vertex = "sig_copy_texture.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "test/sig_copy_texture.hlsl";
+		pixel = "sig_copy_texture.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		enable_depth = false;

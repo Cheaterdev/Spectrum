@@ -44,6 +44,21 @@ std::shared_ptr<File> FileSystem::get_file(std::filesystem::path name)
 	return result;
 }
 
+std::filesystem::path FileSystem::disk_path(const std::filesystem::path& name)
+{
+	for (auto& p : providers)
+		if (auto path = p->disk_path(name); !path.empty())
+			return path;
+
+	return {};
+}
+
+void FileSystem::on_change(const std::filesystem::path& name, std::function<void()> f)
+{
+	const auto path = disk_path(name);
+	get_provider<NativeFileProvider>()->on_change(path.empty() ? name : path, std::move(f));
+}
+
 bool FileSystem::save_data(std::filesystem::path file_name, std::string data)
 {
 	for (auto& p : providers)
@@ -67,7 +82,117 @@ void FileSystem::iterate_dirs(std::filesystem::path path, std::function<void(std
 		p->iterate_dirs(path, f, recursive);
 }
 
+// ---- MountedFolders ---------------------------------------------------------
+
+MountedFolders::MountedFolders(const std::vector<NamedFolder>& folders)
+{
+	for (auto& f : folders)
+		mounts.push_back({ std::filesystem::path(f.name).lexically_normal().generic_string() + "/",
+			f.folder.lexically_normal().generic_string() + "/", f.files });
+}
+
+std::string MountedFolders::name_of(const std::filesystem::path& file) const
+{
+	const std::string path = file.lexically_normal().generic_string();
+
+	const Mount* found = nullptr;
+	for (auto& m : mounts)
+		if (path.starts_with(m.folder) && path.compare(m.folder.size(), m.files.size(), m.files) == 0
+			&& (!found || m.folder.size() > found->folder.size()))
+			found = &m;
+
+	return found ? found->name + path.substr(found->folder.size()) : std::string{};
+}
+
+std::filesystem::path MountedFolders::disk_path(const std::filesystem::path& file_name)
+{
+	const std::string name = file_name.lexically_normal().generic_string();
+
+	for (auto& m : mounts)
+	{
+		if (!name.starts_with(m.name))
+			continue;
+
+		std::error_code ec;
+		std::filesystem::path path = m.folder + name.substr(m.name.size());
+		if (std::filesystem::is_regular_file(path, ec) && name_of(path) == name)
+			return path;
+	}
+
+	return {};
+}
+
+std::shared_ptr<File> MountedFolders::get_file(std::filesystem::path file_name)
+{
+	const auto path = disk_path(file_name);
+	auto on_disk = path.empty() ? nullptr : disk.get_file(path);
+	if (!on_disk)
+		return nullptr;
+
+	auto result = std::make_shared<File>(this, file_name);
+	result->edit_time = on_disk->edit_time;
+	return result;
+}
+
+std::string MountedFolders::load_all(File* info)
+{
+	File on_disk(&disk, disk_path(info->file_name));
+	return disk.load_all(&on_disk);
+}
+
+std::shared_ptr<std::istream> MountedFolders::create_stream(std::filesystem::path file_name)
+{
+	return disk.create_stream(disk_path(file_name));
+}
+
+std::vector<NamedFolder> read_folder_list(const std::filesystem::path& list)
+{
+	auto trim = [](std::string s)
+	{
+		const char* spaces = " \t\r";
+		s.erase(0, s.find_first_not_of(spaces));
+		s.erase(s.find_last_not_of(spaces) + 1);
+		return s;
+	};
+
+	std::vector<NamedFolder> result;
+	std::ifstream file(list);
+	for (std::string line; std::getline(file, line); )
+	{
+		line = trim(line.substr(0, line.find('#')));
+		if (line.empty())
+			continue;
+
+		const size_t equals = line.find('=');
+		NamedFolder entry;
+		if (equals != std::string::npos)
+			entry = { trim(line.substr(0, equals)), trim(line.substr(equals + 1)) };
+
+		if (entry.name.empty() || entry.folder.empty())
+		{
+			Log::get() << Log::level_error << list.string() << ": expected \"name = folder\", found \"" << line << "\"" << Log::endl;
+			continue;
+		}
+
+		if (auto files = entry.folder.filename().string(); files.ends_with('*'))
+		{
+			entry.files = files.substr(0, files.size() - 1);
+			entry.folder = entry.folder.parent_path();
+		}
+
+		entry.folder = (list.parent_path() / entry.folder).lexically_normal();
+		result.push_back(std::move(entry));
+	}
+	return result;
+}
+
 // ---- NativeFileProvider ---------------------------------------------------
+
+std::filesystem::path NativeFileProvider::disk_path(const std::filesystem::path& name)
+{
+	std::error_code ec;
+	return std::filesystem::exists(name, ec) ? name : std::filesystem::path{};
+}
 
 std::string NativeFileProvider::load_all(File* info)
 {

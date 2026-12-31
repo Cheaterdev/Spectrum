@@ -42,6 +42,41 @@ export namespace Test
 		ASSERT_TRUE(vram > 0);
 	}
 
+	// "shaders/test_mounted" is mounted in Test.FileSystem.ixx.
+	TEST(Core.HAL, ShaderInAMountedFolder)
+	{
+		if (!::HAL::ShaderCompiler::can_compile)
+			return;
+
+		const auto folder = std::filesystem::temp_directory_path() / "test_mounted_folder";
+		std::filesystem::create_directories(folder);
+		std::filesystem::copy_file(FileSystem::get().disk_path("shaders/streaming/stream_compact.hlsl"), folder / "stream_compact.hlsl",
+			std::filesystem::copy_options::overwrite_existing);
+
+		auto compile = [](const std::string& name, ResourceFileDepender& depender)
+		{
+			::HAL::ShaderInclude include(name, depender);
+			return ::HAL::ShaderCompiler::get().compile_shader_file(name, {}, "cs_6_8", "CS", ::HAL::ShaderOptions::None, &include);
+		};
+
+		ResourceFileDepender depender, moved_depender;
+		auto shader = compile("shaders/streaming/stream_compact.hlsl", depender);
+		auto moved = compile("shaders/test_mounted/stream_compact.hlsl", moved_depender);
+
+		ASSERT_TRUE(shader.has_value());
+		ASSERT_TRUE(moved.has_value());
+		ASSERT_TRUE(shader->blob == moved->blob);
+		ASSERT_TRUE(moved_depender.get_files().size() > 1);
+		ASSERT_EQ(depender.get_files().size(), moved_depender.get_files().size());
+		for (auto& file : moved_depender.get_files())
+		{
+			const auto name = file.file_name.generic_string();
+			ASSERT_TRUE(name.starts_with("shaders/") && !name.contains(".."));
+		}
+
+		std::filesystem::remove_all(folder);
+	}
+
 	// The debug buffer viewer finds the element type at run time (HAL::describe_elements).
 	TEST(Core.HAL, DescribeBufferElements)
 	{

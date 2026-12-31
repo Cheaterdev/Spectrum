@@ -19,6 +19,7 @@ int main(int argc, char** argv)
 	install_crash_handler();
 	Application::test_mode = true;
 	SetupLogging();
+	HAL::mount_shader_folders();
 
 	HAL::Samplers::make_anisotropic_trilinear();   // before any device exists; see its comment
 

@@ -57,19 +57,19 @@ namespace Subsurface
 	ComputePSO SSSClassify
 	{
 		[EntryPoint = CS_CLASSIFY]
-		compute = "postprocess/sss_classify.hlsl";
+		compute = "sss_classify.hlsl";
 	}
 
 	ComputePSO SSSBlurH
 	{
 		[EntryPoint = CS_H]
-		compute = "postprocess/sss_blur.hlsl";
+		compute = "sss_blur.hlsl";
 	}
 
 	ComputePSO SSSBlurV
 	{
 		[EntryPoint = CS_V]
-		compute = "postprocess/sss_blur.hlsl";
+		compute = "sss_blur.hlsl";
 	}
 
 	[Static]

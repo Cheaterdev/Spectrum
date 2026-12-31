@@ -84,8 +84,7 @@ namespace
 				if (e < s.size() && s[e] == ')') ++e;
 			}
 
-			std::error_code ec;
-			if (ref.line > 0 && std::filesystem::exists(ref.file, ec))
+			if (ref.line > 0 && !FileSystem::get().disk_path(ref.file).empty())
 			{
 				ref.span = { uint32_t(begin), uint32_t(e) };
 				refs.push_back(std::move(ref));

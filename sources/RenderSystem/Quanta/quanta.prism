@@ -37,7 +37,7 @@ namespace Quanta
 		ComputePSO QuantaSplat
 		{
 			[EntryPoint = CS]
-			compute = "quanta/quanta_splat.hlsl";
+			compute = "quanta_splat.hlsl";
 		}
 
 		# Runs only while "Quanta splat" is on in the Properties panel (QuantaSplat.cpp).

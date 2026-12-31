@@ -43,7 +43,7 @@ namespace Post
 		ComputePSO NormalRoughnessRepack
 		{
 			[EntryPoint = CS]
-			compute = "gbuffer/normal_roughness_repack.hlsl";
+			compute = "normal_roughness_repack.hlsl";
 		}
 
 		# Pure GBuffer-derived material properties feeding UpscalingDLSSRR's evaluate()

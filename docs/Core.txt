@@ -149,9 +149,18 @@ class native_file_provider : file_provider
   - Windows I/O implementation.
   - on_change: polling via thread_pool with debounce (~100-200ms).
 
+class MountedFolders : FileProvider
+  - MountedFolders({ { name, folder }, ... }): gives the files of disk folders
+    names inside other ones. File::file_name is the name, not the path on disk.
+  - NamedFolder::files limits an entry to files whose names start with it.
+  - name_of(path): the one name of a file on disk, empty if it has none.
+  - read_folder_list(file) reads such pairs from lines of "name = folder".
+
 class FileSystem : Singleton<FileSystem>
   - register_provider(provider)
-  - get_file(path) -> file::ptr
+  - get_file(name) -> file::ptr
+  - disk_path(name) -> path, empty when no provider has the file on disk
+  - on_change(name, callback)
   - save_data(path, string) -> bool
   - iterate(path, callback, recursive)
   - template get_provider<T>() -> shared_ptr<T>

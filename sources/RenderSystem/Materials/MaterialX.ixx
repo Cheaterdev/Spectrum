@@ -44,7 +44,7 @@ struct MxNodeDef
 
 // MaterialX standard library, loaded once from <root>/libraries. The
 // MaterialX library is only used to read nodedefs; HLSL for each node comes
-// from workdir/shaders/materialx/mx_stdlib.hlsl (see its header for how a
+// from mx_stdlib.hlsl (see its header for how a
 // nodedef is matched to a function).
 class MaterialXLibrary : public singleton<MaterialXLibrary>
 {

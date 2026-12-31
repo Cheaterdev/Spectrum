@@ -19,7 +19,7 @@ namespace Utility
 	{
 		[EntryPoint = CS]
 		[Enable16bits]
-		compute = "postprocess/blue_noise.hlsl";
+		compute = "blue_noise.hlsl";
 	}
 
 	[Compute]

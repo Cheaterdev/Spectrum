@@ -41,6 +41,21 @@ namespace HAL
 		this->value = value;
 	}
 
+	void mount_shader_folders()
+	{
+		auto folders = read_folder_list("../sources/shader_folders.txt");
+		for (auto& [name, folder, files] : folders)
+		{
+			if (!std::filesystem::is_directory(folder))
+				Log::get() << Log::level_error << "shader_folders.txt: no folder " << folder.string() << Log::endl;
+
+			name = "shaders/" + name;
+		}
+
+		if (!folders.empty())
+			FileSystem::get().register_provider(std::make_shared<MountedFolders>(folders));
+	}
+
 	ShaderInclude::ShaderInclude(std::string dir, ResourceFileDepender& _depender) : depender(_depender)
 	{
 		std::transform(dir.begin(), dir.end(), dir.begin(), [](char s)
@@ -59,19 +74,22 @@ namespace HAL
 			autogen.emplace_back(name);
 		}
 
-		std::string file_name = dir + name;
+		// "../" is resolved in the name, not on disk: a shader's folder there can be anywhere (MountedFolders).
+		auto find = [](const std::string& shader_name)
+			{
+				return FileSystem::get().get_file(std::filesystem::path(convert(shader_name)).lexically_normal());
+			};
 
-		auto file = FileSystem::get().get_file(convert(file_name));
+		auto file = find(dir + name);
 
 		if (!file)
-			file = FileSystem::get().get_file(convert(name));
+			file = find(name);
 
 		std::filesystem::path p = name;
 
 		while (!file)
 		{
-			std::string file_name2 = dir+p.generic_string();
-			if (!file) file = FileSystem::get().get_file(convert(file_name2));
+			file = find(dir + p.generic_string());
 
 			if(!p.has_parent_path()) break;
 			p = p.parent_path().parent_path() / p.filename();
@@ -91,8 +109,7 @@ namespace HAL
 		// so a repeat resolves here instead -- an empty (but successful)
 		// blob satisfies the #include without re-emitting the file's
 		// content a second time.
-		auto canonical = file->file_name.lexically_normal();
-		if (!already_included.insert(canonical).second)
+		if (!already_included.insert(file->file_name).second)
 			return std::make_unique<std::string>();
 
 		auto data = file->load_all();

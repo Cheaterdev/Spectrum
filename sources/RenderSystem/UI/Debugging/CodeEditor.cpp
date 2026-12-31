@@ -27,7 +27,7 @@ void GUI::Elements::Debug::open_code_editor(GUI::Elements::DockBase& docker, std
 	if (extension == ".hlsl" || extension == ".hlsli" || extension == ".h")
 		code->highlighter = GUI::Syntax::highlight_hlsl;
 
-	std::ifstream file(file_name);
+	std::ifstream file(FileSystem::get().disk_path(file_name));
 	std::stringstream source;
 	source << file.rdbuf();
 	code->set_text(file ? source.str() : "// " + file_name + " not found\n");

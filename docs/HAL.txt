@@ -411,6 +411,16 @@ ShaderRef
 shader_macro
   - shader_macro(name, value = "1")   — preprocessor define
 
+Shader names
+  - A shader file is known by a name such as "shaders/sky/sky.hlsl": in PSOs
+    (.prism files write a relative path, prismc generates the name),
+    shader cache keys, cache dependencies, saved materials and #include lines
+    ("../autogen/X.h" is resolved in the name). The name is the path in workdir,
+    unless sources/shader_folders.txt keeps its folder next to the code:
+    mount_shader_folders() reads that list at startup.
+  - Read shaders through FileSystem (get_file, or disk_path for the file itself),
+    never with a path of your own.
+
 shader_include
   - shader_include(dir, resource_file_depender&)
   - load_file(string)   — resolve #include, track dependency

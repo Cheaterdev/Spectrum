@@ -22,13 +22,13 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_Histogram2D
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/histogram_2d.hlsl";
+		compute = "histogram_2d.hlsl";
 	}
 
 	ComputePSO FrameGraph_Debug_Histogram2DArray
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/histogram_2d_array.hlsl";
+		compute = "histogram_2d_array.hlsl";
 	}
 
 	[Bind = Instance1]
@@ -43,7 +43,7 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_Texture2D
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_2d.hlsl";
+		compute = "draw_texture_2d.hlsl";
 	}
 
 	[Bind = Instance1]
@@ -58,7 +58,7 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_Texture2DArray
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_2d_array.hlsl";
+		compute = "draw_texture_2d_array.hlsl";
 	}
 
 
@@ -74,7 +74,7 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_Texture3D
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_3d.hlsl";
+		compute = "draw_texture_3d.hlsl";
 	}
 
 
@@ -88,7 +88,7 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_TextureCube
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/draw_texture_cube.hlsl";
+		compute = "draw_texture_cube.hlsl";
 	}
 
 
@@ -96,7 +96,7 @@ namespace Dev
 	ComputePSO FrameGraph_Debug_NotImplemented
 	{
 		[EntryPoint = CS]
-		compute = "framegraph/draw_not_implemented.hlsl";
+		compute = "draw_not_implemented.hlsl";
 	}
 
 
@@ -122,7 +122,7 @@ namespace Dev
 	ComputePSO StatGraph
 	{
 		[EntryPoint = CS]
-		compute = "gui/stat_graph.hlsl";
+		compute = "stat_graph.hlsl";
 	}
 
 	[Bind = Instance0]
@@ -145,13 +145,13 @@ namespace Dev
 	GraphicsPSO StatGraphLines
 	{
 		[EntryPoint = VS]
-		vertex = "gui/stat_graph_lines.hlsl";
+		vertex = "stat_graph_lines.hlsl";
 
 		[EntryPoint = GS]
-		geometry = "gui/stat_graph_lines.hlsl";
+		geometry = "stat_graph_lines.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gui/stat_graph_lines.hlsl";
+		pixel = "stat_graph_lines.hlsl";
 
 		rtv = { R8G8B8A8_UNORM };
 		blend = { AlphaBlend };

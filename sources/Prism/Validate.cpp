@@ -709,7 +709,8 @@ namespace
 		}
 	}
 
-	void check_shader_path(const Shader& s, const std::string& owner_name)
+	// Also puts the shader's name into `path`, which until then is as written.
+	void check_shader_path(Shader& s, const std::string& owner_name)
 	{
 		if (!s.path_quoted)
 		{
@@ -717,7 +718,7 @@ namespace
 				diagnostics().error(s.path_loc, std::format("{}.{}: `{}` is now spelled `None`", owner_name, s.name, s.path_literal),
 					Diagnostics::Fix{ s.path_literal.size(), "None" });
 			else if (s.path_literal != "None")
-				diagnostics().error(s.path_loc, std::format("{}.{}: shader must be a quoted path such as \"dir/file.hlsl\" "
+				diagnostics().error(s.path_loc, std::format("{}.{}: shader must be a quoted path such as \"file.hlsl\" "
 					"(the only bare word is `None`)", owner_name, s.name));
 			return;
 		}
@@ -728,10 +729,18 @@ namespace
 			return;
 		}
 
-		std::filesystem::path shaders = shaders_root(s.path_loc.file);
-		if (!shaders.empty() && !std::filesystem::exists(shaders / s.path_literal))
-			diagnostics().error(s.path_loc, std::format("{}.{}: no shader file \"{}\" in {}", owner_name, s.name,
-				s.path_literal, shaders.lexically_normal().string()));
+		const ShaderFile shader = shader_file(s.path_loc.file, s.path_literal);
+		if (!shader.name.empty())
+			s.path = shader.name.substr(0, shader.name.size() - 5);
+		else if (!shader.moved_to.empty())
+			diagnostics().error(s.path_loc, std::format("{}.{}: \"{}\" is written relative to the .prism file: \"{}\"",
+				owner_name, s.name, s.path_literal, shader.moved_to), Diagnostics::Fix{ s.path_literal.size(), shader.moved_to });
+		else if (shader.exists)
+			diagnostics().error(s.path_loc, std::format("{}.{}: \"{}\" is in a folder that has no line in sources/shader_folders.txt",
+				owner_name, s.name, s.path_literal));
+		else if (!shader.file.empty())
+			diagnostics().error(s.path_loc, std::format("{}.{}: no shader file \"{}\", neither relative to the .prism file nor in "
+				"workdir/shaders", owner_name, s.name, s.path_literal));
 	}
 
 	void check_requires(const HaveOptions& holder, const std::string& owner_name)
@@ -743,12 +752,12 @@ namespace
 	}
 
 	template <class T>
-	void check_pso(const T& pso, const std::string& kind)
+	void check_pso(T& pso, const std::string& kind)
 	{
 		check_options(pso, kind, pso.name);
 		check_requires(pso, pso.name);
 
-		for (const auto& s : pso.shaders)
+		for (auto& s : pso.shaders)
 		{
 			check_options(s, "shader", pso.name + "." + s.name);
 			check_shader_path(s, pso.name);
@@ -808,10 +817,60 @@ static std::filesystem::path checkout_root(const std::string& sig_file)
 	return {};
 }
 
-std::filesystem::path shaders_root(const std::string& sig_file)
+ShaderFile shader_file(const std::string& prism_file, const std::string& written)
 {
-	auto root = checkout_root(sig_file);
-	return root.empty() ? root : root / "workdir" / "shaders";
+	const auto root = checkout_root(prism_file);
+	if (root.empty() || written.empty())
+		return {};
+
+	std::error_code ec;
+	const auto shaders = root / "workdir" / "shaders";
+	const auto here = std::filesystem::absolute(prism_file, ec).parent_path();
+	MountedFolders moved(read_folder_list(root / "sources" / "shader_folders.txt"));
+
+	ShaderFile result{ (here / written).lexically_normal() };
+	if (std::filesystem::is_regular_file(result.file, ec))
+	{
+		result.exists = true;
+		const auto in_shaders = result.file.lexically_relative(shaders).generic_string();
+		result.name = in_shaders.starts_with("..") ? moved.name_of(result.file) : in_shaders;
+	}
+	else if (std::filesystem::is_regular_file(shaders / written, ec))
+	{
+		result.exists = true;
+		result.file = (shaders / written).lexically_normal();
+		result.name = std::filesystem::path(written).lexically_normal().generic_string();
+	}
+	else if (auto file = moved.disk_path(written); !file.empty())
+		result.moved_to = file.lexically_relative(here).generic_string();
+
+	return result;
+}
+
+std::vector<std::string> shader_paths(const std::string& prism_file)
+{
+	const auto root = checkout_root(prism_file);
+	if (root.empty())
+		return {};
+
+	std::error_code ec;
+	const auto here = std::filesystem::absolute(prism_file, ec).parent_path();
+	std::set<std::string> paths;
+	auto add = [&](const std::filesystem::directory_entry& entry, const std::filesystem::path& base)
+	{
+		if (entry.is_regular_file() && entry.path().extension() == ".hlsl")
+			paths.insert(entry.path().lexically_relative(base).generic_string());
+	};
+
+	for (const auto& entry : read_folder_list(root / "sources" / "shader_folders.txt"))
+		for (const auto& file : std::filesystem::directory_iterator(entry.folder, ec))
+			add(file, here);
+
+	const auto shaders = root / "workdir" / "shaders";
+	for (const auto& file : std::filesystem::recursive_directory_iterator(shaders, ec))
+		add(file, shaders);
+
+	return { paths.begin(), paths.end() };
 }
 
 // The enumerator names between the braces following `header`. Enough for the
@@ -981,17 +1040,17 @@ void validate(Parsed& parsed)
 	for (const auto& rt : parsed.rt)
 		check_options(rt, "render target", rt.name);
 
-	for (const auto& pso : parsed.compute_pso)
+	for (auto& pso : parsed.compute_pso)
 		check_pso(pso, "ComputePSO");
 
-	for (const auto& pso : parsed.graphics_pso)
+	for (auto& pso : parsed.graphics_pso)
 	{
 		check_pso(pso, "GraphicsPSO");
 		check_options(pso.rtv, "rtv", pso.name);
 		check_options(pso.blend, "blend", pso.name);
 	}
 
-	for (const auto& pso : parsed.workgraph_pso)
+	for (auto& pso : parsed.workgraph_pso)
 	{
 		check_pso(pso, "WorkgraphPSO");
 		for (const auto& node : pso.nodes)
@@ -1003,16 +1062,16 @@ void validate(Parsed& parsed)
 		}
 	}
 
-	for (const auto& pso : parsed.raytrace_pso)
+	for (auto& pso : parsed.raytrace_pso)
 		check_pso(pso, "RaytracePSO");
 
-	for (const auto& gen : parsed.raytrace_gen)
+	for (auto& gen : parsed.raytrace_gen)
 	{
 		check_pso(gen, "RaytraceRaygen");
 		check_rtx_bind(parsed, gen, "RaytraceRaygen");
 	}
 
-	for (const auto& pass : parsed.raytrace_pass)
+	for (auto& pass : parsed.raytrace_pass)
 	{
 		check_pso(pass, "RaytracePass");
 		check_rtx_bind(parsed, pass, "RaytracePass");

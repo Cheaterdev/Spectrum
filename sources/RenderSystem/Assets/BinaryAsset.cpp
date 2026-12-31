@@ -21,7 +21,7 @@ SERIALIZE_IMPL(BinaryAsset)
 	{
 		reload_resource();
 		std::weak_ptr<bool> r = tester;
-		FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this, r]()
+		FileSystem::get().on_change(to_path(file_name), [this, r]()
 		{
 			if (r.lock())
 				reload_resource();
@@ -59,7 +59,7 @@ BinaryAsset::BinaryAsset(std::wstring file_name)
 	this->file_name = file_name;
 	name = file_name.substr(file_name.find_last_of(L"\\") + 1);
 	mark_changed();
-	FileSystem::get().get_provider<NativeFileProvider>()->on_change(to_path(file_name), [this]()
+	FileSystem::get().on_change(to_path(file_name), [this]()
 		{
 			reload_resource();
 		});

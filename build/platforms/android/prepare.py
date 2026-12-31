@@ -101,7 +101,9 @@ def prepare_vcpkg(force):
 
 def content_inputs():
     """What the precompiled content is derived from: shader sources and the PSO/pass declarations."""
-    files = sorted((ROOT / "workdir" / "shaders").rglob("*.hlsl")) + sorted((ROOT / "sources").rglob("*.prism"))
+    files = [p for folder in (ROOT / "workdir" / "shaders", ROOT / "sources") for pattern in ("*.hlsl", "*.hlsli", "*.prism")
+             for p in sorted(folder.rglob(pattern))]
+    files.append(ROOT / "sources" / "shader_folders.txt")
     h = hashlib.sha1()
     for p in files:
         st = p.stat()

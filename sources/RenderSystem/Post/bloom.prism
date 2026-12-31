@@ -90,19 +90,19 @@ namespace Post
 	ComputePSO BloomDownsample
 	{
 		[EntryPoint = CS_Downsample]
-		compute = "postprocess/bloom.hlsl";
+		compute = "bloom.hlsl";
 	}
 
 	ComputePSO BloomUpsample
 	{
 		[EntryPoint = CS_Upsample]
-		compute = "postprocess/bloom.hlsl";
+		compute = "bloom.hlsl";
 	}
 
 	ComputePSO BloomComposite
 	{
 		[EntryPoint = CS_Composite]
-		compute = "postprocess/bloom.hlsl";
+		compute = "bloom.hlsl";
 	}
 
 	# Temporal resolve of the pre-upscale level 0: DLSS's sub-pixel jitter and
@@ -134,13 +134,13 @@ namespace Post
 	ComputePSO BloomTemporal
 	{
 		[EntryPoint = CS_Temporal]
-		compute = "postprocess/bloom.hlsl";
+		compute = "bloom.hlsl";
 	}
 
 	ComputePSO BloomCopy
 	{
 		[EntryPoint = CS_Copy]
-		compute = "postprocess/bloom.hlsl";
+		compute = "bloom.hlsl";
 	}
 
 	# Bloom + lens flare pipeline. Everything is sized from the OUTPUT

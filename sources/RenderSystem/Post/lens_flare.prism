@@ -57,12 +57,12 @@ namespace Post
 	ComputePSO LensFlareGhosts
 	{
 		[EntryPoint = CS_Ghosts]
-		compute = "postprocess/lens_flare.hlsl";
+		compute = "lens_flare.hlsl";
 	}
 
 	ComputePSO LensFlareStreak
 	{
 		[EntryPoint = CS_Streak]
-		compute = "postprocess/lens_flare.hlsl";
+		compute = "lens_flare.hlsl";
 	}
 }

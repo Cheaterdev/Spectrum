@@ -4,7 +4,7 @@ namespace Shadows
 	RaytraceRaygen Shadow
 	{
 		[EntryPoint = ShadowRaygenShader]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Independent RTX-only reference: 1 ray per pixel, genuinely noisy soft
@@ -15,17 +15,17 @@ namespace Shadows
 	RaytraceRaygen ShadowRTX
 	{
 		[EntryPoint = MyRaygenShaderShadowRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	[Bind = MainRTX]
 	RaytracePass ShadowPass
 	{
 		[EntryPoint = ShadowMissShader]
-		miss = "rtx/raytracing.hlsl";
+		miss = "../Raytrace/raytracing.hlsl";
 
 		[EntryPoint = ShadowClosestHitShader]
-		closest_hit = "rtx/raytracing.hlsl";
+		closest_hit = "../Raytrace/raytracing.hlsl";
 
 		payload = ShadowPayload;
 	}
@@ -72,7 +72,7 @@ namespace Shadows
 	ComputePSO RTXShadowReferenceCompute
 	{
 		[EntryPoint = CS_REFERENCE]
-		compute = "rtx/rtx_shadow_reference.hlsl";
+		compute = "../Raytrace/rtx_shadow_reference.hlsl";
 	}
 
 	# RTX-only reference shadow, sibling of ReflectionRTX/IndirectRTX -- same

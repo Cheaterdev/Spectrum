@@ -61,7 +61,7 @@ namespace Meshes
 	ComputePSO GBufferDownsample
 	{
 		[EntryPoint = CS]
-		compute = "postprocess/downsample.hlsl";
+		compute = "downsample.hlsl";
 	}
 
 

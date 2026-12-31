@@ -548,7 +548,7 @@ struct Enum : public HaveName
 
 struct Shader : public HaveName, HaveOptions
 {
-	std::string path; // relative to workdir/shaders, without ".hlsl" -- what the templates paste
+	std::string path; // without ".hlsl", what the templates paste; validate() turns the path written into the name
 
 	// As written, for validation and editor support; not serialized.
 	std::string path_literal;   // contents of the quoted string, or the bare sentinel

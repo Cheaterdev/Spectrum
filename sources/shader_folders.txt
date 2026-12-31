@@ -1,0 +1,42 @@
+# Shaders that live next to the code they belong to: <folder in the shader's name> = <folder in sources/>.
+# "sky = RenderSystem/Environment" makes RenderSystem/Environment/sky.hlsl the shader "sky/sky.hlsl".
+# .prism files write a path relative to themselves instead; prismc finds the name here.
+# Keep the names when moving files: shader cache keys and saved materials contain them.
+# A folder can end in "/start*" for only some of its files; the first line that takes a file gives its name.
+# Shaders not listed here are in workdir/shaders.
+
+ddgi         = RenderSystem/GI/DDGI
+debug        = RenderSystem/Debug/debug_*
+denoiser     = RenderSystem/Shadows/Denoise
+denoiser     = RenderSystem/Shadows/Screen
+dev          = RenderSystem/Shadows
+framegraph   = Test/Tests/fgt_*
+gbuffer      = RenderSystem/Helpers/depth_render*
+gbuffer      = RenderSystem/Helpers/gbuffer_*
+gbuffer      = RenderSystem/Post/Upscale/normal_roughness_repack*
+gui          = RenderSystem/Debug/stat_graph*
+gui          = RenderSystem/Font
+gui          = RenderSystem/UI
+materialx    = RenderSystem/Materials/mx_*
+materials    = RenderSystem/Materials
+occlusion    = RenderSystem/Occlusion
+postprocess  = RenderSystem/Editor
+postprocess  = RenderSystem/Helpers
+postprocess  = RenderSystem/Mesh/downsample*
+postprocess  = RenderSystem/Post
+postprocess  = RenderSystem/Post/AA
+postprocess  = RenderSystem/Post/Upscale
+postprocess  = RenderSystem/Reflections
+postprocess  = RenderSystem/Subsurface
+quanta       = RenderSystem/Quanta
+rtx          = RenderSystem/Raytrace
+shadows/pssm = RenderSystem/Shadows/PSSM
+shadows/vsm  = RenderSystem/Shadows/VSM
+sky          = RenderSystem/Environment
+streaming    = RenderSystem/Streaming
+test         = Test/Tests
+voxelgi      = RenderSystem/GI/Voxel
+
+# The rest of folders that are split above.
+framegraph   = RenderSystem/Debug
+gbuffer      = RenderSystem/Mesh

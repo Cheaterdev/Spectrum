@@ -50,10 +50,10 @@ namespace Editor
 	GraphicsPSO DrawBox
 	{
 		[EntryPoint = VS]
-		vertex = "postprocess/triangle_stencil.hlsl";
+		vertex = "triangle_stencil.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "postprocess/triangle_stencil.hlsl";
+		pixel = "triangle_stencil.hlsl";
 
 		enable_depth = false;
 		cull = None;
@@ -67,14 +67,14 @@ namespace Editor
 	GraphicsPSO DrawAxis
 	{
 		[EntryPoint = VS]
-		mesh = "gbuffer/mesh_shader.hlsl";
+		mesh = "../Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "gbuffer/mesh_shader.hlsl";
+		amplification = "../Mesh/mesh_shader.hlsl";
 
 
 		[EntryPoint = PS_COLOR]
-		pixel = "postprocess/stencil.hlsl";
+		pixel = "stencil.hlsl";
 
 		enable_depth = false;
 		cull = None;
@@ -89,13 +89,13 @@ namespace Editor
 	GraphicsPSO DrawMask
 	{
 		[EntryPoint = VS]
-		mesh = "gbuffer/mesh_shader.hlsl";
+		mesh = "../Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = AS]
-		amplification = "gbuffer/mesh_shader.hlsl";
+		amplification = "../Mesh/mesh_shader.hlsl";
 
 		[EntryPoint = PS_MASK]
-		pixel = "postprocess/stencil.hlsl";
+		pixel = "stencil.hlsl";
 
 		enable_depth = false;
 		cull = None;
@@ -107,10 +107,10 @@ namespace Editor
 	GraphicsPSO DrawRing
 	{
 		[EntryPoint = VS]
-		vertex = "postprocess/ring.hlsl";
+		vertex = "ring.hlsl";
 
 		[EntryPoint = PS_COLOR]
-		pixel = "postprocess/ring.hlsl";
+		pixel = "ring.hlsl";
 
 		enable_depth = false;
 		cull = None;
@@ -167,22 +167,22 @@ namespace Editor
 	ComputePSO OutlineTemporal
 	{
 		[EntryPoint = CS_Outline]
-		compute = "postprocess/outline.hlsl";
+		compute = "outline.hlsl";
 	}
 
 	ComputePSO OutlineCopy
 	{
 		[EntryPoint = CS_Copy]
-		compute = "postprocess/outline.hlsl";
+		compute = "outline.hlsl";
 	}
 
 	GraphicsPSO GizmoResolve
 	{
 		[EntryPoint = VS]
-		vertex = "postprocess/gizmo_resolve.hlsl";
+		vertex = "gizmo_resolve.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "postprocess/gizmo_resolve.hlsl";
+		pixel = "gizmo_resolve.hlsl";
 
 		enable_depth = false;
 		cull = None;

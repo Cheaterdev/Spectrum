@@ -53,10 +53,8 @@ export namespace Test
 
 		inline std::string read_text(const std::filesystem::path& path)
 		{
-			std::ifstream file(path, std::ios::binary);
-			std::stringstream ss;
-			ss << file.rdbuf();
-			return ss.str();
+			auto file = FileSystem::get().get_file(path);
+			return file ? file->load_all() : std::string();
 		}
 
 		// mx_stdlib.hlsl with its #include "mx_generated.hlsl" spliced in, so a

@@ -58,7 +58,7 @@ namespace Editor
 	ComputePSO PreviewDiff
 	{
 		[EntryPoint = CS]
-		compute = "postprocess/preview_diff.hlsl";
+		compute = "preview_diff.hlsl";
 	}
 
 	[RunAlways]

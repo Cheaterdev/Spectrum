@@ -636,6 +636,25 @@ VSSDK = os.path.join(VS_ROOT, r"VSSDK\VisualStudioIntegration")
 # Must match PrismPackage.PackageGuid / guidPrismPackage in PrismCommands.vsct.
 PACKAGE_GUID = "{40863436-2fa7-4ea3-9809-55aa6ce8b482}"
 
+ICON_XAML = os.path.join(HERE, "prism.xaml")
+ICON_GUID = "a7d1f0c4-6b2e-4c59-9f3a-2d8e5b1c7a90"
+ICON_ID = 1
+
+# AllowColorInversion: VS otherwise recolours icons for dark themes, and this one's colours are picked for both.
+IMAGE_MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
+<ImageManifest xmlns="http://schemas.microsoft.com/VisualStudio/ImageManifestSchema/2014">
+  <Symbols>
+    <Guid Name="PrismImages" Value="{{{ICON_GUID}}}" />
+    <ID Name="PrismFile" Value="{ICON_ID}" />
+  </Symbols>
+  <Images>
+    <Image Guid="$(PrismImages)" ID="$(PrismFile)" AllowColorInversion="false">
+      <Source Uri="$(ManifestFolder)\\prism.xaml" />
+    </Image>
+  </Images>
+</ImageManifest>
+"""
+
 
 def compile_commands(out_dir):
     """
@@ -720,6 +739,9 @@ def vsix_files(version, grammar_json, langcfg_json, theme_xml, binaries):
         "[$RootKey$\\TextMate\\LanguageConfiguration\\GrammarMapping]\r\n"
         f"\"{SCOPE}\"=\"$PackageFolder$\\language-configuration.json\"\r\n"
         "\r\n"
+        "[$RootKey$\\ShellFileAssociations\\.prism]\r\n"
+        f"\"DefaultIconMoniker\"=\"{ICON_GUID}:{ICON_ID}\"\r\n"
+        "\r\n"
         # PrismPackage: what the VSSDK's RegPkg would otherwise write from its attributes.
         f"[$RootKey$\\Packages\\{PACKAGE_GUID}]\r\n"
         "@=\"Spectrum.Prism.PrismPackage\"\r\n"
@@ -768,6 +790,8 @@ def vsix_files(version, grammar_json, langcfg_json, theme_xml, binaries):
         '<Default Extension="tmTheme" ContentType="text/xml" />'
         '<Default Extension="dll" ContentType="application/octet-stream" />'
         '<Default Extension="exe" ContentType="application/octet-stream" />'
+        '<Default Extension="xaml" ContentType="text/xml" />'
+        '<Default Extension="imagemanifest" ContentType="text/xml" />'
         '</Types>'
     )
 
@@ -778,6 +802,7 @@ def vsix_files(version, grammar_json, langcfg_json, theme_xml, binaries):
         # Named like the starter kit's cpp.tmLanguage.tmTheme, next to its grammar.
         "Grammars/prism.tmLanguage.tmTheme": theme_xml,
         "language-configuration.json": langcfg_json,
+        "prism.imagemanifest": IMAGE_MANIFEST,
         **binaries,
     }
     size = sum(len(v.encode("utf-8") if isinstance(v, str) else v) for v in files.values())
@@ -834,7 +859,8 @@ def main():
     # (Profile) before regenerating when its validation changed.
     if not os.path.exists(SERVER_EXE):
         sys.exit(f"missing {SERVER_EXE}: build the Prism project (Profile) first")
-    binaries = {}
+    with open(ICON_XAML, "rb") as f:
+        binaries = {"prism.xaml": f.read()}
     with tempfile.TemporaryDirectory() as tmp:
         with open(compile_client(tmp), "rb") as f:
             binaries["PrismLanguageClient.dll"] = f.read()

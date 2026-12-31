@@ -26,7 +26,7 @@ namespace
 	// thousands of pixels, far beyond 0.01%.
 	constexpr Test::TextureCompare kMeshCompare{ .tolerance = 6, .max_mismatch_fraction = 0.0001 };
 
-	// The test shaders are files (workdir/shaders/test/*.hlsl) with PSOs declared in
+	// The test shaders are files (test/*.hlsl, in this folder) with PSOs declared in
 	// sources/Test/Tests/gpu_tests.prism, so a device without a shader compiler gets them precompiled.
 	// Cull: left triangle CCW = front face = GREEN, right triangle CW = back face = RED
 	// (BackCull shows only green, FrontCull only red, NoCull both; see test/cull.hlsl).

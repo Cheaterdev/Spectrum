@@ -144,10 +144,10 @@ namespace GI
 		GraphicsPSO Voxelization
 		{
 			[EntryPoint = VS]
-			mesh  = "voxelgi/mesh_shader_voxel.hlsl";
+			mesh  = "mesh_shader_voxel.hlsl";
 
 			[EntryPoint = AS]
-			amplification  = "voxelgi/mesh_shader_voxel.hlsl";
+			amplification  = "mesh_shader_voxel.hlsl";
 
 			[rename = VOXEL_DYNAMIC]
 			[PS]
@@ -238,7 +238,7 @@ namespace GI
 		ComputePSO Lighting
 		{
 			[EntryPoint = CS]
-			compute = "voxelgi/voxel_lighting.hlsl";
+			compute = "voxel_lighting.hlsl";
 
 			[rename = SECOND_BOUNCE]
 			[CS, nullable]
@@ -249,7 +249,7 @@ namespace GI
 		ComputePSO VoxelDownsample
 		{
 			[EntryPoint = CS]
-			compute = "voxelgi/voxel_mipmap.hlsl";
+			compute = "voxel_mipmap.hlsl";
 
 			[rename = COUNT]
 			[CS]
@@ -261,20 +261,20 @@ namespace GI
 		ComputePSO VoxelCopy
 		{
 			[EntryPoint = CS]
-			compute = "voxelgi/voxel_copy.hlsl";
+			compute = "voxel_copy.hlsl";
 		}
 
 
 		ComputePSO VoxelZero
 		{
 			[EntryPoint = CS]
-			compute = "voxelgi/voxel_zero.hlsl";
+			compute = "voxel_zero.hlsl";
 		}
 
 		ComputePSO VoxelVisibility
 		{
 			[EntryPoint = CS]
-			compute = "voxelgi/voxel_visibility.hlsl";
+			compute = "voxel_visibility.hlsl";
 		}
 
 		namespace Dev
@@ -282,10 +282,10 @@ namespace GI
 			GraphicsPSO VoxelDebug
 			{
 				[EntryPoint = VS]
-				vertex = "voxelgi/voxel_screen.hlsl";
+				vertex = "voxel_screen.hlsl";
 
 				[EntryPoint = Debug]
-				pixel = "voxelgi/voxel_screen_debug.hlsl";
+				pixel = "voxel_screen_debug.hlsl";
 
 				rtv = {R16G16B16A16_FLOAT};
 				enable_depth = false;

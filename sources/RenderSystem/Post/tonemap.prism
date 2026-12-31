@@ -64,25 +64,25 @@ namespace Post
 	ComputePSO TonemapHistogramClear
 	{
 		[EntryPoint = CS_Clear]
-		compute = "postprocess/tonemap.hlsl";
+		compute = "tonemap.hlsl";
 	}
 
 	ComputePSO TonemapHistogramBuild
 	{
 		[EntryPoint = CS_Histogram]
-		compute = "postprocess/tonemap.hlsl";
+		compute = "tonemap.hlsl";
 	}
 
 	ComputePSO TonemapExposureAdapt
 	{
 		[EntryPoint = CS_Adapt]
-		compute = "postprocess/tonemap.hlsl";
+		compute = "tonemap.hlsl";
 	}
 
 	ComputePSO TonemapApply
 	{
 		[EntryPoint = CS_Apply]
-		compute = "postprocess/tonemap.hlsl";
+		compute = "tonemap.hlsl";
 	}
 
 	# Histogram auto-exposure + display tonemap, in place on the final

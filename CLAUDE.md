@@ -108,7 +108,7 @@ failing images (`*_actual.png`, `*_diff.png`) and the full log land in `projects
 On Android a missing reference is a failure, not "save and pass". Per-platform references are not used yet: the
 tests share the Windows ones and the default tolerance (2 per channel) absorbs GPU rounding.
 **Test shaders are files, not strings:** a phone has no shader compiler, so every shader a test uses must be a PSO declared in
-Prism (`sources/Test/Tests/gpu_tests.prism`, HLSL in `workdir/shaders/test/`) and used as `gfx.set_pipeline<PSOS::Tests::Name>()`,
+Prism (`sources/Test/Tests/gpu_tests.prism`, HLSL next to it, named `test/*.hlsl`) and used as `gfx.set_pipeline<PSOS::Tests::Name>()`,
 so `spectrum_tool shaders` precompiles it with the rest. An inline-HLSL `SimpleGraphicsPSO` in a test builds an empty pipeline
 on the device, and the draw is silently skipped (no error): the symptom is a render of just the clear colour.
 
@@ -191,6 +191,7 @@ The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automati
 - `build/vcpkg/vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `build/vcpkg/ports/`)
 - `build/Sharpmake/` — Sharpmake submodule
 - `docs/` — engine overview and the Prism language reference
+- `sources/shader_folders.txt` — shader folders kept next to their code (`sky = RenderSystem/Environment`); the others are in `workdir/shaders`. A folder can be split between names (`gui = RenderSystem/Debug/stat_graph*`); a file has exactly one. `.prism` files write the path relative to themselves (`"sky.hlsl"`), and `prismc` turns it into the name. A shader's name (`sky/sky.hlsl`) stays the same when its file moves: cache keys and saved materials contain it
 - `workdir/` — runtime working directory (shaders, assets); not fully committed (see .gitignore)
 
 ## CI/CD

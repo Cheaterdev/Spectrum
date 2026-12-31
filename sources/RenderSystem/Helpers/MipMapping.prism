@@ -52,7 +52,7 @@ namespace Utility
 	ComputePSO DownsampleDepth
 	{
 		[EntryPoint = CS]
-		compute = "occlusion/downsample_depth.hlsl";
+		compute = "../Occlusion/downsample_depth.hlsl";
 	}
 
 
@@ -68,7 +68,7 @@ namespace Utility
 	ComputePSO DownsampleDepthMip
 	{
 		[EntryPoint = CS]
-		compute = "occlusion/downsample_depth_mip.hlsl";
+		compute = "../Occlusion/downsample_depth_mip.hlsl";
 	}
 
 
@@ -76,7 +76,7 @@ namespace Utility
 	ComputePSO MipMapping
 	{
 		[EntryPoint = CS]
-		compute = "postprocess/generate_mips.hlsl";
+		compute = "generate_mips.hlsl";
 
 		[rename = NON_POWER_OF_TWO]
 		[CS]
@@ -97,10 +97,10 @@ namespace Utility
 	GraphicsPSO RenderToDS
 	{
 		[EntryPoint = VS]
-		vertex = "gbuffer/depth_render.hlsl";
+		vertex = "depth_render.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gbuffer/depth_render.hlsl";
+		pixel = "depth_render.hlsl";
 
 
 		ds = D32_FLOAT;
@@ -112,10 +112,10 @@ namespace Utility
 	GraphicsPSO QualityColor
 	{
 		[EntryPoint = VS]
-		vertex = "gbuffer/gbuffer_quality.hlsl";
+		vertex = "gbuffer_quality.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "gbuffer/gbuffer_quality.hlsl";
+		pixel = "gbuffer_quality.hlsl";
 
 		rtv = { R8G8_UNORM };
 		depth_write = false;
@@ -126,10 +126,10 @@ namespace Utility
 	GraphicsPSO QualityToStencil
 	{
 		[EntryPoint = VS]
-		vertex = "gbuffer/gbuffer_quality.hlsl";
+		vertex = "gbuffer_quality.hlsl";
 
 		[EntryPoint = PS_STENCIL]
-		pixel = "gbuffer/gbuffer_quality.hlsl";
+		pixel = "gbuffer_quality.hlsl";
 
 		enable_stencil = true;
 		enable_depth = false;
@@ -149,10 +149,10 @@ namespace Utility
 	GraphicsPSO QualityToStencilREfl
 	{
 		[EntryPoint = VS]
-		vertex = "gbuffer/gbuffer_quality.hlsl";
+		vertex = "gbuffer_quality.hlsl";
 
 		[EntryPoint = PS_STENCIL]
-		pixel = "gbuffer/gbuffer_quality.hlsl";
+		pixel = "gbuffer_quality.hlsl";
 
 		enable_stencil = true;
 		enable_depth = false;
@@ -173,10 +173,10 @@ namespace Utility
 	GraphicsPSO CopyTexture
 	{
 		[EntryPoint = VS]
-		vertex = "postprocess/copy_texture.hlsl";
+		vertex = "copy_texture.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "postprocess/copy_texture.hlsl";
+		pixel = "copy_texture.hlsl";
 
 		enable_depth = false;
 

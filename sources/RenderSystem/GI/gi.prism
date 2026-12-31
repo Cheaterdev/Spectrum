@@ -18,7 +18,7 @@ namespace GI
 	RaytraceRaygen IndirectRTX
 	{
 		[EntryPoint = MyRaygenShaderIndirectRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Half-res sibling for PassNode IndirectRTXHalf (below) -- same trace
@@ -28,7 +28,7 @@ namespace GI
 	RaytraceRaygen IndirectRTXHalf
 	{
 		[EntryPoint = MyRaygenShaderIndirectRTXHalfRes]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Voxel-cone-traced indirect-GI signal, selectable against IndirectRTX as
@@ -38,7 +38,7 @@ namespace GI
 	RaytraceRaygen Indirect
 	{
 		[EntryPoint = MyRaygenShader]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Minimal depth+normal pair for MyRaygenShaderIndirectRTXHalfRes -- deliberately
@@ -93,7 +93,7 @@ namespace GI
 	ComputePSO RTXCombine
 	{
 		[EntryPoint = CS]
-		compute = "rtx/rtx_combine.hlsl";
+		compute = "../Raytrace/rtx_combine.hlsl";
 	}
 
 	# Always-on cheap base layer for IndirectRTX's Low-tile pixels: same trace,

@@ -1,0 +1,13 @@
+<!-- Icon of .prism files, packed into the VSIX by gen_vs_extension.py. Filled shapes with level edges on whole units of
+     the 16x16 grid: strokes and angled rays blur at 16 pixels. No background, so the greys are mid tones that show on
+     both light and dark themes. The beam and bands keep one unit clear of the prism, or its soft edge pixels take
+     their colour. -->
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="16" Height="16">
+  <Canvas Width="16" Height="16">
+    <Path Data="M0,8 H3 L2,10 H0 Z" Fill="#8A8A93"/>
+    <Path Data="M10,6 H16 V8 H11 Z" Fill="#F0484E"/>
+    <Path Data="M11,8 H16 V10 H12 Z" Fill="#35B352"/>
+    <Path Data="M12,10 H16 V12 H13 Z" Fill="#2F8FEF"/>
+    <Path Data="F0 M7,2 L13,14 L1,14 Z M7,6 L4,12 L10,12 Z" Fill="#8A8A93"/>
+  </Canvas>
+</Viewbox>

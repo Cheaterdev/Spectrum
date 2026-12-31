@@ -52,7 +52,7 @@ namespace Raytrace
 	ComputePSO DispatchRaysArgsBuild
 	{
 		[EntryPoint = CS]
-		compute = "rtx/dispatch_rays_args_build.hlsl";
+		compute = "dispatch_rays_args_build.hlsl";
 	}
 
 	[Bind = Instance2]
@@ -251,7 +251,7 @@ namespace Raytrace
 		RaytraceRaygen ColorRTX
 		{
 			[EntryPoint = ColorRTXRaygenShader]
-			raygen = "rtx/raytracing_debug.hlsl";
+			raygen = "raytracing_debug.hlsl";
 		}
 	}
 
@@ -259,7 +259,7 @@ namespace Raytrace
 	RaytraceRaygen TranslucentRaygen
 	{
 		[EntryPoint = TranslucentRaygenShader]
-		raygen = "rtx/translucency.hlsl";
+		raygen = "translucency.hlsl";
 	}
 }
 
@@ -269,7 +269,7 @@ namespace Raytrace
 	RaytracePass ColorPass
 	{
 		[EntryPoint = MyMissShader]
-		miss = "rtx/raytracing.hlsl";
+		miss = "raytracing.hlsl";
 
 		[EntryPoint = MyClosestHitShader]
 		closest_hit = None;
@@ -296,7 +296,7 @@ namespace Raytrace
 	RaytracePass ColorShadowPass
 	{
 		[EntryPoint = ColorShadowMissShader]
-		miss = "rtx/raytracing.hlsl";
+		miss = "raytracing.hlsl";
 
 		[EntryPoint = ColorShadowClosestHitShader]
 		closest_hit = None;
@@ -318,7 +318,7 @@ namespace Raytrace
 	RaytracePass TranslucentPass
 	{
 		[EntryPoint = TranslucentMissShader]
-		miss = "rtx/translucency.hlsl";
+		miss = "translucency.hlsl";
 
 		[EntryPoint = TranslucentClosestHitShader]
 		closest_hit = None;

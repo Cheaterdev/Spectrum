@@ -1002,18 +1002,6 @@ namespace
 			return out;
 		}
 
-		std::vector<std::string> shader_files(const std::filesystem::path& shaders) const
-		{
-			std::vector<std::string> out;
-			std::error_code ec;
-			for (auto it = std::filesystem::recursive_directory_iterator(shaders, ec);
-				 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
-				if (it->is_regular_file() && it->path().extension() == ".hlsl")
-					out.push_back(std::filesystem::relative(it->path(), shaders).generic_string());
-			std::sort(out.begin(), out.end());
-			return out;
-		}
-
 		// ---- hover -------------------------------------------------------------
 
 		std::string members_markdown(const std::string& owner) const
@@ -1058,9 +1046,9 @@ namespace
 
 			if (auto s = shader_string_at(*text, offset))
 			{
-				auto file = (shaders_root(uri_to_path(uri)) / s->content).lexically_normal();
-				bool exists = !s->content.empty() && std::filesystem::is_regular_file(file);
-				return reply(std::format("**{}** shader\n\n`{}`{}", s->stage, file.string(), exists ? "" : "\n\n*file not found*"));
+				auto shader = shader_file(uri_to_path(uri), s->content);
+				return reply(std::format("**{}** shader{}\n\n`{}`{}", s->stage,
+					shader.name.empty() ? "" : " `" + shader.name + "`", shader.file.string(), shader.exists ? "" : "\n\n*file not found*"));
 			}
 
 			Word w = word_at(*text, offset, true);
@@ -1443,13 +1431,13 @@ namespace
 
 			size_t offset = offset_of(*text, std::stoul(params["position"]["line"].text), std::stoul(params["position"]["character"].text));
 
-			// `compute = "occlusion/downsample_depth.hlsl";` -> the file itself
+			// `compute = "downsample_depth.hlsl";` -> the file itself
 			if (auto s = shader_string_at(*text, offset))
 			{
-				auto hlsl = shaders_root(uri_to_path(uri)) / s->content;
-				if (!s->content.empty() && std::filesystem::is_regular_file(hlsl))
+				auto hlsl = shader_file(uri_to_path(uri), s->content);
+				if (hlsl.exists)
 					return std::format(R"({{"uri":"{}","range":{{"start":{{"line":0,"character":0}},"end":{{"line":0,"character":0}}}}}})",
-						json_escape(uri_for_file(hlsl.lexically_normal().string())));
+						json_escape(uri_for_file(hlsl.file.string())));
 				return "null";
 			}
 
@@ -1510,7 +1498,7 @@ namespace
 				size_t from = s->content_begin - line_start, to = offset - line_start;
 
 				std::string list;
-				for (const auto& f : shader_files(shaders_root(uri_to_path(uri))))
+				for (const auto& f : shader_paths(uri_to_path(uri)))
 					list += (list.empty() ? "" : ",") + std::format(
 						R"({{"label":"{}","kind":{},"filterText":"{}","textEdit":{{"range":{},"newText":"{}"}}}})",
 						json_escape(f), kind_file, json_escape(f), range_json(line0, from, line0, to), json_escape(f));

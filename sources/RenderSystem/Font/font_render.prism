@@ -41,10 +41,10 @@ namespace UI
 		GraphicsPSO GlyphRender
 		{
 			[EntryPoint = VS]
-			vertex = "gui/glyph.hlsl";
+			vertex = "glyph.hlsl";
 
 			[EntryPoint = PS]
-			pixel = "gui/glyph.hlsl";
+			pixel = "glyph.hlsl";
 
 			# The UI draws into R16G16B16A16_FLOAT; previews and tests use other targets.
 			[type = Format]

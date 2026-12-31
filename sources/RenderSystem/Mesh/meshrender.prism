@@ -380,7 +380,7 @@ namespace Meshes
 	ComputePSO GatherPipeline
 	{
 		[EntryPoint = CS]
-		compute = "gbuffer/gather_pipeline.hlsl";
+		compute = "gather_pipeline.hlsl";
 
 		[rename = CHECK_FRUSTUM]
 		[CS, nullable]
@@ -409,7 +409,7 @@ namespace Meshes
 	ComputePSO GatherBoxes
 	{
 		[EntryPoint = CS_boxes]
-		compute = "gbuffer/gather_pipeline.hlsl";
+		compute = "gather_pipeline.hlsl";
 
 		[rename = CHECK_FRUSTUM]
 		[CS, nullable]
@@ -419,13 +419,13 @@ namespace Meshes
 	ComputePSO SceneBvhCull
 	{
 		[EntryPoint = CS]
-		compute = "gbuffer/scene_bvh_cull.hlsl";
+		compute = "scene_bvh_cull.hlsl";
 	}
 
 	ComputePSO InitDispatch
 	{
 		[EntryPoint = CS]
-		compute = "occlusion/occluder_cs_dispatch_init.hlsl";
+		compute = "../Occlusion/occluder_cs_dispatch_init.hlsl";
 
 		[rename = CHECK_FRUSTUM]
 		[CS, nullable]
@@ -436,7 +436,7 @@ namespace Meshes
 	ComputePSO GatherMeshes
 	{
 		[EntryPoint = CS_meshes_from_boxes]
-		compute = "gbuffer/gather_pipeline.hlsl";
+		compute = "gather_pipeline.hlsl";
 
 		[rename = INVISIBLE]
 		[CS, nullable]
@@ -454,10 +454,10 @@ namespace Meshes
 	GraphicsPSO RenderBoxes
 	{
 		[EntryPoint = VS]
-		vertex = "occlusion/occluder.hlsl";
+		vertex = "../Occlusion/occluder.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "occlusion/occluder.hlsl";
+		pixel = "../Occlusion/occluder.hlsl";
 
 		conservative = true;
 		depth_write = false;

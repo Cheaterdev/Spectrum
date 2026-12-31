@@ -38,6 +38,7 @@ int main(int argc, char** argv)
 	Log::get().set_logging_level(Log::level_all);
 
 	FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
+	HAL::mount_shader_folders();
 
 	if (argc < 2)
 	{

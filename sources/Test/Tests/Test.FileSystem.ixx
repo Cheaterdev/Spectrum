@@ -14,6 +14,13 @@ namespace
 		{
 			auto provider = std::make_shared<NativeFileProvider>();
 			FileSystem::get().register_provider(provider);
+
+			// Here rather than in the tests that use it: other threads read the provider list once tests run.
+			FileSystem::get().register_provider(std::make_shared<MountedFolders>(std::vector<NamedFolder>{
+				{ "shaders/test_mounted", std::filesystem::temp_directory_path() / "test_mounted_folder" },
+				{ "shaders/test_mounted", std::filesystem::temp_directory_path() / "test_mounted_folder2" },
+				{ "shaders/test_split", std::filesystem::temp_directory_path() / "test_mounted_folder3", "part_" },
+				{ "shaders/test_rest", std::filesystem::temp_directory_path() / "test_mounted_folder3" } }));
 		}
 	};
 
@@ -22,6 +29,58 @@ namespace
 
 export namespace Test
 {
+	TEST(Core.FileSystem, MountedFolders)
+	{
+		const auto folder = std::filesystem::temp_directory_path() / "test_mounted_folder";
+		const auto folder2 = std::filesystem::temp_directory_path() / "test_mounted_folder2";
+
+		// Two folders under one name: the first that has the file is used.
+		FileSystem::get().save_data(folder / "both.txt", "first");
+		FileSystem::get().save_data(folder2 / "both.txt", "second");
+		FileSystem::get().save_data(folder2 / "only_second.txt", "second");
+		ASSERT_EQ(FileSystem::get().get_file("shaders/test_mounted/both.txt")->load_all(), std::string("first"));
+		ASSERT_EQ(FileSystem::get().get_file("shaders/test_mounted/only_second.txt")->load_all(), std::string("second"));
+		std::filesystem::remove_all(folder2);
+
+		// One folder under two names: each file has only one of them.
+		const auto folder3 = std::filesystem::temp_directory_path() / "test_mounted_folder3";
+		FileSystem::get().save_data(folder3 / "part_a.txt", "a");
+		FileSystem::get().save_data(folder3 / "b.txt", "b");
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_split/part_a.txt") != nullptr);
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_rest/part_a.txt") == nullptr);
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_split/b.txt") == nullptr);
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_rest/b.txt") != nullptr);
+		std::filesystem::remove_all(folder3);
+
+		const MountedFolders folders({ { "split", "code/a", "part_" }, { "rest", "code/a" }, { "deep", "code/a/sub" } });
+		ASSERT_EQ(folders.name_of("code/a/part_x.hlsl"), std::string("split/part_x.hlsl"));
+		ASSERT_EQ(folders.name_of("code/a/x.hlsl"), std::string("rest/x.hlsl"));
+		ASSERT_EQ(folders.name_of("code/a/../a/sub/x.hlsl"), std::string("deep/x.hlsl"));
+		ASSERT_EQ(folders.name_of("code/b/x.hlsl"), std::string(""));
+
+		FileSystem::get().save_data(folder / "sub" / "a.txt", "content");
+
+		auto file = FileSystem::get().get_file("shaders/test_mounted/sub/a.txt");
+		ASSERT_TRUE(file != nullptr);
+		ASSERT_EQ(file->file_name.generic_string(), std::string("shaders/test_mounted/sub/a.txt"));
+		ASSERT_EQ(file->load_all(), std::string("content"));
+
+		// Cache files written before names were normalized hold spellings like this one.
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_mounted/other/../sub/a.txt") != nullptr);
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_mounted/../test_mounted_folder/sub/a.txt") == nullptr);
+		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_mounted_folder/sub/a.txt") == nullptr);
+		ASSERT_TRUE(std::filesystem::equivalent(FileSystem::get().disk_path("shaders/test_mounted/sub/a.txt"), folder / "sub" / "a.txt"));
+
+		ResourceFileDepender depender;
+		depender.add_depend(file);
+		ASSERT_FALSE(depender.need_update());
+		const auto time = std::filesystem::last_write_time(folder / "sub" / "a.txt");
+		std::filesystem::last_write_time(folder / "sub" / "a.txt", time + std::chrono::seconds(1));
+		ASSERT_TRUE(depender.need_update());
+
+		std::filesystem::remove_all(folder);
+	}
+
 	// File I/O operations tests
 	TEST(Core.FileSystem, SaveAndLoadString)
 	{

@@ -29,6 +29,7 @@ protected:
 	{
 		THREAD_SCOPE(GUI);
 		FileSystem::get().register_provider(std::make_shared<NativeFileProvider>());
+		HAL::mount_shader_folders();
 		RenderSystem::background_startup = true;
 		GraphicsSystem::create();
 

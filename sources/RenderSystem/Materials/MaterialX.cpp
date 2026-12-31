@@ -189,7 +189,7 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
 
 	std::string hlsl;
 	{
-		std::ifstream file(hlsl_stdlib, std::ios::binary);
+		auto file = FileSystem::get().get_file(hlsl_stdlib);
 
 		if (!file)
 		{
@@ -197,9 +197,7 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
 			return 0;
 		}
 
-		std::stringstream ss;
-		ss << file.rdbuf();
-		hlsl = ss.str();
+		hlsl = file->load_all();
 
 		// Implementations spill into generated files pulled in with #include
 		// "name" (relative to the stdlib file), which count as implemented too.
@@ -211,14 +209,8 @@ size_t MaterialXLibrary::register_nodes(const std::filesystem::path& root, const
 			if (end == std::string::npos)
 				break;
 
-			std::ifstream included(hlsl_stdlib.parent_path() / hlsl.substr(begin, end - begin), std::ios::binary);
-
-			if (!included)
-				continue;
-
-			std::stringstream inc;
-			inc << included.rdbuf();
-			hlsl += "\n" + inc.str();
+			if (auto included = FileSystem::get().get_file(hlsl_stdlib.parent_path() / hlsl.substr(begin, end - begin)))
+				hlsl += "\n" + included->load_all();
 		}
 	}
 

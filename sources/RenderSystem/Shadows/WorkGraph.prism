@@ -62,7 +62,7 @@ namespace Shadows
 
 	[ExcludeVulkan] WorkgraphPSO WorkGR
 	{
-		shader = "dev/workgraph_test.hlsl";
+		shader = "workgraph_test.hlsl";
 
 		Node ClassifyPixels_Node
 		{

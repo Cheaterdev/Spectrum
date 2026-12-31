@@ -14,7 +14,7 @@ namespace Reflections
 	RaytraceRaygen ReflectionRTX
 	{
 		[EntryPoint = MyRaygenShaderReflectionRTXOnly]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Half-res sibling for PassNode ReflectionRTXHalf (below) -- same trace
@@ -24,7 +24,7 @@ namespace Reflections
 	RaytraceRaygen ReflectionRTXHalf
 	{
 		[EntryPoint = MyRaygenShaderReflectionRTXHalfRes]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Voxel-cone-traced reflection signal, selectable against ReflectionRTX as
@@ -34,7 +34,7 @@ namespace Reflections
 	RaytraceRaygen Reflection
 	{
 		[EntryPoint = MyRaygenShaderReflection]
-		raygen = "rtx/raytracing.hlsl";
+		raygen = "../Raytrace/raytracing.hlsl";
 	}
 
 	# Read-side inputs for MyRaygenShaderReflectionRTXOnly's Low-tile shortcut --
@@ -76,7 +76,7 @@ namespace Reflections
 	ComputePSO ReflectionCombine
 	{
 		[EntryPoint = CS]
-		compute = "postprocess/reflection_combine.hlsl";
+		compute = "reflection_combine.hlsl";
 	}
 
 	# Always-on cheap base layer for ReflectionRTX's Low-tile pixels -- sibling

@@ -41,10 +41,10 @@ namespace Post
 		GraphicsPSO EdgeDetect
 		{
 			[EntryPoint = DX10_SMAAEdgeDetectionVS]
-			vertex = "postprocess/smaa.hlsl";
+			vertex = "smaa.hlsl";
 
 			[EntryPoint = DX10_SMAALumaEdgeDetectionPS]
-			pixel = "postprocess/smaa.hlsl";
+			pixel = "smaa.hlsl";
 
 			rtv = { R8G8_UNORM };
 		}
@@ -52,10 +52,10 @@ namespace Post
 		GraphicsPSO BlendWeight
 		{
 			[EntryPoint = DX10_SMAABlendingWeightCalculationVS]
-			vertex = "postprocess/smaa.hlsl";
+			vertex = "smaa.hlsl";
 
 			[EntryPoint = DX10_SMAABlendingWeightCalculationPS]
-			pixel = "postprocess/smaa.hlsl";
+			pixel = "smaa.hlsl";
 
 			rtv = { R8G8B8A8_UNORM };
 		}
@@ -64,10 +64,10 @@ namespace Post
 		GraphicsPSO Blending
 		{
 			[EntryPoint = DX10_SMAANeighborhoodBlendingVS]
-			vertex = "postprocess/smaa.hlsl";
+			vertex = "smaa.hlsl";
 
 			[EntryPoint = DX10_SMAANeighborhoodBlendingPS]
-			pixel = "postprocess/smaa.hlsl";
+			pixel = "smaa.hlsl";
 
 			rtv = { R16G16B16A16_FLOAT };
 		}
@@ -75,19 +75,19 @@ namespace Post
 		ComputePSO EdgeDetectCompute
 		{
 			[EntryPoint = CS_EdgeDetect]
-			compute = "postprocess/smaa.hlsl";
+			compute = "smaa.hlsl";
 		}
 
 		ComputePSO BlendWeightCompute
 		{
 			[EntryPoint = CS_BlendWeight]
-			compute = "postprocess/smaa.hlsl";
+			compute = "smaa.hlsl";
 		}
 
 		ComputePSO BlendingCompute
 		{
 			[EntryPoint = CS_Blending]
-			compute = "postprocess/smaa.hlsl";
+			compute = "smaa.hlsl";
 		}
 
 

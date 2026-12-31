@@ -81,10 +81,10 @@ namespace Environment
 	GraphicsPSO Sky
 	{
 		[EntryPoint = VS]
-		vertex = "sky/sky.hlsl";
+		vertex = "sky.hlsl";
 
 		[EntryPoint = PS]
-		pixel = "sky/sky.hlsl";
+		pixel = "sky.hlsl";
 
 		rtv = { R16G16B16A16_FLOAT };
 		blend = { Additive };
@@ -93,26 +93,26 @@ namespace Environment
 	ComputePSO SkyCompute
 	{
 		[EntryPoint = CS]
-		compute = "sky/sky.hlsl";
+		compute = "sky.hlsl";
 	}
 
 
 	ComputePSO SkyCube
 	{
 		[EntryPoint = CS_Cube]
-		compute = "sky/sky.hlsl";
+		compute = "sky.hlsl";
 	}
 
 	ComputePSO CubemapENV
 	{
 		[EntryPoint = CS]
-		compute = "sky/cubemap_down.hlsl";
+		compute = "cubemap_down.hlsl";
 	}
 
 	ComputePSO CubemapENVDiffuse
 	{
 		[EntryPoint = CS_Diffuse]
-		compute = "sky/cubemap_down.hlsl";
+		compute = "cubemap_down.hlsl";
 	}
 
 
