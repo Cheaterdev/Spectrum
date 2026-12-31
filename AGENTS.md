@@ -11,7 +11,7 @@ Spectrum uses **Sharpmake** (a C#-based build system) to generate Visual Studio 
 setup.bat          # Init Sharpmake submodule + build it, then generates VS projects
 ```
 
-### Regenerate VS projects (after changing main.sharpmake.cs or adding/removing files)
+### Regenerate VS projects (after changing build/main.sharpmake.cs or adding/removing files)
 ```bat
 generate_project.bat
 ```
@@ -59,13 +59,13 @@ The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automati
 `sources/Modules/` wraps third-party vcpkg libraries as C++ modules (`.ixx`). Each subfolder (`assimp/`, `cereal/`, etc.) contains an `.ixx` that re-exports the library through the module system.
 
 ## Key Files
-- `main.sharpmake.cs` — all project/solution configuration; edit this to add files, dependencies, or defines
-- `vcpkg.json` — vcpkg dependency manifest
-- `vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `custom-overlay/`)
+- `build/main.sharpmake.cs` — all project/solution configuration; edit this to add files, dependencies, or defines
+- `build/vcpkg/vcpkg.json` — vcpkg dependency manifest
+- `build/vcpkg/vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `build/vcpkg/ports/`)
 - `workdir/` — runtime working directory (shaders, assets); not fully committed (see .gitignore)
 
 ## CI/CD
-GitHub Actions workflow at `.github/workflows/build.yml` builds the **Retail** configuration on `windows-2025-vs2026` runners. vcpkg dependencies are cached in `vcpkg_installed/`. Build artifacts (workdir output) are uploaded after a successful build.
+GitHub Actions workflow at `.github/workflows/build.yml` builds the **Retail** configuration on `windows-2025-vs2026` runners. vcpkg dependencies are installed into `build/vcpkg_installed/` (CI caches vcpkg's binary archives). Build artifacts (workdir output) are uploaded after a successful build.
 
 ## Runtime-tunable settings (`Variable<T>`)
 

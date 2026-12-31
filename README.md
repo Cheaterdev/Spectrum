@@ -49,8 +49,8 @@
 
 ## Build system
 
-- [Sharpmake](https://github.com/ubisoft/Sharpmake) (C#-based) generates Visual Studio 2026 project files from `main.sharpmake.cs`
-- [vcpkg](https://vcpkg.io) manifest-mode dependency management (`vcpkg.json`), with a custom overlay registry
+- [Sharpmake](https://github.com/ubisoft/Sharpmake) (C#-based) generates Visual Studio 2026 project files from `build/main.sharpmake.cs`
+- [vcpkg](https://vcpkg.io) manifest-mode dependency management (`build/vcpkg/vcpkg.json`), with a custom overlay registry
 - Debug / Profile / Retail configurations
 - CI on GitHub Actions (`windows-2025-vs2026` runners) builds Retail and uploads `workdir` artifacts
 
@@ -72,7 +72,7 @@ Regenerate after editing a `.prism` file with **Tools → Regenerate Prism code*
 
 The Visual Studio extension (`bin/editor/prism.vsix`, built by `sources/Prism/editor/gen_vs_extension.py`) adds highlighting, live errors with quick fixes, go-to-definition, hover, completion, outline and the regenerate command.
 
-Language reference for developers: [`overview/Prism.txt`](overview/Prism.txt).
+Language reference for developers: [`docs/Prism.txt`](docs/Prism.txt).
 
 ![img](https://cheater.dev/Spectrum.png)
 https://cheater.dev

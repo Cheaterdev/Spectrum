@@ -43,7 +43,7 @@ CommandListGroup
   computation: plan_resources() (ordered) then compile_transitions() (parallel)
   then compile(). A queue accepts only a group, never a bare list.
 
-  >>> See overview/Barriers.txt for how transitions are actually decided:
+  >>> See docs/Barriers.txt for how transitions are actually decided:
       the operation model, the resting-layout contract, cross-pass linking,
       first-use/discard rules, and the pitfalls that produced them.
 

@@ -20,7 +20,7 @@ Available configurations are `Debug`, `Profile`, `Retail`, each also as
 `-D3D12` and `-Vulkan`, all `x64`.
 
 Note that the output path is derived from the *mode* only
-(`main.sharpmake.cs:202` uses `target.Mode`), so `Debug-D3D12` and
+(`build/main.sharpmake.cs` uses `target.Mode`), so `Debug-D3D12` and
 `Debug-Vulkan` both produce `bin/debug/spectrum.exe`. The binary on disk gives
 no indication of which API it was built against, and a leftover Vulkan build
 runs perfectly while emitting no D3D12 messages at all. The `D3D12 SETUP` line

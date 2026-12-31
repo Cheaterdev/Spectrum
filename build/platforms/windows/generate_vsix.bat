@@ -2,14 +2,14 @@
 REM Builds the Prism language server (Profile) and packs it with the generated highlighting into
 REM bin\editor\prism.vsix (double-click that file to install it).
 REM
-REM   generate_vsix.bat                 build Prism, then bin\editor\prism.vsix
-REM   generate_vsix.bat --install-user  also copy the highlighting-only extension into
+REM   build\platforms\windows\generate_vsix.bat                 build Prism, then bin\editor\prism.vsix
+REM   build\platforms\windows\generate_vsix.bat --install-user  also copy the highlighting-only extension into
 REM                                     %USERPROFILE%\.vs\Extensions\Prism (no VSIX needed)
 REM
 REM Needs Visual Studio with the "Visual Studio extension development" workload, Python, and
 REM projects\spectrum.sln (generate_project.bat creates it).
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0..\..\.."
 
 if not exist projects\spectrum.sln (
     echo projects\spectrum.sln is missing -- run generate_project.bat first.

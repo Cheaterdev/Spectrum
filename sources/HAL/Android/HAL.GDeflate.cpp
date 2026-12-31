@@ -1,4 +1,4 @@
-// The GDeflate codec on Android: Microsoft's CPU reference (vcpkg port `gdeflate`, custom-overlay/gdeflate), which reads
+// The GDeflate codec on Android: Microsoft's CPU reference (vcpkg port `gdeflate`, build/vcpkg/ports/gdeflate), which reads
 // and writes the tile stream DirectStorage's codec writes on Windows. A plain (non-module) translation unit, like the
 // Windows one in ../Windows; HAL.Device.ixx declares the three functions extern "C++".
 #include <gdeflate/libdeflate.h>

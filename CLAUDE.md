@@ -11,7 +11,7 @@ Spectrum uses **Sharpmake** (a C#-based build system) to generate Visual Studio 
 setup.bat          # Init Sharpmake submodule + build it, then generates VS projects
 ```
 
-### Regenerate VS projects (after changing main.sharpmake.cs or adding/removing files)
+### Regenerate VS projects (after changing build/main.sharpmake.cs or adding/removing files)
 ```bat
 generate_project.bat
 ```
@@ -39,8 +39,9 @@ Where things live: platform **source code** (entry point, stand-ins for APIs the
 `build/platforms/<name>/<command>.py`, started through `python build/driver.py <platform> <command> [args]`;
 `build/clang_modules.py` is the platform-neutral part of a Clang modules build (Ninja helpers, change-only writes, the cached
 dependency scan) for the next Clang platform to reuse. Generated output is `projects/<platform>/`. Windows is Sharpmake/MSBuild
-only and has no driver. A new platform: a folder in `sources/Platform/`, a folder in `build/platforms/` with its commands, an entry in
-`BuildPlatforms` / a solution in `main.sharpmake.cs`.
+only and has no driver commands: `build/platforms/windows/` holds its MSBuild `.targets` and `.bat` files. A new platform: a folder
+in `sources/Platform/`, a folder in `build/platforms/` with its commands, an entry in
+`BuildPlatforms` / a solution in `build/main.sharpmake.cs`.
 
 ### Writing platform-specific code
 **No `#ifdef _WIN32` / `__ANDROID__` / `SPECTRUM_PLATFORM_*` to pick between platforms** (and no "not `_WIN32`" meaning Android).
@@ -51,7 +52,7 @@ Platform differences live in folders named after the platform, and the build pic
   definition per platform; it never branches on the platform itself. If a current function mixes shared logic with a
   platform part, split it so the platform part is its own function (e.g. the swapchain's `hal_create_window_surface` /
   `hal_query_window_extent`, defined in `HAL/API/Vulkan/<Platform>/HAL.Vulkan.Surface.cpp`).
-- **Windows builds skip the other platforms' folders** (`BuildPlatforms.NonWindowsFolders` in `main.sharpmake.cs`, applied to
+- **Windows builds skip the other platforms' folders** (`BuildPlatforms.NonWindowsFolders` in `build/main.sharpmake.cs`, applied to
   every project through `SourceFilesBuildExcludeRegex`); **the Android build skips `Windows` folders**
   (`OTHER_PLATFORM_FOLDERS` in `build/platforms/android/build.py`) and compiles `Android` ones with everything else. A new
   platform folder name goes into both lists. New files need `generate_project.bat` (Sharpmake enumerates the sources).
@@ -114,8 +115,8 @@ on the device, and the draw is silently skipped (no error): the symptom is a ren
 Same commands from a shell: `python build/driver.py android build --mode profile --target app`,
 `... android package --mode profile --install`, `... android run --mode profile`.
 `generate_project.bat` also writes `projects/android/targets.json` (the engine layer stack, from `EngineLayers` in
-`main.sharpmake.cs`, which the Windows projects use too) and `projects/android/vcpkg.json` + `vcpkg-configuration.json` (the
-arm64-android subset of the root manifest; the port list is `AndroidMetadata.VcpkgPorts`). `build.py` needs targets.json, so
+`build/main.sharpmake.cs`, which the Windows projects use too) and `projects/android/vcpkg.json` + `vcpkg-configuration.json` (the
+arm64-android subset of `build/vcpkg/vcpkg.json`; the port list is `AndroidMetadata.VcpkgPorts`). `build.py` needs targets.json, so
 run `generate_project.bat` first on a fresh checkout (`prepare.py` runs the vcpkg install, ~4 min the first time).
 `build.py` caches
 dependency scans in `projects/android/<mode>/scan_cache.json` (a no-change build takes ~8 s).
@@ -144,7 +145,7 @@ Each layer from Core up has a `Defines.h` that chains upward (e.g. `RenderSystem
 
 HAL and RenderSystem are folders of **one Visual Studio project, `Engine`** (build time: MSBuild orders modules per file only inside a project). They are still two layers: HAL must not import RenderSystem, which only the Android build checks. File names have to be unique across both, because objects go to one flat directory.
 
-`scan-module-dependencies.targets` lets each `.cpp` compile as soon as the interfaces it imports are ready. It reads the `module`/`import` lines as text (following quoted includes), so keep each on one line, and don't produce one from a macro. Changing that file recompiles everything.
+`build/platforms/windows/scan-module-dependencies.targets` lets each `.cpp` compile as soon as the interfaces it imports are ready. It reads the `module`/`import` lines as text (following quoted includes), so keep each on one line, and don't produce one from a macro. Changing that file recompiles everything.
 
 ### C++ Modules (.ixx)
 The codebase uses **C++23 modules** (`.ixx` files) extensively. Each subsystem exposes a module interface — for example `HAL.Device.ixx` exports `module HAL:Device`. Headers (`.h`) are used for things that can't be modules (forced includes, third-party interop).
@@ -182,16 +183,18 @@ The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automati
 - Not a header unit: `directxtex`, whose header would bring all of DirectXMath with it. It includes the library in its global module
   fragment and exports a `DirectXTex` namespace.
 - Then run `generate_project.bat`; a backend-only library also needs an exclusion in the `Modules` project of
-  `main.sharpmake.cs`, and one used on Android a line in `TARGETS["modules"]` of `build.py`.
+  `build/main.sharpmake.cs`, and one used on Android a line in `TARGETS["modules"]` of `build.py`.
 
 ## Key Files
-- `main.sharpmake.cs` — all project/solution configuration; edit this to add files, dependencies, or defines
-- `vcpkg.json` — vcpkg dependency manifest
-- `vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `custom-overlay/`)
+- `build/main.sharpmake.cs` — all project/solution configuration; edit this to add files, dependencies, or defines
+- `build/vcpkg/vcpkg.json` — vcpkg dependency manifest (by hand: `vcpkg install --x-manifest-root=build/vcpkg`)
+- `build/vcpkg/vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `build/vcpkg/ports/`)
+- `build/Sharpmake/` — Sharpmake submodule
+- `docs/` — engine overview and the Prism language reference
 - `workdir/` — runtime working directory (shaders, assets); not fully committed (see .gitignore)
 
 ## CI/CD
-GitHub Actions workflow at `.github/workflows/build.yml` builds the **Retail** configuration on `windows-2025-vs2026` runners. vcpkg dependencies are cached in `vcpkg_installed/`. Build artifacts (workdir output) are uploaded after a successful build.
+GitHub Actions workflow at `.github/workflows/build.yml` builds the **Retail** configuration on `windows-2025-vs2026` runners. vcpkg dependencies are installed into `build/vcpkg_installed/` (CI caches vcpkg's binary archives). Build artifacts (workdir output) are uploaded after a successful build.
 
 ## Runtime-tunable settings (`Variable<T>`)
 

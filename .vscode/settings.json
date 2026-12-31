@@ -5,5 +5,5 @@
         "*.ixx": "cpp"
     },
     "debug.allowBreakpointsEverywhere": true,
-    "cmake.sourceDirectory": "C:/Users/Bohdan/Documents/GitHub/Spectrum/custom-overlay/skribidi"
+    "cmake.sourceDirectory": "C:/Users/Bohdan/Documents/GitHub/Spectrum/build/vcpkg/ports/skribidi"
 }

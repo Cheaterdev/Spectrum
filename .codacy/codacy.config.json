@@ -2555,7 +2555,7 @@
     "workdir/shaders/denoiser/ffx-shadows-dnsr/ffx_denoiser_shadows_util.h",
     "workdir/shaders/enums.h",
     "workdir/shaders/fsr/ffx_fsr1.h",
-    "Sharpmake/**",
+    "build/Sharpmake/**",
     "**/*.sharpmake.cs",
     "sources/Prism/editor/**/*.cs",
     "sources/3rdparty/**",

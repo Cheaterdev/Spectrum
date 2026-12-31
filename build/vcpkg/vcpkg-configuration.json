@@ -12,6 +12,6 @@
     }
   ],
   "overlay-ports": [
-    "custom-overlay"
+    "ports"
   ]
 }

@@ -1,1 +1,1 @@
-Sharpmake\output\bin\Sharpmake.Application\release\Sharpmake.Application.exe "/sources(@'main.sharpmake.cs')"
+build\Sharpmake\output\bin\Sharpmake.Application\release\Sharpmake.Application.exe "/sources(@'build\main.sharpmake.cs')"

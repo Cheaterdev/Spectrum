@@ -61,9 +61,9 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
-        key: vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('build/vcpkg/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-
+          vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('build/vcpkg/**') }}-
           vcpkg-bin-v3-${{ runner.os }}-
 
     - name: Snapshot vcpkg binary cache
@@ -79,7 +79,7 @@ jobs:
     - name: Install vcpkg dependencies
       id: vcpkg-install
       shell: cmd
-      run: vcpkg install --triplet x64-windows --x-install-root ./vcpkg_installed/x64-windows
+      run: vcpkg install --triplet x64-windows --x-manifest-root=build/vcpkg --x-install-root ./build/vcpkg_installed/x64-windows
 
     # Drop archives whose ABI no longer appears in the installed status file,
     # otherwise every compiler/port bump leaves dead archives in the cache
@@ -89,7 +89,7 @@ jobs:
       if: steps.vcpkg-install.outcome == 'success'
       shell: powershell
       run: |
-        $status = "vcpkg_installed/x64-windows/vcpkg/status"
+        $status = "build/vcpkg_installed/x64-windows/vcpkg/status"
         if (-not (Test-Path $status)) { Write-Host "no status file at $status, skipping prune"; exit 0 }
         $live = @{}
         Select-String -Path $status -Pattern '^Abi: (\w+)' | ForEach-Object { $live[$_.Matches[0].Groups[1].Value] = $true }
@@ -147,7 +147,7 @@ jobs:
         path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
         key: ${{ needs.vcpkg.outputs.cache-key }}
         restore-keys: |
-          vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'custom-overlay/**') }}-
+          vcpkg-bin-v3-${{ runner.os }}-${{ hashFiles('build/vcpkg/**') }}-
           vcpkg-bin-v3-${{ runner.os }}-
 
     - name: Setup project
@@ -160,7 +160,7 @@ jobs:
 
     - name: Install vcpkg dependencies
       shell: cmd
-      run: vcpkg install --triplet x64-windows --x-install-root ./vcpkg_installed/x64-windows
+      run: vcpkg install --triplet x64-windows --x-manifest-root=build/vcpkg --x-install-root ./build/vcpkg_installed/x64-windows
 
     - name: Integrate vcpkg with MSBuild
       shell: cmd
@@ -227,7 +227,7 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ env.VCPKG_BINARY_CACHE_DIR }}
-        key: vcpkg-android-${{ hashFiles('projects/android/vcpkg.json', 'projects/android/vcpkg-configuration.json', 'custom-overlay/**') }}
+        key: vcpkg-android-${{ hashFiles('projects/android/vcpkg.json', 'projects/android/vcpkg-configuration.json', 'build/vcpkg/ports/**') }}
         restore-keys: vcpkg-android-
 
     - name: Install vcpkg dependencies

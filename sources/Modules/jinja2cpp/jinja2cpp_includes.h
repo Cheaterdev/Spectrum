@@ -1,6 +1,6 @@
 #pragma once
 // jinja2cpp wrapper.
-// jinja2cpp is compiled against C++14; the nonstd expected<> ABI must be
+// jinja2cpp is compiled against C++17; the nonstd expected<> ABI must be
 // selected before its headers are parsed into the IFC.
 #ifndef nsel_CONFIG_SELECT_EXPECTED
 #  define nsel_CONFIG_SELECT_EXPECTED 1

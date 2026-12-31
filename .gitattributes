@@ -8,7 +8,7 @@ sources/**/*.h linguist-language=C++
 workdir/shaders/*.hlsl linguist-language=HLSL
 workdir/shaders/*.hlsli linguist-language=HLSL
 workdir/shaders/*.h linguist-language=HLSL
-Sharpmake/** linguist-vendored
+build/Sharpmake/** linguist-vendored
 projects/** linguist-generated
 
 ###############################################################################

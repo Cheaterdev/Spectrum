@@ -1,6 +1,6 @@
 ---
 exclude_paths:
-  - "Sharpmake/**"
+  - "build/Sharpmake/**"
   - "**/*.sharpmake.cs"
   - "sources/Prism/editor/**/*.cs"
   - "sources/3rdparty/**"

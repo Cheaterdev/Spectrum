@@ -1,4 +1,4 @@
 [submodule "Sharpmake"] 
-  path = Sharpmake 
+	path = build/Sharpmake
   url = https://github.com/Cheaterdev/Sharpmake.git
   branch = main

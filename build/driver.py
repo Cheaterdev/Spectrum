@@ -12,7 +12,7 @@
 A platform is a folder build/platforms/<platform>/ with one script per command (<command>.py); the
 arguments after the command go to that script unchanged (see its --help). The platform's own source code
 (entry point, stand-ins for missing APIs, packaging files) lives in sources/Platform/<Platform>/.
-Windows is built by Sharpmake/MSBuild and has no driver.
+Windows is built by Sharpmake/MSBuild and has no driver commands; platforms/windows/ holds its .targets and .bat files.
 """
 import subprocess
 import sys

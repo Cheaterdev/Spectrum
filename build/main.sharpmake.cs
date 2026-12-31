@@ -96,9 +96,10 @@ namespace Spectrum
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
-        public static void Write([CallerFilePath] string callerPath = "")
+        public static void Write()
         {
-            string root = Path.GetDirectoryName(callerPath);
+            string root = Repo.Root;
+            string vcpkgDir = Path.Combine(root, "build", "vcpkg");
             string outDir = Path.Combine(root, "projects", "android");
             Directory.CreateDirectory(outDir);
 
@@ -112,8 +113,8 @@ namespace Spectrum
                 };
             WriteIfChanged(Path.Combine(outDir, "targets.json"), new JsonObject { ["layers"] = layers });
 
-            // Manifest: the Android subset of the root one.
-            var rootManifest = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "vcpkg.json")));
+            // Manifest: the Android subset of the Windows one.
+            var rootManifest = JsonNode.Parse(File.ReadAllText(Path.Combine(vcpkgDir, "vcpkg.json")));
             string NameOf(JsonNode n) => n is JsonValue ? n.GetValue<string>() : n["name"].GetValue<string>();
             var deps = new JsonArray();
             foreach (var dep in rootManifest["dependencies"].AsArray().Where(d => VcpkgPorts.Contains(NameOf(d))))
@@ -137,9 +138,9 @@ namespace Spectrum
 
             // Configuration: the root one without the artifact registry (an Android build has no use for it),
             // with the overlay path made relative to this directory.
-            var config = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "vcpkg-configuration.json"))).AsObject();
+            var config = JsonNode.Parse(File.ReadAllText(Path.Combine(vcpkgDir, "vcpkg-configuration.json"))).AsObject();
             config.Remove("registries");
-            string overlay = Path.GetRelativePath(outDir, Path.Combine(root, "custom-overlay")).Replace('\\', '/');
+            string overlay = Path.GetRelativePath(outDir, Path.Combine(vcpkgDir, "ports")).Replace('\\', '/');
             config["overlay-ports"] = new JsonArray(JsonValue.Create(overlay));
             WriteIfChanged(Path.Combine(outDir, "vcpkg-configuration.json"), config);
         }
@@ -159,15 +160,22 @@ namespace Spectrum
         public const string Dir = "Streamline";
     }
 
+    // This file is in build/. Sharpmake keeps the ".." of "[project.SharpmakeCsPath]\.." in some generated paths.
+    public static class Repo
+    {
+        public static readonly string Root = Path.GetDirectoryName(Path.GetDirectoryName(ThisFile()));
+        static string ThisFile([CallerFilePath] string path = "") => path;
+    }
+
     public static class Vcpkg
     {
         public const string Triplet = "x64-windows";
-        public const string InstalledRoot = @"[project.SharpmakeCsPath]\vcpkg_installed\" + Triplet;
-        public const string Bin = InstalledRoot + @"\" + Triplet + @"\bin";
-        public const string DebugBin = InstalledRoot + @"\" + Triplet + @"\debug\bin";
-        public const string Lib = InstalledRoot + @"\" + Triplet + @"\lib";
-        public const string DebugLib = InstalledRoot + @"\" + Triplet + @"\debug\lib";
-        public const string Include = InstalledRoot + @"\" + Triplet + @"\include";
+        public static readonly string InstalledRoot = Repo.Root + @"\build\vcpkg_installed\" + Triplet;
+        public static readonly string Bin = InstalledRoot + @"\" + Triplet + @"\bin";
+        public static readonly string DebugBin = InstalledRoot + @"\" + Triplet + @"\debug\bin";
+        public static readonly string Lib = InstalledRoot + @"\" + Triplet + @"\lib";
+        public static readonly string DebugLib = InstalledRoot + @"\" + Triplet + @"\debug\lib";
+        public static readonly string Include = InstalledRoot + @"\" + Triplet + @"\include";
     }
 
 
@@ -185,7 +193,7 @@ namespace Spectrum
 
 			SourceFilesCompileExtensions.Add(".ixx");
 
-            RootPath = @"[project.SharpmakeCsPath]\projects\[project.Name]";
+            RootPath = Repo.Root + @"\projects\[project.Name]";
 
             AddTargets(new CustomTarget
             {
@@ -198,9 +206,12 @@ namespace Spectrum
 
             CustomProperties.Add("VcpkgEnabled", "true");
             CustomProperties.Add("VcpkgEnableManifest", "true");
+            // vcpkg would look for vcpkg.json above the project dir, and install next to wherever it found it.
+            CustomProperties.Add("VcpkgManifestRoot", @"$(MSBuildProjectDirectory)\..\..\build\vcpkg");
+            CustomProperties.Add("VcpkgInstalledDir", @"$(MSBuildProjectDirectory)\..\..\build\vcpkg_installed\" + Vcpkg.Triplet);
 			// Restore once in Modules. The other engine projects depend on it, so their compiles wait for vcpkg.
 			CustomProperties.Add("VcpkgManifestInstall", this is Modules ? "true" : "false");
-			CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\" +
+			CustomProperties.Add("ForceImportBeforeCppTargets", @"$(MSBuildProjectDirectory)\..\..\build\platforms\windows\" +
 				(this is Modules ? "vcpkg-before-module-scan.targets" : "scan-module-dependencies.targets"));
 			CustomProperties.Add("VcpkgTriplet", Vcpkg.Triplet);
 			CustomProperties.Add("VcpkgConfiguration", "Release");
@@ -232,11 +243,11 @@ namespace Spectrum
                 conf.SourceFilesBuildExcludeRegex.Add(@".*\\" + folder + @"\\.*");
 
             // Core/Defines.h includes "Defines.Platform.h"; the include path decides whose (Core/Android has the other).
-            conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\sources\Core\Windows");
+            conf.IncludePaths.Add(Repo.Root + @"\sources\Core\Windows");
 
             // Repository sources root — allows cross-project Defines.h chains
             // (e.g. HAL/Defines.h can #include "Core/Defines.h").
-            conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\sources");
+            conf.IncludePaths.Add(Repo.Root + @"\sources");
 
             // Each subproject has a Defines.h at its root that chains upward
             // through the dependency graph.  We use the full SourceRootPath so
@@ -335,7 +346,7 @@ namespace Spectrum
     {
         public Application()
         {
-            RootPath = @"[project.SharpmakeCsPath]\projects\[project.Name]";
+            RootPath = Repo.Root + @"\projects\[project.Name]";
         }
 
         public override void ConfigureAll(Configuration conf, CustomTarget target)
@@ -343,7 +354,7 @@ namespace Spectrum
             base.ConfigureAll(conf, target);
 
             conf.Output = Configuration.OutputType.Exe;
-            conf.TargetPath = @"[project.SharpmakeCsPath]\bin\" + target.Mode.ToString();
+            conf.TargetPath = Repo.Root + @"\bin\" + target.Mode.ToString();
 
             // Both backends share TargetPath, so distinct names keep one backend's
             // build from being launched as the other's (VS's up-to-date check sees
@@ -359,7 +370,7 @@ namespace Spectrum
     {
         public Aftermath()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\3rdparty\Aftermath";
+            SourceRootPath = Repo.Root + @"\sources\3rdparty\Aftermath";
             AssemblyName = "Aftermath";
         }
 
@@ -381,7 +392,7 @@ namespace Spectrum
     {
         public Modules()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Modules";
+            SourceRootPath = Repo.Root + @"\sources\Modules";
             AssemblyName = "Modules";
         }
 
@@ -395,14 +406,6 @@ namespace Spectrum
             conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
 
 			conf.ExportAdditionalLibrariesEvenForStaticLib = false;
-
-            { // PIX
-			//	conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\PIX\Include\WinPixEventRuntime", 66);
-            //    conf.TargetCopyFiles.Add(@"[project.SharpmakeCsPath]\PIX\bin\x64\WinPixEventRuntime.dll");
-
-	//		    conf.LibraryFiles.Add("WinPixEventRuntime.lib");
-           //     conf.LibraryPaths.Add(@"[project.SharpmakeCsPath]\PIX\bin\x64", 66);
-			}
 
             { // NVIDIA Streamline (DLSS-SR / DLSS-RR)
                 // Manual-hooking mode: nothing is linked against Streamline (see
@@ -470,7 +473,7 @@ namespace Spectrum
     {
         public Core()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Core";
+            SourceRootPath = Repo.Root + @"\sources\Core";
             AssemblyName = "Core";
             
         }
@@ -495,7 +498,7 @@ namespace Spectrum
     {
         public Engine()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources";
+            SourceRootPath = Repo.Root + @"\sources";
             AssemblyName = "Engine";
             SourceFilesExcludeRegex.Add(@"\\sources\\(?!HAL\\|RenderSystem\\)");
         }
@@ -553,7 +556,7 @@ namespace Spectrum
     {
         public Prism()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Prism";
+            SourceRootPath = Repo.Root + @"\sources\Prism";
             AssemblyName = "Prism";
         }
 
@@ -571,7 +574,7 @@ namespace Spectrum
             conf.TargetFileName = "prismc";
 
             conf.VcxprojUserFile = new Project.Configuration.VcxprojUserFileSettings();
-            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = @"[project.SharpmakeCsPath]\sources\Prism";
+            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = Repo.Root + @"\sources\Prism";
 
             EngineLayers.AddDependencies(this, conf, target);
         }
@@ -582,7 +585,7 @@ namespace Spectrum
     {
         public Spectrum()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Spectrum";
+            SourceRootPath = Repo.Root + @"\sources\Spectrum";
             AssemblyName = "Spectrum";
         }
 
@@ -602,7 +605,7 @@ namespace Spectrum
             conf.LibraryFiles.Add("Onecore.lib");
 
             conf.VcxprojUserFile = new Project.Configuration.VcxprojUserFileSettings();
-            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = @"[project.SharpmakeCsPath]\workdir";
+            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = Repo.Root + @"\workdir";
 
             // Vendored NVIDIA NRD shader source (workdir/shaders/nrd/3rdparty/,
             // gitignored -- proprietary, see .gitignore's comment there) is
@@ -612,9 +615,9 @@ namespace Spectrum
             // copy-only, never deletes) so a freshly-restored/rebuilt nrd
             // vcpkg package gets synced automatically with zero extra manual
             // steps; see sync_nrd_shaders.bat for the actual copy + the
-            // corresponding custom-overlay/nrd/portfile.cmake install step
+            // corresponding build/vcpkg/ports/nrd/portfile.cmake install step
             // this depends on.
-            conf.EventPostBuild.Add(@"call ""[project.SharpmakeCsPath]\sync_nrd_shaders.bat""");
+            conf.EventPostBuild.Add(@"call ""[project.SharpmakeCsPath]\platforms\windows\sync_nrd_shaders.bat""");
 
             EngineLayers.AddDependencies(this, conf, target);
         }
@@ -625,7 +628,7 @@ namespace Spectrum
     {
         public Resources()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\workdir";
+            SourceRootPath = Repo.Root + @"\workdir";
             AssemblyName = "Resources";
         }
 
@@ -634,7 +637,7 @@ namespace Spectrum
             base.ConfigureAll(conf, target);
             // workdir has no Defines.h; redirect to the top of the chain.
             conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
-            conf.ForcedIncludes.Add(@"[project.SharpmakeCsPath]\sources\Spectrum\Defines.h");
+            conf.ForcedIncludes.Add(Repo.Root + @"\sources\Spectrum\Defines.h");
         }
     }
 
@@ -643,7 +646,7 @@ namespace Spectrum
     {
         public Test()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Test";
+            SourceRootPath = Repo.Root + @"\sources\Test";
             AssemblyName = "SpectrumTest";
         }
 
@@ -654,7 +657,7 @@ namespace Spectrum
             conf.Options.Remove(Options.Vc.Linker.SubSystem.Windows);
 
             conf.VcxprojUserFile = new Project.Configuration.VcxprojUserFileSettings();
-            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = @"[project.SharpmakeCsPath]\workdir";
+            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = Repo.Root + @"\workdir";
 
             EngineLayers.AddDependencies(this, conf, target);
         }
@@ -667,11 +670,11 @@ namespace Spectrum
     {
         public Tools()
         {
-            SourceRootPath = @"[project.SharpmakeCsPath]\sources\Tools";
+            SourceRootPath = Repo.Root + @"\sources\Tools";
             AssemblyName = "SpectrumTools";
             // The tests' PSOs: spectrum_tool precompiles them too, for the devices that have no shader compiler.
-            AdditionalSourceRootPaths.Add(@"[project.SharpmakeCsPath]\sources\Test\autogen");
-            AdditionalSourceRootPaths.Add(@"[project.SharpmakeCsPath]\sources\Test\Tests\autogen");
+            AdditionalSourceRootPaths.Add(Repo.Root + @"\sources\Test\autogen");
+            AdditionalSourceRootPaths.Add(Repo.Root + @"\sources\Test\Tests\autogen");
         }
 
         public override void ConfigureAll(Configuration conf, CustomTarget target)
@@ -683,7 +686,7 @@ namespace Spectrum
             conf.TargetFileName = target.Backend == Backend.Vulkan ? "spectrum_tool_vulkan" : "spectrum_tool";
 
             conf.VcxprojUserFile = new Project.Configuration.VcxprojUserFileSettings();
-            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = @"[project.SharpmakeCsPath]\workdir";
+            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = Repo.Root + @"\workdir";
 
             EngineLayers.AddDependencies(this, conf, target);
         }
@@ -709,7 +712,7 @@ namespace Spectrum
         public void ConfigureAll(Configuration conf, CustomTarget target)
         {
             conf.SolutionFileName = "Spectrum";
-            conf.SolutionPath = @"[solution.SharpmakeCsPath]\projects\";
+            conf.SolutionPath = Repo.Root + @"\projects\";
             string platformName = string.Empty;
 
             switch (target.Mode)
@@ -742,7 +745,7 @@ namespace Spectrum
         public static void SharpmakeMain(Sharpmake.Arguments arguments)
         {
             AndroidMetadata.Write();
-            FastBuildSettings.FastBuildMakeCommand = @"[project.SharpmakeCsPath]\tools\FastBuild\FBuild.exe";
+            FastBuildSettings.FastBuildMakeCommand = Repo.Root + @"\tools\FastBuild\FBuild.exe";
             arguments.Generate<SpectrumSolution>();
             arguments.Generate<SpectrumAndroidSolution>();
         }
@@ -756,10 +759,10 @@ namespace Spectrum
         // Folder names (anywhere under sources/) that hold one platform's code; the Windows projects skip these.
         public static readonly string[] NonWindowsFolders = { "Android" };
 
-        public const string AndroidSources = @"[project.SharpmakeCsPath]\sources\Platform\Android";
-        public const string AndroidScripts = @"[project.SharpmakeCsPath]\build\platforms\android";
-        public const string Tooling = @"[project.SharpmakeCsPath]\build";
-        public const string Driver = @"[project.SharpmakeCsPath]\build\driver.py";
+        public static readonly string AndroidSources = Repo.Root + @"\sources\Platform\Android";
+        public static readonly string AndroidScripts = Repo.Root + @"\build\platforms\android";
+        public static readonly string Tooling = Repo.Root + @"\build";
+        public static readonly string Driver = Repo.Root + @"\build\driver.py";
     }
 
     // The Android build cannot be an MSBuild/AGDE one: AGDE has no C++ module or header-unit support.
@@ -772,9 +775,10 @@ namespace Spectrum
         public AndroidApp() : base(typeof(CustomTarget))
         {
             Name = "SpectrumAndroid";
-            RootPath = @"[project.SharpmakeCsPath]\projects\android";
+            RootPath = Repo.Root + @"\projects\android";
             SourceRootPath = BuildPlatforms.AndroidSources;        // entry point, shims, Java/manifest
             AdditionalSourceRootPaths.Add(BuildPlatforms.Tooling); // build/driver.py, clang_modules.py, platforms/android/*.py
+            SourceFilesExcludeRegex.Add(@"\\build\\(Sharpmake|vcpkg|vcpkg_installed)\\");   // third-party, not tooling
             SourceFilesExtensions.Add(".py");
             SourceFilesExtensions.Add(".java");
             SourceFilesExtensions.Add(".xml");
@@ -864,7 +868,7 @@ namespace Spectrum
             // does not search PATH (the build commands do, under cmd), so the full path is needed. The platform
             // script is started directly, not through the driver: the debuggee has to be the process that logs.
             conf.VcxprojUserFile = new Project.Configuration.VcxprojUserFileSettings();
-            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = @"[project.SharpmakeCsPath]";
+            conf.VcxprojUserFile.LocalDebuggerWorkingDirectory = Repo.Root + @"";
             conf.VcxprojUserFile.LocalDebuggerCommand = FindPythonw();
             conf.VcxprojUserFile.LocalDebuggerCommandArguments = @"""" + BuildPlatforms.AndroidScripts + @"\run.py"" --mode " + mode;
         }
@@ -892,7 +896,7 @@ namespace Spectrum
         public void ConfigureAll(Configuration conf, CustomTarget target)
         {
             conf.SolutionFileName = "SpectrumAndroid";
-            conf.SolutionPath = @"[solution.SharpmakeCsPath]\projects\";
+            conf.SolutionPath = Repo.Root + @"\projects\";
             conf.Name = target.Mode + "-Android";
 
             conf.AddProject<AndroidApp>(target);

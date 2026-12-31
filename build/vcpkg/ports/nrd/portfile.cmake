@@ -140,7 +140,7 @@ file(INSTALL ${NRD_HEADERS} DESTINATION "${CURRENT_PACKAGES_DIR}/include/${PORT}
 # files itself (workdir/shaders/nrd/'s sig_*.hlsl shims #include them), it
 # never consumes NRD's own embedded-DXIL blobs. Installed into this package's
 # share/ folder like any other vcpkg artifact (vcpkg_installed/ is itself
-# gitignored) so sync_nrd_shaders.bat (repo root) has a stable, versioned
+# gitignored) so build/platforms/windows/sync_nrd_shaders.bat has a stable, versioned
 # path to copy from into the actually-gitignored workdir/shaders/nrd/
 # 3rdparty/ -- never installed directly into a tracked location here.
 # ml.hlsli lives flat alongside NRD's own Shaders/*, matching the flat layout

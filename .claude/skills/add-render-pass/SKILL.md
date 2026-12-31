@@ -20,7 +20,7 @@ best single reference in the tree.
 
 Put the declaration in an existing `.prism` that matches the subsystem, or a new
 one next to the C++ code it describes, inside the namespace block of the system it belongs
-to (`namespace Post { ... }`; see NAMESPACES in `overview/Prism.txt`). The C++
+to (`namespace Post { ... }`; see NAMESPACES in `docs/Prism.txt`). The C++
 names include that namespace: a `MyEffect` declared in `Post` is
 `Passes::Post::MyEffect`, `PSOS::Post::MyEffectCompute`, `Slots::Post::MyEffectData`.
 HLSL keeps the short name.

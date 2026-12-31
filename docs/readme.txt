@@ -21,7 +21,7 @@ It is structured as several layers:
   Prism/        — The Prism declaration language and its compiler (prismc):
                   reads .prism files and generates C++ and HLSL (structs and
                   slot bindings, PSOs, pass structs and setups, pipeline
-                  classes). See overview/Prism.txt.
+                  classes). See docs/Prism.txt.
 
   Spectrum/     — The application layer (main.cpp and friends). Wires the
                   engine together, owns the window/swap chain, and hosts any
@@ -90,7 +90,7 @@ PassFlags:  General | Compute | Required
   PRISM FILES AND CODE GENERATION
 --------------------------------------------------------------------------------
 
-Full reference: overview/Prism.txt (every declaration, option, generated file,
+Full reference: docs/Prism.txt (every declaration, option, generated file,
 check and editor feature).
 
 .prism files, next to the code they describe, declare GPU/CPU shared structs and their
