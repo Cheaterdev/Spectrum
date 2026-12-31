@@ -24,7 +24,7 @@
 // Each NRD kernel gets its own .prism struct + ComputePSO (ordinary SIG
 // declarations -- build/vcpkg/ports/nrd's usage notes, sources/RenderSystem/Denoise/NRD/
 // nrd_sig_test.prism for the first one, Clear_Constants/NRD_Clear_Test) plus a
-// small shim .hlsl (workdir/shaders/nrd/sig_*.hlsl) that predefines NRD.hlsli's
+// small shim .hlsl (sig_*.hlsl) that predefines NRD.hlsli's
 // 12 binding macros to route through that struct's generated bindless
 // accessors instead of raw register()s -- NRD.hlsli's own documented "custom
 // engine" hook. At dispatch time, GetComputeDispatches()'s constant bytes and

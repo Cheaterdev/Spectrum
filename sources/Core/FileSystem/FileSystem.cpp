@@ -87,8 +87,11 @@ void FileSystem::iterate_dirs(std::filesystem::path path, std::function<void(std
 MountedFolders::MountedFolders(const std::vector<NamedFolder>& folders)
 {
 	for (auto& f : folders)
-		mounts.push_back({ std::filesystem::path(f.name).lexically_normal().generic_string() + "/",
-			f.folder.lexically_normal().generic_string() + "/", f.files });
+	{
+		// "." and "shaders/.": the folder's files are directly in that one.
+		std::string name = (std::filesystem::path(f.name) / "").lexically_normal().generic_string();
+		mounts.push_back({ name == "." ? "" : name, f.folder.lexically_normal().generic_string() + "/", f.files });
+	}
 }
 
 std::string MountedFolders::name_of(const std::filesystem::path& file) const

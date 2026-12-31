@@ -2,15 +2,25 @@
 # "sky = RenderSystem/Environment" makes RenderSystem/Environment/sky.hlsl the shader "sky/sky.hlsl".
 # .prism files write a path relative to themselves instead; prismc finds the name here.
 # Keep the names when moving files: shader cache keys and saved materials contain them.
-# A folder can end in "/start*" for only some of its files; the first line that takes a file gives its name.
-# Shaders not listed here are in workdir/shaders.
+# "." is the shader root. A folder can end in "/start*" for only some of its files; the first line that takes a file gives its name.
+# Shaders not listed here are in workdir/shaders: the generated ones (autogen) and NVIDIA's (nrd/3rdparty).
 
+.            = HAL/SIG
+.            = RenderSystem/Helpers/2D_screen_simple*
+common       = RenderSystem/Environment/brdf*
+common       = RenderSystem/Environment/sky_indirect*
+common       = RenderSystem/Helpers/common_2d*
+common       = RenderSystem/Helpers/formats*
+common       = RenderSystem/Mesh/draw_data*
+common       = RenderSystem/Shading
+common       = RenderSystem/Shadows/PSSM/rect*
 ddgi         = RenderSystem/GI/DDGI
 debug        = RenderSystem/Debug/debug_*
 denoiser     = RenderSystem/Shadows/Denoise
 denoiser     = RenderSystem/Shadows/Screen
 dev          = RenderSystem/Shadows
 framegraph   = Test/Tests/fgt_*
+fsr          = RenderSystem/Post/Upscale/fsr
 gbuffer      = RenderSystem/Helpers/depth_render*
 gbuffer      = RenderSystem/Helpers/gbuffer_*
 gbuffer      = RenderSystem/Post/Upscale/normal_roughness_repack*
@@ -19,6 +29,7 @@ gui          = RenderSystem/Font
 gui          = RenderSystem/UI
 materialx    = RenderSystem/Materials/mx_*
 materials    = RenderSystem/Materials
+nrd          = RenderSystem/Denoise/NRD
 occlusion    = RenderSystem/Occlusion
 postprocess  = RenderSystem/Editor
 postprocess  = RenderSystem/Helpers

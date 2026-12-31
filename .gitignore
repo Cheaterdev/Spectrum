@@ -27,7 +27,7 @@ workdir/assert.txt
 # prohibited" per each file's own header), must never be committed. Lives
 # in its own subfolder specifically so a blanket ignore here can't also eat
 # our own SIG-binding shims (sig_*.hlsl, *_shim.hlsli) living alongside it in
-# workdir/shaders/nrd/ -- a name-pattern-based re-include (the previous
+# the same folder (now sources/RenderSystem/Denoise/NRD) -- a name-pattern-based re-include (the previous
 # approach here) silently swallowed every new file that didn't happen to
 # match sig_*.hlsl (found 2026-09-09: several of our own hand-written .hlsl/
 # .hlsli files in that folder had never actually been tracked).

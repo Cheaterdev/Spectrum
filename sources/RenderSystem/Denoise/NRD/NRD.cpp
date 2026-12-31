@@ -231,7 +231,7 @@ namespace Nvidia
 	}
 
 	// Clear.cs.hlsl|FLOAT=1 -- first ported kernel (see nrd_sig_test.prism,
-	// workdir/shaders/nrd/sig_clear.hlsl). Clear.resources.hlsli declares
+	// sig_clear.hlsl). Clear.resources.hlsli declares
 	// gDebug/gViewZScale/gDenoisingRange only "for availability in
 	// Common.hlsl" -- Clear.cs.hlsl's actual body (gOut[pixelPos] = 0;) never
 	// reads them, so NRD's own reflection drops them from this pipeline's

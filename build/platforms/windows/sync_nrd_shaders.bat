@@ -10,7 +10,7 @@ rem fresh clone/machine gets these files with zero extra manual steps -- the
 rem first build restores the nrd vcpkg package (headers+lib+this Shaders
 rem folder), and this step then syncs them into workdir right after. Safe to
 rem re-run any time: copy-only (never deletes), so it can't clobber anything
-rem hand-edited in workdir/shaders/nrd/ outside 3rdparty/.
+rem hand-edited in sources/RenderSystem/Denoise/NRD.
 setlocal
 
 set ROOT=%~dp0..\..\..\

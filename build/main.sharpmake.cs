@@ -624,24 +624,6 @@ namespace Spectrum
     }
 
     [Sharpmake.Generate]
-    public class Resources : Common
-    {
-        public Resources()
-        {
-            SourceRootPath = Repo.Root + @"\workdir";
-            AssemblyName = "Resources";
-        }
-
-        public override void ConfigureAll(Configuration conf, CustomTarget target)
-        {
-            base.ConfigureAll(conf, target);
-            // workdir has no Defines.h; redirect to the top of the chain.
-            conf.ForcedIncludes.Remove(@"[project.SourceRootPath]\Defines.h");
-            conf.ForcedIncludes.Add(Repo.Root + @"\sources\Spectrum\Defines.h");
-        }
-    }
-
-    [Sharpmake.Generate]
     public class Test : Application
     {
         public Test()
@@ -738,7 +720,6 @@ namespace Spectrum
             conf.AddProject<Prism>(target);
             conf.AddProject<Test>(target);
             conf.AddProject<Tools>(target);
-            conf.AddProject<Resources>(target);
         }
 
         [Sharpmake.Main]

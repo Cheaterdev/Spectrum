@@ -52,10 +52,12 @@ export namespace Test
 		ASSERT_TRUE(FileSystem::get().get_file("shaders/test_rest/b.txt") != nullptr);
 		std::filesystem::remove_all(folder3);
 
-		const MountedFolders folders({ { "split", "code/a", "part_" }, { "rest", "code/a" }, { "deep", "code/a/sub" } });
+		const MountedFolders folders({ { "split", "code/a", "part_" }, { "rest", "code/a" }, { "deep", "code/a/sub" }, { ".", "code/root" }, { "shaders/.", "code/root2" } });
 		ASSERT_EQ(folders.name_of("code/a/part_x.hlsl"), std::string("split/part_x.hlsl"));
 		ASSERT_EQ(folders.name_of("code/a/x.hlsl"), std::string("rest/x.hlsl"));
 		ASSERT_EQ(folders.name_of("code/a/../a/sub/x.hlsl"), std::string("deep/x.hlsl"));
+		ASSERT_EQ(folders.name_of("code/root/x.hlsl"), std::string("x.hlsl"));
+		ASSERT_EQ(folders.name_of("code/root2/x.hlsl"), std::string("shaders/x.hlsl"));
 		ASSERT_EQ(folders.name_of("code/b/x.hlsl"), std::string(""));
 
 		FileSystem::get().save_data(folder / "sub" / "a.txt", "content");

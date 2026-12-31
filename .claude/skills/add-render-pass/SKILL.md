@@ -40,8 +40,7 @@ struct MyEffectData
 ```
 
 **PSO** — `compute = "<name>.hlsl"` is the shader's quoted path relative to the
-`.prism` file, extension included (the generator rejects a missing file). A shader in
-`workdir/shaders` is written by its path there (`"nrd/sig_clear.hlsl"`).
+`.prism` file, extension included (the generator rejects a missing file).
 `[EntryPoint = X]` selects the function within the file. One shader file can back
 several PSOs through different entry points:
 

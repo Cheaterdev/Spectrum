@@ -268,7 +268,7 @@ HLSL functions
 
 A name for one of the 16 constants of the engine's root signature, for
 [Bind = CameraData]. There is one root signature (HAL.RootSignature.ixx, and
-workdir/shaders/root_signature.hlsl for the static samplers), so nothing
+sources/HAL/SIG/root_signature.hlsl for the static samplers), so nothing
 declares or chooses one. Two slots can't have the same number. Instance0 to
 Instance5 (sources/HAL/SIG/slots.prism) are for anything; a struct that is
 bound together with everything else has its own slot, declared next to it.
@@ -371,7 +371,7 @@ code that fills in a SimplePSO, and adds the PSO to the set of its top-level nam
 
 Shaders   <stage> = "path.hlsl";   relative to the .prism file ("sky.hlsl",
           "../Mesh/mesh_shader.hlsl"), or, for a shader in workdir/shaders, its
-          path there ("nrd/sig_clear.hlsl"). The file must exist (checked).
+          path there. The file must exist (checked).
           The generated C++ has the shader's name instead ("sky/sky.hlsl"),
           which prismc takes from sources/shader_folders.txt. Stages: compute, vertex,
           pixel, geometry, hull, domain, mesh, amplification.
@@ -668,7 +668,7 @@ Semantic checks (Validate.cpp):
   - [Write = {leaves}] names fields of that PassView
   - Pipeline entries name existing PassNodes
   - RaytraceRaygen/RaytracePass have a [Bind] naming a RaytracePSO
-  - shader paths: quoted, end in .hlsl, file exists, its folder has a line in
+  - shader paths: quoted, end in .hlsl, file exists, and its folder has a line in
     sources/shader_folders.txt
   - duplicate declarations of the same kind across all files
   - `#` lines in HLSL function bodies / %{ }% that aren't preprocessor

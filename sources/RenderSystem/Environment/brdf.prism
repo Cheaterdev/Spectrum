@@ -11,6 +11,6 @@ namespace Environment
 	ComputePSO BRDF
 	{
 		[EntryPoint = CS]
-		compute = "common/brdf.hlsl";
+		compute = "brdf.hlsl";
 	}
 }

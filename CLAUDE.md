@@ -191,7 +191,7 @@ The `RenderSystem/FrameGraph` subsystem manages render pass scheduling, automati
 - `build/vcpkg/vcpkg-configuration.json` — vcpkg registry config (uses git registry + custom overlay in `build/vcpkg/ports/`)
 - `build/Sharpmake/` — Sharpmake submodule
 - `docs/` — engine overview and the Prism language reference
-- `sources/shader_folders.txt` — shader folders kept next to their code (`sky = RenderSystem/Environment`); the others are in `workdir/shaders`. A folder can be split between names (`gui = RenderSystem/Debug/stat_graph*`); a file has exactly one. `.prism` files write the path relative to themselves (`"sky.hlsl"`), and `prismc` turns it into the name. A shader's name (`sky/sky.hlsl`) stays the same when its file moves: cache keys and saved materials contain it
+- `sources/shader_folders.txt` — shader folders kept next to their code (`sky = RenderSystem/Environment`); `workdir/shaders` keeps only the generated ones (`autogen/`, `enums.h`) and NVIDIA's `nrd/3rdparty/`. A folder can be split between names (`gui = RenderSystem/Debug/stat_graph*`); a file has exactly one. `.prism` files write the path relative to themselves (`"sky.hlsl"`), and `prismc` turns it into the name. A shader's name (`sky/sky.hlsl`) stays the same when its file moves: cache keys and saved materials contain it
 - `workdir/` — runtime working directory (shaders, assets); not fully committed (see .gitignore)
 
 ## CI/CD
