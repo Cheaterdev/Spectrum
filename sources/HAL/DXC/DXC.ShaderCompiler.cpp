@@ -298,11 +298,11 @@ namespace HAL
 	   {0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c} };
 
 	// Compiles run on many threads: one message box at a time, so the fix for one error is made before the next is shown.
-	static void report_compile_error(const std::string& message)
+	static void report_compile_error(const std::string& message, bool show_box)
 	{
 		Log::get() << Log::level_error << message << Log::endl;
 
-		if (Application::test_mode)
+		if (Application::test_mode || !show_box)
 			return;
 
 		static std::mutex m;
@@ -321,7 +321,7 @@ namespace HAL
 	// compile_shader's existing error path) on failure.
 	static std::optional<std::string> run_preprocess_pass(IDxcCompiler3* compiler, const std::string& text,
 		const std::vector<LPCWSTR>& base_args, IDxcIncludeHandler* include_handler, const std::string& file_name,
-		std::string* errors)
+		std::string* errors, bool show_box)
 	{
 		DxcBuffer buffer{ .Ptr = text.data(), .Size = text.size(), .Encoding = std::to_underlying(CodePage::Utf8) };
 
@@ -349,7 +349,7 @@ namespace HAL
 			std::string error_msg = "Shader Preprocess Error:\n";
 			error_msg += file_name + "\n";
 			error_msg.append(info_log);
-			report_compile_error(error_msg);
+			report_compile_error(error_msg, show_box);
 			return std::nullopt;
 		}
 
@@ -358,14 +358,20 @@ namespace HAL
 		return std::string(static_cast<const char*>(blob->GetBufferPointer()), blob->GetBufferSize());
 	}
 
-	std::optional<CompiledShader>  ShaderCompiler::compile_shader_file(std::string filename, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer)
+	std::optional<CompiledShader>  ShaderCompiler::compile_shader_file(std::string filename, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer, bool show_box)
 	{
 		auto data = includer->load_file(filename);
-		return compile_shader(*data, macros, target, entry_point, options, includer, filename);
+		// Some editors save by deleting the file and writing a new one.
+		if (!data)
+		{
+			report_compile_error("Shader file not found: " + filename, show_box);
+			return {};
+		}
+		return compile_shader(*data, macros, target, entry_point, options, includer, filename, nullptr, show_box);
 	}
 	//
 
-	std::optional<CompiledShader>  ShaderCompiler::compile_shader(std::string shader_text, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer, std::string file_name, std::string* errors)
+	std::optional<CompiledShader>  ShaderCompiler::compile_shader(std::string shader_text, std::vector < HAL::ShaderMacro> macros, std::string target, std::string entry_point, ShaderOptions options, HAL::ShaderInclude* includer, std::string file_name, std::string* errors, bool show_box)
 	{
 		if (file_name.empty())
 			file_name = "shaders/unknown";
@@ -487,7 +493,7 @@ namespace HAL
 		// shows up as an error.
 		if (!errors)
 		{
-			auto preprocessed = run_preprocess_pass(compiler.Get(), shader_text, native_compilation_arguments, &dxil_include, file_name, errors);
+			auto preprocessed = run_preprocess_pass(compiler.Get(), shader_text, native_compilation_arguments, &dxil_include, file_name, errors, show_box);
 			if (!preprocessed)
 				return {};
 
@@ -510,7 +516,7 @@ namespace HAL
 				// normal way (the same way a shader manually writing that
 				// #include itself already works).
 				std::string augmented = "#include \"autogen/DebugInfo.h\"\n" + original_shader_text;
-				auto reflattened = run_preprocess_pass(compiler.Get(), augmented, native_compilation_arguments, &dxil_include, file_name, errors);
+				auto reflattened = run_preprocess_pass(compiler.Get(), augmented, native_compilation_arguments, &dxil_include, file_name, errors, show_box);
 				if (!reflattened)
 					return {};
 
@@ -558,7 +564,7 @@ namespace HAL
 			std::string error_msg = "Shader Compiler Error:\n";
 			error_msg += file_name + "\n";
 			error_msg.append((info_log));
-			report_compile_error(error_msg);
+			report_compile_error(error_msg, show_box);
 			return {};
 		}
 		ComPtr<IDxcBlob> result_blob;

@@ -13,6 +13,7 @@ export namespace HAL
 	class HeapFactory;
 	class StaticCompiledGPUData;
 	class PipelineStateCache;
+	class PipelineReload;
 	class RootSignature;
 	class Queue;
 	class DirectStorageQueue;
@@ -48,6 +49,7 @@ export namespace HAL
 		std::unique_ptr<HeapFactory> heap_factory;
 		std::unique_ptr<StaticCompiledGPUData> static_gpu_data;
 
+		std::unique_ptr<PipelineReload> pipeline_reload;
 		std::unique_ptr<PipelineStateCache> pipeline_state_cache;
 		std::shared_ptr<RootSignature> root_signature;
 		std::unique_ptr<EnginePSOHolder> engine_pso_holder;
@@ -134,6 +136,7 @@ export namespace HAL
 		StaticCompiledGPUData& get_static_gpu_data() const;
 
 		PipelineStateCache& get_pipeline_state_cache() const;
+		PipelineReload& get_pipeline_reload() const;
 		const std::shared_ptr<RootSignature>& get_root_signature() const;
 		EnginePSOHolder& get_engine_pso_holder() const;
 

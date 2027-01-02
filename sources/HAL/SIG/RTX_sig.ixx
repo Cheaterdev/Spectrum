@@ -2,6 +2,7 @@ export module HAL:RTX;
 
 import :VirtualBuffer;
 import :CommandList;
+import :PipelineReload;
 
 import :Concepts;
 import Core;
@@ -222,7 +223,7 @@ requires ()
 				return nullptr;
 
 			collection.libraries.emplace_back(lib);
-			return std::make_shared<HAL::StateObject>(collection);
+			return HAL::StateObject::create(collection);
 		}
 
 		// The collection is a driver compile, so it runs on the asset lane while the material loads, not in update();
@@ -356,7 +357,7 @@ requires ()
 			for (auto& [lib, group] : groups)
 				if (group->in_state_object)
 					raytracing_pipeline.collections.emplace_back(group->collection);
-			dxr_state_object = std::make_shared<HAL::StateObject>(raytracing_pipeline);
+			dxr_state_object = HAL::StateObject::create(raytracing_pipeline);
 			dxr_state_object->event_change.register_handler(this, [this]()
 				{
 				std::lock_guard<std::mutex> g(m);
@@ -376,7 +377,7 @@ requires ()
 				write_material_ids(mat, it->second);
 		}
 
-		// Under the lock. All identifiers again: the state object was built anew (engine shader reload, or an add on a
+		// Under the lock. All identifiers again: the state object was built anew (shader reload, or an add on a
 		// backend that does not keep identifiers).
 		void init_ids()
 		{
@@ -435,7 +436,10 @@ requires ()
 			for (auto it = pending_groups.begin(); it != pending_groups.end();)
 			{
 				LibraryGroup& group = **it;
-				if (!group.built.load(std::memory_order_acquire))
+				// Shader sources can have changed between the two compiles: it then waits for the reload to bring the
+				// older one up to date.
+				if (!group.built.load(std::memory_order_acquire)
+					|| (group.collection && !device->get_pipeline_reload().can_link(*dxr_state_object, *group.collection)))
 				{
 					++it;
 					continue;
@@ -600,7 +604,7 @@ requires ()
 			library = lib.library;
 			update_slots();
 
-			collection = std::make_shared<HAL::StateObject>(raytracing_pipeline);
+			collection = HAL::StateObject::create(raytracing_pipeline);
 		}
 
 		void update_slots()
@@ -687,7 +691,7 @@ requires ()
 			lib.export_shader(std::wstring(Desc::miss_name));
 			raytracing_pipeline.libraries.emplace_back(lib);
 
-			collection = std::make_shared<HAL::StateObject>(raytracing_pipeline);
+			collection = HAL::StateObject::create(raytracing_pipeline);
 		}
 
 		// This pass's exports and hit group, into the one collection of a hit library shared by all per-material

@@ -24,6 +24,8 @@ export namespace HAL
 			D3D_PRIMITIVE_TOPOLOGY  native_topology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
 			CommandListType type;
 			Device* device = nullptr;
+			// The pipeline set last is not built: there is nothing to draw with.
+			bool skip_draws = false;
 
 			// Scratch for transitions(), kept alive between calls so their
 			// capacity survives. Members rather than locals or thread_local:

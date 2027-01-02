@@ -795,8 +795,7 @@ namespace HAL::API
 		// the draws/dispatches meant for this one are skipped, not run with it.
 		if (pipeline->vk_pipeline == VK_NULL_HANDLE)
 		{
-			(pipeline->is_ray_tracing ? current_ray_tracing_pipeline
-			 : pipeline->is_compute   ? current_compute_pipeline : current_graphics_pipeline) = VK_NULL_HANDLE;
+			current_ray_tracing_pipeline = current_compute_pipeline = current_graphics_pipeline = VK_NULL_HANDLE;
 			return;
 		}
 

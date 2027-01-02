@@ -50,6 +50,7 @@ namespace HAL
 			}
 
 			native_topology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+			skip_draws = false;
 		}
 
 		void CommandList::end()
@@ -202,11 +203,13 @@ namespace HAL
 
 		void CommandList::draw(uint vertex_count, uint vertex_offset, uint instance_count, uint instance_offset)
 		{
+			if (skip_draws) return;
 			command_list->DrawInstanced(vertex_count, instance_count, vertex_offset, instance_offset);
 		}
 
 		void CommandList::draw_indexed(uint index_count, uint index_offset, uint vertex_offset, uint instance_count, uint instance_offset)
 		{
+			if (skip_draws) return;
 			command_list->DrawIndexedInstanced(index_count, instance_count, index_offset, vertex_offset, instance_offset);
 		}
 
@@ -241,11 +244,13 @@ namespace HAL
 
 		void CommandList::dispatch_mesh(ivec3 v)
 		{
+			if (skip_draws) return;
 			command_list->DispatchMesh(v.x, v.y, v.z);
 		}
 
 		void CommandList::dispatch(ivec3 v)
 		{
+			if (skip_draws) return;
 			command_list->Dispatch(v.x, v.y, v.z);
 		}
 
@@ -297,6 +302,9 @@ namespace HAL
 
 		void CommandList::set_pipeline(std::shared_ptr<TrackedPipeline> pipeline)
 		{
+			skip_draws = !pipeline->is_built();
+			if (skip_draws) return;
+
 			auto pso = pipeline->get_native();
 			if (pso)
 				command_list->SetPipelineState(pso.Get());
@@ -309,6 +317,7 @@ namespace HAL
 
 		void CommandList::execute_indirect(const IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset)
 		{
+			if (skip_draws) return;
 			command_list->ExecuteIndirect(
 				command_types.command_signature.Get(),
 				max_commands,
@@ -500,6 +509,7 @@ namespace HAL
 
 		void CommandList::dispatch_rays(uint hit_size, uint miss_size, uint raygen_sige, ivec3 size, HAL::ResourceAddress hit_buffer, uint hit_count, HAL::ResourceAddress miss_buffer, uint miss_count, HAL::ResourceAddress raygen_buffer)
 		{
+			if (skip_draws) return;
 			D3D12_DISPATCH_RAYS_DESC dispatch_desc = {};
 			dispatch_desc.HitGroupTable.StartAddress   = to_native(hit_buffer);
 			dispatch_desc.HitGroupTable.SizeInBytes    = hit_size * hit_count;

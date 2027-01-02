@@ -85,6 +85,8 @@ void GraphRender::finish_loading()
 	create_editor();
 	remove_child(loading);
 	loading = nullptr;
+
+	RenderSystem::get().get_device().get_pipeline_reload().start();
 }
 
 void GraphRender::finish_streamline()

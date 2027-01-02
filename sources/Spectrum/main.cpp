@@ -49,6 +49,7 @@ protected:
 		// the PSOs: its assets may be using them.
 		GraphicsSystem::get().cancel_startup();
 		RenderSystem::get().get_device().get_engine_pso_holder().cancel();
+		RenderSystem::get().get_device().get_pipeline_reload().stop();
 		scheduler::reset();
 		GraphicsSystem::reset();
 	}

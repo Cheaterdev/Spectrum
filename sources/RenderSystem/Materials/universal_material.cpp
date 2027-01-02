@@ -235,15 +235,19 @@ void Materials::UniversalMaterial::update()
 		(include_file_raytacing && include_file_raytacing->get_version() != rt_header_version))
 		need_regenerate_material = true;
 
+	if (failed_files_version && *failed_files_version != RenderSystem::get().get_device().get_pipeline_reload().get_files_version())
+		need_regenerate_material = true;
+
 	if (need_regenerate_material)
 	{
 		PROFILE(L"material_generate");
-		generate_material();
+		const bool generated = generate_material();
 		need_regenerate_material = false;
 
 		// A regenerated pipeline and its header hashes are not what is on disk: flagged, so the Asset Explorer's SAVE
 		// writes them (a file saved before the hashes existed regenerates on every load until it is saved again).
-		mark_changed();
+		if (generated)
+			mark_changed();
 	}
 
 	if (need_update_uniforms)
@@ -496,11 +500,14 @@ void Materials::UniversalMaterial::resolve_transparency_mode()
 		transparency_mode = Meshes::TransparencyMode::Opaque;
 }
 
-void Materials::UniversalMaterial::generate_material()
+bool Materials::UniversalMaterial::generate_material()
 {
 	std::unique_lock<std::mutex> generated(generated_mutex);
-	if (!context)
-		context.reset(new MaterialContext);
+
+	// Everything new stays in locals until all shaders have compiled.
+	MaterialContext::ptr context(new MaterialContext);
+	const auto old_transparency_mode = transparency_mode;
+	const bool old_opacity_blend = opacity_blend;
 
 	if (!info_handle)
 	{
@@ -533,20 +540,47 @@ void Materials::UniversalMaterial::generate_material()
 
 	auto raytracing_str = context->hit_shader.uniforms + include_file_raytacing->get_data() + context->hit_shader.text;
 
-	raytracing_lib = HAL::LibraryShader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
-	pipeline = PipelineManager::get().get_pipeline(ps_str, tess_str, voxel_str, raytracing_str, context, transparency_mode);
+	const auto files_version = RenderSystem::get().get_device().get_pipeline_reload().get_files_version();
+	if (include_file)
+		ps_header_version = include_file->get_version();
+	if (include_file_raytacing)
+		rt_header_version = include_file_raytacing->get_version();
+
+	try
+	{
+		std::optional<ShaderErrorsThrow> keep_old;
+		if (pipeline)
+			keep_old.emplace();
+
+		HAL::LibraryShader::ptr new_lib = HAL::LibraryShader::get_resource({ raytracing_str, "" , ShaderOptions::None, context->hit_shader.macros, true });
+		pipeline = PipelineManager::get().get_pipeline(ps_str, tess_str, voxel_str, raytracing_str, context, transparency_mode);
+		raytracing_lib = new_lib;
+	}
+	catch (const std::exception& e)
+	{
+		if (!pipeline)
+			throw;
+
+		Log::get() << Log::level_warning << "material " << get_name() << " stays as it was: " << e.what() << Log::endl;
+		transparency_mode = old_transparency_mode;
+		opacity_blend = old_opacity_blend;
+		failed_files_version = files_version;
+		need_regenerate_material = false;
+		return false;
+	}
+
+	this->context = context;
+	failed_files_version.reset();
 	++UniversalMaterial::pipeline_epoch;
 	ps_uniforms = context->uniforms_ps;
 
 	// Remember which header revisions this generation baked in.
 	if (include_file)
 	{
-		ps_header_version = include_file->get_version();
 		ps_header_hash = header_content_hash(include_file->get_data());
 	}
 	if (include_file_raytacing)
 	{
-		rt_header_version = include_file_raytacing->get_version();
 		rt_header_hash = header_content_hash(include_file_raytacing->get_data());
 	}
 
@@ -571,6 +605,7 @@ void Materials::UniversalMaterial::generate_material()
 	need_regenerate_material = false;
 
 	on_change();
+	return true;
 }
 
 Materials::UniversalMaterial::UniversalMaterial(MaterialGraph::ptr graph) : include_file(this), include_file_raytacing(this)

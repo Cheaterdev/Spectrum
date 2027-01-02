@@ -77,6 +77,178 @@ export namespace Test
 		std::filesystem::remove_all(folder);
 	}
 
+	// Shader files that a test edits, under "shaders/test_mounted" (mounted in Test.FileSystem.ixx).
+	struct EditedShaders
+	{
+		std::filesystem::path folder = std::filesystem::temp_directory_path() / "test_mounted_folder";
+		std::filesystem::file_time_type time = std::filesystem::file_time_type::clock::now();
+
+		void write(const std::string& file, const std::string& text)
+		{
+			FileSystem::get().save_data(folder / file, text);
+			// Later than the last one by more than the time step of any file system.
+			time += std::chrono::seconds(3);
+			std::filesystem::last_write_time(folder / file, time);
+		}
+
+		~EditedShaders()
+		{
+			std::error_code ec;
+			std::filesystem::remove_all(folder, ec);
+		}
+	};
+
+	// A pipeline changes only as a whole: every shader compiles and they fit together, or it stays as it was.
+	TEST(Core.HAL, PipelineReload)
+	{
+		if (!::HAL::ShaderCompiler::can_compile)
+			return;
+
+		auto& device = RenderSystem::get().get_device();
+		auto& reload = device.get_pipeline_reload();
+
+		EditedShaders files;
+		auto vertex = [&](const std::string& x) { files.write("reload_vs.hlsl", "#include \"reload_common.hlsl\"\nfloat4 VS(uint id : SV_VertexID) : SV_Position { return float4(" + x + ", id, 0, SCALE); }\n"); };
+		auto pixel = [&](const std::string& name, const std::string& color) { files.write(name, "#include \"reload_common.hlsl\"\nfloat4 PS() : SV_Target { return float4(" + color + ", 0, 0, SCALE); }\n"); };
+		files.write("reload_common.hlsl", "#define SCALE 1\n");
+		vertex("0");
+		pixel("reload_a.hlsl", "0");
+		pixel("reload_b.hlsl", "0.5");
+		pixel("reload_c.hlsl", "0.25");
+
+		auto create = [&](const std::string& pixel_file, ::HAL::CullMode cull)
+		{
+			::HAL::PipelineStateDesc desc;
+			desc.vertex = ::HAL::VertexShader::get_resource({ "shaders/test_mounted/reload_vs.hlsl", "VS", ::HAL::ShaderOptions::None, {} });
+			desc.pixel = ::HAL::PixelShader::get_resource({ "shaders/test_mounted/" + pixel_file, "PS", ::HAL::ShaderOptions::None, {} });
+			desc.rasterizer.cull_mode = cull;
+			return ::HAL::PipelineState::create(device, desc, "ReloadTest");
+		};
+
+		auto a = create("reload_a.hlsl", ::HAL::CullMode::None);
+		auto b = create("reload_b.hlsl", ::HAL::CullMode::None);
+		ASSERT_TRUE(a->is_built() && b->is_built());
+		ASSERT_FALSE(reload.update());
+		ASSERT_FALSE(reload.apply());
+
+		// The vertex shader they share is fine, a's pixel shader is not: b changes, a keeps both old shaders.
+		auto old_a = a->get_tracked(), old_b = b->get_tracked();
+		vertex("1");
+		pixel("reload_a.hlsl", "broken");
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(b->get_tracked() == old_b);   // nothing changes before apply()
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(a->get_tracked() == old_a);
+		ASSERT_TRUE(b->get_tracked() != old_b && b->is_built());
+
+		// The broken file is not compiled again until it changes.
+		ASSERT_FALSE(reload.update());
+
+		// A new pipeline of the new vertex shader and the old pixel shader would be a mix.
+		auto mixed = create("reload_a.hlsl", ::HAL::CullMode::Front);
+		ASSERT_FALSE(mixed->is_built());
+		reload.update();
+		reload.apply();
+		ASSERT_FALSE(mixed->is_built());
+
+		// Back to the text it had: the same code as before, but a has to catch up with the vertex shader.
+		pixel("reload_a.hlsl", "0");
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(a->get_tracked() != old_a && a->is_built());
+		ASSERT_TRUE(mixed->is_built());
+
+		// Every shader compiles, but the pixel shader reads what the vertex shader does not write.
+		old_b = b->get_tracked();
+		files.write("reload_b.hlsl", "float4 PS(float4 uv : TEXCOORD3) : SV_Target { return uv; }\n");
+		reload.update();
+		reload.apply();
+		ASSERT_TRUE(b->get_tracked() == old_b);
+		pixel("reload_b.hlsl", "0.75");
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(b->get_tracked() != old_b && b->is_built());
+
+		// One made from the old shaders after their replacements were built: applied together or not at all.
+		old_a = a->get_tracked();
+		vertex("2");
+		ASSERT_TRUE(reload.update());
+		auto late = create("reload_b.hlsl", ::HAL::CullMode::Front);
+		auto old_late = late->get_tracked();
+		ASSERT_TRUE(late->is_built());
+		ASSERT_FALSE(reload.apply());
+		ASSERT_TRUE(a->get_tracked() == old_a);
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(a->get_tracked() != old_a && late->get_tracked() != old_late);
+
+		// A shader loaded for the first time sees the new include, the loaded vertex shader saw the old one.
+		files.write("reload_common.hlsl", "#define SCALE 2\n");
+		auto c = create("reload_c.hlsl", ::HAL::CullMode::None);
+		ASSERT_FALSE(c->is_built());
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(c->is_built());
+
+		// Still the same pipelines to whoever asks for them.
+		ASSERT_TRUE(create("reload_a.hlsl", ::HAL::CullMode::None) == a);
+	}
+
+	// A ray tracing pipeline is one unit with its collections.
+	TEST(Core.HAL, PipelineReloadRaytracing)
+	{
+		auto& device = RenderSystem::get().get_device();
+		if (!::HAL::ShaderCompiler::can_compile || !device.is_rtx_supported())
+			return;
+		auto& reload = device.get_pipeline_reload();
+
+		EditedShaders files;
+		auto raygen = [&](const std::string& value) { files.write("reload_raygen.hlsl", "RWBuffer<float> result : register(u0);\n[shader(\"raygeneration\")] void ReloadRaygen() { float x = " + value + "; }\n"); };
+		auto miss = [&](const std::string& value) { files.write("reload_miss.hlsl", "struct [raypayload] Payload { float value : read(caller) : write(miss); };\n[shader(\"miss\")] void ReloadMiss(inout Payload p) { p.value = " + value + "; }\n"); };
+		raygen("1");
+		miss("1");
+
+		auto global_root = ::HAL::RootSignature::create_global(device);
+		auto collection = [&](const std::string& file, const std::wstring& function)
+		{
+			::HAL::StateObjectDesc desc;
+			desc.type = ::HAL::StateObjectType::Collection;
+			desc.global_root = global_root;
+			desc.max_trace_recursion_depth = 1;
+			desc.max_payload_size_in_bytes = 4;
+			desc.max_attribute_size_in_bytes = 8;
+			::HAL::LibraryObject library;
+			library.library = ::HAL::LibraryShader::get_resource({ "shaders/test_mounted/" + file, "", ::HAL::ShaderOptions::None, {} });
+			library.export_shader(function);
+			desc.libraries.push_back(library);
+			return ::HAL::StateObject::create(desc);
+		};
+
+		::HAL::StateObjectDesc desc;
+		desc.global_root = global_root;
+		desc.collections = { collection("reload_raygen.hlsl", L"ReloadRaygen"), collection("reload_miss.hlsl", L"ReloadMiss") };
+		auto pipeline = ::HAL::StateObject::create(desc);
+		ASSERT_TRUE(pipeline->is_built());
+
+		int changes = 0;
+		pipeline->event_change = [&] { changes++; };
+
+		auto old = pipeline->get_tracked();
+		miss("2");
+		raygen("broken");
+		reload.update();
+		reload.apply();
+		ASSERT_TRUE(pipeline->get_tracked() == old);
+		ASSERT_EQ(0, changes);
+
+		raygen("1");
+		ASSERT_TRUE(reload.update());
+		ASSERT_TRUE(reload.apply());
+		ASSERT_TRUE(pipeline->get_tracked() != old && pipeline->is_built());
+		ASSERT_EQ(1, changes);
+		ASSERT_TRUE(pipeline->get_shader_id(L"ReloadMiss") != ::HAL::ShaderIdentifier{});
+	}
+
 	// The debug buffer viewer finds the element type at run time (HAL::describe_elements).
 	TEST(Core.HAL, DescribeBufferElements)
 	{

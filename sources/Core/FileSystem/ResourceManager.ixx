@@ -66,19 +66,26 @@ export
 			return resource.get();
 		}
 
-		void reload_all()
+		// Without the ones still being created.
+		std::vector<std::shared_ptr<_resource>> get_loaded()
 		{
-			// On a copy: waiting for a resource that is still being created, or reloading one, can request others.
-			std::vector<std::shared_future<std::shared_ptr<_resource>>> all;
+			std::vector<std::shared_ptr<_resource>> result;
+			std::lock_guard<std::mutex> g(m);
+			for (auto& [header, future] : resources)
 			{
-				std::lock_guard<std::mutex> g(m);
-				for (auto& r : resources)
-					all.push_back(r.second);
+				if (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+					continue;
+				try
+				{
+					if (auto resource = future.get())
+						result.push_back(std::move(resource));
+				}
+				catch (...)
+				{
+					// Failed to load: its creator is about to remove it.
+				}
 			}
-
-			for (auto& r : all)
-				if (auto resource = r.get())
-					resource->reload_resource();
+			return result;
 		}
 	};
 
@@ -111,9 +118,15 @@ export
 			return ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::get().get_resource(h);
 		}
 
-		static void reload_all()
+		static std::vector<std::shared_ptr<_resource>> get_loaded()
 		{
-			ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::get().reload_all();
+			return ResourceManagerBase<_resource, _header, ResourceManager<_resource, _header>>::get().get_loaded();
+		}
+
+		// The source files it was made from, as they were then.
+		const ResourceFileDepender& get_file_depends() const
+		{
+			return file_depends;
 		}
 
 		void reload_resource()
@@ -150,6 +163,11 @@ export
 		}
 
 		_header header;
+
+		void set_file_depends(const ResourceFileDepender& files)
+		{
+			file_depends = files;
+		}
 
 		// Cache directory for this resource type: "cache", optionally with a
 		// per-resource subfolder (e.g. backend name for shaders/PSOs).

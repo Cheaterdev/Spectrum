@@ -8,6 +8,7 @@ import :HeapAllocators;
 import :PSO;
 import :RootSignature;
 import :SlotID;
+import :PipelineReload;
 
 namespace HAL
 {
@@ -22,6 +23,8 @@ namespace HAL
 		// Before anything a PSO still being built uses, the cache included.
 		if (engine_pso_holder)
 			engine_pso_holder->cancel();
+		if (pipeline_reload)
+			pipeline_reload->stop();
 
 		stop_all();
 
@@ -146,6 +149,7 @@ namespace HAL
 		// before anything can compile a table.
 		init_null_descriptors(*this);
 
+		pipeline_reload = std::make_unique<PipelineReload>();
 		pipeline_state_cache = std::make_unique<PipelineStateCache>(*this);
 
 		root_signature = RootSignature::create_global(*this);
@@ -180,6 +184,12 @@ namespace HAL
 	{
 		return *pipeline_state_cache;
 	}
+
+	PipelineReload& Device::get_pipeline_reload() const
+	{
+		return *pipeline_reload;
+	}
+
 	const RootSignature::ptr& Device::get_root_signature() const
 	{
 		return root_signature;

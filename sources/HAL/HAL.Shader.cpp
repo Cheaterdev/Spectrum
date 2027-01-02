@@ -1,5 +1,11 @@
 module HAL:Shader;
 
+static thread_local bool shader_errors_throw = false;
+
+ShaderErrorsThrow::ShaderErrorsThrow() : outer(std::exchange(shader_errors_throw, true)) {}
+ShaderErrorsThrow::~ShaderErrorsThrow() { shader_errors_throw = outer; }
+bool ShaderErrorsThrow::active() { return shader_errors_throw; }
+
 namespace HAL
 {
 	template<> const char* Shader<PixelShader>::compile_code = "ps_5_1";
@@ -128,26 +134,32 @@ namespace HAL
 	void AmplificationShader::init() {}
 
 	template<class _shader_type>
+	std::optional<CompiledShader> Shader<_shader_type>::compile_sources(const HAL::ShaderHeader& header, ResourceFileDepender& depender, bool show_box)
+	{
+		depender.clear();
+
+		if (header.contains_text)
+		{
+			HAL::ShaderInclude in("shaders/", depender);
+			return ShaderCompiler::get().compile_shader(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &in, "", nullptr, show_box);
+		}
+
+		HAL::ShaderInclude in(header.file_name, depender);
+		return ShaderCompiler::get().compile_shader_file(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &in, show_box);
+	}
+
+	template<class _shader_type>
 	std::shared_ptr<_shader_type> Shader<_shader_type>::load_native(const HAL::ShaderHeader& header, ResourceFileDepender& depender)
 	{
+		const bool show_box = !Application::test_mode && !ShaderErrorsThrow::active();
 		std::optional<CompiledShader> res_blob;
 
 		while (!res_blob)
 		{
-			depender.clear();
+			res_blob = compile_sources(header, depender, show_box);
 
-			if (header.contains_text)
-			{
-				HAL::ShaderInclude in("shaders/", depender);
-				res_blob = ShaderCompiler::get().compile_shader(header.file_name, header.macros, compile_code_dxil, header.entry_point, header.flags, &in);
-			}
-			else
-			{
-				HAL::ShaderInclude in(header.file_name, depender);
-				res_blob = ShaderCompiler::get().compile_shader_file(header.file_name, header.macros, compile_code_dxil, header.entry_point,header.flags,  &in);
-			}
-			// The retry loop exists for editing a broken shader live. With no compiler
-			// a failure is permanent, so give back an empty shader instead of spinning.
+			// The first load has no older shader to keep, so the error's message box waits for a fix and this tries
+			// again. With no compiler a failure is permanent: give back an empty shader instead of spinning.
 			if (!res_blob && !ShaderCompiler::can_compile)
 			{
 				std::string macros;
@@ -160,11 +172,20 @@ namespace HAL
 				empty->header = header;
 				return empty;
 			}
+
+			if (!res_blob && !show_box)
+				throw std::runtime_error("shader does not compile: " + (header.contains_text ? std::string(compile_code_dxil) + " " + header.entry_point : header.file_name));
 		}
 
+		return create(header, std::move(*res_blob));
+	}
+
+	template<class _shader_type>
+	std::shared_ptr<_shader_type> Shader<_shader_type>::create(const HAL::ShaderHeader& header, CompiledShader&& compiled)
+	{
 		auto result = std::make_shared<_shader_type>();
 		result->header = header;
-		result->blob = std::move(*res_blob);
+		result->blob = std::move(compiled);
 		result->compile();
 		result->own_id();
 		result->hash = crc32(result->blob.blob);
@@ -177,6 +198,32 @@ namespace HAL
 		return result;
 	}
 
+	template<class _shader_type>
+	std::shared_ptr<_shader_type> Shader<_shader_type>::compile_newer(ResourceFileDepender& depender) const
+	{
+		auto compiled = compile_sources(get_header(), depender, false);
+		if (!compiled)
+			return nullptr;
+
+		auto result = create(get_header(), std::move(*compiled));
+		Manager::load_succeeded(result, get_header(), depender);
+		return result;
+	}
+
+	template<class _shader_type>
+	void Shader<_shader_type>::adopt(const _shader_type& newer)
+	{
+		// A shader loaded later with the old code must not be taken for this one.
+		if (blob_hash != newer.blob_hash)
+			shader_ids.erase(blob_hash);
+
+		blob = newer.blob;
+		hash = newer.hash;
+		blob_hash = newer.blob_hash;
+		slots_usage = newer.slots_usage;
+		this->set_file_depends(newer.get_file_depends());
+	}
+
 	template std::shared_ptr<PixelShader> Shader<PixelShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
 	template std::shared_ptr<VertexShader> Shader<VertexShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
 	template std::shared_ptr<GeometryShader> Shader<GeometryShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
@@ -186,6 +233,25 @@ namespace HAL
 	template std::shared_ptr<LibraryShader> Shader<LibraryShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
 	template std::shared_ptr<MeshShader> Shader<MeshShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
 	template std::shared_ptr<AmplificationShader> Shader<AmplificationShader>::load_native(const ShaderHeader&, ResourceFileDepender&);
+
+	template std::shared_ptr<PixelShader> Shader<PixelShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<VertexShader> Shader<VertexShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<GeometryShader> Shader<GeometryShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<DomainShader> Shader<DomainShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<HullShader> Shader<HullShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<ComputeShader> Shader<ComputeShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<LibraryShader> Shader<LibraryShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<MeshShader> Shader<MeshShader>::compile_newer(ResourceFileDepender&) const;
+	template std::shared_ptr<AmplificationShader> Shader<AmplificationShader>::compile_newer(ResourceFileDepender&) const;
+	template void Shader<PixelShader>::adopt(const PixelShader&);
+	template void Shader<VertexShader>::adopt(const VertexShader&);
+	template void Shader<GeometryShader>::adopt(const GeometryShader&);
+	template void Shader<DomainShader>::adopt(const DomainShader&);
+	template void Shader<HullShader>::adopt(const HullShader&);
+	template void Shader<ComputeShader>::adopt(const ComputeShader&);
+	template void Shader<LibraryShader>::adopt(const LibraryShader&);
+	template void Shader<MeshShader>::adopt(const MeshShader&);
+	template void Shader<AmplificationShader>::adopt(const AmplificationShader&);
 
 	template<class _shader_type>
 	template<class Archive>

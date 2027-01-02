@@ -179,6 +179,7 @@ export namespace Materials
 		virtual void compile() override;
 		UniversalMaterial();
 		bool need_regenerate_material = false;
+		std::optional<uint64_t> failed_files_version;   // PipelineReload::get_files_version() when the generation failed
 
 		// Header (shader include) reload versions this material was last generated
 		// against; if the shared BinaryAsset advances past these we regenerate.
@@ -265,7 +266,8 @@ export namespace Materials
 		Slots::Meshes::MaterialInfo& get_render_info();
 
 		void on_graph_changed();
-		void generate_material();
+		// False when a shader does not compile: a material that has a pipeline then stays as it was.
+		bool generate_material();
 
 		// Per-node preview capture (editor-only; see material_preview.prism).
 		// Just the raw ingredients -- building/compiling/dispatching the

@@ -127,15 +127,16 @@ namespace HAL::API
 
 namespace HAL
 {
-	void PipelineState::on_change()
+	bool PipelineState::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
-		name = desc.name;
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		// What is known without a pipeline is there even when the build stops early.
+		set_tracked(built);
 
 		// The slots every stage reads (SPIR-V reflection, HAL.Vulkan.
 		// ShaderReflection.cpp). commit_tables records resource usage -- and so
 		// the barrier compiler emits barriers -- only for these.
-		slots.clear();
 		if (desc.vertex)       slots.merge(desc.vertex->slots_usage);
 		if (desc.pixel)         slots.merge(desc.pixel->slots_usage);
 		if (desc.geometry)      slots.merge(desc.geometry->slots_usage);
@@ -144,17 +145,17 @@ namespace HAL
 		if (desc.amplification) slots.merge(desc.amplification->slots_usage);
 		if (desc.mesh)          slots.merge(desc.mesh->slots_usage);
 
-		// root_signature is set before on_change() is called (see HAL.PipelineState.cpp).
-		if (!root_signature) return;
+		// root_signature is set before build() is called (see HAL.PipelineState.cpp).
+		if (!root_signature) return false;
 
 		auto& api_dev = static_cast<API::Device&>(root_signature->get_device());
 		VkDevice vk_dev = api_dev.get_native_device();
-		if (vk_dev == VK_NULL_HANDLE) return;
+		if (vk_dev == VK_NULL_HANDLE) return false;
 
 		// Deserialized material pipelines (HAL::Wrapper) still describe the mesh-shader form on a GPU without
 		// it, where the driver rejects them (VK_ERROR_UNKNOWN); those materials draw through their vertex-stage pipelines.
 		if ((desc.mesh || desc.amplification) && !root_signature->get_device().is_mesh_shader_supported())
-			return;
+			return false;
 
 		// ---- Shader modules -------------------------------------------------
 		auto make_stage = [&](VkShaderStageFlagBits stage,
@@ -173,7 +174,7 @@ namespace HAL
 		// A declared stage whose shader is still compiling (material shaders are
 		// async) must hold the whole pipeline back: dropping just that stage builds
 		// a valid pipeline without it -- a missing pixel shader then draws depth
-		// and no color, black until the shader lands and on_change() runs again.
+		// and no color, black until the shader lands and the pipeline is built again.
 		bool all_stages_ready = true;
 		auto add_stage = [&](VkShaderStageFlagBits stage, auto& shader_ptr)
 		{
@@ -209,7 +210,7 @@ namespace HAL
 						   << "(precompiled shader missing from the cache)" << Log::endl;
 			for (VkShaderModule m : modules_to_destroy)
 				vkDestroyShaderModule(vk_dev, m, nullptr);
-			return; // vk_pipeline stays null; draws with it are skipped until the shaders land
+			return false; // vk_pipeline stays null; draws with it are skipped until the shaders land
 		}
 
 		// A mesh pipeline has no vertex-pulling input assembly and must NOT declare
@@ -383,10 +384,10 @@ namespace HAL
 											   nullptr, &pipeline);
 		if (r == VK_SUCCESS)
 		{
-			tracked_info->vk_pipeline = pipeline;
-			tracked_info->vk_device   = vk_dev;
-			tracked_info->vk_topology = ia.topology;
-			tracked_info->is_mesh     = has_mesh;
+			built->vk_pipeline = pipeline;
+			built->vk_device   = vk_dev;
+			built->vk_topology = ia.topology;
+			built->is_mesh     = has_mesh;
 		}
 		else
 			Log::get() << Log::level_warning << "vkCreateGraphicsPipelines failed "
@@ -396,29 +397,31 @@ namespace HAL
 		for (auto m : modules_to_destroy)
 			if (m != VK_NULL_HANDLE)
 				vkDestroyShaderModule(vk_dev, m, nullptr);
+
+		return built->is_built();
 	}
 
-	void ComputePipelineState::on_change()
+	bool ComputePipelineState::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
-		tracked_info->is_compute = true;   // also while not built: binding it then clears the compute slot
-		name = desc.name;
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		set_tracked(built);
+		built->is_compute = true;
 
-		slots.clear();
 		if (desc.shader)
 			slots.merge(desc.shader->slots_usage);
 
-		if (!root_signature || !desc.shader) return;
+		if (!root_signature || !desc.shader) return false;
 
 		auto& api_dev = static_cast<API::Device&>(root_signature->get_device());
 		VkDevice vk_dev = api_dev.get_native_device();
-		if (vk_dev == VK_NULL_HANDLE) return;
+		if (vk_dev == VK_NULL_HANDLE) return false;
 
 		const auto& blob = desc.shader->get_blob();
 		if (blob.empty() || blob.size() % 4 != 0)
 		{
 			Log::get() << Log::level_error << "compute pipeline '" << desc.name << "': no usable shader blob (" << blob.size() << " bytes)" << Log::endl;
-			return;
+			return false;
 		}
 
 		// Use the entry point name from compilation (-E flag), e.g. "CS".
@@ -434,7 +437,7 @@ namespace HAL
 		if (cs_module == VK_NULL_HANDLE)
 		{
 			Log::get() << Log::level_error << "vkCreateShaderModule failed for compute pipeline '" << desc.name << "' code=" << (int)module_result << Log::endl;
-			return;
+			return false;
 		}
 
 		VkComputePipelineCreateInfo cp_ci{ VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO };
@@ -448,40 +451,41 @@ namespace HAL
 		const VkResult pipeline_result = vkCreateComputePipelines(vk_dev, VK_NULL_HANDLE, 1, &cp_ci, nullptr, &pipeline);
 		if (pipeline_result != VK_SUCCESS)
 			Log::get() << Log::level_error << "vkCreateComputePipelines failed for '" << desc.name << "' code=" << (int)pipeline_result << Log::endl;
-		tracked_info->vk_pipeline = pipeline;
-		tracked_info->vk_device   = vk_dev;
+		built->vk_pipeline = pipeline;
+		built->vk_device   = vk_dev;
 
 		vkDestroyShaderModule(vk_dev, cs_module, nullptr);
+		return built->is_built();
 	}
 
-	void StateObject::on_change()
+	bool StateObject::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
-		tracked_info->is_ray_tracing = true;
-		group_indices.clear();
-		group_handles.clear();
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		auto& group_indices = built->group_indices;
+		auto& group_handles = built->group_handles;
+		built->is_ray_tracing = true;
 
 		// What every raytrace dispatch touches through its shaders, for the
 		// barrier tracker -- same merge as the D3D12 state object.
-		slots.clear();
 		for (auto& l : desc.libraries)
 			if (l.library) slots.merge(l.library->slots_usage);
 		for (auto& c : desc.collections)
-			slots.merge(c->slots);
+			slots.merge(c->get_tracked()->slots);
 
 		// A collection only describes; the pipeline is built where it is linked.
 		if (desc.type == StateObjectType::Collection || !desc.global_root)
 		{
-			event_change();
-			return;
+			set_tracked(built);
+			return true;
 		}
 
 		auto& dev = static_cast<API::Device&>(desc.global_root->get_device());
 		const VkDevice vk_dev = dev.get_native_device();
 		if (!dev.fn_create_rt_pipelines || vk_dev == VK_NULL_HANDLE)
 		{
-			event_change();
-			return;
+			set_tracked(built);
+			return true;
 		}
 
 		std::vector<const StateObjectDesc*> parts{ &desc };
@@ -588,7 +592,7 @@ namespace HAL
 			ci.maxPipelineRayRecursionDepth = std::min<uint32_t>(recursion, std::max<uint32_t>(1, dev.rt_max_recursion_depth));
 			ci.layout                       = dev.get_pipeline_layout();
 			dev.fn_create_rt_pipelines(vk_dev, VK_NULL_HANDLE, VK_NULL_HANDLE, 1, &ci, nullptr, &pipeline);
-			ASSERT(pipeline != VK_NULL_HANDLE && "vkCreateRayTracingPipelinesKHR failed");
+			ASSERT((pipeline != VK_NULL_HANDLE || replacement) && "vkCreateRayTracingPipelinesKHR failed");
 		}
 
 		for (auto& [blob, shader_module] : modules)
@@ -596,8 +600,8 @@ namespace HAL
 
 		if (pipeline != VK_NULL_HANDLE)
 		{
-			tracked_info->vk_pipeline = pipeline;
-			tracked_info->vk_device   = vk_dev;
+			built->vk_pipeline = pipeline;
+			built->vk_device   = vk_dev;
 
 			const size_t handle_size = sizeof(HAL::ShaderIdentifier);
 			group_handles.resize(groups.size() * handle_size);
@@ -607,16 +611,20 @@ namespace HAL
 				group_indices[group_names[i]] = i;
 		}
 
-		event_change();
+		if (pipeline == VK_NULL_HANDLE && replacement)
+			return false;
+		set_tracked(built);
+		return true;
 	}
 
 	HAL::ShaderIdentifier StateObject::get_shader_id(std::wstring_view name)
 	{
 		// An all-zero handle is a null shader group: a ray reaching it does nothing.
 		HAL::ShaderIdentifier id{};
-		auto it = group_indices.find(std::wstring(name));
-		if (it != group_indices.end())
-			std::memcpy(id.data(), group_handles.data() + size_t(it->second) * id.size(), id.size());
+		auto built = get_tracked();
+		auto it = built->group_indices.find(std::wstring(name));
+		if (it != built->group_indices.end())
+			std::memcpy(id.data(), built->group_handles.data() + size_t(it->second) * id.size(), id.size());
 		return id;
 	}
 

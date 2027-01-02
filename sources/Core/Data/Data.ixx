@@ -162,6 +162,12 @@ export
 			table.clear();
 		}
 
+		void erase(const I& i)
+		{
+			std::lock_guard<std::mutex> g(m);
+			table.erase(i);
+		}
+
 		cache() = default;
 
 		cache(std::function<V(const I&)> create_func) : create_func(create_func) {}

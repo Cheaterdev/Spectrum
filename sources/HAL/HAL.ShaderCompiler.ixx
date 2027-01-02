@@ -64,8 +64,9 @@ export namespace HAL
 		// errors: when given, a failed compile writes DXC's message there
 		// instead of logging it and popping a message box (engine shader loads
 		// rely on the box to pause for a fix before retrying).
-		std::optional<CompiledShader> compile_shader(std::string shader_text, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr, std::string file_name = "", std::string* errors = nullptr);
-		std::optional<CompiledShader> compile_shader_file(std::string filename, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr);
+		// show_box: false only logs the error.
+		std::optional<CompiledShader> compile_shader(std::string shader_text, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr, std::string file_name = "", std::string* errors = nullptr, bool show_box = true);
+		std::optional<CompiledShader> compile_shader_file(std::string filename, std::vector < ShaderMacro> macros, std::string target = "lib_6_3", std::string entry_point = "", ShaderOptions options = ShaderOptions::None, ShaderInclude* includer = nullptr, bool show_box = true);
 
 	private:
 		ShaderCompiler();

@@ -57,6 +57,21 @@ export
 		}
 	};
 
+	// While one lives, a shader that does not compile on this thread throws: for a caller that has something older to
+	// keep. Otherwise a message box asks to fix it.
+	class ShaderErrorsThrow
+	{
+		const bool outer;
+
+	public:
+		ShaderErrorsThrow();
+		~ShaderErrorsThrow();
+		ShaderErrorsThrow(const ShaderErrorsThrow&) = delete;
+		ShaderErrorsThrow& operator=(const ShaderErrorsThrow&) = delete;
+
+		static bool active();
+	};
+
 	// A loaded shader is not looked up while its archive is read: that runs on every asset worker at once and most
 	// of what a material saves (its lazy PSO variants) is never created. It is resolved on first access instead,
 	// once for all copies of this handle, and the shader resource map still gives one object per header.
@@ -207,6 +222,8 @@ export
 
 			friend Manager;
 		protected:
+			Shader() = default;
+
 			static const char* compile_code;
 			static const char* compile_code_dxil;
 
@@ -215,14 +232,8 @@ export
 
 			virtual void compile() {};
 
-			void operator=(const Shader& r)
-			{
-				Manager::operator=(r);
-				blob = r.blob;
-				hash = r.hash;
-				slots_usage = r.slots_usage;
-				on_change();
-			}
+			static std::optional<CompiledShader> compile_sources(const HAL::ShaderHeader& header, ResourceFileDepender& depender, bool show_box);
+			static std::shared_ptr<_shader_type> create(const HAL::ShaderHeader& header, CompiledShader&& compiled);
 
 			void own_id()
 			{
@@ -241,7 +252,15 @@ export
 					CompiledShader blob;
 
 			UsedSlots slots_usage;
-			events::event<> on_change;
+
+			// Not assignable: its pipelines have to change with it, which PipelineReload does through these two.
+			Shader& operator=(const Shader&) = delete;
+			// The shader compiled from its sources as they are now, also into the shader cache; null if that fails.
+			// `depender` gets the files read either way. Changes nothing here.
+			std::shared_ptr<_shader_type> compile_newer(ResourceFileDepender& depender) const;
+			// Becomes `newer`, under its own id: pipelines are looked up by it.
+			void adopt(const _shader_type& newer);
+
 			const unsigned int& get_hash() const
 			{
 				return hash;

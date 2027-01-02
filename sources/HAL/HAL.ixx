@@ -40,6 +40,7 @@ export import :TextureData;
 
 export import :FrameManager;
 export import :PipelineState;
+export import :PipelineReload;
 export import :CommandList;
 export import :CommandListRecorder;
 

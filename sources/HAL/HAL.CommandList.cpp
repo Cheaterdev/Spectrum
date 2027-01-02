@@ -226,7 +226,7 @@ namespace HAL
 
 	void CommandList::setup_debug(SignatureDataSetter* setter)
 	{
-		if (!current_pipeline || !current_pipeline->debuggable) return;
+		if (!current_pipeline || !current_build->debuggable) return;
 		Slots::Binding::DebugInfo info;
 		info.debug = debug_buffers->entries;
 		info.logCount = debug_buffers->log_count;
@@ -235,7 +235,7 @@ namespace HAL
 
 	void CommandList::print_debug()
 	{
-		if (!current_pipeline->debuggable) return;
+		if (!current_build->debuggable) return;
 
 		auto pso_name = current_pipeline->name;
 
@@ -363,6 +363,7 @@ namespace HAL
 	void CommandList::invalidate_state()
 	{
 		current_pipeline = nullptr;
+		current_build = nullptr;
 		if (graphics) { graphics->invalidate_signature(); graphics->invalidate_tables(); }
 		if (compute)  { compute->invalidate_signature();  compute->invalidate_tables();  }
 
@@ -377,6 +378,7 @@ namespace HAL
 	void CommandList::end()
 	{
 		current_pipeline = nullptr;
+		current_build = nullptr;
 
 		// Reserve the last operation's barriers_after point -- nothing follows
 		// it to trigger the close in begin_op.
@@ -1687,8 +1689,9 @@ namespace HAL
 
 			if (pipeline)
 			{
-				compiler.set_pipeline(pipeline);
-				track_object(*pipeline);
+				current_build = pipeline->get_tracked();
+				compiler.set_pipeline(pipeline->name, current_build);
+				tracked_resources.emplace_back(current_build);
 
 				if (!first_pipeline) first_pipeline = pipeline;
 			}
@@ -1954,7 +1957,7 @@ namespace HAL
 				// Collect what this command binds, before recording any of it.
 				auto for_each_bound = [&](auto&& fn)
 				{
-					for (auto& slot : pipeline->slots.slots_usage)
+					for (auto& slot : get_base().current_build->slots.slots_usage)
 					{
 						auto& table = tables[get_table_index(slot)];
 
@@ -2028,7 +2031,7 @@ namespace HAL
 		if constexpr (Debug::check_errors)
 		{
 			auto pipeline = get_base().current_pipeline;
-			const UsedSlots& checked = check_scope ? *check_scope : pipeline->slots;
+			const UsedSlots& checked = check_scope ? *check_scope : get_base().current_build->slots;
 			for (auto& slot : checked.slots_usage)
 			{
 				auto id = get_table_index(slot);
@@ -2068,25 +2071,13 @@ namespace HAL
 
 	void SignatureDataSetter::set_pipeline(std::shared_ptr<PipelineStateBase> pipeline)
 	{
-		{
-			std::set<SlotID> diff;
-
-			std::set_difference(used_slots.slots_usage.begin(), used_slots.slots_usage.end(),
-								pipeline->slots.slots_usage.begin(), pipeline->slots.slots_usage.end(),
-								std::inserter(diff, diff.begin()));
-
-			for (auto& s : diff)
-			{
-				auto i = get_table_index(s);
-			}
-		}
-
 		if (pipeline->root_signature)
 			set_signature(pipeline->root_signature);
 
 		base.set_pipeline_internal(pipeline.get());
 
-		used_slots = pipeline->slots;
+		const UsedSlots& slots = base.current_build->slots;
+		used_slots = slots;
 
 		// Shaders that also run under indirect draws read IndirectDraw to tell the
 		// two apart (draw_data.hlsl). Default it to "direct" here: an indirect
@@ -2097,8 +2088,8 @@ namespace HAL
 		// pipeline there may read it. Raytracing pipelines, which have a signature
 		// of their own, never do.
 		const bool draws_or_computes = root_sig == base.get_device().get_root_signature();
-		const bool reads_draw_id  = pipeline->slots.slots_usage.contains(Slots::Binding::IndirectDraw::ID)
-								 || pipeline->slots.slots_usage.empty();
+		const bool reads_draw_id  = slots.slots_usage.contains(Slots::Binding::IndirectDraw::ID)
+								 || slots.slots_usage.empty();
 		if (draws_or_computes && reads_draw_id)
 		{
 			const auto i = get_table_index(Slots::Binding::IndirectDraw::ID);

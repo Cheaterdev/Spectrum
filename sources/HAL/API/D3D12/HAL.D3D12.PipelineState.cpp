@@ -159,25 +159,26 @@ namespace HAL
 		ComPtr<ID3D12PipelineState> PipelineStateBase::get_native()
 		{
 			auto self = static_cast<HAL::PipelineStateBase*>(this);
-			return self->tracked_info->pipeline_state;
+			return self->get_tracked()->pipeline_state;
 		}
 
 		ComPtr<ID3D12StateObject> PipelineStateBase::get_native_state()
 		{
 			auto self = static_cast<HAL::PipelineStateBase*>(this);
-			return self->tracked_info->state_object;
+			return self->get_tracked()->state_object;
 		}
 
 		std::string PipelineStateBase::get_cache()
 		{
 			auto self = static_cast<HAL::PipelineStateBase*>(this);
-			if (!self->tracked_info->pipeline_state)
+			auto pipeline_state = self->get_tracked()->pipeline_state;
+			if (!pipeline_state)
 			{
 				return "";
 			}
 
 			ComPtr<ID3DBlob> blob;
-			self->tracked_info->pipeline_state->GetCachedBlob(&blob);
+			pipeline_state->GetCachedBlob(&blob);
 			std::string str(static_cast<const char*>(blob->GetBufferPointer()), blob->GetBufferSize());
 
 			return str;
@@ -186,12 +187,16 @@ namespace HAL
 
 	HAL::ShaderIdentifier StateObject::get_shader_id(std::wstring_view name)
 	{
-		return identify(state_object_properties->GetShaderIdentifier(name.data()));
+		// Null while it is not built: a null identifier runs no shader.
+		auto properties = get_tracked()->state_object_properties;
+		return properties ? identify(properties->GetShaderIdentifier(name.data())) : HAL::ShaderIdentifier{};
 	}
 
-	void StateObject::on_change()
+	bool StateObject::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		auto& debuggable = built->debuggable;
 		identifiers_kept = false;
 
 		// Tier 1.1 can extend a state object (AddToStateObject), which needs this flag on it and, for an executable
@@ -228,24 +233,24 @@ namespace HAL
 				shader_config->Config(desc.max_payload_size_in_bytes, desc.max_attribute_size_in_bytes);
 			}
 
-			slots = base->slots;
-			debuggable = base->debuggable;
+			slots = base->get_tracked()->slots;
+			debuggable = base->get_tracked()->debuggable;
 
 			for (auto& c : added_collections)
 			{
 				auto shared_collection = addition.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
 				shared_collection->SetExistingCollection(c->get_native_state().Get());
-				debuggable |= c->debuggable;
-				slots.merge(c->slots);
+				debuggable |= c->get_tracked()->debuggable;
+				slots.merge(c->get_tracked()->slots);
 			}
 
 			TEST(device, device.get_native_device()->AddToStateObject(addition, base->get_native_state().Get(),
-				IID_PPV_ARGS(&tracked_info->state_object)));
-			TEST(device, tracked_info->state_object.As(&state_object_properties));
-			ASSERT(state_object_properties);
+				IID_PPV_ARGS(&built->state_object)));
+			TEST(device, built->state_object.As(&built->state_object_properties));
+			ASSERT(built->state_object_properties);
 			identifiers_kept = true;
-			event_change();
-			return;
+			set_tracked(built);
+			return true;
 		}
 
 		D3D12_STATE_OBJECT_TYPE type = D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE;
@@ -363,7 +368,7 @@ namespace HAL
 		{
 			auto shared_collection = raytracing_pipeline.CreateSubobject<CD3DX12_EXISTING_COLLECTION_SUBOBJECT>();
 			shared_collection->SetExistingCollection(c->get_native_state().Get());
-			debuggable |= c->debuggable;
+			debuggable |= c->get_tracked()->debuggable;
 
 			// The top-level pipeline is built from EXISTING COLLECTIONS, not
 			// from desc.libraries directly (that loop above only runs for a
@@ -374,28 +379,32 @@ namespace HAL
 			// touches (e.g. VoxelOutput's UAV write) is invisible to the
 			// barrier tracker even though each Collection's OWN slots are
 			// correctly populated.
-			slots.merge(c->slots);
+			slots.merge(c->get_tracked()->slots);
 		}
 
 		{
 			PROFILE(L"state_object_create");
-			TEST(desc.global_root->get_device(),
-				desc.global_root->get_device().get_native_device()->CreateStateObject(raytracing_pipeline, IID_PPV_ARGS(&tracked_info->state_object)));
+			const HRESULT hr = desc.global_root->get_device().get_native_device()->CreateStateObject(raytracing_pipeline, IID_PPV_ARGS(&built->state_object));
+			if (failed(hr) && replacement)
+				return false;
+			TEST(desc.global_root->get_device(), hr);
 		}
-		TEST(desc.global_root->get_device(), tracked_info->state_object.As(&state_object_properties));
-		ASSERT(state_object_properties);
-		event_change();
+		TEST(desc.global_root->get_device(), built->state_object.As(&built->state_object_properties));
+		ASSERT(built->state_object_properties);
+		set_tracked(built);
+		return true;
 	}
 
-	void PipelineState::on_change()
+	bool PipelineState::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		auto& debuggable = built->debuggable;
 
 		PSOCreator creator;
 
 		creator.include(root_signature->get_native().Get());
 
-		slots.clear();
 		if (desc.vertex)
 		{
 			creator.include(desc.vertex);
@@ -515,22 +524,19 @@ namespace HAL
 
 		auto cached = creator.get_desc();
 		HRESULT hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
-			&cached, IID_PPV_ARGS(&tracked_info->pipeline_state)));
+			&cached, IID_PPV_ARGS(&built->pipeline_state)));
 
 		if (failed(hr))
 		{
 			hr = (root_signature->get_device().get_native_device()->CreatePipelineState(
-				&non_cached, IID_PPV_ARGS(&tracked_info->pipeline_state)));
+				&non_cached, IID_PPV_ARGS(&built->pipeline_state)));
 		}
 
 		if (hr == WinResult::InvalidArg)
-		{
-			return;
-		}
+			return false;
 
 		cache.clear();
 
-		debuggable = false;
 		debuggable |= desc.vertex && desc.vertex->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 		debuggable |= desc.pixel && desc.pixel->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 		debuggable |= desc.geometry && desc.geometry->slots_usage.uses(Slots::Binding::DebugInfo::ID);
@@ -539,19 +545,21 @@ namespace HAL
 		debuggable |= desc.mesh && desc.mesh->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 		debuggable |= desc.amplification && desc.amplification->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 
-		name = desc.name;
+		set_tracked(built);
+		return built->is_built();
 	}
 
-	void ComputePipelineState::on_change()
+	bool ComputePipelineState::build(bool replacement)
 	{
-		tracked_info.reset(new API::TrackedPipeline());
+		auto built = std::make_shared<API::TrackedPipeline>();
+		auto& slots = built->slots;
+		auto& debuggable = built->debuggable;
 
 		D3D12_COMPUTE_PIPELINE_STATE_DESC pso_desc = {};
 
 		if (root_signature)
 			pso_desc.pRootSignature = root_signature->get_native().Get();
 
-		slots.clear();
 		if (desc.shader)
 		{
 			pso_desc.CS = { desc.shader->get_blob().data(), static_cast<uint>(desc.shader->get_blob().size()) };
@@ -569,19 +577,19 @@ namespace HAL
 		}
 
 		HRESULT hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(
-			&pso_desc, IID_PPV_ARGS(&tracked_info->pipeline_state)));
+			&pso_desc, IID_PPV_ARGS(&built->pipeline_state)));
 
 		if (failed(hr))
 		{
 			pso_desc.CachedPSO = {};
 			hr = (root_signature->get_device().get_native_device()->CreateComputePipelineState(
-				&pso_desc, IID_PPV_ARGS(&tracked_info->pipeline_state)));
+				&pso_desc, IID_PPV_ARGS(&built->pipeline_state)));
 		}
 
 		debuggable = desc.shader && desc.shader->slots_usage.uses(Slots::Binding::DebugInfo::ID);
 
-		name = desc.name;
-
 		cache.clear();
+		set_tracked(built);
+		return built->is_built();
 	}
 }

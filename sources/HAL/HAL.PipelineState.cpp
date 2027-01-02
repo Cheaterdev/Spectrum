@@ -3,6 +3,7 @@ import Core;
 import :Device;
 import :Shader;
 import :PSO;
+import :PipelineReload;
 import :Utils;   // get_backend_name() for per-backend PSO cache
 
 SERIALIZE_IMPL(HAL::PipelineStateDesc)
@@ -49,16 +50,34 @@ namespace HAL
 	PipelineState::PipelineState(Device& device, PipelineStateDesc _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
+		name = desc.name;
 		root_signature = device.get_root_signature();
-		on_change();
-		register_shader(desc.pixel);
-		register_shader(desc.vertex);
-		register_shader(desc.hull);
-		register_shader(desc.domain);
-		register_shader(desc.geometry);
+	}
 
-		register_shader(desc.mesh);
-		register_shader(desc.amplification);
+	void PipelineState::visit_shaders(const ShaderVisitor& visitor) const
+	{
+		visit(visitor, desc.vertex);
+		visit(visitor, desc.pixel);
+		visit(visitor, desc.geometry);
+		visit(visitor, desc.hull);
+		visit(visitor, desc.domain);
+		visit(visitor, desc.mesh);
+		visit(visitor, desc.amplification);
+	}
+
+	std::shared_ptr<PipelineStateBase> PipelineState::build_newer(const PipelineChanges& changes) const
+	{
+		PipelineStateDesc changed = desc;
+		changed.vertex = changes.latest(desc.vertex);
+		changed.pixel = changes.latest(desc.pixel);
+		changed.geometry = changes.latest(desc.geometry);
+		changed.hull = changes.latest(desc.hull);
+		changed.domain = changes.latest(desc.domain);
+		changed.mesh = changes.latest(desc.mesh);
+		changed.amplification = changes.latest(desc.amplification);
+
+		ptr newer(new PipelineState(root_signature->get_device(), changed, ""));
+		return newer->build(true) ? newer : nullptr;
 	}
 
 	PipelineStateCache::~PipelineStateCache()
@@ -113,6 +132,7 @@ namespace HAL
 			{
 				PROFILE(L"pso_create_graphics");
 				state = PipelineState::ptr(new PipelineState(this->device, desc, binary));
+				this->device.get_pipeline_reload().create(state);
 			}
 
 			if (!key.empty())
@@ -135,6 +155,7 @@ namespace HAL
 				{
 					PROFILE(L"pso_create_compute");
 					state = ComputePipelineState::ptr(new ComputePipelineState(this->device, desc, binary));
+					this->device.get_pipeline_reload().create(state);
 				}
 
 				if (!key.empty())
@@ -215,9 +236,22 @@ namespace HAL
 	ComputePipelineState::ComputePipelineState(Device& device, const ComputePipelineStateDesc& _desc, std::string cache) : desc(_desc)
 	{
 		this->cache = cache;
+		name = desc.name;
 		root_signature = device.get_root_signature();
-		on_change();
-		register_shader(desc.shader);
+	}
+
+	void ComputePipelineState::visit_shaders(const ShaderVisitor& visitor) const
+	{
+		visit(visitor, desc.shader);
+	}
+
+	std::shared_ptr<PipelineStateBase> ComputePipelineState::build_newer(const PipelineChanges& changes) const
+	{
+		ComputePipelineStateDesc changed = desc;
+		changed.shader = changes.latest(desc.shader);
+
+		ptr newer(new ComputePipelineState(root_signature->get_device(), changed, ""));
+		return newer->build(true) ? newer : nullptr;
 	}
 
 	void LibraryObject::export_shader(std::wstring name, std::wstring as)
@@ -243,42 +277,55 @@ namespace HAL
 		// Members are initialized in declaration order: base and added_collections, then desc from them.
 		: base(std::move(parent)), added_collections(std::move(added)), desc(extended(base->desc, added_collections))
 	{
-		for (auto& l : desc.libraries)
-		{
-			register_shader(l.library);
-		}
-		for (auto& c : desc.collections)
-		{
-			c->event_change.register_handler(this, [this]()
-				{
-					on_change();
-				});
-		}
-		on_change();
-
-		// Later rebuilds (a collection or shader changed) build everything from `desc`.
-		base.reset();
-		added_collections.clear();
+		name = base->name;
 	}
 
 	StateObject::ptr StateObject::add(const ptr& base, const std::list<ptr>& collections)
 	{
-		return ptr(new StateObject(base, collections));
+		ptr result(new StateObject(base, collections));
+		result->desc.global_root->get_device().get_pipeline_reload().create(result);
+
+		// A later rebuild (a shader changed) builds everything from `desc`.
+		result->base.reset();
+		result->added_collections.clear();
+		return result;
 	}
 
-	StateObject::StateObject(StateObjectDesc& _desc) : desc(_desc)
+	StateObject::StateObject(const StateObjectDesc& _desc) : desc(_desc)
+	{
+		name = desc.type == StateObjectType::Collection ? "raytracing collection" : "raytracing pipeline";
+	}
+
+	StateObject::ptr StateObject::create(const StateObjectDesc& desc)
+	{
+		ptr result(new StateObject(desc));
+		desc.global_root->get_device().get_pipeline_reload().create(result);
+		return result;
+	}
+
+	void StateObject::visit_shaders(const ShaderVisitor& visitor) const
 	{
 		for (auto& l : desc.libraries)
-		{
-			register_shader(l.library);
-		}
+			visit(visitor, l.library);
 		for (auto& c : desc.collections)
-		{
-			c->event_change.register_handler(this, [this]()
-				{
-					on_change();
-				});
-		}
-		on_change();
+			c->visit_shaders(visitor);
+	}
+
+	std::shared_ptr<PipelineStateBase> StateObject::build_newer(const PipelineChanges& changes) const
+	{
+		StateObjectDesc changed = desc;
+		for (auto& l : changed.libraries)
+			l.library = changes.latest(l.library);
+		for (auto& c : changed.collections)
+			c = changes.latest(c);
+
+		ptr newer(new StateObject(changed));
+		return newer->build(true) ? newer : nullptr;
+	}
+
+	std::shared_ptr<StateObject> PipelineChanges::latest(const std::shared_ptr<StateObject>& collection) const
+	{
+		auto it = newer.find(collection.get());
+		return it == newer.end() ? collection : std::static_pointer_cast<StateObject>(it->second);
 	}
 }

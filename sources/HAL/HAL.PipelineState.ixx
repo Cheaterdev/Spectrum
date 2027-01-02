@@ -37,33 +37,89 @@ export namespace HAL
 		SERIALIZE_DECL();
 	};
 
+	class PipelineStateBase;
+	class StateObject;
+
+	// What a reload made so far: newer shaders, and newer collections built from them, by the object they replace.
+	class PipelineChanges
+	{
+		std::map<const void*, std::shared_ptr<void>> newer;
+
+	public:
+		void add(const void* old, std::shared_ptr<void> newer_object) { newer[old] = std::move(newer_object); }
+		void clear() { newer.clear(); }
+		bool empty() const { return newer.empty(); }
+		bool contains(const void* old) const { return newer.contains(old); }
+
+		// The newer one, or `shader` itself when it has not changed.
+		template<class T>
+		ShaderWithId<T> latest(const ShaderWithId<T>& shader) const
+		{
+			if (shader)
+				if (auto it = newer.find(shader.operator->()); it != newer.end())
+					return std::static_pointer_cast<T>(it->second);
+			return shader;
+		}
+
+		std::shared_ptr<StateObject> latest(const std::shared_ptr<StateObject>& collection) const;
+	};
+
+	// A pipeline is always built whole, from shaders that belong together. When their sources change, PipelineReload
+	// builds a second pipeline from the new shaders and this one takes over the result, or stays as it was.
 	class PipelineStateBase : public trackable<API::TrackedPipeline>, public virtual events::prop_handler, public API::PipelineStateBase
 	{
 		friend class API::PipelineStateBase;
+		friend class PipelineReload;
+
+		mutable std::mutex tracked_mutex;
+
+		// Some of its shaders have changed and it has not, because another one does not compile (or it was never built for
+		// that reason).
+		std::atomic<bool> outdated = false;
+
+		using trackable<API::TrackedPipeline>::tracked_info;
 	protected:
 
 		std::string cache;
 
-		virtual ~PipelineStateBase() {};
+		void set_tracked(std::shared_ptr<API::TrackedPipeline> built)
+		{
+			std::lock_guard<std::mutex> g(tracked_mutex);
+			tracked_info = std::move(built);
+		}
+
+		// From the description's shaders. False when the driver refuses them; a `replacement` that fails is not an error.
+		virtual bool build(bool replacement) = 0;
+
+		using ShaderVisitor = std::function<void(const void* shader, const ResourceFileDepender& files)>;
+		virtual void visit_shaders(const ShaderVisitor& visit) const = 0;
+
+		// The same pipeline with the changed shaders, null when it cannot be built.
+		virtual std::shared_ptr<PipelineStateBase> build_newer(const PipelineChanges& changes) const = 0;
 
 		template<class T>
-		void register_shader(T shader)
+		static void visit(const ShaderVisitor& visitor, const ShaderWithId<T>& shader)
 		{
-			if (shader) shader->on_change.register_handler(this, [this]() { on_change(); });
+			if (shader)
+				visitor(shader.operator->(), shader->get_file_depends());
 		}
 
 	public:
-		UsedSlots slots;
-		bool debuggable = false;
+		virtual ~PipelineStateBase() {};
+
 		std::string name;
 		RootSignature::ptr root_signature;
-		virtual	void on_change() = 0;
 
-		// False while a shader it needs is still compiling: draws with it are skipped.
+		std::shared_ptr<API::TrackedPipeline> get_tracked() const
+		{
+			std::lock_guard<std::mutex> g(tracked_mutex);
+			return tracked_info;
+		}
+
+		// False while it has no usable set of shaders: draws with it are skipped.
 		bool is_built() const
 		{
-			auto t = tracked_info;
-			return t && t->is_built();
+			return get_tracked()->is_built();
 		}
 	};
 
@@ -77,9 +133,13 @@ export namespace HAL
 		PipelineState() = default;
 		using ptr = s_ptr<PipelineState>;
 		const  PipelineStateDesc desc;
-		void on_change() override;
 
 		static ptr create(Device& device, PipelineStateDesc& desc, std::string name);
+
+	protected:
+		bool build(bool replacement) override;
+		void visit_shaders(const ShaderVisitor& visit) const override;
+		std::shared_ptr<PipelineStateBase> build_newer(const PipelineChanges& changes) const override;
 	};
 
 	struct ComputePipelineStateDesc
@@ -96,7 +156,9 @@ export namespace HAL
 
 	class ComputePipelineState : public PipelineStateBase
 	{
-		void on_change() override;
+		bool build(bool replacement) override;
+		void visit_shaders(const ShaderVisitor& visit) const override;
+		std::shared_ptr<PipelineStateBase> build_newer(const PipelineChanges& changes) const override;
 
 		friend class PipelineStateCache;
 		explicit ComputePipelineState(Device& device, const ComputePipelineStateDesc& _desc, std::string cache);
@@ -145,8 +207,6 @@ export namespace HAL
 		void export_shader(std::wstring name, std::wstring as = L"");
 	};
 
-	class StateObject;
-
 	enum class StateObjectType:uint
 	{
 		Collection,
@@ -170,11 +230,13 @@ export namespace HAL
 
 	class StateObject :public PipelineStateBase, public  API::StateObject, public TypedObject<StateObject>
 	{
-		void on_change() override;
+		bool build(bool replacement) override;
+		void visit_shaders(const ShaderVisitor& visit) const override;
+		std::shared_ptr<PipelineStateBase> build_newer(const PipelineChanges& changes) const override;
 
 		static HAL::ShaderIdentifier identify(void* data);
 
-		// Set only while the extension constructor below runs: on_change() then adds `added_collections` to `base`
+		// Set only while add() runs: build() then adds `added_collections` to `base`
 		// (D3D12: AddToStateObject, which compiles only what is new) instead of building everything again. A
 		// backend without that ignores them and builds `desc`, which already holds both.
 		std::shared_ptr<StateObject> base;
@@ -182,8 +244,9 @@ export namespace HAL
 
 		static StateObjectDesc extended(const StateObjectDesc& base, const std::list<std::shared_ptr<StateObject>>& added);
 		StateObject(std::shared_ptr<StateObject> base, std::list<std::shared_ptr<StateObject>> added);
+		explicit StateObject(const StateObjectDesc& desc);
 
-		// Set by on_change() when it extended `base` in place, so the identifiers of what `base` exports are unchanged.
+		// Set by build() when it extended `base` in place, so the identifiers of what `base` exports are unchanged.
 		bool identifiers_kept = false;
 
 	public:
@@ -191,10 +254,13 @@ export namespace HAL
 		const StateObjectDesc desc;
 		using ptr = std::shared_ptr<StateObject>;
 
+		// A reload has replaced the pipeline: every identifier has to be fetched again.
 		events::event<> event_change;
-		StateObject(StateObjectDesc& desc);
+
+		static ptr create(const StateObjectDesc& desc);
 
 		virtual ~StateObject() = default;
+		// Null while the object is not built.
 		HAL::ShaderIdentifier get_shader_id(std::wstring_view name);
 
 		// A state object that is `base` plus these collections. `base` stays valid and in use, and the shader

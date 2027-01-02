@@ -459,15 +459,14 @@ namespace HAL
 		});
 	}
 
-	void DelayedCommandList::set_pipeline(HAL::PipelineStateBase* pipeline)
+	void DelayedCommandList::set_pipeline(const std::string& name, std::shared_ptr<API::TrackedPipeline> pipeline)
 	{
 		if constexpr (BuildOptions::dev)
 			debug_recorder.push_back({CommandType::SetPipeline,
-				"SetPipeline " + std::string(pipeline->name.begin(), pipeline->name.end())});
-		auto info = pipeline->get_tracked();
-		push_fn(CommandType::SetPipeline, [info](API::CommandList& list)
+				"SetPipeline " + name});
+		push_fn(CommandType::SetPipeline, [pipeline](API::CommandList& list)
 		{
-			list.set_pipeline(info);
+			list.set_pipeline(pipeline);
 		});
 	}
 

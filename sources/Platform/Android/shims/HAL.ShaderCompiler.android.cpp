@@ -10,7 +10,7 @@ namespace HAL
 
 	std::optional<CompiledShader> ShaderCompiler::compile_shader(
 		std::string shaderText, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
-		ShaderOptions options, ShaderInclude* includer, std::string file_name, std::string* errors)
+		ShaderOptions options, ShaderInclude* includer, std::string file_name, std::string* errors, bool show_box)
 	{
 		const std::string message = "no shader compiler on Android (entry '" + entry_point + "', file '" + file_name + "')";
 		if (errors)
@@ -22,7 +22,7 @@ namespace HAL
 
 	std::optional<CompiledShader> ShaderCompiler::compile_shader_file(
 		std::string filename, std::vector<ShaderMacro> macros, std::string target, std::string entry_point,
-		ShaderOptions options, ShaderInclude* includer)
+		ShaderOptions options, ShaderInclude* includer, bool show_box)
 	{
 		Log::get() << Log::level_warning << "no shader compiler on Android (file '" << filename << "')" << Log::endl;
 		return std::nullopt;

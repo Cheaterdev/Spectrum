@@ -360,7 +360,16 @@ Materials::Pipeline::ptr Materials::PipelineManager::get_pipeline(std::string pi
 
 		if (!pip)
 		{
-			created = std::make_shared<PipelinePasses>((uint)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
+			try
+			{
+				created = std::make_shared<PipelinePasses>((uint)pipelines.size(), pixel,tess,voxel,raytracing,context,mode);
+			}
+			catch (...)
+			{
+				// A shader does not compile. The empty entry would make the next pipeline's id one too high.
+				pipelines.erase(hash);
+				throw;
+			}
 			created->hash = hash;
 			pip = created;
 		}

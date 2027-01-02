@@ -203,7 +203,7 @@ export namespace HAL
 		void set_viewports(std::vector<Viewport> viewports);
 		void copy_resource(HAL::Resource* dest, HAL::Resource* source);
 		void copy_buffer(HAL::Resource* dest, uint64 dest_offset, HAL::Resource* source, uint64 source_offset, uint64 size);
-		void set_pipeline(PipelineStateBase* pipeline);
+		void set_pipeline(const std::string& name, std::shared_ptr<API::TrackedPipeline> pipeline);
 		void execute_indirect(IndirectCommand& command_types, uint max_commands, Resource* command_buffer, uint64 command_offset, Resource* counter_buffer, uint64 counter_offset);
 		void set_rtv(int c, Handles::RTV rt, Handles::DSV h);
 		void start_event(std::wstring_view str);

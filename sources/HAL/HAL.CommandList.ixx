@@ -349,6 +349,8 @@ export
 			std::unique_ptr<CopyContext> copy;
 			PipelineStateBase* current_pipeline;
 			PipelineStateBase* first_pipeline;
+			// What current_pipeline was when it was set: a reload can replace it while this list records.
+			std::shared_ptr<API::TrackedPipeline> current_build;
 
 			std::list<HAL::UpdateTilingInfo> tile_updates;
 

@@ -84,6 +84,9 @@ void GraphRender::render()
 	}
 	if (swap_chain) { swap_chain->resize(frame_size); swap_chain->trim_if_idle(); }
 
+	// Before anything of this frame records: all of it uses the same pipelines.
+	RenderSystem::get().get_device().get_pipeline_reload().apply();
+
 	{
 		std::lock_guard<std::mutex> g(m);
 
