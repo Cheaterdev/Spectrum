@@ -649,7 +649,7 @@ IMAGE_MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
   </Symbols>
   <Images>
     <Image Guid="$(PrismImages)" ID="$(PrismFile)" AllowColorInversion="false">
-      <Source Uri="$(ManifestFolder)\\prism.xaml" />
+      <Source Uri="/PrismLanguageClient;Component/prism.xaml" />
     </Image>
   </Images>
 </ImageManifest>
@@ -674,10 +674,25 @@ def compile_commands(out_dir):
     # produces. Embedding the .cto as a plain manifest resource of that name
     # fails with "Resource not found: Menus.ctmenu" in ActivityLog and no menu.
     resources = os.path.join(out_dir, "PrismLanguageClient.VSPackage.resources")
-    script = ("$w = New-Object System.Resources.ResourceWriter('{0}'); "
-              "$w.AddResource('Menus.ctmenu', [IO.File]::ReadAllBytes('{1}')); $w.Generate(); $w.Close()"
-              ).format(resources.replace("'", "''"), cto.replace("'", "''"))
+    write_resources(resources, "Menus.ctmenu", "[IO.File]::ReadAllBytes({0})", cto)
+    return resources
+
+
+def write_resources(path, name, value, source):
+    """A one-entry .resources file; `value` is the PowerShell expression that reads `source`."""
+    def quoted(s):
+        return "'" + s.replace("'", "''") + "'"
+    script = (f"$w = New-Object System.Resources.ResourceWriter({quoted(path)}); "
+              f"$w.AddResource({quoted(name)}, {value.format(quoted(source))}); $w.Generate(); $w.Close()")
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], check=True)
+
+
+def compile_icon(out_dir):
+    """prism.xaml as the assembly's WPF resource, which the image manifest names as /PrismLanguageClient;Component/."""
+    # Not a loose file in the VSIX: named with $(ManifestFolder) it parsed fine, but VS showed a blank icon.
+    resources = os.path.join(out_dir, "PrismLanguageClient.g.resources")
+    # WPF wants a lower-case entry name and a stream, not a byte array.
+    write_resources(resources, "prism.xaml", "[IO.MemoryStream]::new([IO.File]::ReadAllBytes({0}))", ICON_XAML)
     return resources
 
 
@@ -705,7 +720,8 @@ def compile_client(out_dir):
     csc = os.path.join(VS_ROOT, r"MSBuild\Current\Bin\Roslyn\csc.exe")
     # CS0067: StopAsync is required by ILanguageClient but never raised.
     cmd = [csc, "-nologo", "-noconfig", "-nostdlib", "-target:library", "-nowarn:67", "-out:" + out,
-           "-resource:" + compile_commands(out_dir) + ",PrismLanguageClient.VSPackage.resources"] + CLIENT_SOURCES
+           "-resource:" + compile_commands(out_dir) + ",PrismLanguageClient.VSPackage.resources",
+           "-resource:" + compile_icon(out_dir) + ",PrismLanguageClient.g.resources"] + CLIENT_SOURCES
     cmd += ["-r:" + r for r in refs]
     subprocess.run(cmd, check=True)
     return out
@@ -790,7 +806,6 @@ def vsix_files(version, grammar_json, langcfg_json, theme_xml, binaries):
         '<Default Extension="tmTheme" ContentType="text/xml" />'
         '<Default Extension="dll" ContentType="application/octet-stream" />'
         '<Default Extension="exe" ContentType="application/octet-stream" />'
-        '<Default Extension="xaml" ContentType="text/xml" />'
         '<Default Extension="imagemanifest" ContentType="text/xml" />'
         '</Types>'
     )
@@ -859,8 +874,7 @@ def main():
     # (Profile) before regenerating when its validation changed.
     if not os.path.exists(SERVER_EXE):
         sys.exit(f"missing {SERVER_EXE}: build the Prism project (Profile) first")
-    with open(ICON_XAML, "rb") as f:
-        binaries = {"prism.xaml": f.read()}
+    binaries = {}
     with tempfile.TemporaryDirectory() as tmp:
         with open(compile_client(tmp), "rb") as f:
             binaries["PrismLanguageClient.dll"] = f.read()
